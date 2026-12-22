@@ -117,8 +117,8 @@ sudo systemctl restart ollama
 
 1. Install Lambë. The settings page opens on its own; otherwise right click the Lambë icon in the toolbar and pick **Options**.
 2. Read the welcome screen and click **Agree and turn on translation**. Lambë sends nothing before you agree.
-3. Open the **Provider** section. Keep **Ollama** as the server type and `http://localhost:11434` as the server address, then pick `translategemma:12b` (or the model you downloaded) in the model list.
-4. Click **Test connection**. It either confirms the connection or explains what to fix, then click **Save provider**.
+3. Open the **Provider** section. Keep **Ollama** as the server type and `http://localhost:11434` as the server address, then click **Test connection**. It either confirms the connection or explains what to fix.
+4. The model list is now filled in. Pick `translategemma:12b` (or the model you downloaded), then click **Save provider**.
 5. Open any page and click the Lambë icon in the toolbar, or press `Alt+L`. To keep the dot on every page, turn it on in the **Sites** section.
 
 ## Other option: an OpenAI-compatible server
