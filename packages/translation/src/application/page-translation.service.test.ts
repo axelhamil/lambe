@@ -42,6 +42,7 @@ const block = (id: string, ...nodes: InlineNode[]): Block => ({
   id: blockId(id),
   nodes,
   role: "main",
+  language: Option.none(),
 });
 
 const text = (value: string): InlineNode => ({ kind: "text", text: value });
@@ -505,6 +506,94 @@ describe("PageTranslationService", () => {
     await service.whenIdle();
 
     expect(sentMarkup()).toEqual([["Oui."]]);
+  });
+
+  test("short_text_never_calls_the_detector_and_a_declared_target_language_is_not_sent", async () => {
+    const french = Option.some(language("fr"));
+    const { service, near, sentMarkup, detector } = setup({
+      blocks: [
+        paragraph("oui", "Oui."),
+        { ...paragraph("declared", "Bonjour"), language: french },
+        { ...paragraph("mislabelled", "Forks share code with upstream."), language: french },
+        { ...paragraph("unsure", "Fjord, Lac, Mont, Val"), language: french },
+      ],
+      detect: (input) => (input.startsWith("Forks") ? Option.some(language("en")) : Option.none()),
+    });
+
+    await service.toggle();
+    for (const id of ["oui", "declared", "mislabelled", "unsure"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Oui.", "Forks share code with upstream."]]);
+    expect(detector.detect.mock.calls.map(([input]) => input)).toEqual([
+      "Forks share code with upstream.",
+      "Fjord, Lac, Mont, Val",
+    ]);
+  });
+
+  test("text_with_nothing_to_translate_is_neither_sent_nor_counted_nor_missing", async () => {
+    const { service, near, sentMarkup, committed } = setup({
+      blocks: [paragraph("file", "README.md"), paragraph("stars", "191k"), ALPHA],
+      translate: translatedWith(() => undefined),
+    });
+    const totals: number[] = [];
+
+    await service.toggle();
+    service.subscribe((state) => {
+      if (state.kind === "translating" && state.progress) totals.push(state.progress.total);
+    });
+    for (const id of ["file", "stars", "alpha"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Forks share code with upstream."]]);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+    expect(totals).toEqual([1]);
+    expect(committed("file")).toBeUndefined();
+  });
+
+  test("a_page_with_nothing_to_translate_ends_translated_and_leaves_no_text_out", async () => {
+    const { service, near, translator } = setup({
+      blocks: [paragraph("file", "README.md"), never("version", "v1.2.3")],
+    });
+
+    await service.toggle();
+    near("file", 0);
+    near("version", 0);
+    await service.whenIdle();
+
+    expect(translator.translate).not.toHaveBeenCalled();
+    expect(service.state()).toEqual({ kind: "translated" });
+    expect(service.leavesTextOut()).toBe(false);
+  });
+
+  test("a_word_of_the_old_target_is_sent_after_a_change_of_target", async () => {
+    const { service, near, sentMarkup } = setup({ blocks: [paragraph("reply", "Répondre")] });
+
+    await service.toggle();
+    near("reply", 0);
+    await service.whenIdle();
+    const before = sentMarkup();
+    service.retarget(language("de"));
+    await service.whenIdle();
+
+    expect(before).toEqual([]);
+    expect(sentMarkup()).toEqual([["Répondre"]]);
+  });
+
+  test("the_repair_piece_by_piece_leaves_out_the_pieces_with_nothing_to_translate", async () => {
+    const { service, near, sentMarkup, committed } = setup({
+      blocks: [block("mixed", text("See "), group(1, text("README.md")), text(", then fork."))],
+      translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
+    });
+
+    await service.toggle();
+    near("mixed", 0);
+    await service.whenIdle();
+
+    expect(sentMarkup().at(-1)).toEqual(["See", ", then fork."]);
+    expect(committed("mixed")).toMatchObject({
+      texts: ["fr See ", "README.md", "fr , then fork."],
+    });
   });
 
   test("failed_structured_segment_falls_back_to_text_slots", async () => {
@@ -1549,7 +1638,7 @@ describe("PageTranslationService", () => {
 
     expect(first).toEqual(["Forks share code with upstream.", "A fork keeps its own history."]);
     expect(others.flat().sort()).toEqual(
-      [LONG_SENTENCE, "Pull requests flow back upstream.", "[1]"].sort(),
+      [LONG_SENTENCE, "Pull requests flow back upstream."].sort(),
     );
     expect(others.length).toBeGreaterThan(1);
   });

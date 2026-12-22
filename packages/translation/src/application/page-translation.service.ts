@@ -5,12 +5,13 @@ import { type BlockTranslation, letterCount, textSlots } from "../domain/block/b
 import type { InlineNode } from "../domain/block/inline-node";
 import type { BlockId } from "../domain/block/value-objects/block-id.vo";
 import type { CachePolicy } from "../domain/cache/cache-policy";
-import { shouldSkipBlock } from "../domain/language/skip-policy";
+import { isTooShortToDetect, shouldSkipBlock } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { peelEdges } from "../domain/markup/edge-shell";
 import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
+import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
 import type { ProviderError } from "../domain/provider/provider-error";
 import {
   type ProximityRank,
@@ -86,8 +87,8 @@ function keepEdges(original: string, translated: string): string {
   return `${leading}${translated.trim()}${trailing}`;
 }
 
-function isBlank(text: string): boolean {
-  return text.trim() === "";
+function contentLength(block: Block): number {
+  return textSlots(block.nodes).join("").trim().length;
 }
 
 function wasSentWithMarkup(block: Block): boolean {
@@ -152,6 +153,7 @@ export class PageTranslationService extends ViewStateSource {
   private readonly reported = new Set<string>();
   private readonly settled = new Set<string>();
   private readonly refused = new Set<string>();
+  private readonly plain = new Set<string>();
   private readonly pump: RequestPump<Block>;
   private session: Session | undefined;
   private started = false;
@@ -162,6 +164,7 @@ export class PageTranslationService extends ViewStateSource {
   private target: LanguageCode;
   private retargeted = false;
   private menusAsked = false;
+  private lastSorting: Promise<unknown> = Promise.resolve();
 
   public constructor(private readonly deps: PageTranslationDeps) {
     super();
@@ -219,7 +222,9 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   public leavesTextOut(): boolean {
-    return [...this.blocks.values()].some((block) => this.isLeftOut(block));
+    return [...this.blocks.values()].some(
+      (block) => !this.plain.has(block.id.value) && this.isLeftOut(block),
+    );
   }
 
   public async retranslate(): Promise<void> {
@@ -235,6 +240,7 @@ export class PageTranslationService extends ViewStateSource {
     if (target.value === this.target.value) return;
 
     this.target = target;
+    this.sortPlain(this.blocks.values());
 
     if (!this.started) return;
 
@@ -384,7 +390,9 @@ export class PageTranslationService extends ViewStateSource {
     return this.translatedRole(block).isNone();
   }
 
-  private translatedRole({ role }: Block): Option<TranslatedRole> {
+  private translatedRole({ id, role }: Block): Option<TranslatedRole> {
+    if (this.plain.has(id.value)) return Option.none();
+
     if (role !== "never") return Option.some(role);
 
     return this.menusAsked ? Option.some("menu") : Option.none();
@@ -403,7 +411,21 @@ export class PageTranslationService extends ViewStateSource {
     this.refused.delete(key);
   }
 
+  private sortPlain(blocks: Iterable<Block>): void {
+    for (const block of blocks) {
+      if (!this.isPlain(block)) {
+        this.plain.delete(block.id.value);
+        continue;
+      }
+
+      this.plain.add(block.id.value);
+      this.queue.drop(block.id);
+    }
+  }
+
   private addBlocks(blocks: Block[]): void {
+    this.sortPlain(blocks);
+
     for (const block of blocks) {
       const key = block.id.value;
 
@@ -419,6 +441,7 @@ export class PageTranslationService extends ViewStateSource {
     this.blocks.delete(key);
     this.ranks.delete(key);
     this.positions.delete(key);
+    this.plain.delete(key);
     this.reported.delete(key);
     this.reopen(key);
     this.refreshing.delete(key);
@@ -640,8 +663,7 @@ export class PageTranslationService extends ViewStateSource {
     scope: RequestScope,
     previewed: Map<string, Block>,
   ): Promise<Result<BatchPlan, ProviderError>> {
-    const skips = await Promise.all(batch.map((block) => this.isInTargetLanguage(block)));
-    const sendable = batch.filter((_, index) => skips[index] !== true);
+    const sendable = await this.inTurn(this.withoutTargetLanguage(batch));
 
     if (sendable.length === 0) {
       return Result.ok({ translations: [], settled: batch, refused: [] });
@@ -714,7 +736,7 @@ export class PageTranslationService extends ViewStateSource {
     const slots = blocks.map((block) => textSlots(block.nodes));
     const segments = slots.flatMap((texts, blockIndex) =>
       texts.flatMap((slot, slotIndex) =>
-        isBlank(slot)
+        this.isPlainText(slot)
           ? []
           : [
               {
@@ -737,7 +759,7 @@ export class PageTranslationService extends ViewStateSource {
     return Result.ok(
       blocks.flatMap((block, blockIndex): BlockTranslation[] => {
         const texts = (slots[blockIndex] ?? []).map((slot, slotIndex) => {
-          if (isBlank(slot)) return Option.some(slot);
+          if (this.isPlainText(slot)) return Option.some(slot);
 
           return plainText(outcomes.get(`${blockIndex}.${slotIndex}`)).map((translated) =>
             keepEdges(slot, translated),
@@ -751,15 +773,43 @@ export class PageTranslationService extends ViewStateSource {
     );
   }
 
-  private async isInTargetLanguage(block: Block): Promise<boolean> {
-    const content = textSlots(block.nodes).join("");
-    const detected = await this.deps.detector.detect(content);
+  private inTurn<T>(sorting: Promise<T>): Promise<T> {
+    const turn = this.lastSorting.then(() => sorting);
 
+    this.lastSorting = turn.catch(() => undefined);
+
+    return turn;
+  }
+
+  private async withoutTargetLanguage(batch: Block[]): Promise<Block[]> {
+    const skips = await Promise.all(batch.map((block) => this.isInTargetLanguage(block)));
+
+    return batch.filter((_, index) => skips[index] !== true);
+  }
+
+  private async isInTargetLanguage(block: Block): Promise<boolean> {
+    if (isTooShortToDetect(contentLength(block))) return false;
+
+    return this.isIn(block, await this.deps.detector.detect(textSlots(block.nodes).join("")));
+  }
+
+  private isIn(block: Block, detected: Option<LanguageCode>): boolean {
     return shouldSkipBlock({
+      declared: block.language,
       detected,
       target: this.target,
-      charCount: content.trim().length,
+      charCount: contentLength(block),
     });
+  }
+
+  private isPlainText(text: string): boolean {
+    return hasNothingToTranslate([text], this.target);
+  }
+
+  private isPlain(block: Block): boolean {
+    if (hasNothingToTranslate(textSlots(block.nodes), this.target)) return true;
+
+    return isTooShortToDetect(contentLength(block)) && this.isIn(block, Option.none());
   }
 
   private policyFor(batch: Block[]): CachePolicy {

@@ -1,19 +1,8 @@
-import { Option } from "@lambe/kernel/option";
-import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import type { PageBrief } from "../../domain/page/page-brief";
 import { cleanText } from "./clean-text";
+import { languageOf } from "./declared-language";
 
 const SECTION_HEADING_LIMIT = 5;
-
-function sourceLanguage(doc: Document): Option<LanguageCode> {
-  const lang = cleanText(doc.documentElement.getAttribute("lang"));
-
-  if (lang === "") return Option.none();
-
-  const code = LanguageCode.create(lang);
-
-  return code.isSuccess ? Option.some(code.getValue()) : Option.none();
-}
 
 type TextOf = (element: Element) => string;
 
@@ -44,6 +33,6 @@ export function readPageBrief(doc: Document, textOf: TextOf = liveText): PageBri
     title: cleanText(doc.title),
     description: cleanText(doc.querySelector('meta[name="description"]')?.getAttribute("content")),
     headings: headings(doc, textOf),
-    sourceLanguage: sourceLanguage(doc),
+    sourceLanguage: languageOf(doc.documentElement),
   };
 }
