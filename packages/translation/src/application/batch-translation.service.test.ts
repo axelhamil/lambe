@@ -248,77 +248,89 @@ describe("BatchTranslationService", () => {
     expect(written()).toEqual(new Map([[keyOf("Hello."), "Bonjour."]]));
   });
 
-  test("merged_adjacent_links_keep_the_first_and_text_of_both", async () => {
-    const { provider, service, written } = setup();
-    const source = "Read <g1>the docs</g1> and <g2>the guides</g2> of <g3>the API</g3> first.";
-    const merged = "Lisez <g1>la documentation et les guides</g1> de <g3>l'API</g3> d'abord.";
+  test("a_lost_link_costs_one_short_request_and_the_text_does_not_change", async () => {
+    const { provider, service, written, batchesSent } = setup();
+    const source = "Forks are copies. Read <g1>the docs</g1> and <g2>the guides</g2> first.";
+    const merged = "Les forks sont des copies. Lisez <g1>la doc</g1> et les guides d'abord.";
+    const repaired =
+      "Les forks sont des copies. Lisez <g1>la doc</g1> et <g2>les guides</g2> d'abord.";
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg(merged))));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Les guides"))));
 
     const result = await service.translate(request([{ id: "a", markup: source }]));
 
     expect(result.getValue()).toEqual([
-      {
-        id: "a",
-        status: "translated",
-        markup: merged,
-        fromCache: false,
-        lostGroups: 1,
-      },
+      { id: "a", status: "translated", markup: repaired, fromCache: false },
     ]);
-    expect(provider.chat).toHaveBeenCalledTimes(1);
-    expect(written()).toEqual(new Map([[keyOf(source), merged]]));
+    expect(batchesSent()).toEqual([seg(source), seg("the guides")]);
+    expect(written()).toEqual(new Map([[keyOf(source), repaired]]));
   });
 
-  test("missing_group_keeps_translated_text_as_plain_text", async () => {
-    const { provider, service } = setup();
+  test("a_link_whose_words_are_not_found_has_its_sentence_asked_again_alone", async () => {
+    const { provider, service, batchesSent } = setup();
+    const source = "Forks are copies. Read <g1>the docs</g1> now. They help.";
     provider.chat.mockResolvedValueOnce(
-      Result.ok(complete(seg("Lisez la documentation, puis <g2>forkez</g2> et <g3>clonez</g3>."))),
+      Result.ok(complete(seg("Les forks sont des copies. Lisez ceci maintenant. Ils aident."))),
     );
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("La documentation"))));
+    provider.chat.mockResolvedValueOnce(
+      Result.ok(complete(seg("Lisez <g1>la documentation</g1> maintenant."))),
+    );
+
+    const result = await service.translate(request([{ id: "a", markup: source }]));
+
+    expect(result.getValue()).toMatchObject([
+      {
+        markup:
+          "Les forks sont des copies. Lisez <g1>la documentation</g1> maintenant. Ils aident.",
+      },
+    ]);
+    expect(batchesSent().slice(1)).toEqual([seg("the docs"), seg("Read <g1>the docs</g1> now.")]);
+  });
+
+  test("the_broken_parts_of_every_segment_are_asked_together_once_all_the_text_came", async () => {
+    const { provider, service, batchesSent } = setup({ maxSegmentsPerBatch: 2 });
+    provider.chat.mockResolvedValueOnce(
+      Result.ok(complete("[1] Lisez la doc.\n[2] Voir le guide.")),
+    );
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] la doc\n[2] le guide")));
 
     const result = await service.translate(
       request([
-        { id: "a", markup: "Read <g1>the docs</g1>, then <g2>fork</g2> and <g3>clone</g3>." },
+        { id: "a", markup: "Read <g1>the docs</g1>." },
+        { id: "b", markup: "See <g1>the guide</g1>." },
+        { id: "c", markup: "Hello." },
       ]),
     );
 
-    expect(result.getValue()).toEqual([
-      {
-        id: "a",
-        status: "translated",
-        markup: "Lisez la documentation, puis <g2>forkez</g2> et <g3>clonez</g3>.",
-        fromCache: false,
-        lostGroups: 1,
-      },
+    expect(result.getValue()).toMatchObject([
+      { markup: "Lisez <g1>la doc</g1>." },
+      { markup: "Voir <g1>le guide</g1>." },
+      { markup: "Bonjour." },
     ]);
+    expect(batchesSent().slice(1)).toEqual([seg("Hello."), "[1] the docs\n[2] the guide"]);
   });
 
-  test("malformed_group_tag_is_repaired_or_unwrapped", async () => {
+  test("the_text_is_shown_before_its_links_are_repaired", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValueOnce(
-      Result.ok(
-        complete(
-          "[1] Lisez <g1]la doc</g1>, <g2>la FAQ</g2> et <g3>le guide.\n[2] Puis <g>forkez</g1>.",
-        ),
+    const onOutcome = emitted();
+    provider.chat.mockImplementationOnce(streaming(["[1] Lisez la doc.\n", "[2] Bonjour."]));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("la doc"))));
+
+    await service.translate(
+      request([
+        { id: "a", markup: "Read <g1>the docs</g1>." },
+        { id: "b", markup: "Hello." },
+      ]),
+      { onOutcome },
+    );
+
+    expect(
+      onOutcome.mock.calls.flatMap(([outcome]) =>
+        outcome.id === "a" && outcome.status === "translated" ? [outcome.markup] : [],
       ),
-    );
-
-    const result = await service.translate(
-      request([
-        { id: "a", markup: "Read <g1>the docs</g1>, <g2>the FAQ</g2> and <g3>the guide</g3>." },
-        { id: "b", markup: "Then <g1>fork</g1>." },
-      ]),
-    );
-
-    expect(result.getValue()).toEqual([
-      {
-        id: "a",
-        status: "translated",
-        markup: "Lisez <g1>la doc</g1>, <g2>la FAQ</g2> et le guide.",
-        fromCache: false,
-        lostGroups: 1,
-      },
-      { id: "b", status: "translated", markup: "fr: Then <g1>fork</g1>.", fromCache: false },
-    ]);
+    ).toEqual(["Lisez la doc.", "Lisez <g1>la doc</g1>."]);
   });
 
   test("dropped_footnote_atom_is_reinserted_and_the_segment_accepted_without_a_retry", async () => {
@@ -351,83 +363,38 @@ describe("BatchTranslationService", () => {
     );
   });
 
-  test("broken_group_tags_retry_each_segment_alone_once_then_fail", async () => {
+  test("a_sentence_that_never_gets_its_link_keeps_its_text_and_the_loss_is_counted", async () => {
+    const { provider, service, written } = setup();
+    const docs = "Read <g1>the docs</g1> now.";
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("Lisez ceci maintenant."))));
+
+    const result = await service.translate(request([{ id: "a", markup: docs }]));
+
+    expect(result.getValue()).toEqual([
+      {
+        id: "a",
+        status: "translated",
+        markup: "Lisez ceci maintenant.",
+        fromCache: false,
+        lostGroups: 1,
+      },
+    ]);
+    expect(provider.chat).toHaveBeenCalledTimes(3);
+    expect(written()).toEqual(new Map([[keyOf(docs), "Lisez ceci maintenant."]]));
+  });
+
+  test("a_tagged_segment_without_any_answer_is_asked_sentence_by_sentence", async () => {
     const { provider, service, batchesSent } = setup();
-    const docs = "Read <g1>the docs</g1> now.";
-    const guide = "See <g1>the guide</g1> later.";
-    provider.chat.mockResolvedValueOnce(
-      Result.ok(
-        complete("[1] Lisez la doc maintenant.\n[2] Bonjour.\n[3] Voir le guide plus tard."),
-      ),
-    );
-    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Lisez la doc maintenant."))));
-    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Voir le guide plus tard."))));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("<g1></g1>"))));
 
     const result = await service.translate(
-      request([
-        { id: "a", markup: docs },
-        { id: "b", markup: "Hello." },
-        { id: "c", markup: guide },
-      ]),
+      request([{ id: "a", markup: "Read <g1>this</g1>. Then rest." }]),
     );
 
-    expect(result.getValue()).toEqual([
-      { id: "a", status: "failed", code: "PLACEHOLDER_LOST" },
-      { id: "b", status: "translated", markup: "Bonjour.", fromCache: false },
-      { id: "c", status: "failed", code: "PLACEHOLDER_LOST" },
+    expect(result.getValue()).toMatchObject([
+      { status: "translated", markup: "fr: Read <g1>this</g1>. fr: Then rest." },
     ]);
-    expect(batchesSent().slice(1)).toEqual([seg(docs), seg(guide)]);
-  });
-
-  test("broken_group_tags_retry_success_is_accepted", async () => {
-    const { provider, service, written } = setup();
-    const docs = "Read <g1>the docs</g1> now.";
-    provider.chat.mockResolvedValueOnce(
-      Result.ok(complete("[1] Lisez la doc maintenant.\n[2] Bonjour.")),
-    );
-
-    const result = await service.translate(
-      request([
-        { id: "a", markup: docs },
-        { id: "b", markup: "Hello." },
-      ]),
-    );
-
-    expect(result.getValue()).toEqual([
-      { id: "a", status: "translated", markup: `fr: ${docs}`, fromCache: false },
-      { id: "b", status: "translated", markup: "Bonjour.", fromCache: false },
-    ]);
-    expect(provider.chat).toHaveBeenCalledTimes(2);
-    expect(written()).toEqual(
-      new Map([
-        [keyOf(docs), `fr: ${docs}`],
-        [keyOf("Hello."), "Bonjour."],
-      ]),
-    );
-  });
-
-  test("duplicated_placeholder_is_rejected", async () => {
-    const { provider, service, written } = setup();
-    provider.chat.mockResolvedValue(Result.ok(complete(seg("Lancez <x1/> <x1/> maintenant."))));
-
-    const result = await service.translate(request([{ id: "a", markup: RUN }]));
-
-    expect(result.getValue()).toEqual([
-      { id: "a", status: "failed", code: "PLACEHOLDER_DUPLICATED" },
-    ]);
-    expect(written().size).toBe(0);
-  });
-
-  test("group_moved_out_of_parent_is_failed_STRUCTURE_MOVED_without_a_retry", async () => {
-    const { provider, service } = setup();
-    provider.chat.mockResolvedValue(Result.ok(complete(seg("Voir <g1>le guide</g1> <x1/>."))));
-
-    const result = await service.translate(
-      request([{ id: "a", markup: "See <g1>the <x1/> guide</g1>." }]),
-    );
-
-    expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "STRUCTURE_MOVED" }]);
-    expect(provider.chat).toHaveBeenCalledTimes(1);
+    expect(batchesSent()[1]).toBe("[1] Read <g1>this</g1>.\n[2] Then rest.");
   });
 
   test("oversized_segment_is_split_translated_in_pieces_and_joined_in_order", async () => {
@@ -1102,16 +1069,16 @@ describe("BatchTranslationService", () => {
   });
 
   test("structure_check_still_guards_the_core_left_after_edge_peeling", async () => {
-    const { provider, service, written } = setup();
+    const { provider, service } = setup();
     provider.chat.mockResolvedValue(Result.ok(complete(seg("Démarrez maintenant"))));
 
     const result = await service.translate(
       request([{ id: "a", markup: "<x1/> <g2><g3>Get <g4>started</g4> now</g3></g2>" }]),
     );
 
-    expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "PLACEHOLDER_LOST" }]);
-    expect(provider.chat).toHaveBeenCalledTimes(1);
-    expect(written().size).toBe(0);
+    expect(result.getValue()).toMatchObject([
+      { markup: "<x1/> <g2><g3>Démarrez maintenant</g3></g2>", lostGroups: 1 },
+    ]);
   });
 
   test("default_guidelines_keep_existing_cache_keys", async () => {
@@ -1122,7 +1089,7 @@ describe("BatchTranslationService", () => {
       scope: brief.host,
       providerId: "ollama",
       model: "translategemma:12b",
-      promptVersion: "5",
+      promptVersion: "6",
     })})`;
 
     for (const guidelines of ["", DEFAULT_GUIDELINES]) {

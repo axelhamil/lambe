@@ -1,6 +1,6 @@
 import type { ContentBrief } from "./prompt-adapter";
 
-export const PROMPT_VERSION = "5";
+export const PROMPT_VERSION = "6";
 
 export const CAPTION_PROMPT_VERSION = "c3";
 

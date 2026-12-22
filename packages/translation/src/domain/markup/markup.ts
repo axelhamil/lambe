@@ -205,8 +205,17 @@ function unwrapInnermost(stack: OpenGroup[], root: InlineNode[]): void {
   (stack.at(-1)?.children ?? root).push(...open.children);
 }
 
-function closeGroup(stack: OpenGroup[], root: InlineNode[], key: number): void {
+function closedDepth(stack: OpenGroup[], key: number, rest: string): number {
   const depth = stack.findLastIndex((open) => open.key === key);
+  const innermost = stack.at(-1);
+
+  if (depth !== -1 || innermost === undefined) return depth;
+
+  return rest.includes(`</g${innermost.key}>`) ? -1 : stack.length - 1;
+}
+
+function closeGroup(stack: OpenGroup[], root: InlineNode[], key: number, rest: string): void {
+  const depth = closedDepth(stack, key, rest);
 
   if (depth === -1) return;
 
@@ -220,6 +229,15 @@ function closeGroup(stack: OpenGroup[], root: InlineNode[], key: number): void {
   (stack.at(-1)?.children ?? root).push(group);
 }
 
+function brokenCloseAt(stack: OpenGroup[], markup: string, from: number, to: number): number {
+  const open = stack.at(-1);
+  const at = markup.slice(from, to).search(/(?<=\S)>(?!\s*\d)/u);
+
+  if (open === undefined || at === -1) return -1;
+
+  return markup.includes(`</g${open.key}>`, from) ? -1 : from + at;
+}
+
 export function parseTolerant(markup: string): InlineNode[] {
   const root: InlineNode[] = [];
   const stack: OpenGroup[] = [];
@@ -229,7 +247,17 @@ export function parseTolerant(markup: string): InlineNode[] {
   while (cursor < markup.length) {
     const tagStart = markup.indexOf("<", cursor);
 
-    appendLoose(current(), markup.slice(cursor, tagStart === -1 ? markup.length : tagStart));
+    const textEnd = tagStart === -1 ? markup.length : tagStart;
+    const closedAt = brokenCloseAt(stack, markup, cursor, textEnd);
+
+    if (closedAt !== -1) {
+      appendLoose(current(), markup.slice(cursor, closedAt));
+      closeGroup(stack, root, stack.at(-1)?.key ?? 0, "");
+      cursor = closedAt + 1;
+      continue;
+    }
+
+    appendLoose(current(), markup.slice(cursor, textEnd));
 
     if (tagStart === -1) break;
 
@@ -256,7 +284,7 @@ export function parseTolerant(markup: string): InlineNode[] {
       continue;
     }
 
-    closeGroup(stack, root, key);
+    closeGroup(stack, root, key, markup.slice(cursor));
   }
 
   while (stack.length > 0) unwrapInnermost(stack, root);

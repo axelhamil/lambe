@@ -95,14 +95,13 @@ With Ollama, the **Provider** settings offer 2 modes. Quality is the default. Ch
 | --- | --- | --- |
 | Last main text on the screen, mean of 7 pages | 1.1 s (1.1 to 1.2) | 2.0 s (1.8 to 2.2) |
 | Full screen, mean of 7 pages | 3.4 s (3.4 to 3.4) | 6.2 s (5.9 to 6.7) |
-| Technical terms as expected | 47 to 48 of 66 | 62 of 66 |
-| Numbers kept | 41 of 49 | 49 of 49 |
-| Links, bold text and code lost | 28 of 108 | 1 of 108 |
-| Passages to translate again in pieces | 10 of 72 | 0 of 72 |
+| Technical terms as expected | 55 of 66 | 62 of 66 |
+| Numbers kept | 48 of 49 | 49 of 49 |
+| Links, bold text and code lost | 4 of 108 | 0 of 108 |
 | Memory, as `ollama ps` reports it | 4.8 GB | 11 GB |
 | Download | 3.3 GB | 8.1 GB |
 
-3 runs each; between brackets, the lowest and highest run. The quality lines come from a fixed set of 72 passages. A passage that has to be translated again in pieces counts as having lost everything; on a page, Lambë then puts its links back, but the sentence reads less well.
+The speed lines are the mean of 3 runs, with the lowest and highest between brackets, measured before Lambë repaired lost links; pages full of links now send a few more requests in Quality mode. The quality lines come from 1 run on a fixed set of 72 passages. When the model loses a link, Lambë shows the text first, then asks again only for the words of that link or for its sentence.
 
 The modes are only a shortcut to these 2 models. Any other model or server you choose stays in use: neither mode is then selected. Each model has its own translations in the cache, so changing mode never shows you the text of the other one, and changing back finds the first ones again.
 

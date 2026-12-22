@@ -46,9 +46,8 @@ const run = (provider: TranslationProvider) =>
   runQualitySet(set, { provider, profile: modelProfileOf(model), now: () => 0 });
 
 const REPLIES = [
-  "[1] Le pain est prêt.\n[2] Lisez le guide.\n[3] Ouvrez le four.",
-  "Lisez <g1>le guide</g1>.",
-  "Ouvrez le four maintenant.",
+  "[1] Le pain est prêt.\n[2] Lisez le guide.\n[3] <g1></g1>",
+  "[1] Le guide\n[2] <g1></g1>",
 ];
 
 describe("runQualitySet", () => {
@@ -75,19 +74,19 @@ describe("runQualitySet", () => {
         first: "Lisez le guide.",
         final: "Lisez <g1>le guide</g1>.",
         failure: null,
-        asked: 2,
+        asked: 1,
         fallback: false,
       },
       {
-        first: "Ouvrez le four.",
+        first: "<g1></g1>",
         final: null,
-        failure: "PLACEHOLDER_LOST",
+        failure: "RESPONSE_MISSING_SEGMENT",
         asked: 2,
         fallback: true,
       },
     ]);
-    expect(requests).toBe(3);
-    expect(tokens).toEqual({ prompt: 150, output: 15 });
+    expect(requests).toBe(2);
+    expect(tokens).toEqual({ prompt: 100, output: 10 });
   });
 
   test("tokens_are_unknown_when_the_provider_counts_none", async () => {

@@ -1,38 +1,31 @@
 import { Result } from "@lambe/kernel/result";
+import { isGluedAtom } from "../batch/split";
 import { letterCount } from "../block/block-translation";
-import { appendNode, type InlineNode } from "../block/inline-node";
+import { appendNode, type GroupNode, type InlineNode } from "../block/inline-node";
 import { restoreAtom } from "./atom-reinsertion";
+import { giveBackWords, restoreLostGroups } from "./lost-groups";
 import { type MarkupError, markupError } from "./markup";
+import {
+  canHold,
+  collectPlacements,
+  isLost,
+  type Placements,
+  placeholderId,
+  ROOT,
+  type Settling,
+  type SourcePlace,
+  sourcePlaces,
+  type Terms,
+  withChildren,
+} from "./settling";
 
-const ROOT = "root";
-
-type Placements = Map<string, string[]>;
-
-function placeholderId(node: InlineNode): string | undefined {
-  if (node.kind === "atom") return `<x${node.key}/>`;
-
-  if (node.kind === "group") return `<g${node.key}>`;
-
-  return undefined;
+export interface Settled {
+  nodes: InlineNode[];
+  flaws: number;
+  lostTerms: string[];
 }
 
-function collectPlacements(
-  nodes: InlineNode[],
-  parent: string = ROOT,
-  placements: Placements = new Map(),
-): Placements {
-  for (const node of nodes) {
-    const id = placeholderId(node);
-
-    if (id === undefined) continue;
-
-    placements.set(id, [...(placements.get(id) ?? []), parent]);
-
-    if (node.kind === "group") collectPlacements(node.children, id, placements);
-  }
-
-  return placements;
-}
+const NO_TERMS: Terms = new Map();
 
 function withoutLeadingPhantomAtom(expected: Placements, translated: InlineNode[]): InlineNode[] {
   const [head, next, ...rest] = translated;
@@ -46,153 +39,144 @@ function withoutLeadingPhantomAtom(expected: Placements, translated: InlineNode[
   return text === "" ? rest : [{ kind: "text", text }, ...rest];
 }
 
-interface Settling {
-  expected: Placements;
-  kept: Set<string>;
-  atoms: Placements;
+function sourceGroups(nodes: InlineNode[]): [string, GroupNode][] {
+  return nodes.flatMap((node): [string, GroupNode][] =>
+    node.kind === "group" ? [[`<g${node.key}>`, node], ...sourceGroups(node.children)] : [],
+  );
 }
 
-function settleGroups(nodes: InlineNode[], parent: string, settling: Settling): InlineNode[] {
+function isLoneAtomGroup(node: InlineNode | undefined, { sources }: Settling): boolean {
+  const source = node && sources.get(placeholderId(node) ?? "");
+
+  return source !== undefined && letterCount(source.children) === 0;
+}
+
+function wrappedAtom(
+  node: InlineNode,
+  parent: string,
+  { expected, answered, sources, kept }: Settling,
+): InlineNode[] {
+  const home = expected.get(placeholderId(node) ?? "")?.[0] ?? "";
+  const group = sources.get(home);
+
+  if (group === undefined || kept.has(home) || answered.has(home)) return [];
+
+  if (expected.get(home)?.[0] !== parent) return [];
+
+  kept.add(home);
+
+  return [{ ...group, children: [node] }];
+}
+
+function settleAtom(node: InlineNode, parent: string, settling: Settling): InlineNode[] {
+  const id = placeholderId(node) ?? "";
+  const isExtra = settling.kept.has(id) || !settling.expected.has(id);
+  const inPlace = !isExtra && settling.expected.get(id)?.[0] === parent;
+  const settled = isExtra || inPlace ? [] : wrappedAtom(node, parent, settling);
+
+  if (inPlace || settled.length > 0) settling.kept.add(id);
+
+  if (isExtra || (!inPlace && !isLoneAtomGroup(settled[0], settling))) settling.flaws += 1;
+
+  return inPlace ? [node] : settled;
+}
+
+const OPEN_END = /(?:^|\s)$/u;
+
+const CLOSING_START = /^\s*(?:[\s.,;:!?)]|$)/u;
+
+function appendSettled(nodes: InlineNode[], node: InlineNode): InlineNode[] {
+  const last = nodes.at(-1);
+
+  if (last?.kind !== "text" || node.kind !== "text") return appendNode(nodes, node);
+
+  const doubled = OPEN_END.test(last.text) && CLOSING_START.test(node.text);
+  const text = doubled ? last.text.trimEnd() + node.text : last.text + node.text;
+
+  return [...nodes.slice(0, -1), { kind: "text", text }];
+}
+
+function settleNodes(nodes: InlineNode[], parent: string, settling: Settling): InlineNode[] {
   return nodes
     .flatMap((node): InlineNode[] => {
       if (node.kind === "text") return [node];
 
+      if (node.kind === "atom") return settleAtom(node, parent, settling);
+
       const id = placeholderId(node) ?? "";
-
-      if (node.kind === "atom") {
-        settling.atoms.set(id, [...(settling.atoms.get(id) ?? []), parent]);
-
-        return [node];
-      }
-
       const inPlace = settling.expected.get(id)?.[0] === parent && !settling.kept.has(id);
 
-      if (!inPlace) return settleGroups(node.children, parent, settling);
+      if (!inPlace) return settleNodes(node.children, parent, settling);
 
       settling.kept.add(id);
 
-      return [{ ...node, children: settleGroups(node.children, id, settling) }];
+      return [{ ...node, children: settleNodes(node.children, id, settling) }];
     })
-    .reduce(appendNode, []);
+    .reduce(appendSettled, []);
 }
 
-function atomError(expected: Placements, atoms: Placements): MarkupError | undefined {
-  for (const [id, parents] of atoms) {
-    if (parents.length > 1)
-      return markupError("PLACEHOLDER_DUPLICATED", `${id} appears ${parents.length} times.`);
+function hasSurePlace({ siblings, index }: SourcePlace): boolean {
+  const next = siblings[index + 1];
 
-    if (!expected.has(id))
-      return markupError("MARKUP_MALFORMED", `${id} does not exist in the source.`);
-  }
+  if (index === 0) return next?.kind === "text" && /^\S/u.test(next.text);
 
-  for (const [id, parents] of expected) {
-    if (!id.startsWith("<x")) continue;
-
-    const actualParent = atoms.get(id)?.[0];
-
-    if (actualParent !== undefined && actualParent !== parents[0])
-      return markupError("STRUCTURE_MOVED", `${id} moved from ${parents[0]} to ${actualParent}.`);
-  }
-
-  return undefined;
+  return isGluedAtom(siblings, index);
 }
 
-interface SourceAtom {
-  key: number;
-  parent: string;
-  siblings: InlineNode[];
-}
-
-function sourceAtoms(nodes: InlineNode[], parent: string = ROOT): SourceAtom[] {
-  return nodes.flatMap((node) => {
-    if (node.kind === "atom") return [{ key: node.key, parent, siblings: nodes }];
-
-    if (node.kind === "group") return sourceAtoms(node.children, `<g${node.key}>`);
-
-    return [];
-  });
-}
-
-function withChildren(
-  nodes: InlineNode[],
-  parent: string,
-  update: (children: InlineNode[]) => InlineNode[],
-): InlineNode[] {
-  if (parent === ROOT) return update(nodes);
-
-  return nodes.map((node) => {
-    if (node.kind !== "group") return node;
-
-    if (placeholderId(node) === parent) return { ...node, children: update(node.children) };
-
-    return { ...node, children: withChildren(node.children, parent, update) };
-  });
-}
-
-function reinsertLostAtoms(
-  source: InlineNode[],
-  translated: InlineNode[],
+function restoreLostAtoms(
+  places: SourcePlace[],
+  settled: InlineNode[],
   settling: Settling,
-): Result<InlineNode[], MarkupError> {
-  let repaired = translated;
+): InlineNode[] {
+  let restored = settled;
 
-  for (const { key, parent, siblings } of sourceAtoms(source)) {
-    const id = `<x${key}/>`;
+  for (const place of places) {
+    const { node, parent, siblings } = place;
 
-    if (settling.atoms.has(id)) continue;
+    if (node.kind !== "atom" || !isLost(place, settling)) continue;
 
-    if (parent !== ROOT && !settling.kept.has(parent))
-      return Result.fail(markupError("PLACEHOLDER_LOST", `${id} is missing.`));
+    if (!canHold(place, settling) || !hasSurePlace(place)) settling.flaws += 1;
 
-    repaired = withChildren(repaired, parent, (children) => restoreAtom(siblings, key, children));
+    if (!canHold(place, settling)) continue;
+
+    restored = withChildren(restored, parent, (children) =>
+      restoreAtom(siblings, node.key, children),
+    );
   }
 
-  return Result.ok(repaired);
-}
-
-const SPARSE_GROUPS = 2;
-
-function tooManyLost(lost: number, groups: number): boolean {
-  if (groups <= SPARSE_GROUPS) return lost > 0;
-
-  return lost * 2 > groups;
-}
-
-function groupIds(placements: Placements): string[] {
-  return [...placements.keys()].filter((id) => id.startsWith("<g"));
+  return restored;
 }
 
 export function missingGroups(source: InlineNode[], translated: InlineNode[]): number {
   const present = collectPlacements(translated);
 
-  return groupIds(collectPlacements(source)).filter((id) => !present.has(id)).length;
+  return [...collectPlacements(source).keys()].filter(
+    (id) => id.startsWith("<g") && !present.has(id),
+  ).length;
 }
 
 export function settleAgainstSource(
   source: InlineNode[],
   answer: InlineNode[],
-): Result<InlineNode[], MarkupError> {
+  terms: Terms = NO_TERMS,
+): Result<Settled, MarkupError> {
   const expected = collectPlacements(source);
-  const settling: Settling = { expected, kept: new Set(), atoms: new Map() };
-  const settled = settleGroups(withoutLeadingPhantomAtom(expected, answer), ROOT, settling);
-  const atomFailure = atomError(expected, settling.atoms);
+  const settling: Settling = {
+    terms,
+    lostTerms: [],
+    expected,
+    answered: collectPlacements(answer),
+    sources: new Map(sourceGroups(source)),
+    kept: new Set(),
+    flaws: 0,
+  };
+  const settled = settleNodes(withoutLeadingPhantomAtom(expected, answer), ROOT, settling);
+  const places = sourcePlaces(source);
+  const given = giveBackWords(places, settled, settling);
+  const nodes = restoreLostAtoms(places, restoreLostGroups(places, given, settling), settling);
 
-  if (atomFailure !== undefined) return Result.fail(atomFailure);
-
-  const repaired = reinsertLostAtoms(source, settled, settling);
-
-  if (repaired.isFailure) return Result.fail(repaired.getError());
-
-  const translated = repaired.getValue();
-
-  if (letterCount(source) > 0 && letterCount(translated) === 0)
+  if (letterCount(source) > 0 && letterCount(nodes) === 0)
     return Result.fail(markupError("TRANSLATION_EMPTY", "The translation has no text."));
 
-  const groups = groupIds(expected).length;
-  const lost = groups - settling.kept.size;
-
-  if (tooManyLost(lost, groups))
-    return Result.fail(markupError("PLACEHOLDER_LOST", `${lost} of ${groups} groups are missing.`));
-
-  return Result.ok(translated);
+  return Result.ok({ nodes, flaws: settling.flaws, lostTerms: settling.lostTerms });
 }

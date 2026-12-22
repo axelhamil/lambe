@@ -91,6 +91,10 @@ function plainText(outcome: SegmentOutcome | undefined): Option<string> {
   return plainTextOf(outcome.markup);
 }
 
+function isTooLong(outcome: SegmentOutcome | undefined): boolean {
+  return outcome?.status === "failed" && outcome.code === "SEGMENT_TOO_LONG";
+}
+
 function contentLength(block: Block): number {
   return textSlots(block.nodes).join("").trim().length;
 }
@@ -918,14 +922,18 @@ export class PageTranslationService extends ViewStateSource {
 
     const translations: BlockTranslation[] = [];
     const fallback: Block[] = [];
+    const tooLong = new Set<Block>();
 
     sendable.forEach((block, index) => {
       if (shown.whole.has(`${index}`)) return;
 
-      const nodes = structuredNodes(structured.getValue().get(`${index}`));
+      const outcome = structured.getValue().get(`${index}`);
+      const nodes = structuredNodes(outcome);
 
       if (nodes.isNone()) {
         fallback.push(block);
+
+        if (isTooLong(outcome)) tooLong.add(block);
 
         return;
       }
@@ -936,7 +944,7 @@ export class PageTranslationService extends ViewStateSource {
     const near = fallback.filter((block) => this.isWatched(block.id.value));
     const far = new Set(fallback.filter((block) => !near.includes(block)));
     const slotted = await this.translateSlots(
-      near.filter(wasSentWithMarkup),
+      near.filter((block) => tooLong.has(block) && wasSentWithMarkup(block)),
       session,
       policy,
       scope.signal,

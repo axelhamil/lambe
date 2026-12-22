@@ -74,7 +74,7 @@ const translatedWith =
         const markup = render(segment.markup, request);
 
         if (markup === undefined)
-          return { id: segment.id, status: "failed", code: "PLACEHOLDER_LOST" };
+          return { id: segment.id, status: "failed", code: "SEGMENT_TOO_LONG" };
 
         return { id: segment.id, status: "translated", markup, fromCache: false };
       }),
@@ -596,7 +596,7 @@ describe("PageTranslationService", () => {
     });
   });
 
-  test("failed_structured_segment_falls_back_to_text_slots", async () => {
+  test("a_segment_too_long_for_the_model_falls_back_to_text_slots", async () => {
     const { service, near, sentMarkup, committed } = setup({
       blocks: [LINKED],
       translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
@@ -615,6 +615,22 @@ describe("PageTranslationService", () => {
       kind: "text-slots",
       texts: ["fr Read ", "fr the docs", " fr before forking."],
     });
+  });
+
+  test("a_segment_the_model_refused_is_never_cut_into_words_without_their_sentence", async () => {
+    const { service, near, requests, committed } = setup({
+      blocks: [LINKED],
+      translate: async () =>
+        Result.ok([{ id: "0", status: "failed", code: "RESPONSE_MISSING_SEGMENT" }]),
+    });
+
+    await service.toggle();
+    near("linked", 0);
+    await service.whenIdle();
+
+    expect(requests()).toHaveLength(1);
+    expect(committed("linked")).toBeUndefined();
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
   });
 
   test("a_paragraph_translated_piece_by_piece_loses_no_space_when_its_marks_move", async () => {

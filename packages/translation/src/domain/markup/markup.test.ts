@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { InlineNode } from "../block/inline-node";
-import { parseMarkup, plainTextOf, toMarkup } from "./markup";
+import { parseMarkup, parseTolerant, plainTextOf, toMarkup } from "./markup";
 
 describe("markup", () => {
   test("roundtrips_text_atoms_and_nested_groups", () => {
@@ -87,5 +87,12 @@ describe("markup", () => {
     for (const markup of ["Run <x1/>", "<g1>read</g1>", "", "a <g1>b"]) {
       expect(plainTextOf(markup).isNone()).toBe(true);
     }
+  });
+
+  test.each([
+    ["le pont <g4>à haubans</g5> <g5>Rio</g5>", "le pont <g4>à haubans</g4> <g5>Rio</g5>"],
+    ["les <g8>Balkans>, un <g9>tribut</g9>", "les <g8>Balkans</g8>, un <g9>tribut</g9>"],
+  ])("parseTolerant_closes_a_group_whose_closing_tag_is_broken %#", (written, expected) => {
+    expect(toMarkup(parseTolerant(written))).toBe(expected);
   });
 });
