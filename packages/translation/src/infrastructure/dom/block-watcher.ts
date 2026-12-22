@@ -24,17 +24,21 @@ export interface IntersectionPort {
 
 export interface WatcherPorts {
   mutations(callback: (records: MutationRecord[]) => void): MutationPort;
-  intersections(
-    callback: (entries: ProximityEntry[]) => void,
-    options: { rootMargin: string },
-  ): IntersectionPort;
+  intersections(callback: (entries: ProximityEntry[]) => void, lookAhead: string): IntersectionPort;
   nextFrame(callback: () => void): void;
+}
+
+function marginsFor(lookAhead: string): IntersectionObserverInit {
+  return "scrollMargin" in IntersectionObserver.prototype
+    ? { scrollMargin: lookAhead }
+    : { rootMargin: lookAhead };
 }
 
 export function browserWatcherPorts(window: Window): WatcherPorts {
   return {
     mutations: (callback) => new MutationObserver(callback),
-    intersections: (callback, options) => new IntersectionObserver(callback, options),
+    intersections: (callback, lookAhead) =>
+      new IntersectionObserver(callback, marginsFor(lookAhead)),
     nextFrame: (callback) => {
       window.requestAnimationFrame(callback);
     },
@@ -63,9 +67,9 @@ interface BlockWatcherDeps {
 
 const MUTATION_OPTIONS: MutationObserverInit = { childList: true, subtree: true };
 
-const ONE_VIEWPORT_MARGIN = "100% 0px 100% 0px";
+const ONE_SCREEN_AHEAD = "100% 0px 100% 0px";
 
-const NO_MARGIN = "0px";
+const ON_SCREEN_ONLY = "0px";
 
 function rankOf(near: boolean, visible: boolean): Option<ProximityRank> {
   if (visible) return Option.some(0);
@@ -91,12 +95,14 @@ export class BlockWatcher {
 
   public constructor(private readonly deps: BlockWatcherDeps) {
     this.mutations = deps.ports.mutations((records) => this.collect(records));
-    this.near = deps.ports.intersections((entries) => this.report(entries, "near"), {
-      rootMargin: ONE_VIEWPORT_MARGIN,
-    });
-    this.viewport = deps.ports.intersections((entries) => this.report(entries, "visible"), {
-      rootMargin: NO_MARGIN,
-    });
+    this.near = deps.ports.intersections(
+      (entries) => this.report(entries, "near"),
+      ONE_SCREEN_AHEAD,
+    );
+    this.viewport = deps.ports.intersections(
+      (entries) => this.report(entries, "visible"),
+      ON_SCREEN_ONLY,
+    );
   }
 
   public start(initial: ReadBlock[]): void {
