@@ -25,7 +25,7 @@ import {
   type SegmentOutcome,
   type SegmentRequest,
 } from "./batch-translation.service";
-import type { ChatOptions } from "./ports/translation-provider";
+import type { ChatOptions, ChatReply } from "./ports/translation-provider";
 
 const CONTEXT_TOKENS = 2048;
 
@@ -50,6 +50,10 @@ const inputBudget = maxInputTokens(
   translateGemmaPrompt.overheadTokens({ source, target, brief, guidelines: "" }),
 );
 
+const complete = (text: string): ChatReply => ({ text, isCut: false });
+
+const cut = (text: string): ChatReply => ({ text, isCut: true });
+
 const sentBatch = (messages: ChatMessage[]): string => {
   const content = messages.at(-1)?.content ?? "";
 
@@ -60,16 +64,18 @@ const NUMBER = /^\[\d+\] /;
 
 const echo =
   (translate: (markup: string) => string) =>
-  async (messages: ChatMessage[]): Promise<Result<string, ProviderError>> =>
+  async (messages: ChatMessage[]): Promise<Result<ChatReply, ProviderError>> =>
     Result.ok(
-      sentBatch(messages)
-        .split("\n")
-        .map((line) => {
-          const number = NUMBER.exec(line)?.[0] ?? "";
+      complete(
+        sentBatch(messages)
+          .split("\n")
+          .map((line) => {
+            const number = NUMBER.exec(line)?.[0] ?? "";
 
-          return `${number}${translate(line.slice(number.length))}`;
-        })
-        .join("\n"),
+            return `${number}${translate(line.slice(number.length))}`;
+          })
+          .join("\n"),
+      ),
     );
 
 const french = (markup: string): string => `fr: ${markup}`;
@@ -150,13 +156,13 @@ const streaming =
   async (
     _messages: ChatMessage[],
     options: ChatOptions,
-  ): Promise<Result<string, ProviderError>> => {
+  ): Promise<Result<ChatReply, ProviderError>> => {
     for (const delta of deltas) {
       options.onText?.(delta);
       onDelta();
     }
 
-    return Result.ok(deltas.join(""));
+    return Result.ok(complete(deltas.join("")));
   };
 
 const emitted = () => mock((_outcome: SegmentOutcome) => {});
@@ -203,8 +209,8 @@ describe("BatchTranslationService", () => {
 
   test("invented_atom_on_plain_text_is_retried_alone_then_succeeds", async () => {
     const { provider, service, written } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Bonjour <x2/>.")));
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Bonjour.")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour <x2/>."))));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
 
     const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
 
@@ -219,7 +225,7 @@ describe("BatchTranslationService", () => {
     const { provider, service, written } = setup();
     const source = "Read <g1>the docs</g1> and <g2>the guides</g2> of <g3>the API</g3> first.";
     const merged = "Lisez <g1>la documentation et les guides</g1> de <g3>l'API</g3> d'abord.";
-    provider.chat.mockResolvedValueOnce(Result.ok(seg(merged)));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg(merged))));
 
     const result = await service.translate(request([{ id: "a", markup: source }]));
 
@@ -239,7 +245,7 @@ describe("BatchTranslationService", () => {
   test("missing_group_keeps_translated_text_as_plain_text", async () => {
     const { provider, service } = setup();
     provider.chat.mockResolvedValueOnce(
-      Result.ok(seg("Lisez la documentation, puis <g2>forkez</g2> et <g3>clonez</g3>.")),
+      Result.ok(complete(seg("Lisez la documentation, puis <g2>forkez</g2> et <g3>clonez</g3>."))),
     );
 
     const result = await service.translate(
@@ -263,7 +269,9 @@ describe("BatchTranslationService", () => {
     const { provider, service } = setup();
     provider.chat.mockResolvedValueOnce(
       Result.ok(
-        "[1] Lisez <g1]la doc</g1>, <g2>la FAQ</g2> et <g3>le guide.\n[2] Puis <g>forkez</g1>.",
+        complete(
+          "[1] Lisez <g1]la doc</g1>, <g2>la FAQ</g2> et <g3>le guide.\n[2] Puis <g>forkez</g1>.",
+        ),
       ),
     );
 
@@ -291,7 +299,9 @@ describe("BatchTranslationService", () => {
     const source = "Los Angeles is the largest city.<x4/> It is in California.";
     const repaired = "Los Angeles est la plus grande ville.<x4/> Elle est en Californie.";
     provider.chat.mockResolvedValueOnce(
-      Result.ok("[1] Los Angeles est la plus grande ville. Elle est en Californie.\n[2] Bonjour."),
+      Result.ok(
+        complete("[1] Los Angeles est la plus grande ville. Elle est en Californie.\n[2] Bonjour."),
+      ),
     );
 
     const result = await service.translate(
@@ -319,10 +329,12 @@ describe("BatchTranslationService", () => {
     const docs = "Read <g1>the docs</g1> now.";
     const guide = "See <g1>the guide</g1> later.";
     provider.chat.mockResolvedValueOnce(
-      Result.ok("[1] Lisez la doc maintenant.\n[2] Bonjour.\n[3] Voir le guide plus tard."),
+      Result.ok(
+        complete("[1] Lisez la doc maintenant.\n[2] Bonjour.\n[3] Voir le guide plus tard."),
+      ),
     );
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Lisez la doc maintenant.")));
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Voir le guide plus tard.")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Lisez la doc maintenant."))));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Voir le guide plus tard."))));
 
     const result = await service.translate(
       request([
@@ -343,7 +355,9 @@ describe("BatchTranslationService", () => {
   test("broken_group_tags_retry_success_is_accepted", async () => {
     const { provider, service, written } = setup();
     const docs = "Read <g1>the docs</g1> now.";
-    provider.chat.mockResolvedValueOnce(Result.ok("[1] Lisez la doc maintenant.\n[2] Bonjour."));
+    provider.chat.mockResolvedValueOnce(
+      Result.ok(complete("[1] Lisez la doc maintenant.\n[2] Bonjour.")),
+    );
 
     const result = await service.translate(
       request([
@@ -367,7 +381,7 @@ describe("BatchTranslationService", () => {
 
   test("duplicated_placeholder_is_rejected", async () => {
     const { provider, service, written } = setup();
-    provider.chat.mockResolvedValue(Result.ok(seg("Lancez <x1/> <x1/> maintenant.")));
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("Lancez <x1/> <x1/> maintenant."))));
 
     const result = await service.translate(request([{ id: "a", markup: RUN }]));
 
@@ -379,7 +393,7 @@ describe("BatchTranslationService", () => {
 
   test("group_moved_out_of_parent_is_failed_STRUCTURE_MOVED_without_a_retry", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValue(Result.ok(seg("Voir <g1>le guide</g1> <x1/>.")));
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("Voir <g1>le guide</g1> <x1/>."))));
 
     const result = await service.translate(
       request([{ id: "a", markup: "See <g1>the <x1/> guide</g1>." }]),
@@ -444,7 +458,7 @@ describe("BatchTranslationService", () => {
 
   test("segment_spilled_onto_a_second_line_is_retried_alone", async () => {
     const { provider, service, written, batchesSent } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok("[1] Lancez\nici\n[2] Bonjour."));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] Lancez\nici\n[2] Bonjour.")));
 
     const result = await service.translate(
       request([
@@ -468,7 +482,9 @@ describe("BatchTranslationService", () => {
 
   test("several_spilled_segments_are_retried_together_in_one_call", async () => {
     const { provider, service, batchesSent } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok("[1] Lisez\nici\n[2] Bonjour.\n[3] la\ndoc"));
+    provider.chat.mockResolvedValueOnce(
+      Result.ok(complete("[1] Lisez\nici\n[2] Bonjour.\n[3] la\ndoc")),
+    );
 
     const result = await service.translate(
       request([
@@ -489,7 +505,7 @@ describe("BatchTranslationService", () => {
 
   test("provider_forbidden_fails_the_whole_call_and_keeps_only_validated_segments_cached", async () => {
     const { provider, service, written } = setup({ maxSegmentsPerBatch: 1 });
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Bonjour.")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
     provider.chat.mockResolvedValueOnce(
       Result.fail(providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.")),
     );
@@ -577,7 +593,7 @@ describe("BatchTranslationService", () => {
         emittedDuringStream = onOutcome.mock.calls.length;
       }),
     );
-    provider.chat.mockResolvedValueOnce(Result.ok(seg("Lancez <x1/> maintenant.")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Lancez <x1/> maintenant."))));
 
     await service.translate(
       request([
@@ -610,8 +626,8 @@ describe("BatchTranslationService", () => {
     provider.chat.mockImplementationOnce(
       streaming(["[1] Bonjour.\n", "[2] Au revoir.\n", "[1] Salut."]),
     );
-    provider.chat.mockResolvedValueOnce(Result.ok("Bonjour à tous."));
-    provider.chat.mockResolvedValueOnce(Result.ok("Au revoir."));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour à tous.")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("Au revoir.")));
 
     const result = await service.translate(
       request([
@@ -705,7 +721,7 @@ describe("BatchTranslationService", () => {
     const shortening = { maxLength: 9, draft: "Lancez-le donc maintenant." };
 
     await service.translate(request([{ id: "a", markup: RUN }]));
-    provider.chat.mockImplementation(async () => Result.ok("nothing\nusable\nat all"));
+    provider.chat.mockImplementation(async () => Result.ok(complete("nothing\nusable\nat all")));
     const result = await service.translate(
       request([
         { id: "a", markup: RUN, shortening },
@@ -762,7 +778,7 @@ describe("BatchTranslationService", () => {
     provider.chat.mockImplementationOnce(async () => {
       controller.abort();
 
-      return Result.ok(seg("Bonjour."));
+      return Result.ok(complete(seg("Bonjour.")));
     });
 
     const result = await service.translate(
@@ -795,7 +811,7 @@ describe("BatchTranslationService", () => {
   test("empty_group_dropped_by_the_model_is_restored_cached_and_not_requested_again", async () => {
     const markup = "About forks<g2></g2>";
     const first = setup();
-    first.provider.chat.mockResolvedValue(Result.ok(seg("À propos des forks")));
+    first.provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
     const result = await first.service.translate(request([{ id: "a", markup }]));
 
@@ -830,7 +846,7 @@ describe("BatchTranslationService", () => {
 
   test("empty_group_after_text_stays_after_the_text_and_not_after_the_previous_atom", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValue(Result.ok(seg("À propos des forks")));
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
     const result = await service.translate(
       request([{ id: "a", markup: "<x1/>About forks<g2></g2>" }]),
@@ -848,7 +864,7 @@ describe("BatchTranslationService", () => {
 
   test("empty_group_at_the_start_before_text_stays_at_the_start", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValue(Result.ok(seg("À propos des forks")));
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
     const result = await service.translate(
       request([{ id: "a", markup: "<g2></g2>About forks<x1/>" }]),
@@ -915,7 +931,7 @@ describe("BatchTranslationService", () => {
 
   test("structure_check_still_guards_the_core_left_after_edge_peeling", async () => {
     const { provider, service, written } = setup();
-    provider.chat.mockResolvedValue(Result.ok(seg("Démarrez maintenant")));
+    provider.chat.mockResolvedValue(Result.ok(complete(seg("Démarrez maintenant"))));
 
     const result = await service.translate(
       request([{ id: "a", markup: "<x1/> <g2><g3>Get <g4>started</g4> now</g3></g2>" }]),
@@ -973,7 +989,7 @@ describe("BatchTranslationService", () => {
 
   test("placeholder_copied_instead_of_the_numbers_is_read_in_order_in_one_call", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok("[N] 1. Bonjour.\n[N] 2. Au revoir."));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("[N] 1. Bonjour.\n[N] 2. Au revoir.")));
 
     const result = await service.translate(
       request([
@@ -1020,7 +1036,7 @@ describe("BatchTranslationService", () => {
   test("unusable_replies_never_repeat_a_request_and_stop_after_the_units", async () => {
     const { provider, service, batchesSent, written } = setup();
     const markups = ["One", "Two", "Three", "Four", "Five", "Six"];
-    provider.chat.mockResolvedValue(Result.ok(""));
+    provider.chat.mockResolvedValue(Result.ok(complete("")));
 
     const result = await service.translate(
       request(markups.map((markup) => ({ id: markup, markup }))),
@@ -1043,8 +1059,8 @@ describe("BatchTranslationService", () => {
 
   test("unusable_reply_to_a_single_segment_is_asked_once_more_without_a_number", async () => {
     const { provider, service, batchesSent } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok(""));
-    provider.chat.mockResolvedValueOnce(Result.ok("Bonjour."));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour.")));
 
     const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
 
@@ -1056,7 +1072,7 @@ describe("BatchTranslationService", () => {
 
   test("single_segment_answered_on_several_lines_keeps_all_of_them", async () => {
     const { provider, service } = setup();
-    provider.chat.mockResolvedValueOnce(Result.ok("[1] Bonjour.\n[2] Ça va ?"));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] Bonjour.\n[2] Ça va ?")));
 
     const result = await service.translate(request([{ id: "a", markup: "hello how are you" }]));
 
@@ -1064,5 +1080,84 @@ describe("BatchTranslationService", () => {
       { id: "a", status: "translated", markup: "Bonjour. Ça va ?", fromCache: false },
     ]);
     expect(provider.chat).toHaveBeenCalledTimes(1);
+  });
+
+  test("cut_batch_keeps_the_whole_segments_and_asks_only_for_the_cut_and_missing_ones", async () => {
+    const { provider, service, written, batchesSent } = setup();
+    provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Un.\n[2] Deux.\n[3] Tro")));
+
+    const result = await service.translate(
+      request(["One", "Two", "Three", "Four"].map((markup) => ({ id: markup, markup }))),
+    );
+
+    expect(batchesSent().slice(1)).toEqual(["[1] Three\n[2] Four"]);
+    expect(
+      result.getValue().map((outcome) => outcome.status === "translated" && outcome.markup),
+    ).toEqual(["Un.", "Deux.", "fr: Three", "fr: Four"]);
+    expect([...written().values()]).toEqual(["Un.", "Deux.", "fr: Three", "fr: Four"]);
+  });
+
+  test("cut_single_segment_is_asked_once_more_with_a_larger_limit", async () => {
+    const { provider, service, written } = setup();
+    provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Bonjour.\n[2] Comment al")));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour. Comment allez-vous ?")));
+
+    await service.translate(request([{ id: "a", markup: "Hello. How are you?" }]));
+    const [usual, larger] = provider.chat.mock.calls.map(([, options]) => options.maxOutputTokens);
+
+    expect(provider.chat).toHaveBeenCalledTimes(2);
+    expect(larger).toBeGreaterThan(usual ?? Number.POSITIVE_INFINITY);
+    expect(larger).toBeLessThan(CONTEXT_TOKENS);
+    expect([...written().values()]).toEqual(["Bonjour. Comment allez-vous ?"]);
+  });
+
+  test("replies_always_cut_never_repeat_a_request_and_leave_the_segments_failed", async () => {
+    const { provider, service, written, batchesSent } = setup();
+    provider.chat.mockResolvedValue(Result.ok(cut("[1] Bon")));
+
+    const result = await service.translate(
+      request(["One", "Two", "Three"].map((markup) => ({ id: markup, markup }))),
+    );
+
+    expect(batchesSent()).toEqual([
+      "[1] One\n[2] Two\n[3] Three",
+      "[1] One\n[2] Two",
+      "[1] One",
+      "One",
+      "[1] Two",
+      "Two",
+      "[1] Three",
+      "Three",
+    ]);
+    expect(result.getValue()).toEqual(
+      ["One", "Two", "Three"].map((id) => ({ id, status: "failed", code: "SEGMENT_TOO_LONG" })),
+    );
+    expect(written().size).toBe(0);
+  });
+
+  test("cut_segment_is_not_asked_again_when_the_context_leaves_no_larger_limit", async () => {
+    const { provider, service } = setup();
+    provider.chat.mockResolvedValue(Result.ok(cut("[1] Les fourches")));
+    const markup = "a".repeat((inputBudget - 10) * 3);
+
+    const result = await service.translate(request([{ id: "a", markup }]));
+
+    expect(provider.chat).toHaveBeenCalledTimes(1);
+    expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "SEGMENT_TOO_LONG" }]);
+  });
+
+  test("cut_shorter_version_is_dropped_without_another_request", async () => {
+    const { provider, service, written } = setup();
+    provider.chat.mockResolvedValue(Result.ok(cut("[1] Lancez")));
+
+    const result = await service.translate(
+      request([
+        { id: "a", markup: "Run it now.", shortening: { maxLength: 9, draft: "Lancez-le donc." } },
+      ]),
+    );
+
+    expect(provider.chat).toHaveBeenCalledTimes(1);
+    expect(result.getValue()[0]?.status).toBe("failed");
+    expect(written().size).toBe(0);
   });
 });

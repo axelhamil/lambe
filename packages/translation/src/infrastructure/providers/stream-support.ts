@@ -1,6 +1,6 @@
 import { Result } from "@lambe/kernel/result";
 import { z } from "zod";
-import type { GenerationStats } from "../../application/ports/translation-provider";
+import type { ChatReply, GenerationStats } from "../../application/ports/translation-provider";
 import {
   type ProviderError,
   providerError,
@@ -9,7 +9,9 @@ import {
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
-export type ChatResult = Result<string, ProviderError>;
+export type ChatResult = Result<ChatReply, ProviderError>;
+
+export const CUT_BY_LENGTH = "length";
 
 export interface StreamListeners {
   onText: (delta: string) => void;

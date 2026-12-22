@@ -382,7 +382,7 @@ describe("CaptionTranslationService", () => {
     });
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
     expect(flags()).toEqual([true, true, false]);
-    expect(service.state()).toEqual({ kind: "translated" });
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
   });
 
   test("jumps_move_the_video_only_while_the_translation_is_on", async () => {

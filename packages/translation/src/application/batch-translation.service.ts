@@ -8,6 +8,7 @@ import {
 } from "../domain/batch/batch-format";
 import {
   estimateTokens,
+  largestOutputTokens,
   maxInputTokens,
   maxOutputTokens,
   planBatches,
@@ -37,7 +38,7 @@ import { promptVersionOf } from "../domain/prompt/prompt-version";
 import { type ProviderError, requestCancelled } from "../domain/provider/provider-error";
 import type { Hasher } from "./ports/hasher";
 import type { TranslationCache } from "./ports/translation-cache";
-import type { TranslationProvider } from "./ports/translation-provider";
+import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
 
 export interface SegmentRequest {
   id: string;
@@ -104,6 +105,7 @@ interface RunScope {
   request: BatchRequest;
   run: BatchRun;
   signal: AbortSignal | undefined;
+  overheadTokens: number;
 }
 
 type AttemptStage = "batch" | "part" | "unit";
@@ -112,6 +114,7 @@ interface Attempt {
   pieces: Piece[];
   stage: AttemptStage;
   form: BatchForm;
+  outputTokens: number;
 }
 
 function rewrap(shell: EdgeShell, markup: string): PieceResult {
@@ -130,9 +133,21 @@ function validate(piece: Piece, response: string | undefined): PieceResult {
     .mapError((error): SegmentFailureCode => error.code);
 }
 
+function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceResults {
+  if (isCut && pieces.length === 1)
+    return new Map(pieces.map((piece) => [piece, Result.fail("SEGMENT_TOO_LONG")]));
+
+  const sources = pieces.map(({ markup }) => markup);
+  const decoded = isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
+
+  return new Map(pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]));
+}
+
 const PLACEHOLDER = /<(?:x\d+\/|g\d+)>/;
 
 function worthRetrying(piece: Piece, code: SegmentFailureCode): boolean {
+  if (code === "SEGMENT_TOO_LONG") return false;
+
   return code === "RESPONSE_MISSING_SEGMENT" || !PLACEHOLDER.test(piece.markup);
 }
 
@@ -156,6 +171,26 @@ function halvesOf(pieces: Piece[]): Piece[][] {
 
 function unitsOf(pieces: Piece[]): Piece[][] {
   return pieces.map((piece) => [piece]);
+}
+
+function encodedPieces(pieces: Piece[]): string {
+  return encodeBatch(pieces.map(({ markup }, index) => ({ n: index + 1, markup })));
+}
+
+function usualOutputTokens(pieces: Piece[]): number {
+  return maxOutputTokens(estimateTokens(encodedPieces(pieces)));
+}
+
+function wasCutAlone({ pieces }: Attempt, results: PieceResults): boolean {
+  return pieces.every((piece) => {
+    const result = results.get(piece);
+
+    return (
+      piece.shortening === undefined &&
+      result?.isFailure === true &&
+      result.getError() === "SEGMENT_TOO_LONG"
+    );
+  });
 }
 
 function smallerParts({ pieces, stage }: Attempt, failed: Piece[]): Piece[][] {
@@ -183,6 +218,7 @@ function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Atte
       pieces: part,
       stage: part.length === 1 ? "unit" : "part",
       form: pieces.length === 1 ? "bare" : "numbered",
+      outputTokens: usualOutputTokens(part),
     }));
 }
 
@@ -408,7 +444,8 @@ export class BatchTranslationService {
     const groups = await this.groupsOf(request);
     const cached = await this.readCache(groups, request.cachePolicy);
     const run = new BatchRun(this.deps.cache, options.onOutcome ?? ignoreOutcome);
-    const budget = this.inputBudget(request);
+    const overheadTokens = this.overheadTokens(request);
+    const budget = maxInputTokens(this.deps.contextTokens, overheadTokens);
     const pieceBudget = budget - this.wrapperTokens();
     const pieces: Piece[] = [];
 
@@ -435,6 +472,7 @@ export class BatchTranslationService {
       request,
       run,
       signal: options.signal,
+      overheadTokens,
     });
 
     await run.flushed();
@@ -498,7 +536,7 @@ export class BatchTranslationService {
     return this.deps.cache.getMany(groups.map(({ key }) => key));
   }
 
-  private inputBudget(request: BatchRequest): number {
+  private overheadTokens(request: BatchRequest): number {
     const overhead = this.deps.prompt.overheadTokens({
       source: request.source,
       target: request.target,
@@ -511,7 +549,7 @@ export class BatchTranslationService {
       0,
     );
 
-    return maxInputTokens(this.deps.contextTokens, overhead + drafts);
+    return overhead + drafts;
   }
 
   private wrapperTokens(): number {
@@ -550,7 +588,12 @@ export class BatchTranslationService {
     for (const batch of batches) {
       const members = batch.flatMap(({ n }) => pieces[n - 1] ?? []);
       const translated = await this.translateTogether(
-        { pieces: members, stage: firstStageOf(members), form: "numbered" },
+        {
+          pieces: members,
+          stage: firstStageOf(members),
+          form: "numbered",
+          outputTokens: usualOutputTokens(members),
+        },
         scope,
       );
 
@@ -561,18 +604,23 @@ export class BatchTranslationService {
   }
 
   private async translateTogether(
-    { pieces, stage, form }: Attempt,
+    planned: Attempt,
     scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
-    const pending = pieces.filter((piece) => !scope.run.isSettled(piece.group));
+    const pending = planned.pieces.filter((piece) => !scope.run.isSettled(piece.group));
 
     if (pending.length === 0) return Result.ok();
 
-    const results = await this.ask(pending, form, scope);
+    const attempt: Attempt = { ...planned, pieces: pending };
+    const results = await this.ask(attempt, scope);
 
     if (results.isFailure) return Result.fail(results.getError());
 
-    const retries = retriesOf({ pieces: pending, stage, form }, results.getValue(), scope.run);
+    const longer = this.longerAttempt(attempt, results.getValue(), scope);
+
+    if (longer.isSome()) return this.translateTogether(longer.unwrap(), scope);
+
+    const retries = retriesOf(attempt, results.getValue(), scope.run);
 
     for (const retry of retries) {
       const retried = await this.translateTogether(retry, scope);
@@ -583,9 +631,25 @@ export class BatchTranslationService {
     return Result.ok();
   }
 
+  private longerAttempt(
+    attempt: Attempt,
+    results: PieceResults,
+    { overheadTokens }: RunScope,
+  ): Option<Attempt> {
+    const outputTokens = largestOutputTokens(
+      this.deps.contextTokens,
+      overheadTokens,
+      encodedPieces(attempt.pieces),
+    );
+
+    if (!wasCutAlone(attempt, results) || outputTokens <= attempt.outputTokens)
+      return Option.none();
+
+    return Option.some({ ...attempt, stage: "unit", form: "bare", outputTokens });
+  }
+
   private async ask(
-    pieces: Piece[],
-    form: BatchForm,
+    { pieces, form, outputTokens }: Attempt,
     { request, run, signal }: RunScope,
   ): Promise<Result<PieceResults, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
@@ -605,20 +669,11 @@ export class BatchTranslationService {
     });
     const response = await this.deps.provider.chat(messages, {
       contextTokens: this.deps.contextTokens,
-      maxOutputTokens: maxOutputTokens(estimateTokens(encodeBatch(segments))),
+      maxOutputTokens: outputTokens,
       signal,
       onText: streamedSegments(pieces, run),
     });
 
-    return response.map((text) => {
-      const decoded = decodeBatch(
-        text,
-        pieces.map((piece) => piece.markup),
-      );
-
-      return new Map(
-        pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]),
-      );
-    });
+    return response.map((reply) => resultsOf(pieces, reply));
   }
 }
