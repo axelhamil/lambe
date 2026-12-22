@@ -1,7 +1,7 @@
 import { appendNode, type InlineNode } from "../block/inline-node";
 import { collectPlacements, placeholderId, textOf } from "./settling";
 
-const STRAY_TAG = /<[^\p{L}\p{N}\s<>]{0,3}[gx]\d+\s*\/?>/gu;
+const STRAY_TAG = /<[^\p{L}\p{N}\s<>]{0,3}([gx]\d+)\s*\/?>/gu;
 
 const NAMED_ENTITY = /&([a-z]+);/giu;
 
@@ -70,6 +70,16 @@ export function withoutStrayMarks(source: InlineNode[], written: InlineNode[]): 
   const given = textOf(source);
 
   return mapTexts(written, (text) => cleaned(text, given));
+}
+
+function tagsIn(markup: string): string[] {
+  return [...markup.matchAll(STRAY_TAG)].flatMap(([, tag]) => tag ?? []);
+}
+
+export function inventsTags(source: string, written: string): boolean {
+  const given = tagsIn(source);
+
+  return tagsIn(written).some((tag) => !given.includes(tag));
 }
 
 export function withKnownTags(source: InlineNode[], written: InlineNode[]): InlineNode[] {

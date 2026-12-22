@@ -1167,6 +1167,108 @@ describe("BatchTranslationService", () => {
     expect(moved.getValue()[0]).toMatchObject({ status: "translated", fromCache: true });
   });
 
+  describe("when_the_surroundings_leak_into_a_translation", () => {
+    const previous = "You can create one, but you will more likely get it from another operation.";
+    const leaked = "Constructeur : vous pouvez en créer un, mais une autre opération le renvoie";
+    const near = (segments: SegmentRequest[]): BatchRequest => ({
+      ...request(segments),
+      surroundings: { section: "Request", previous },
+    });
+    const sendsSurroundings = (messages: ChatMessage[]): boolean =>
+      messages.at(-1)?.content.includes(previous) ?? false;
+
+    test("the_segment_is_asked_once_more_without_them_and_the_leak_is_never_shown_nor_cached", async () => {
+      const { provider, service, written } = setup();
+      const onOutcome = emitted();
+      const { onDraft, drafts } = drafted();
+      provider.chat.mockImplementationOnce(streaming([`[1] ${leaked}`, "\n[2] Propriétés"]));
+      provider.chat.mockImplementationOnce(streaming(["[1] Constructeur", "\n"]));
+
+      const result = await service.translate(
+        near([
+          { id: "a", markup: "Constructor" },
+          { id: "b", markup: "Properties" },
+        ]),
+        { onOutcome, onDraft },
+      );
+
+      expect(result.getValue()).toMatchObject([
+        { id: "a", markup: "Constructeur" },
+        { id: "b", markup: "Propriétés" },
+      ]);
+      expect(provider.chat.mock.calls.map(([messages]) => sendsSurroundings(messages))).toEqual([
+        true,
+        false,
+      ]);
+      expect(sentBatch(provider.chat.mock.calls[1]?.[0] ?? [])).toBe("[1] Constructor");
+      expect(JSON.stringify([onOutcome.mock.calls, drafts()])).not.toContain("opération");
+      expect([...written().values()].toSorted()).toEqual(["Constructeur", "Propriétés"]);
+    });
+
+    test("a_long_text_is_not_drafted_while_they_may_leak", async () => {
+      const { provider, service } = setup();
+      const { onDraft, drafts } = drafted();
+      provider.chat.mockImplementationOnce(streaming(["[1] Vous pouvez", " en créer", " un"]));
+
+      await service.translate(near([{ id: "a", markup: LONG_TEXT }]), { onDraft });
+
+      expect(drafts()).toEqual([]);
+    });
+
+    test("a_reply_cut_by_the_leak_is_asked_again_without_them", async () => {
+      const { provider, service } = setup();
+      provider.chat.mockImplementation(async (messages) =>
+        sendsSurroundings(messages) ? Result.ok(cut(seg(leaked))) : echo(french)(messages),
+      );
+
+      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+
+      expect(result.getValue()).toMatchObject([{ markup: "fr: Constructor" }]);
+      expect(provider.chat).toHaveBeenCalledTimes(2);
+    });
+
+    test("a_reply_with_tags_that_were_never_sent_is_asked_again_without_them", async () => {
+      const { provider, service, written } = setup();
+      const onOutcome = emitted();
+      provider.chat.mockImplementationOnce(streaming(["[1] <x1/> Aidez MDN.", "\n[2] Fin", "\n"]));
+      provider.chat.mockImplementationOnce(streaming(["[1] Promesse", "\n"]));
+
+      await service.translate(
+        near([
+          { id: "a", markup: "Promise" },
+          { id: "b", markup: "End" },
+        ]),
+        { onOutcome },
+      );
+
+      expect(JSON.stringify(onOutcome.mock.calls)).not.toContain("Aidez");
+      expect([...written().values()].toSorted()).toEqual(["Fin", "Promesse"]);
+    });
+
+    test("a_segment_they_keep_unreadable_is_asked_again_without_them", async () => {
+      const { provider, service } = setup();
+      provider.chat.mockImplementation(async (messages) =>
+        sendsSurroundings(messages)
+          ? Result.ok(complete("Constructeur\nune autre opération"))
+          : echo(french)(messages),
+      );
+
+      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+
+      expect(result.getValue()).toMatchObject([{ markup: "fr: Constructor" }]);
+    });
+
+    test("a_translation_that_is_long_without_them_is_kept", async () => {
+      const { provider, service } = setup();
+      provider.chat.mockImplementation(echo(() => leaked));
+
+      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+
+      expect(result.getValue()).toMatchObject([{ status: "translated", markup: leaked }]);
+      expect(provider.chat).toHaveBeenCalledTimes(2);
+    });
+  });
+
   test("a_segment_whose_term_did_not_fit_in_the_request_is_not_cached", async () => {
     const glossary = Array.from({ length: 30 }, (_, index) => ({
       term: `word${index + 10}`,

@@ -79,7 +79,11 @@ function captionRules({ segments, form }: PromptInput): string[] {
   ];
 }
 
+const NEEDS_PROTECTION = /[<&\u00a0]/u;
+
 function pageRules({ segments, form }: PromptInput): string[] {
+  if (form === "bare" && !segments.some(({ markup }) => NEEDS_PROTECTION.test(markup))) return [];
+
   if (form === "bare")
     return [`Keep ${TAGS} and translate the text around and between them. ${PROTECTED_RULE}`];
 

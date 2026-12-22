@@ -12,7 +12,7 @@ function widthOf(character: string): number {
   return WIDE.test(character) ? 2 : 1;
 }
 
-function totalWidth(text: string): number {
+export function totalWidth(text: string): number {
   return [...text].reduce((sum, character) => sum + widthOf(character), 0);
 }
 

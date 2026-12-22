@@ -162,6 +162,12 @@ describe("DomPageSurface surroundings", () => {
     expect(surroundingsOf(body, "Hold")).toEqual({ section: "Rowing", previous: "" });
   });
 
+  test("a_heading_knows_only_its_section", () => {
+    const body = "<main><h1>Request</h1><p>You can create one.</p><h2>Constructor</h2></main>";
+
+    expect(surroundingsOf(body, "Constructor")).toEqual({ section: "Request", previous: "" });
+  });
+
   test("the_first_block_has_no_surroundings", () => {
     expect(surroundingsOf("<main><p>Alone.</p></main>", "Alone")).toEqual({
       section: "",
