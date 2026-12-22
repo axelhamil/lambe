@@ -14,6 +14,7 @@ import type { PageBrief } from "../../domain/page/page-brief";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import { BlockWatcher, browserWatcherPorts, type WatcherPorts } from "./block-watcher";
 import { cleanText } from "./clean-text";
+import { boxParent, deepElementAt, flatClosest, flatParent } from "./flat-tree";
 import { HeldHeights } from "./held-heights";
 import { readPageBrief } from "./page-brief-reader";
 
@@ -469,15 +470,15 @@ export class DomPageSurface implements PageSurface {
   }
 
   public passageAt(point: PagePoint): Option<BlockId> {
-    const hit = this.deps.doc.elementFromPoint(point.x, point.y);
+    const hit = deepElementAt(this.deps.doc, point.x, point.y);
 
     if (!hit) return Option.none();
 
-    const container = this.reader.containerOf(hit);
+    const around = this.ancestorsInBlock(hit);
     const found = [...this.reads.values()]
       .filter(
         ({ scope }) =>
-          scope[0]?.parentElement === container || scope.some((node) => node.contains(hit)),
+          (scope[0] && around.has(boxParent(scope[0]))) || scope.some((node) => node.contains(hit)),
       )
       .find((read) => holds(boxOf(read), point));
 
@@ -490,16 +491,27 @@ export class DomPageSurface implements PageSurface {
     return Option.fromNullable(read && boxOf(read));
   }
 
+  private ancestorsInBlock(hit: Element): ReadonlySet<Element | null> {
+    const container = this.reader.containerOf(hit);
+    const around = new Set([container]);
+
+    for (let el: Element | null = hit; el && el !== container; el = flatParent(el)) around.add(el);
+
+    return around;
+  }
+
   private takesDrafts(key: string): boolean {
     const parent = this.containerOf(key);
 
-    if (!parent || parent.closest(ANNOUNCED)) return false;
+    if (!parent || flatClosest(parent, ANNOUNCED)) return false;
 
     return !this.deps.window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   private containerOf(key: string): Element | null | undefined {
-    return this.reads.get(key)?.scope[0]?.parentElement;
+    const first = this.reads.get(key)?.scope[0];
+
+    return first && boxParent(first);
   }
 
   private showDrafts(): void {

@@ -1,4 +1,5 @@
 import type { TranslatedRole } from "../../../domain/block/block";
+import { closestAround, flatClosest, flatContains } from "../flat-tree";
 import { findMainRegion, textLengthOf } from "./main-region";
 import { isInMenu } from "./menu-selector";
 
@@ -42,17 +43,7 @@ function mainTextOf(doc: Document): MainText {
 }
 
 function onlyInteractive(texts: Text[]): boolean {
-  return (
-    texts.length > 0 && texts.every((text) => text.parentElement?.closest(INTERACTIVE_SELECTOR))
-  );
-}
-
-function isWithin(el: Element, matches: (el: Element) => boolean): boolean {
-  if (matches(el)) return true;
-
-  const root = el.getRootNode();
-
-  return root instanceof ShadowRoot && isWithin(root.host, matches);
+  return texts.length > 0 && texts.every((text) => closestAround(text, INTERACTIVE_SELECTOR));
 }
 
 export class GeneralRoles {
@@ -89,7 +80,7 @@ export class GeneralRoles {
   public roleOf(el: Element, texts: Text[]): TranslatedRole {
     if (isInMenu(el)) return "menu";
 
-    if (isWithin(el, (inner) => inner.closest(ARTICLE_SELECTOR) !== null)) return "main";
+    if (flatClosest(el, ARTICLE_SELECTOR)) return "main";
 
     if (onlyInteractive(texts)) return "menu";
 
@@ -99,19 +90,16 @@ export class GeneralRoles {
   private isMain(el: Element): boolean {
     const { mainText } = this;
 
-    if (el.closest("h1")) return true;
+    if (flatClosest(el, "h1")) return true;
 
     if (mainText.kind === "landmarks")
       return (
-        (!mainText.articlesHoldIt || el.closest("p") !== null) &&
-        isWithin(el, (inner) => inner.closest(MAIN_SELECTOR) !== null)
+        (!mainText.articlesHoldIt || flatClosest(el, "p") !== null) &&
+        flatClosest(el, MAIN_SELECTOR) !== null
       );
 
-    if (mainText.kind === "region" && mainText.region.isConnected) {
-      const { region } = mainText;
-
-      return isWithin(el, (inner) => region.contains(inner));
-    }
+    if (mainText.kind === "region" && mainText.region.isConnected)
+      return flatContains(mainText.region, el);
 
     return true;
   }

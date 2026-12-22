@@ -1,4 +1,5 @@
 import type { ReadBlock } from "./block-reader";
+import { flatChildren, flatParent } from "./flat-tree";
 
 const displayOf = (element: Element): string =>
   element.ownerDocument.defaultView?.getComputedStyle(element).display ?? "";
@@ -18,7 +19,7 @@ function firstShown(nodes: Iterable<Node>): Node | undefined {
 
     if (display !== "contents") return node;
 
-    const inner = firstShown(node.childNodes);
+    const inner = firstShown(flatChildren(node));
 
     if (inner) return inner;
   }
@@ -27,10 +28,14 @@ function firstShown(nodes: Iterable<Node>): Node | undefined {
 }
 
 function boxAround(node: Node): Element | null {
-  let element = node instanceof Element ? node : node.parentElement;
+  let element = node instanceof Element ? node : flatParent(node);
 
-  while (element?.parentElement && displayOf(element) === "contents") {
-    element = element.parentElement;
+  while (element && displayOf(element) === "contents") {
+    const outer = flatParent(element);
+
+    if (!outer) return element;
+
+    element = outer;
   }
 
   return element;
@@ -43,7 +48,7 @@ export function watchTarget(read: ReadBlock): Element | null {
 
   const [first, ...others] = read.scope.filter((node) => (node.textContent ?? "").trim() !== "");
   const text = read.textNodes.find((candidate) => !isBlankText(candidate));
-  const hidden = others.length > 0 ? first?.parentElement : text;
+  const hidden = others.length > 0 ? first && flatParent(first) : text;
 
   return hidden ? boxAround(hidden) : null;
 }
