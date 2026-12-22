@@ -309,6 +309,31 @@ describe("RequestPump", () => {
     expect(failures).toEqual([Option.none()]);
   });
 
+  test("requests_abandoned_during_one_incident_count_as_one_failure", async () => {
+    const { pump, calls, pending, rests, failures } = harness({ capacity: 1 });
+
+    for (const unit of ["a", "b", "c"]) {
+      pending.push(unit);
+      pump.schedule();
+      await settle();
+      calls.at(-1)?.finish(Result.fail(broken));
+      await settle();
+      pump.abortWhere((keys) => keys.includes(unit));
+      await pump.whenIdle();
+    }
+
+    rests[0]?.end();
+    await settle();
+    pending.push("d");
+    pump.schedule();
+    await settle();
+    calls.at(-1)?.finish(Result.fail(broken));
+    await settle();
+
+    expect(failures).toEqual([Option.none(), Option.none(), Option.none()]);
+    expect(rests.map((rest) => rest.ms)).toEqual([1000, 1000, 1000, 2000]);
+  });
+
   test("rate_limit_waits_the_advised_delay_and_never_gives_up_on_the_batch", async () => {
     const { pump, calls, pending, rests } = harness();
     const limited = providerError("PROVIDER_RATE_LIMITED", "Slow down.", { retryAfterMs: "5000" });

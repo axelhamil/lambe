@@ -52,6 +52,12 @@ function stopError(error: ProviderError): ProviderError {
   return error.code === "REQUEST_CANCELLED" ? workerDisconnected() : error;
 }
 
+function aborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    signal.addEventListener("abort", () => resolve(), { once: true });
+  });
+}
+
 export class RequestPump<Unit> {
   private readonly inFlight = new Map<string, AbortController>();
   private readonly controllers = new Set<AbortController>();
@@ -118,6 +124,10 @@ export class RequestPump<Unit> {
 
   public forgive(key: string): void {
     this.failures.forgive(key);
+  }
+
+  public hasStopped(): boolean {
+    return this.failure.isSome();
   }
 
   public isPumping(): boolean {
@@ -281,7 +291,6 @@ export class RequestPump<Unit> {
     controller: AbortController,
     incident: number,
   ): Promise<void> {
-    const { epoch } = this;
     const verdict = this.failures.record(error, keys, incident);
 
     if (verdict === "stop") {
@@ -290,12 +299,29 @@ export class RequestPump<Unit> {
       return;
     }
 
-    this.wake();
-    this.pausing.add(controller);
-    await this.pause(this.failures.delayMs(error), controller.signal);
-    this.pausing.delete(controller);
+    const delayMs = this.failures.delayMs(error);
 
-    if (verdict === "open-incident" && epoch === this.epoch) this.failures.endIncident();
+    this.wake();
+
+    if (verdict === "wait") return this.rest(delayMs, controller);
+
+    await Promise.race([this.waitOutIncident(delayMs), aborted(controller.signal)]);
+  }
+
+  private async waitOutIncident(delayMs: number): Promise<void> {
+    const controller = new AbortController();
+
+    this.controllers.add(controller);
+    await this.rest(delayMs, controller);
+    this.controllers.delete(controller);
+
+    if (!controller.signal.aborted) this.failures.endIncident();
+  }
+
+  private async rest(delayMs: number, controller: AbortController): Promise<void> {
+    this.pausing.add(controller);
+    await this.pause(delayMs, controller.signal);
+    this.pausing.delete(controller);
   }
 
   private stop(error: ProviderError): void {

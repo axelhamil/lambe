@@ -1186,6 +1186,119 @@ describe("CaptionTranslationService", () => {
       expect(requests().filter(isShortening)).toHaveLength(1);
     });
 
+    test("failed_shortening_is_asked_again_once_the_server_translates_again", async () => {
+      let failures = 0;
+      const { service, load, texts } = setup({
+        aheadMs: 3000,
+        translate: answering(async (request) => {
+          failures += 1;
+
+          return failures === 1 ? Result.fail(broken) : outcomesWith(request, brief);
+        }),
+      });
+      load(fastTrack(12));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(texts()).toEqual(Array.from({ length: 12 }, (_, index) => brief(`${index}`)));
+    });
+
+    test("failed_shortening_waits_for_the_next_activation_when_nothing_is_left_to_translate", async () => {
+      let failing = true;
+      const { service, load, texts, requests, seek } = setup({
+        translate: answering(async (request) =>
+          failing ? Result.fail(broken) : outcomesWith(request, brief),
+        ),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      await service.whenIdle();
+      failing = false;
+      seek(0);
+      await service.whenIdle();
+      const whileOn = requests().filter(isShortening).length;
+      await service.toggle();
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(whileOn).toBe(1);
+      expect(texts()).toEqual(["0", "1"].map(brief));
+    });
+
+    test("nothing_is_shortened_after_a_failure_that_stops_the_translation", async () => {
+      const controlled = controlledTranslator();
+      const { service, load, requests } = setup({
+        translate: controlled.translate,
+        aheadMs: 3000,
+      });
+      load(fastTrack(6));
+
+      await service.toggle();
+      await flush();
+      controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
+      await flush();
+      controlled.call(2).finish(Result.fail(forbidden));
+      await flush();
+      controlled.call(1).finish(outcomesWith(controlled.call(1).request, wordy));
+      await flush();
+
+      expect(service.state()).toEqual({ kind: "error", error: forbidden });
+      expect(requests().filter(isShortening)).toEqual([]);
+    });
+
+    test("a_refused_request_never_starts_a_shortening", async () => {
+      const controlled = controlledTranslator();
+      const { service, surface, load, requests } = setup({
+        translate: controlled.translate,
+        aheadMs: 3000,
+      });
+      load(fastTrack(6));
+
+      await service.toggle();
+      await flush();
+      controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
+      await flush();
+      surface.playhead = Option.none();
+      controlled.call(1).finish(outcomesWith(controlled.call(1).request, wordy));
+      await flush();
+      surface.playhead = Option.some(0);
+      controlled.call(2).finish(Result.fail(forbidden));
+      await service.whenIdle();
+
+      expect(service.state()).toEqual({ kind: "error", error: forbidden });
+      expect(requests().filter(isShortening)).toEqual([]);
+    });
+
+    test("an_ad_never_sends_the_sentences_already_played", async () => {
+      const { service, surface, load, requests, texts, seek } = setup({
+        playhead: 21500,
+        translate: answering(async (request) => {
+          if (request.segments.some(({ id }) => id === "11")) surface.playhead = Option.none();
+
+          return outcomesWith(request, brief);
+        }),
+      });
+      const askedIds = (): number[] =>
+        requests()
+          .filter(isShortening)
+          .flatMap(({ segments }) => segments.map(({ id }) => Number(id)));
+      load(fastTrack(20));
+
+      await service.toggle();
+      await service.whenIdle();
+      const duringAd = askedIds();
+      seek(24500);
+      await service.whenIdle();
+
+      expect(duringAd).toEqual([11, 12, 13]);
+      expect(Math.min(...askedIds())).toBe(11);
+      expect(texts().slice(12)).toEqual(
+        Array.from({ length: 8 }, (_, index) => brief(`${index + 12}`)),
+      );
+    });
+
     test("seek_aborts_the_shortening_to_free_the_model", async () => {
       const signals: (AbortSignal | undefined)[] = [];
       const asked = Promise.withResolvers<void>();

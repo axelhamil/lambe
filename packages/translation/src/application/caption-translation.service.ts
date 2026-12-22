@@ -428,6 +428,7 @@ export class CaptionTranslationService extends ViewStateSource {
     this.show(session);
     this.rank(session, this.deps.surface.playheadMs().unwrapOr(0));
     this.leadPending = true;
+    this.shortener.resume();
     this.views.set({ kind: this.isComplete(session) ? "translated" : "translating" });
     this.pump.schedule();
   }
@@ -596,10 +597,14 @@ export class CaptionTranslationService extends ViewStateSource {
       }),
     );
 
-    if (live() && result.isSuccess) this.settleSentences(session, sentences, result.getValue());
+    if (live() && result.isSuccess) {
+      this.settleSentences(session, sentences, result.getValue());
+      this.shortener.resume();
+    }
 
     this.dropPreviews(session, sentences);
-    this.shortener.schedule();
+
+    if (result.isSuccess) this.shortener.schedule();
 
     return result.map(() => undefined);
   }
@@ -668,7 +673,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (session === undefined || !this.canPump() || !canCheckMeaning(this.target)) return [];
 
-    if (this.isNearWindowPending(session)) return [];
+    if (this.pump.hasStopped() || this.isNearWindowPending(session)) return [];
 
     return session.sentences.flatMap((sentence) => {
       const lines = session.settled.get(sentence.index)?.toUndefined();
@@ -678,7 +683,10 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private isUpcoming(sentence: CaptionSentence): boolean {
-    return sentence.slot.startMs > this.deps.surface.playheadMs().unwrapOr(0);
+    return this.deps.surface
+      .playheadMs()
+      .map((playheadMs) => sentence.slot.startMs > playheadMs)
+      .unwrapOr(false);
   }
 
   private isNearWindowPending(session: Session): boolean {
@@ -706,13 +714,13 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private afterDrain(failure: Option<ProviderError>): void {
-    this.shortener.schedule();
-
     if (failure.isSome()) {
       if (this.active) this.views.set({ kind: "error", error: failure.unwrap() });
 
       return;
     }
+
+    this.shortener.schedule();
 
     if (this.queue.size() > 0) {
       this.pump.schedule();

@@ -514,6 +514,39 @@ describe("PageTranslationService", () => {
     });
   });
 
+  test("single_text_next_to_a_link_without_text_falls_back_to_the_bare_text", async () => {
+    const guide = block("guide", text("Read the guide "), group(1, { kind: "atom", key: 2 }));
+    const { service, near, sentMarkup, committed } = setup({
+      blocks: [guide],
+      translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
+    });
+
+    await service.toggle();
+    near("guide", 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Read the guide <g1><x2/></g1>"], ["Read the guide"]]);
+    expect(committed("guide")).toEqual({
+      blockId: guide.id,
+      kind: "text-slots",
+      texts: ["fr Read the guide "],
+    });
+  });
+
+  test("text_already_sent_without_markup_is_not_sent_again", async () => {
+    const button = block("button", { kind: "atom", key: 1 }, group(2, text("Fork a repo")));
+    const { service, near, requests } = setup({
+      blocks: [button],
+      translate: translatedWith(() => undefined),
+    });
+
+    await service.toggle();
+    near("button", 0);
+    await service.whenIdle();
+
+    expect(requests()).toHaveLength(1);
+  });
+
   test("failed_text_slots_leave_the_block_original_and_state_translated", async () => {
     const { service, near, requests, committed } = setup({
       blocks: [LINKED],

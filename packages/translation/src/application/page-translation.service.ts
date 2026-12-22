@@ -7,6 +7,8 @@ import type { BlockId } from "../domain/block/value-objects/block-id.vo";
 import type { CachePolicy } from "../domain/cache/cache-policy";
 import { shouldSkipBlock } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import { peelEdges } from "../domain/markup/edge-shell";
+import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
 import type { ProviderError } from "../domain/provider/provider-error";
@@ -80,8 +82,10 @@ function isBlank(text: string): boolean {
   return text.trim() === "";
 }
 
-function hasSeveralTexts(block: Block): boolean {
-  return textSlots(block.nodes).filter((slot) => !isBlank(slot)).length > 1;
+function wasSentWithMarkup(block: Block): boolean {
+  const sent = withoutEmptyGroups(peelEdges(block.nodes).core);
+
+  return sent.length > 1 || sent.some((node) => node.kind !== "text");
 }
 
 function briefSignature(brief: PageBrief): string {
@@ -565,7 +569,7 @@ export class PageTranslationService extends ViewStateSource {
     const near = fallback.filter((block) => this.ranks.has(block.id.value));
     const far = new Set(fallback.filter((block) => !near.includes(block)));
     const slotted = await this.translateSlots(
-      near.filter(hasSeveralTexts),
+      near.filter(wasSentWithMarkup),
       session,
       policy,
       scope.signal,
