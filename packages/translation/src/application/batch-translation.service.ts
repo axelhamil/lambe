@@ -551,6 +551,8 @@ class BatchRun {
     }
 
     this.repairs.push(repair.unwrap());
+
+    if (reading.isSuccess && isWhole(reading.getValue())) this.preview(piece, shownResult(reading));
   }
 
   public takeRepairs(): Repair<Piece>[] {
