@@ -152,6 +152,8 @@ Rien d'autre n'est requis. Lambë garde une requête en attente derrière celle 
 
 YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://www.youtube.com/*` compris, quand vous acceptez sur l'écran d'accueil, ou plus tard depuis le réglage YouTube. Sur une page de vidéo, Lambë ajoute alors un bouton aux commandes du lecteur, à gauche du bouton des sous-titres. Un clic affiche les sous-titres traduits dans la langue cible, avec le style de ceux de YouTube ; les sous-titres natifs sont masqués, et activés s'ils étaient coupés. Un nouveau clic rétablit les sous-titres natifs tels que vous les aviez, sans requête ; encore un et la traduction revient, sans requête non plus. Couper les sous-titres dans le lecteur coupe aussi Lambë. Lambë lit la piste que le lecteur charge lui-même et ne demande au modèle que quelques phrases d'avance sur la tête de lecture : l'avance rapide et la navigation dans YouTube marchent sans rechargement. Une piste déjà dans la langue cible s'affiche telle quelle, sans requête.
 
+Tant qu'une ligne attend sa traduction, la ligne d'origine s'affiche à sa place. Si quelque chose arrête la traduction, un message en haut du lecteur dit quoi faire, avec un bouton pour réessayer ou ouvrir les réglages.
+
 Un clic droit sur le bouton, ou la flèche à côté, règle la taille du texte et le fond des sous-titres. Le choix se voit aussitôt, est retenu et s'applique à tous les onglets ouverts.
 
 ## Confidentialité et autorisations

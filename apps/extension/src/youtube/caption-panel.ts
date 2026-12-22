@@ -10,6 +10,7 @@ import {
 } from "../settings/caption-style";
 import panelCss from "./caption-panel.css?raw";
 import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
+import { keepFromPlayer } from "./keep-from-player";
 
 export interface CaptionPanelEvents {
   onChange(change: Partial<CaptionStyle>): void;
@@ -34,17 +35,6 @@ interface Setting<T extends string> {
 }
 
 const SIZE_FACE = "A";
-const OWN_EVENTS = [
-  "keyup",
-  "keypress",
-  "pointerdown",
-  "mousedown",
-  "mouseup",
-  "click",
-  "dblclick",
-  "contextmenu",
-  "wheel",
-];
 const OUTSIDE_EVENTS = ["click", "contextmenu"];
 
 function createSetting<T extends string>(
@@ -167,8 +157,6 @@ export function mountCaptionPanel(
   };
 
   const onKeydown = (event: KeyboardEvent): void => {
-    event.stopPropagation();
-
     if (event.key !== "Escape" && event.key !== "Tab") return;
 
     event.preventDefault();
@@ -214,9 +202,7 @@ export function mountCaptionPanel(
 
   host.addEventListener("keydown", onKeydown);
   host.addEventListener("contextmenu", (event) => event.preventDefault());
-
-  for (const type of OWN_EVENTS)
-    host.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+  keepFromPlayer(host);
 
   const render = (next: CaptionStyle): void => {
     size.select(next.size);

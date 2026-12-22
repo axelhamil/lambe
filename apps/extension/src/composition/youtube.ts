@@ -1,5 +1,4 @@
 import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
-import type { ViewState } from "@lambe/translation/application/view-state";
 import { YoutubePlayerSurface } from "@lambe/translation/infrastructure/youtube/youtube-player-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
@@ -7,10 +6,12 @@ import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
 import { catalogUiText } from "../i18n/ui-text";
 import { createLogger, debugSetting } from "../logging/logger";
 import { connectWorker } from "../messaging/connect-worker";
+import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import type { CaptionStyle } from "../settings/caption-style";
 import { SettingsStore } from "../settings/settings-store";
 import { mountCaptionOverlay } from "../youtube/caption-overlay";
 import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
+import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";
 import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
 import { followSettings } from "./follow-settings";
 import { invalidateWhenOrphaned } from "./orphan-watch";
@@ -22,11 +23,17 @@ interface YoutubeApp {
   release(): void;
 }
 
-async function buildApp(button: PlayerButton, panel: CaptionPanel): Promise<YoutubeApp> {
+interface PlayerUi {
+  button: PlayerButton;
+  notice: FailureNotice;
+  panel: CaptionPanel;
+}
+
+async function buildApp({ button, notice, panel }: PlayerUi): Promise<YoutubeApp> {
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
-  const overlay = mountCaptionOverlay(document, catalogUiText);
+  const overlay = mountCaptionOverlay(document);
   const captions = new CaptionTranslationService({
     surface: new YoutubePlayerSurface({
       doc: document,
@@ -42,13 +49,10 @@ async function buildApp(button: PlayerButton, panel: CaptionPanel): Promise<Yout
     aheadMs: config.captionAheadMs,
   });
   const detach = captions.attach();
-  const showState = (state: ViewState): void => {
+  const unsubscribe = captions.subscribe((state) => {
     button.render(state);
-    overlay.follow(state);
-  };
-  const unsubscribe = captions.subscribe(showState);
-
-  showState(captions.state());
+    notice.render(state);
+  });
 
   const unfollow = await followSettings(store, (settings) => {
     captions.retarget(toRuntimeConfig(settings).target);
@@ -90,7 +94,12 @@ export function startYoutube(ctx: ContentScriptContext): void {
     { onToggle: () => toggle(), onStyle: (opener) => panel.toggle(opener) },
     catalogUiText,
   );
-  const app = buildApp(button, panel);
+  const notice = mountFailureNotice(
+    document,
+    { onRetry: () => retry(), onSettings: () => openSettings() },
+    catalogUiText,
+  );
+  const app = buildApp({ button, notice, panel });
   const restyle = (change: Partial<CaptionStyle>): void => {
     void app
       .then((started) => started.restyle(change))
@@ -106,9 +115,27 @@ export function startYoutube(ctx: ContentScriptContext): void {
       .catch((cause: unknown) => console.error("Lambë could not toggle the captions.", cause));
   };
 
+  const retry = (): void => {
+    void app
+      .then(({ captions, translator }) => {
+        translator.warmUp();
+        captions.retry();
+      })
+      .catch((cause: unknown) => console.error("Lambë could not retry the captions.", cause));
+  };
+  const openSettings = (): void => {
+    const message: OpenOptionsMessage = { type: "lambe/open-options" };
+
+    window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
+    void chrome.runtime.sendMessage(message).catch((cause: unknown) => {
+      console.error("Lambë could not open its settings.", cause);
+    });
+  };
+
   app.catch((cause: unknown) => console.error("Lambë could not start on YouTube.", cause));
   ctx.onInvalidated(() => {
     panel.destroy();
+    notice.destroy();
     button.destroy();
     void app.then(
       (started) => started.release(),

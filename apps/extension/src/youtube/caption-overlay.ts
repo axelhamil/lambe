@@ -1,15 +1,12 @@
 import type { CaptionDisplay } from "@lambe/translation/application/ports/caption-display";
-import type { ViewState } from "@lambe/translation/application/view-state";
 import { activeLines, type CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
-import type { UiText } from "../i18n/ui-text";
 import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
 import overlayCss from "./caption-overlay.css?raw";
 import { CAPTION_PANEL_TAG, captionsLift } from "./controls-lift";
 
 export interface CaptionOverlay extends CaptionDisplay {
   restyle(style: CaptionStyle): void;
-  follow(state: ViewState): void;
   destroy(): void;
 }
 
@@ -25,20 +22,21 @@ const LIFT_PROPERTY = "--lambe-controls-lift";
 const FIT_PROPERTY = "--lambe-caption-fit";
 const WIDEST_SHARE = 0.98;
 
-export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay {
+export function mountCaptionOverlay(doc: Document): CaptionOverlay {
   const host = doc.createElement(HOST_TAG);
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
   const box = doc.createElement("div");
   let lines: CaptionLine[] = [];
   let shown = "";
-  let translating = false;
+  let awaited = new Set<string>();
 
-  const textElement = (className: string, content: string): HTMLDivElement => {
+  const lineElement = (line: CaptionLine): HTMLDivElement => {
     const element = doc.createElement("div");
 
-    element.className = className;
-    element.textContent = content;
+    element.className = "line";
+    element.classList.toggle("arrived", line.translated && awaited.has(line.original));
+    element.textContent = line.text;
 
     return element;
   };
@@ -135,16 +133,13 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
 
     const current = video();
     const active = current === undefined ? [] : activeLines(lines, current.currentTime * 1000);
-    const pending = translating && active.some((line) => line.pending);
-    const key = `${pending}\n${active.map((line) => line.text).join("\n")}`;
+    const key = active.map((line) => line.text).join("\n");
 
     if (key === shown) return;
 
     shown = key;
-    box.replaceChildren(
-      ...(pending ? [textElement("status", text.translate("youtube.translating"))] : []),
-      ...active.map((line) => textElement("line", line.text)),
-    );
+    box.replaceChildren(...active.map(lineElement));
+    awaited = new Set(active.filter((line) => line.pending).map((line) => line.original));
     fit();
   };
 
@@ -184,10 +179,6 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
       render();
     },
     restyle,
-    follow(state) {
-      translating = state.kind === "translating";
-      render();
-    },
     destroy() {
       stopLoop();
       binding?.release();
