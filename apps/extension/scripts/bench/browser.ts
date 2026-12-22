@@ -61,6 +61,7 @@ export async function launchBrowser(extension: string): Promise<Browser> {
     [
       browserBinary(),
       "--headless=new",
+      "--mute-audio",
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       `--load-extension=${extension}`,

@@ -31,13 +31,23 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
 
+### What goes first
+
+The main text on the screen is translated first and alone, then the main text of the next screen, then the other passages, and the menus last. Lambë finds the main text by itself on any page, and knows a few sites better:
+
+- **GitHub**: the README, descriptions, comments, releases, wiki pages and titles first. The navigation, file list, diffs, labels, branches and user names stay in the original.
+- **Wikipedia** and other MediaWiki sites: the body first; menus, info boxes, references and categories last.
+- **Stack Overflow** and Stack Exchange, **Reddit**, **Hacker News**, **MDN** and **npm**: the question, post, comments or reference first.
+
+Text left in the original on purpose does not count as missing. **Translate the menus too**, in the menu of the dot, translates it for the current page.
+
 A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its menu can try them again.
 
 ## The dot
 
 - Drag it to any height on the left or right edge. The place is remembered and shared by every page.
 - With the keyboard: `Tab` to it, `Enter` to translate, the up and down arrows to move it, the left and right arrows to change edge.
-- Right click it, or press the context menu key on it: try the missing passages again, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
+- Right click it, or press the context menu key on it: try the missing passages again, translate the menus too, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
 - When it shows an exclamation mark or a crossed out glyph, a click opens a note with the cause and what to do. A second click closes it.
 - It hides while a video is in fullscreen.
 - Once hidden on a site, the toolbar icon and the shortcut still translate there. Bring it back in **Sites**.

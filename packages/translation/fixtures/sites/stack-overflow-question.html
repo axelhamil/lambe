@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>css - Why does the box overflow its column? - Stack Overflow</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+.container { display: grid; grid-template-columns: 160px 1fr 300px; gap: 24px; }
+</style>
+</head>
+<body>
+<header class="s-topbar" data-expect="last"><nav><ol><li><a href="/about">About</a></li><li><a href="/products">Products</a></li></ol></nav></header>
+<div class="container">
+<div id="left-sidebar" data-expect="last"><nav><ol><li><a href="/questions">Questions</a></li></ol></nav></div>
+<div id="content"><div itemprop="mainEntity">
+<div id="question-header"><h1 itemprop="name" data-expect="first"><a class="question-hyperlink" href="/questions/1">Why does the box overflow its column?</a></h1></div>
+<div data-expect="side"><span>Asked</span> last year</div>
+<div id="mainbar">
+<div class="question">
+<div class="js-vote-count" data-expect="never">12 votes</div>
+<div class="postcell">
+<div class="s-prose js-post-body" itemprop="text" data-expect="first">
+<p>I put a long word in a grid column and the column grows wider than the page.</p><p>What makes the column ignore the width I gave it?</p>
+</div>
+<div class="js-post-menu" data-expect="last"><button type="button">Share</button><a href="#">Improve this answer</a></div>
+<div class="user-details" itemprop="author" data-expect="never"><a href="/users/1">octo-reader</a><span>3 gold badges</span></div>
+</div>
+<ul class="comments-list"><li><div class="comment-text"><span class="comment-copy" data-expect="side">This also works on an older version.</span><div data-expect="never"><a class="comment-user" href="/users/2">sample-helper</a></div></div></li></ul>
+</div>
+<div class="post-taglist" data-expect="never"><ul><li><a class="post-tag" href="/questions/tagged/css">css</a></li></ul></div>
+<div id="answers">
+<div id="answers-header" data-expect="last"><h2>2 Answers</h2><div>Sorted by:</div></div>
+<div class="answer">
+<div class="js-vote-count" data-expect="never">12 votes</div>
+<div class="answercell">
+<div class="s-prose js-post-body" itemprop="text" data-expect="first">
+<p>A grid item never gets smaller than its content by default.</p><ol><li>Set the smallest width of the item to zero.</li><li>Let long words break.</li></ol>
+</div>
+<div class="js-post-menu" data-expect="last"><button type="button">Share</button><a href="#">Improve this answer</a></div>
+<div class="user-details" itemprop="author" data-expect="never"><a href="/users/1">sample-tester</a><span>3 gold badges</span></div>
+</div>
+<ul class="comments-list"><li><div class="comment-text"><span class="comment-copy" data-expect="side">This also works on an older version.</span><div data-expect="never"><a class="comment-user" href="/users/2">sample-helper</a></div></div></li></ul>
+</div>
+</div>
+</div>
+</div></div>
+<div id="sidebar" role="complementary" data-expect="last"><h2>Hot questions of the network</h2><ul><li><a href="#">How do I water a cactus?</a></li></ul></div>
+</div>
+</body>
+</html>

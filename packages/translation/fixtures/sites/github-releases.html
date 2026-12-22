@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Releases · acme/widget</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div>
+<h1 data-expect="first">Releases</h1>
+<section aria-label="Releases results"><section>
+<div data-expect="never"><a class="author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></div>
+<div class="Box"><div class="Box-body">
+<div data-expect="first"><a class="Link--primary" href="/acme/widget/releases/tag/v2.0">Boards that keep the focus</a></div>
+<div class="markdown-body" data-expect="first">
+<h2>What changed</h2>
+<p>The selection survives a redraw, and a hidden board no longer draws anything.</p>
+<p data-expect="never"><a class="user-mention" data-hovercard-type="user" href="/sample-helper">@sample-helper</a></p>
+</div>
+</div>
+<div class="Box-footer" data-expect="never"><details open><summary>Assets</summary><ul><li><a href="/acme/widget/releases/download/v2.0/widget.zip">widget-linux.zip</a></li></ul></details></div>
+</div>
+</section></section>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

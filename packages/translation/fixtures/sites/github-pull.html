@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keep the focus after a redraw by octo-reader · Pull Request #131 · acme/widget</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div id="diff-comparison-viewer-container">
+<div>
+<h1 data-expect="first"><span class="markdown-title">Keep the focus after a redraw</span> <span>#131</span></h1>
+<div data-expect="side"><span>Merged</span></div>
+<div><span data-expect="side"><a class="author" data-hovercard-type="user" href="/octo-reader">octo-reader</a> merged 3 commits into</span><div data-expect="never"><a class="commit-ref" href="/acme/widget/tree/main">acme:main</a></div></div>
+<nav aria-label="Pull request navigation" data-expect="never"><a href="/acme/widget/pull/131">Conversation</a><a href="/acme/widget/pull/131/files">Files changed</a></nav>
+</div>
+<div class="columns">
+<div>
+<div class="timeline-comment">
+<div class="timeline-comment-header"><h3 data-expect="side"><strong><a class="author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></strong> commented <relative-time>yesterday</relative-time></h3></div>
+<div class="comment-body markdown-body js-comment-body" data-expect="first">
+<p>This change remembers which part of the board was selected and selects it again once the drawing is done.</p>
+<p>It also adds a test for a board that shrinks while someone is using it.</p>
+</div>
+</div>
+<div class="js-comment-container">
+<div class="file-header" data-expect="never"><a href="/acme/widget/pull/131/files">src/board/focus.ts</a><button type="button">Outdated</button></div>
+<table class="diff-table" data-expect="never"><tbody>
+<tr><td class="blob-code"><span>const selected = board.activeElement;</span></td></tr>
+<tr><td class="blob-code"><span class="pl-c">// Remember the selection before the drawing starts</span></td></tr>
+<tr><td data-expect="first"><div class="comment-body markdown-body js-comment-body"><p>Could we do this once per frame instead of once per value?</p></div></td></tr>
+</tbody></table>
+</div>
+<div class="TimelineItem-body" data-expect="side"><a class="author" data-hovercard-type="user" href="/sample-helper">sample-helper</a> approved these changes</div>
+</div>
+<div id="partial-discussion-sidebar" data-expect="last">
+<div>Reviewers</div><p>Successfully merging this pull request may close these issues.</p>
+<div class="js-issue-labels" data-expect="never"><a class="IssueLabel" href="/acme/widget/labels/ready">ready to merge</a></div>
+</div>
+</div>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

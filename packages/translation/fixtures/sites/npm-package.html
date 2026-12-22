@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>widget - npm</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+.container { display: grid; grid-template-columns: 160px 1fr 300px; gap: 24px; }
+</style>
+</head>
+<body>
+<header data-expect="last"><nav aria-label="Nav Menu"><ul><li><a href="/products/pro">Pro</a></li><li><a href="/products/teams">Teams</a></li></ul></nav><form id="search" role="search"><button type="submit">Search</button></form></header>
+<main>
+<div id="top"><h1 data-expect="never"><span>widget</span></h1><div data-expect="side"><span>Published last week</span></div>
+<ul role="tablist" data-expect="last"><li role="presentation"><a role="tab" id="package-tab-readme" href="?activeTab=readme"><span>Readme</span></a></li><li role="presentation"><a role="tab" href="?activeTab=versions"><span>Versions</span></a></li></ul>
+<div class="container">
+<div id="tabpanel-readme" role="tabpanel"><article><div id="readme" data-expect="first"><h2>Widget</h2><p>Draws live boards in the browser and keeps them in step with your data.</p><ul><li>No dependency</li><li>Works with any framework</li></ul></div></article></div>
+<aside data-expect="last"><h2>Weekly downloads</h2><p>Repository</p></aside>
+</div>
+</div>
+</main>
+<footer data-expect="last"><p>Terms of use and policies</p></footer>
+</body>
+</html>

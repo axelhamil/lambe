@@ -13,7 +13,7 @@ interface MenuActionDeps {
   sendToWorker(message: OpenOptionsMessage): void;
 }
 
-export type SiteActions = Omit<MenuActions, "retry" | "openSettings">;
+export type SiteActions = Omit<MenuActions, "retry" | "translateMenus" | "openSettings">;
 
 export function menuActions(deps: MenuActionDeps): SiteActions {
   const save = (change: (current: Settings) => Settings, failure: string): void => {

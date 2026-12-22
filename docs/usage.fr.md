@@ -31,13 +31,23 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
 
+### Ce qui passe en premier
+
+Le texte principal à l'écran est traduit d'abord et seul, puis celui de l'écran suivant, puis les autres passages, et les menus en dernier. Lambë trouve seul le texte principal de n'importe quelle page, et connaît mieux quelques sites :
+
+- **GitHub** : d'abord le README, les descriptions, les commentaires, les versions publiées, les pages de wiki et les titres. La navigation, la liste des fichiers, les diffs, les étiquettes, les branches et les noms d'utilisateurs restent dans la langue d'origine.
+- **Wikipédia** et les autres sites MediaWiki : d'abord le corps de l'article ; les menus, encadrés, références et catégories en dernier.
+- **Stack Overflow** et Stack Exchange, **Reddit**, **Hacker News**, **MDN** et **npm** : d'abord la question, la publication, les commentaires ou la référence.
+
+Un texte laissé exprès dans la langue d'origine ne compte pas comme manquant. **Traduire aussi les menus**, dans le menu de la pastille, le traduit pour la page courante.
+
 Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son menu permet de les réessayer.
 
 ## La pastille
 
 - Glissez-la à la hauteur voulue sur le bord gauche ou droit. Sa place est retenue et commune à toutes les pages.
 - Au clavier : `Tab` pour l'atteindre, `Entrée` pour traduire, les flèches haut et bas pour la déplacer, gauche et droite pour changer de bord.
-- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
+- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire aussi les menus, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
 - Quand elle montre un point d'exclamation ou un glyphe barré, un clic ouvre une note avec la cause et la marche à suivre. Un second clic la ferme.
 - Elle se cache pendant une vidéo en plein écran.
 - Une fois masquée sur un site, l'icône de la barre d'outils et le raccourci y traduisent toujours. Rétablissez-la dans **Sites**.

@@ -117,6 +117,7 @@ menu:
   translateTo: "Translate this page to"
   moreLanguages: "More languages…"
   retryUntranslated: "Try the missing passages again ($1)"
+  translateMenus: "Translate the menus too"
   autoTranslateSite: "Always translate this site"
   hideOnSite: "Hide the dot on this site"
   settings: "Lambë settings"

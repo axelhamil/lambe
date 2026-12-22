@@ -11,7 +11,7 @@ You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.
 | `pnpm verify` | Biome, type check, tests, knip, jscpd, dependency-cruiser |
 | `pnpm test` | Bun tests in every workspace |
 | `pnpm fix` | Biome with fixes |
-| `pnpm bench` | Builds, then measures 5 local pages in a throwaway headless Brave or Chromium against a fake Ollama (the real model is not measured; `--ollama http://localhost:11434` targets it). Offline, not in CI |
+| `pnpm bench` | Builds, then measures 6 local pages, served at the address of their site, in a throwaway headless Brave or Chromium against a fake Ollama (the real model is not measured; `--ollama http://localhost:11434` targets it). `mainTextMs` is the last main text on screen; `mainRequests`, `sideRequests` and `menuRequests` split the requests of the first screen. `--first-screen` does not scroll, `--extension <dir>` measures another build, `--saved <file.json>` measures a page of yours (`name`, `url`, `mainText` selector, `html`). Offline, not in CI |
 | `pnpm quality:report` | Translates 72 fixed segments with a real model (`--model`, `--base-url`, an address ending in `/v1` is read as OpenAI compatible, key in `LAMBE_API_KEY`), and writes a side by side report in `packages/translation/.output/quality/`; `--compare a.json b.json` compares 2 reports. Not in CI |
 | `pnpm captions:report` | Measures the saved caption tracks: cut sentences, reading speed, lines. `--model <name>` also translates them with a real model on Ollama. Not in CI |
 | `pnpm zip` | Store zip in `apps/extension/.output/*-chrome-store.zip`, built with `LAMBE_STORE=1` (no `key`) |
@@ -38,6 +38,16 @@ The engine knows nothing of Chrome or React: `packages/translation` never import
 ## Fixtures and proof pages
 
 `packages/translation/fixtures` holds saved pages for the DOM tests and the browser proof. `github-fork-a-repo.html` is GitHub Docs content under CC BY 4.0; its source and the changes made are listed in `packages/translation/fixtures/README.md`. `apps/extension/proof` holds `proof.html` (the fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`. What each plan was measured to do in a real browser is in [verification.md](verification.md).
+
+## Adding a site rule
+
+The main text of a page is found from its tags and roles, or else from where most of its text is (`packages/translation/src/infrastructure/dom/page-text/general-roles.ts`). A site that needs better gets an entry in `site-text-rules.ts`, in the same folder:
+
+- `hosts` (`*.` in front for the subdomains), `path` or `marker`, a selector that recognises the software behind the site, say where the rule applies.
+- `first` is the main text, `last` waits with the menus, `never` stays in the original. The closest match around a text wins, so a comment inside a diff is still read. Anything the rule does not name comes after `first`.
+- Prefer roles, `data-testid`, `itemprop` and lasting class names to generated ones. When `first` finds nothing, the page is read as if it had no `first`.
+
+Add a reduced page to `packages/translation/fixtures/sites`, with made up text and a `data-expect` attribute (`first`, `side`, `last` or `never`) on each part, and list it in `site-text-rules.test.ts`: the test fails on every text that lands elsewhere.
 
 ## Languages
 

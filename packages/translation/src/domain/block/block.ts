@@ -1,7 +1,9 @@
 import type { InlineNode } from "./inline-node";
 import type { BlockId } from "./value-objects/block-id.vo";
 
-export type BlockRole = "article" | "content" | "chrome";
+export type TranslatedRole = "main" | "side" | "menu";
+
+export type BlockRole = TranslatedRole | "never";
 
 export interface Block {
   id: BlockId;

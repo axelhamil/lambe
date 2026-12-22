@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { Block, BlockRole } from "../domain/block/block";
+import type { Block, TranslatedRole } from "../domain/block/block";
 import { type BlockTranslation, letterCount, textSlots } from "../domain/block/block-translation";
 import type { InlineNode } from "../domain/block/inline-node";
 import type { BlockId } from "../domain/block/value-objects/block-id.vo";
@@ -14,8 +14,10 @@ import type { PageBrief } from "../domain/page/page-brief";
 import type { ProviderError } from "../domain/provider/provider-error";
 import {
   type ProximityRank,
+  type QueueStep,
   type TextMeasure,
   TranslationQueue,
+  VISIBLE_MAIN_TEXT,
 } from "../domain/queue/translation-queue";
 import type {
   BatchTranslateOptions,
@@ -98,6 +100,10 @@ function briefSignature(brief: PageBrief): string {
   return JSON.stringify([brief.url, brief.title]);
 }
 
+function addressOf({ url }: PageBrief): string {
+  return url.split("#")[0] ?? "";
+}
+
 function chunks<T>(items: T[], size: number): T[][] {
   const step = Math.max(1, size);
 
@@ -155,6 +161,7 @@ export class PageTranslationService extends ViewStateSource {
   private nextPosition = 0;
   private target: LanguageCode;
   private retargeted = false;
+  private menusAsked = false;
 
   public constructor(private readonly deps: PageTranslationDeps) {
     super();
@@ -201,6 +208,18 @@ export class PageTranslationService extends ViewStateSource {
     }
 
     this.resume();
+  }
+
+  public async translateMenus(): Promise<void> {
+    this.menusAsked = true;
+
+    if (!this.views.isShowingTranslation()) return this.toggle();
+
+    this.resume();
+  }
+
+  public leavesTextOut(): boolean {
+    return [...this.blocks.values()].some((block) => this.isLeftOut(block));
   }
 
   public async retranslate(): Promise<void> {
@@ -293,6 +312,8 @@ export class PageTranslationService extends ViewStateSource {
 
     if (current === undefined || briefSignature(brief) === briefSignature(current.brief)) return;
 
+    if (addressOf(brief) !== addressOf(current.brief)) this.menusAsked = false;
+
     const source = this.sourceLanguage(brief).then((detected) => detected.unwrapOr(Option.none()));
 
     this.session = { brief, source };
@@ -329,7 +350,9 @@ export class PageTranslationService extends ViewStateSource {
   private isComplete(): boolean {
     if (this.pump.isPumping() || this.queue.size() > 0) return false;
 
-    return [...this.blocks.keys()].every((key) => this.reported.has(key));
+    return [...this.blocks].every(
+      ([key, block]) => this.reported.has(key) || this.isLeftOut(block),
+    );
   }
 
   private nearLeftOut(): Block[] {
@@ -346,9 +369,25 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private progress(): TranslationProgress {
-    const inReach = [...this.ranks.keys()].filter((key) => this.blocks.has(key));
+    const inReach = [...this.ranks.keys()].filter((key) => this.isWanted(key));
 
     return { done: this.settled.size, total: new Set([...this.settled, ...inReach]).size };
+  }
+
+  private isWanted(key: string): boolean {
+    const block = this.blocks.get(key);
+
+    return block !== undefined && !this.isLeftOut(block);
+  }
+
+  private isLeftOut(block: Block): boolean {
+    return this.translatedRole(block).isNone();
+  }
+
+  private translatedRole({ role }: Block): Option<TranslatedRole> {
+    if (role !== "never") return Option.some(role);
+
+    return this.menusAsked ? Option.some("menu") : Option.none();
   }
 
   private isLeftOriginal(key: string): boolean {
@@ -439,7 +478,11 @@ export class PageTranslationService extends ViewStateSource {
 
     if (this.settled.has(key) || this.pump.gaveUpOn(key)) return;
 
-    this.queue.enqueue(block.id, rank, block.role, this.positions.get(key) ?? 0);
+    const role = this.translatedRole(block);
+
+    if (role.isNone()) return;
+
+    this.queue.enqueue(block.id, rank, role.unwrap(), this.positions.get(key) ?? 0);
   }
 
   private canPump(): boolean {
@@ -449,6 +492,9 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private schedule(): void {
+    if (this.canPump() && this.queue.holds(VISIBLE_MAIN_TEXT))
+      this.pump.makeRoom((keys) => !keys.some((key) => this.isVisibleText(key)));
+
     this.pump.schedule();
   }
 
@@ -475,54 +521,66 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private takeIds(free: number, concurrency: number): BlockId[][] {
+    const step = this.queue.nextStep().filter((next) => this.mayStart(next));
+
+    if (step.isNone()) return [];
+
+    const next = step.unwrap();
+    const first = this.takeFirst(next);
+
+    if (first.length > 0) return [first];
+
     const max = Math.max(1, this.deps.maxSegmentsPerRequest);
-    const urgent = this.visibleContentOutstanding();
-    const maxRank: ProximityRank = urgent ? 0 : 1;
-    const maxRole: BlockRole = urgent ? "content" : "chrome";
-    const frontRank: ProximityRank = urgent || !this.queue.holds(1, "content") ? 0 : 1;
 
-    if (this.firstRequestPending) {
-      const firstSize = Math.min(max, Math.max(1, this.deps.firstRequestSegments));
-      const first = this.queue.takeFirst(firstSize, frontRank, maxRole, (id) => this.measure(id));
-
-      if (first.length > 0) {
-        this.firstRequestPending = false;
-
-        if (this.deps.capacity.concurrency().isSome()) this.pump.lead();
-
-        return [first];
-      }
-    }
+    if (next.rank > 0 || next.role === "menu") return [this.queue.take(max, next)];
 
     const parts = Math.min(free, concurrency);
-    const front = parts > 1 ? this.queue.take(parts * max, frontRank, maxRole) : [];
 
-    if (front.length > 0) {
-      return balancedRuns(front, parts, max, (id) => {
-        const block = this.blocks.get(id.value);
+    return balancedRuns(this.queue.take(parts * max, next), parts, max, (id) => {
+      const block = this.blocks.get(id.value);
 
-        return block === undefined ? 0 : toMarkup(block.nodes).length;
-      });
-    }
+      return block === undefined ? 0 : toMarkup(block.nodes).length;
+    });
+  }
 
-    const next = this.queue.take(max, maxRank, maxRole);
+  private takeFirst(step: QueueStep): BlockId[] {
+    if (!this.firstRequestPending) return [];
 
-    return next.length > 0 ? [next] : [];
+    const { maxSegmentsPerRequest, firstRequestSegments } = this.deps;
+    const size = Math.max(1, Math.min(maxSegmentsPerRequest, firstRequestSegments));
+
+    this.firstRequestPending = false;
+
+    if (this.deps.capacity.concurrency().isSome()) this.pump.lead();
+
+    return this.queue.takeFirst(size, step, (id) => this.measure(id));
+  }
+
+  private mayStart({ role, rank }: QueueStep): boolean {
+    return (role === "main" && rank === 0) || !this.isVisibleMainTextInFlight();
+  }
+
+  private isVisibleMainTextInFlight(): boolean {
+    return [...this.ranks].some(
+      ([key, rank]) =>
+        rank === 0 && this.pump.isInFlight(key) && this.blocks.get(key)?.role === "main",
+    );
+  }
+
+  private isMenu({ role }: Block): boolean {
+    return role === "menu" || role === "never";
+  }
+
+  private isVisibleText(key: string): boolean {
+    const block = this.blocks.get(key);
+
+    return block !== undefined && this.ranks.get(key) === 0 && !this.isMenu(block);
   }
 
   private measure(id: BlockId): TextMeasure {
     const nodes = this.blocks.get(id.value)?.nodes ?? [];
 
     return { letters: letterCount(nodes), length: textSlots(nodes).join("").trim().length };
-  }
-
-  private visibleContentOutstanding(): boolean {
-    if (this.queue.holds(0, "content")) return true;
-
-    return [...this.ranks].some(
-      ([key, rank]) =>
-        rank === 0 && this.pump.isInFlight(key) && this.blocks.get(key)?.role !== "chrome",
-    );
   }
 
   private async process(batch: Block[], scope: RequestScope): Promise<Result<void, ProviderError>> {

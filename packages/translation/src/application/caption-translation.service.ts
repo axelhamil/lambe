@@ -31,7 +31,7 @@ import { knownLinesFor, spokenWordsOf, topicsOf } from "../domain/caption/video-
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { ProviderError } from "../domain/provider/provider-error";
-import { TranslationQueue } from "../domain/queue/translation-queue";
+import { TranslationQueue, VISIBLE_MAIN_TEXT } from "../domain/queue/translation-queue";
 import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
 import {
   type CaptionLoadError,
@@ -532,7 +532,8 @@ export class CaptionTranslationService extends ViewStateSource {
       this.leadPending = true;
       this.shortener.cancel();
 
-      if (this.canPump() && this.queue.holds(0, "content")) this.views.set({ kind: "translating" });
+      if (this.canPump() && this.queue.holds(VISIBLE_MAIN_TEXT))
+        this.views.set({ kind: "translating" });
     }
 
     this.pump.schedule();
@@ -566,7 +567,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence)) return;
 
-    this.queue.enqueue(sentence.id, placement.rank, "content", placement.position);
+    this.queue.enqueue(sentence.id, placement.rank, "main", placement.position);
   }
 
   private requeue(sentences: CaptionSentence[], scope: RequestScope): void {
@@ -654,7 +655,7 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private isDue(session: Session): boolean {
-    return session.whole ? this.queue.size() > 0 : this.queue.holds(0, "content");
+    return session.whole ? this.queue.size() > 0 : this.queue.holds(VISIBLE_MAIN_TEXT);
   }
 
   private canPump(): boolean {
