@@ -72,6 +72,8 @@ type ContentChunk = Exclude<ChatChunk, { error: string }>;
 
 const NANOS_PER_MS = 1_000_000;
 
+const CLOUD_MODEL = /[:-]cloud$/i;
+
 const keepAliveOf = (ms: number): string => `${ms / 1000}s`;
 
 function taggedName(name: string): string {
@@ -192,11 +194,12 @@ function ollamaFailures({ baseUrl, model, timeoutMs, origin }: OllamaConfig): Pr
 export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelMemory {
   public readonly id = "ollama";
   public readonly model: string;
-  public readonly memory: ModelMemory = this;
+  public readonly memory: ModelMemory | undefined;
   private readonly failures: ProviderFailures;
 
   public constructor(private readonly config: OllamaConfig) {
     this.model = config.model;
+    this.memory = CLOUD_MODEL.test(config.model) ? undefined : this;
     this.failures = ollamaFailures(config);
   }
 

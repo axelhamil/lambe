@@ -27,6 +27,7 @@ import { providerFor } from "./provider-factory";
 export interface Worker {
   service: BatchTranslator;
   capacity: ProviderCapacity;
+  warmUp(): Promise<void>;
 }
 
 export type BuildWorker = (config: RuntimeConfig, apiKey: Option<string>) => Worker;
@@ -63,10 +64,31 @@ function consentRequired(): ProviderError {
   );
 }
 
+function loadingFirst(
+  provider: TranslationProvider,
+  load: () => Promise<void>,
+): TranslationProvider {
+  return {
+    id: provider.id,
+    model: provider.model,
+    memory: provider.memory,
+    chat: async (messages, options) => {
+      await load();
+
+      return provider.chat(messages, options);
+    },
+  };
+}
+
 export function workerBuilder(env: WorkerEnv): BuildWorker {
   return (config, apiKey) => {
     const provider: TranslationProvider = providerFor(config.provider, { ...env, apiKey });
-    const adaptive = new AdaptiveConcurrencyProvider(provider, {
+    const warmUp = async (): Promise<void> => {
+      if (provider.memory === undefined) return;
+
+      await env.keeper.prepare(config.provider, config.contextTokens);
+    };
+    const adaptive = new AdaptiveConcurrencyProvider(loadingFirst(provider, warmUp), {
       maxConcurrency: config.provider.concurrency,
       forgetAfterIdleMs: MODEL_KEEP_ALIVE_MS,
       now: env.now,
@@ -95,6 +117,7 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
           env.keeper.during(config.provider, () => service.translate(request, options)),
       },
       capacity: adaptive,
+      warmUp,
     };
   };
 }
@@ -137,6 +160,16 @@ export class WorkerHost implements ProviderCapacity {
   }
 
   public async service(): Promise<Result<BatchTranslator, ProviderError>> {
+    return (await this.worker()).map(({ service }) => service);
+  }
+
+  public async warmUp(): Promise<void> {
+    const worker = await this.worker();
+
+    if (worker.isSuccess) await worker.getValue().warmUp();
+  }
+
+  private async worker(): Promise<Result<Worker, ProviderError>> {
     const { settings, credential } = await this.snapshot();
     const apiKey = keyFor(credential, settings.provider.baseUrl);
 
@@ -145,13 +178,13 @@ export class WorkerHost implements ProviderCapacity {
     const fingerprint = fingerprintOf(settings, apiKey);
     const current = this.built.filter((built) => built.fingerprint === fingerprint);
 
-    if (current.isSome()) return Result.ok(current.unwrap().worker.service);
+    if (current.isSome()) return Result.ok(current.unwrap().worker);
 
     const worker = this.deps.build(toRuntimeConfig(settings), apiKey);
 
     this.built = Option.some({ fingerprint, worker });
 
-    return Result.ok(worker.service);
+    return Result.ok(worker);
   }
 
   public concurrency(): Option<number> {

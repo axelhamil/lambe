@@ -46,6 +46,8 @@ const silentPorts = (): WatcherPorts => ({
   mutations: () => ({ observe: () => {}, takeRecords: () => [], disconnect: () => {} }),
   intersections: () => ({ observe: () => {}, unobserve: () => {}, disconnect: () => {} }),
   nextFrame: (callback) => callback(),
+  after: () => {},
+  now: () => 0,
 });
 
 interface Setup {

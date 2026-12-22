@@ -1,4 +1,4 @@
-import type { ViewState } from "@lambe/translation/application/view-state";
+import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
 import type { DotPlace } from "../settings/dot-place";
 import { type MenuActions, type MenuState, mountDotMenu } from "./dot-menu";
@@ -11,6 +11,7 @@ import { followVideoFullscreen } from "./video-fullscreen";
 export interface PageControlDeps {
   actions: MenuActions;
   menu(): Omit<MenuState, "untranslated">;
+  onReach(): void;
   onToggle(): void;
   onRetranslate(): void;
   onPlace(place: DotPlace): void;
@@ -49,6 +50,9 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
   const dot = mountDot(
     shadow,
     {
+      onReach: () => {
+        if (!isShowingTranslation(shown)) deps.onReach();
+      },
       onSingle: click,
       onDouble: () => deps.onRetranslate(),
       onMenu: openMenu,

@@ -96,7 +96,7 @@ function hostOver(initial: Record<string, unknown>) {
 
     if (service.isSuccess) await service.getValue().translate(request);
 
-    return sent[before];
+    return sent.slice(before).find(({ model }) => model !== undefined);
   };
 
   return { storage, host, sent, translateOnce };
@@ -107,6 +107,7 @@ describe("WorkerHost", () => {
     const given = hostOver({ [SETTINGS_KEY]: defaultSettings("en") });
 
     const service = await given.host.service();
+    await given.host.warmUp();
 
     expect(service.isFailure).toBe(true);
     expect(service.isFailure && service.getError().code).toBe("CONSENT_REQUIRED");
@@ -142,8 +143,11 @@ describe("WorkerHost", () => {
       [SECRETS_KEY]: { apiKey: "sk-stored", origin: "https://api.example.test" },
     });
 
+    await given.host.warmUp();
+    const beforeTranslating = given.sent.length;
     const sent = await given.translateOnce();
 
+    expect(beforeTranslating).toBe(0);
     expect(sent?.url).toBe("https://api.example.test/v1/chat/completions");
     expect(sent?.authorization).toBe("Bearer sk-stored");
     expect(sent?.model).toBe("gpt-test");
@@ -243,7 +247,50 @@ describe("WorkerHost", () => {
     tab.disconnect();
     await keeper.whenIdle();
 
-    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s", "translategemma:12b 60s"]);
     expect(ollama.state.loads).toBe(1);
+  });
+
+  test("a_cancelled_translation_does_not_stop_the_load_it_waits_for", async () => {
+    const ollama = fakeOllama(ENV.now);
+    const calls: { url: string; signal: AbortSignal | null | undefined }[] = [];
+    let finishLoad = (): void => undefined;
+    const loadGate = new Promise<void>((resolve) => {
+      finishLoad = resolve;
+    });
+    const fetch: WorkerEnv["fetch"] = async (input, init) => {
+      calls.push({ url: String(input), signal: init?.signal });
+
+      if (String(input).endsWith("/api/chat")) await loadGate;
+
+      return ollama.fetch(input, init);
+    };
+    const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
+      toRuntimeConfig(consented()),
+      Option.none(),
+    );
+    const click = new AbortController();
+
+    const translated = service.translate(request, { signal: click.signal });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    click.abort();
+    const aborted = calls.map(({ signal }) => signal?.aborted);
+    finishLoad();
+    await translated;
+
+    expect(aborted).toEqual([false, false]);
+    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual(["/api/ps", "/api/chat"]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+  });
+
+  test("a_model_that_runs_in_the_cloud_is_never_loaded_early", async () => {
+    const settings = consented();
+    const given = hostOver({
+      [SETTINGS_KEY]: { ...settings, provider: { ...settings.provider, model: "gemma4:cloud" } },
+    });
+
+    await given.host.warmUp();
+
+    expect(given.sent).toEqual([]);
   });
 });

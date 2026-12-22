@@ -24,6 +24,7 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "../messaging/translate-batch.handler";
+import { warmUpMessageSchema } from "../messaging/warm-up.contract";
 import { ModelKeeper } from "../model-memory/model-keeper";
 import { SecretsStore } from "../settings/secrets-store";
 import { SettingsStore } from "../settings/settings-store";
@@ -140,6 +141,19 @@ function serveShortcut(): void {
   });
 }
 
+function serveWarmUp(host: WorkerHost): void {
+  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
+    if (!warmUpMessageSchema.safeParse(payload).success) return false;
+
+    void host
+      .warmUp()
+      .catch((cause: unknown) => console.error("Lambë could not load the model early.", cause))
+      .then(() => reply());
+
+    return true;
+  });
+}
+
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
   const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
@@ -162,6 +176,8 @@ export function startBackground(): void {
 
   const env = workerEnv();
   const host = workerHost(env);
+
+  serveWarmUp(host);
 
   const answer = async (
     payload: unknown,

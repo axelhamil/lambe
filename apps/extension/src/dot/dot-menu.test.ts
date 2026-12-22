@@ -40,6 +40,7 @@ function setup(actions: MenuActions = fakeActions()) {
   const dot = mountDot(
     shadow,
     {
+      onReach: () => {},
       onSingle: () => {},
       onDouble: () => {},
       onMenu: (anchor) => menu.open(anchor, MENU_STATE),

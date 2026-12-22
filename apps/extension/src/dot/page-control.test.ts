@@ -31,6 +31,7 @@ function setup() {
       siteRule: { origin: SITE, autoTranslate: false, hideBubble: false },
       languages: [],
     }),
+    onReach: mock(() => {}),
     onToggle: mock(() => {}),
     onRetranslate: mock(() => {}),
     onPlace: mock(() => {}),

@@ -169,6 +169,28 @@ describe("ModelKeeper", () => {
     expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
   });
 
+  test("reaching_loads_an_absent_model_once_and_for_one_minute_only", async () => {
+    const { ollama, startWorker } = setup();
+    const keeper = startWorker();
+
+    await Promise.all([keeper.prepare(gemma, 2048), keeper.prepare(gemma, 2048)]);
+    await keeper.whenIdle();
+    await keeper.prepare(gemma, 2048);
+
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+    expect(ollama.state.loads).toBe(1);
+  });
+
+  test("reaching_leaves_a_model_already_loaded_as_it_is", async () => {
+    const { clock, ollama, startWorker } = setup();
+    ollama.running.set(gemma.model, { contextTokens: 8192, expiresAt: clock.now + 20 * MINUTE });
+
+    await startWorker().prepare(gemma, 2048);
+
+    expect(ollama.deadlines).toEqual([]);
+    expect(ollama.state.loads).toBe(0);
+  });
+
   test("a_failed_release_is_only_logged", async () => {
     const { ollama, debug, startWorker, openTab, translate } = setup();
     const keeper = startWorker();
