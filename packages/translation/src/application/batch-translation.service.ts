@@ -18,6 +18,7 @@ import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
 import type { CachePolicy } from "../domain/cache/cache-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import { withoutAddedStop } from "../domain/markup/added-stop";
 import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/markup/edge-shell";
 import { restoreEmptyGroups, withoutEmptyGroups } from "../domain/markup/empty-groups";
 import {
@@ -131,11 +132,23 @@ function rewrap(shell: EdgeShell, markup: string): PieceResult {
     .mapError((error): SegmentFailureCode => error.code);
 }
 
+function closeToSource(source: InlineNode[], translated: InlineNode[]): InlineNode[] {
+  return withoutAddedStop(source, translated);
+}
+
+function cachedMarkup({ markup: source }: SegmentGroup, cached: string): string {
+  return parseMarkup(source)
+    .flatMap((nodes) =>
+      parseMarkup(cached).map((translated) => toMarkup(closeToSource(nodes, translated))),
+    )
+    .unwrapOr(cached);
+}
+
 function validate(piece: Piece, response: string | undefined): PieceResult {
   if (response === undefined) return Result.fail("RESPONSE_MISSING_SEGMENT");
 
   return settleAgainstSource(piece.nodes, restoreEmptyGroups(piece.nodes, parseTolerant(response)))
-    .map(toMarkup)
+    .map((nodes) => toMarkup(closeToSource(piece.nodes, nodes)))
     .mapError((error): SegmentFailureCode => error.code);
 }
 
@@ -459,7 +472,7 @@ export class BatchTranslationService {
       const markup = cached.get(group.key);
 
       if (markup !== undefined) {
-        run.settle(group, Result.ok({ markup, fromCache: true }));
+        run.settle(group, Result.ok({ markup: cachedMarkup(group, markup), fromCache: true }));
         continue;
       }
 
