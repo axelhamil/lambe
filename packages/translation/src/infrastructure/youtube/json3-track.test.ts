@@ -73,6 +73,19 @@ describe("parseTimedtext", () => {
     expect(last).toEqual({ text: "this", startMs: 68240, endMs: 69760 });
   });
 
+  test("punctuated_automatic_fixture_segments_on_its_punctuation", async () => {
+    const track = parsedTrack(ASR_EN, await fixture("asr-punctuated-en.json3.json"));
+    const texts = segmentSentences(track).map((sentence) => sentence.text);
+
+    expect(track.generated).toBe(true);
+    expect(texts.slice(0, 4)).toEqual([
+      "[Music]",
+      "Welcome back to the workshop.",
+      "Today we are going to sharpen an old kitchen knife.",
+      "You only need a wet stone, a towel, and about ten quiet minutes.",
+    ]);
+  });
+
   test("newline_appends_are_not_words", async () => {
     const english = parsedTrack(ASR_EN, await fixture("asr-en.json3.json"));
     const french = parsedTrack(ASR_FR, await fixture("asr-fr.json3.json"));

@@ -4,6 +4,9 @@
     "packages/*": {
       "project": ["src/**/*.ts"]
     },
+    "packages/translation": {
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    },
     "apps/extension": {
       "entry": ["entrypoints/*.ts", "entrypoints/*/main.tsx", "scripts/*.ts"],
       "project": ["src/**/*.{ts,tsx}", "entrypoints/**/*.{ts,tsx}", "scripts/**/*.ts"],
