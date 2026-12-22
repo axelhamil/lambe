@@ -13,11 +13,16 @@ import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";
 import dotFaceCss from "../dot/dot-face.css?raw";
-import type { MenuActions } from "../dot/menu-state";
 import { mountPageControl, type PageControl, type PageControlDeps } from "../dot/page-control";
 import { pageGroundAt } from "../dot/page-ground";
+import type { QuickPanelActions } from "../dot/quick-panel-state";
 import { catalogUiText } from "../i18n/ui-text";
+import type { AutoTranslateMessage } from "../messaging/auto-translate.contract";
 import { connectWorker } from "../messaging/connect-worker";
+import {
+  INSTALLED_MODELS_MESSAGE,
+  installedModelsReplySchema,
+} from "../messaging/installed-models.contract";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
@@ -26,12 +31,16 @@ import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
 import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
 import passageMarksCss from "../passage/passage-marks.css?raw";
+import { copyText } from "../selection/copy-text";
 import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
-import { menuActions } from "./menu-actions";
+import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
+import { pageLanguageOf } from "./page-language";
+import { type PageRemaker, pageRemaker } from "./page-remaker";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
+import { siteActions } from "./site-actions";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -47,6 +56,7 @@ const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLang
 
 interface ContentApp {
   page: PageTranslationService;
+  remaker: PageRemaker;
   surface: DomPageSurface;
   translator: PortBatchTranslator;
 }
@@ -72,7 +82,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     if (state.kind === "original") translator.close();
   });
 
-  return { page: service, surface, translator };
+  return { page: service, remaker: pageRemaker(service), surface, translator };
 }
 
 interface MountedControl {
@@ -129,6 +139,12 @@ async function askShortcut(): Promise<string> {
   return shortcutReplySchema.catch("").parse(reply);
 }
 
+async function askInstalledModels(): Promise<string[] | undefined> {
+  const reply: unknown = await chrome.runtime.sendMessage(INSTALLED_MODELS_MESSAGE);
+
+  return installedModelsReplySchema.catch({}).parse(reply).models;
+}
+
 export function startContent(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
@@ -141,30 +157,30 @@ export function startContent(ctx: ContentScriptContext): void {
     void app.then(action).catch((cause: unknown) => console.error(failure, cause));
   };
   const translating =
-    (action: (page: PageTranslationService) => Promise<void>): AppAction =>
-    ({ page, translator }) => {
-      translator.warmUp();
+    (action: AppAction): AppAction =>
+    (content) => {
+      content.translator.warmUp();
 
-      return action(page);
+      return action(content);
     };
   const toggle = (): void => {
     touched = true;
     run(
-      translating((page) => page.toggle()),
+      translating(({ remaker }) => remaker.toggle()),
       "Lambë could not toggle the page.",
     );
   };
   const retranslate = (): void => {
     touched = true;
     run(
-      translating((page) => page.retranslate()),
+      translating(({ page }) => page.retranslate()),
       "Lambë could not translate the page again.",
     );
   };
   const translateMenus = (): void => {
     touched = true;
     run(
-      translating((page) => page.translateMenus()),
+      translating(({ page }) => page.translateMenus()),
       "Lambë could not translate the menus of the page.",
     );
   };
@@ -184,19 +200,19 @@ export function startContent(ctx: ContentScriptContext): void {
     touched = true;
     pageTarget = Option.some(language);
     run(
-      translating(async (page) => {
+      translating(async ({ page, remaker }) => {
         page.retarget(language);
 
         if (isShowingTranslation(page.state())) return;
 
-        await page.toggle();
+        await remaker.toggle();
       }),
       "Lambë could not translate the page to this language.",
     );
   };
-  const sendToWorker = (message: OpenOptionsMessage): void => {
+  const sendToWorker = (message: OpenOptionsMessage | AutoTranslateMessage): void => {
     void chrome.runtime.sendMessage(message).catch((cause: unknown) => {
-      console.error("Lambë could not open its settings.", cause);
+      console.error("Lambë could not reach its worker.", cause);
     });
   };
   const openSettings = (): void => {
@@ -242,17 +258,29 @@ export function startContent(ctx: ContentScriptContext): void {
     openSettings: () => sendToWorker({ type: "lambe/open-options" }),
   });
   const follow: AppAction = async (content) => {
-    const { page } = content;
+    const { page, surface } = content;
+    let pageLanguage = Option.none<LanguageCode>();
     let latest: Option<PageRules> = Option.none();
     let hiding = false;
-    const site = menuActions({
+    const site = siteActions({
       origin: location.origin,
       settings: store,
       translateWith: (language) => withConsent(() => translateWith(language)),
       sendToWorker,
     });
-    const actions: MenuActions = {
+    const modes = createModeSwitch({
+      installedModels: askInstalledModels,
+      save: site.useModel,
+      changed: () => control.refresh(),
+    });
+    const actions: QuickPanelActions = {
       ...site,
+      toggleView: () => withConsent(toggle),
+      chooseMode: (mode) =>
+        void modes
+          .choose(mode)
+          .catch((cause: unknown) => console.error("Lambë could not change its mode.", cause)),
+      copy: copyText,
       hideOnSite() {
         hiding = true;
         site.hideOnSite();
@@ -261,24 +289,34 @@ export function startContent(ctx: ContentScriptContext): void {
       translateMenus: () => withConsent(translateMenus),
       openSettings,
     };
-    const menu: PageControlDeps["menu"] = () => {
+    const panel: PageControlDeps["panel"] = () => {
       const rules = latest.unwrap();
 
       return {
-        origin: location.origin,
-        siteRule: rules.siteRule,
+        pageLanguage,
+        target: pageTarget.unwrapOr(rules.target),
         languages: rules.languages,
+        model: rules.model,
+        mode: modes.view(),
         menusLeftOut: page.leavesTextOut(),
+        autoTranslate: rules.siteRule.autoTranslate,
       };
+    };
+    const readPageLanguage: AppAction = async () => {
+      pageLanguage = await pageLanguageOf(surface, pageDetector);
+      control.refresh();
     };
     const control = await pageControl(
       ctx,
       content,
       {
         actions,
-        menu,
+        panel,
+        onOpen: () => {
+          modes.forgetMissing();
+          run(readPageLanguage, "Lambë could not read the language of the page.");
+        },
         onReach: loadModelEarly,
-        onToggle: () => withConsent(toggle),
         onRetranslate: () => withConsent(retranslate),
         onPlace: savePlace,
         groundAt: pageGroundAt,
@@ -297,6 +335,14 @@ export function startContent(ctx: ContentScriptContext): void {
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
+
+      if (modes.settle(rules.model.model))
+        run(
+          translating(({ remaker }) => remaker.modelChanged()),
+          "Lambë could not translate the page with the new mode.",
+        );
+
+      control.refresh();
 
       if (hiding && rules.hideBubble) {
         hiding = false;

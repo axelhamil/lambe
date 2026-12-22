@@ -1,4 +1,5 @@
 import { t } from "../../i18n/t";
+import { listedModel } from "../../settings/listed-model";
 import {
   MODE_MODEL,
   modeOf,
@@ -8,7 +9,7 @@ import {
 import { FieldDescription } from "../../ui/components/field";
 import { CommandLine } from "../command-line";
 import { RadioChoice } from "../radio-choice";
-import { listedModel, type ProviderKind } from "./provider-model";
+import type { ProviderKind } from "./provider-model";
 
 const MODE_LABEL = {
   fast: "options.provider.mode.fast",

@@ -10,6 +10,7 @@ import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
 import { extensionOriginOf, remotePatternOf, webOriginOf, webUrlOf } from "../../access/web-origin";
 import { providerFor } from "../../composition/provider-factory";
+import { listedModel } from "../../settings/listed-model";
 import type { SecretsStore } from "../../settings/secrets-store";
 import { defaultSettings, type ProviderSettings, type Settings } from "../../settings/settings";
 import type { SettingsProblem } from "../../settings/settings-store";
@@ -65,8 +66,6 @@ const DEFAULT_MODEL: Record<ProviderKind, string> = {
   "openai-compatible": "",
 };
 
-const IMPLICIT_TAG = ":latest";
-
 export function providerDraft(provider: ProviderSettings, apiKey: Option<string>): ProviderDraft {
   return {
     kind: provider.kind,
@@ -93,21 +92,6 @@ export function editBaseUrl(
     .isSome();
 
   return { ...draft, baseUrl, apiKey: sameOrigin ? draft.apiKey : "" };
-}
-
-const withTag = (model: string): string =>
-  model.includes(":") ? model : `${model}${IMPLICIT_TAG}`;
-
-export function sameModel(kind: ProviderKind, listed: string, wanted: string): boolean {
-  if (kind !== "ollama") return listed === wanted;
-
-  return withTag(listed) === withTag(wanted);
-}
-
-export function listedModel(kind: ProviderKind, models: string[], wanted: string): Option<string> {
-  const model = wanted.trim();
-
-  return Option.fromNullable(models.find((listed) => sameModel(kind, listed, model)));
 }
 
 export function providerModel(deps: ProviderModelDeps) {

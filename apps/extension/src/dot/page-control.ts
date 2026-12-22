@@ -1,19 +1,19 @@
 import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
 import type { DotPlace } from "../settings/dot-place";
-import { mountDotMenu } from "./dot-menu";
 import { mountDotNote } from "./dot-note";
 import { mountDot } from "./dot-view";
-import type { MenuActions, MenuState } from "./menu-state";
 import { failureNote, hiddenNote, untranslatedNote } from "./note-content";
 import type { GroundAt } from "./page-ground";
+import { mountQuickPanel } from "./quick-panel";
+import type { QuickPanelActions, QuickPanelState } from "./quick-panel-state";
 import { followVideoFullscreen } from "./video-fullscreen";
 
 export interface PageControlDeps {
-  actions: MenuActions;
-  menu(): Omit<MenuState, "untranslated">;
+  actions: QuickPanelActions;
+  panel(): Omit<QuickPanelState, "view">;
+  onOpen(): void;
   onReach(): void;
-  onToggle(): void;
   onRetranslate(): void;
   onPlace(place: DotPlace): void;
   groundAt: GroundAt;
@@ -24,6 +24,7 @@ export interface PageControl {
   render(state: ViewState, announce: boolean): void;
   show(visible: boolean): void;
   place(place: DotPlace): void;
+  refresh(): void;
   remindShortcut(shortcut: string): void;
   destroy(): void;
 }
@@ -38,14 +39,21 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
   let shown: ViewState = { kind: "original" };
 
   const click = (): void => {
-    if (shown.kind !== "error") deps.onToggle();
+    if (shown.kind !== "error") actions.toggleView();
     else if (note.isOpen()) note.close();
     else note.open(failureNote(shown.error, actions, text));
   };
 
-  const openMenu = (anchor: DOMRect): void => {
+  const panelState = (): QuickPanelState => ({ ...deps.panel(), view: shown });
+
+  const openPanel = (): void => {
     note.close();
-    menu.open(anchor, { ...deps.menu(), untranslated: untranslatedOf(shown) });
+    panel.open(panelState());
+    deps.onOpen();
+  };
+
+  const refresh = (): void => {
+    if (panel.isOpen()) panel.render(panelState());
   };
 
   const dot = mountDot(
@@ -56,7 +64,7 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
       },
       onSingle: click,
       onDouble: () => deps.onRetranslate(),
-      onMenu: openMenu,
+      onMenu: openPanel,
       onMove: () => note.follow(),
       onPlace: (place) => deps.onPlace(place),
     },
@@ -65,9 +73,11 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
   );
   const { groundAt } = deps;
   const note = mountDotNote({ text, groundAt, dot, dotHost: shadow.host });
-  const menu = mountDotMenu({ actions, text, groundAt, focusDot: dot.focus });
+  const panel = mountQuickPanel({ actions, text, groundAt, dot });
 
   const announceState = (previous: ViewState): void => {
+    if (panel.isOpen()) return;
+
     const untranslated = untranslatedOf(shown);
 
     if (shown.kind === "error") note.open(failureNote(shown.error, actions, text));
@@ -76,7 +86,7 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
   };
 
   followVideoFullscreen((fullscreen) => {
-    for (const host of [shadow.host, note.host, menu.host])
+    for (const host of [shadow.host, note.host, panel.host])
       host.toggleAttribute("data-video-fullscreen", fullscreen);
   }, listeners.signal);
 
@@ -90,6 +100,8 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
       if (state.kind !== previous.kind || untranslatedOf(state) !== untranslatedOf(previous))
         note.close();
 
+      refresh();
+
       if (announce) announceState(previous);
     },
     show: (visible) => dot.show(visible),
@@ -97,10 +109,11 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
       dot.place(place);
       note.follow();
     },
+    refresh,
     remindShortcut: (shortcut) => note.open(hiddenNote(shortcut, text)),
     destroy() {
       listeners.abort();
-      menu.destroy();
+      panel.destroy();
       note.destroy();
       dot.destroy();
     },

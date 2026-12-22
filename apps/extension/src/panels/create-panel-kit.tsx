@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { DotMenuPanel } from "../dot/dot-menu-panel";
 import { DotNotePanel } from "../dot/dot-note-panel";
+import { QuickPanelView } from "../dot/quick-panel-view";
 import { SelectionCardPanel } from "../selection/selection-card-panel";
 import { PortalContainerProvider } from "../ui/portal-container";
 import { CaptionPanelView } from "../youtube/caption-panel-view";
@@ -20,12 +20,12 @@ function contentOf(view: PanelView): ReactNode {
   switch (view.panel) {
     case "captions":
       return <CaptionPanelView {...view.props} />;
-    case "dot-menu":
-      return <DotMenuPanel {...view.props} />;
     case "dot-note":
       return <DotNotePanel {...view.props} />;
     case "notice":
       return <Notice {...view.props} />;
+    case "quick-panel":
+      return <QuickPanelView {...view.props} />;
     case "selection-card":
       return <SelectionCardPanel key={view.props.opening} {...view.props} />;
     case "transcript":

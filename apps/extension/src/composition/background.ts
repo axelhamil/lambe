@@ -1,3 +1,4 @@
+import { Option } from "@lambe/kernel/option";
 import type { BatchTranslateOptions } from "@lambe/translation/application/batch-translation.service";
 import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
@@ -15,6 +16,8 @@ import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
+import { autoTranslateMessageSchema } from "../messaging/auto-translate.contract";
+import { installedModelsMessageSchema } from "../messaging/installed-models.contract";
 import { loadPanelsMessageSchema } from "../messaging/load-panels.contract";
 import {
   type OpenOptionsMessage,
@@ -38,7 +41,8 @@ import { ModelKeeper } from "../model-memory/model-keeper";
 import { PANELS_SCRIPT } from "../permissions";
 import { SecretsStore } from "../settings/secrets-store";
 import { SettingsStore } from "../settings/settings-store";
-import { memoryOf } from "./provider-factory";
+import { type PanelRequests, panelRequests } from "./panel-requests";
+import { memoryOf, providerFor } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 function settingsStore(): SettingsStore {
@@ -172,6 +176,43 @@ function servePanels(): void {
   });
 }
 
+function requestsOf(env: WorkerEnv): PanelRequests {
+  return panelRequests({
+    settings: settingsStore(),
+    access: chromeHostAccess,
+    catalogOf: (provider) => providerFor(provider, { ...env, apiKey: Option.none() }),
+    openOptions,
+  });
+}
+
+function serveQuickPanel(requests: PanelRequests): void {
+  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
+    if (!installedModelsMessageSchema.safeParse(payload).success) return false;
+
+    void requests
+      .installedModels()
+      .catch((cause: unknown) => {
+        console.error("Lambë could not list the models.", cause);
+
+        return {};
+      })
+      .then(reply);
+
+    return true;
+  });
+  chrome.runtime.onMessage.addListener((payload) => {
+    const message = autoTranslateMessageSchema.safeParse(payload);
+
+    if (!message.success) return false;
+
+    void requests.autoTranslate(message.data.origin).catch((cause: unknown) => {
+      console.error("Lambë could not translate this site on its own.", cause);
+    });
+
+    return false;
+  });
+}
+
 function serveWarmUp(host: WorkerHost): void {
   chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
     if (!warmUpMessageSchema.safeParse(payload).success) return false;
@@ -232,6 +273,7 @@ export function startBackground(): void {
   const host = workerHost(env);
 
   serveWarmUp(host);
+  serveQuickPanel(requestsOf(env));
 
   const answer = async (
     payload: unknown,

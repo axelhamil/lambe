@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from "react";
-import { itemAfterKey } from "../ui/arrow-keys";
-import { ToggleGroup, ToggleGroupItem } from "../ui/components/toggle-group";
+import { itemAfterKey } from "./arrow-keys";
+import { ToggleGroup, ToggleGroupItem } from "./components/toggle-group";
 
 export interface Choice<T extends string> {
   value: T;
@@ -8,17 +8,19 @@ export interface Choice<T extends string> {
   face: ReactNode;
 }
 
-export interface CaptionChoiceProps<T extends string> {
+export interface SingleChoiceProps<T extends string> {
   label: string;
-  value: T;
+  value: T | undefined;
   choices: Choice<T>[];
   onChoose(value: T): void;
 }
 
 const SIDEWAYS: Record<string, string> = { ArrowRight: "ArrowDown", ArrowLeft: "ArrowUp" };
 
-export function CaptionChoice<T extends string>(props: CaptionChoiceProps<T>) {
+export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
   const { label, value, choices, onChoose } = props;
+
+  const tabStop = value ?? choices[0]?.value;
 
   const choose = (next: string): void => {
     const chosen = choices.find((choice) => choice.value === next);
@@ -48,7 +50,7 @@ export function CaptionChoice<T extends string>(props: CaptionChoiceProps<T>) {
       role="radiogroup"
       rovingFocus={false}
       aria-label={label}
-      value={value}
+      value={value ?? ""}
       onValueChange={choose}
       onKeyDown={onKeyDown}
     >
@@ -58,7 +60,7 @@ export function CaptionChoice<T extends string>(props: CaptionChoiceProps<T>) {
           value={choice.value}
           data-value={choice.value}
           aria-label={choice.name}
-          tabIndex={choice.value === value ? 0 : -1}
+          tabIndex={choice.value === tabStop ? 0 : -1}
         >
           {choice.face}
         </ToggleGroupItem>

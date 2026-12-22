@@ -9,7 +9,7 @@ import { followGround, type GroundAt } from "./page-ground";
 
 export interface DotHandlers extends ClickHandlers {
   onReach(): void;
-  onMenu(anchor: DOMRect): void;
+  onMenu(): void;
   onMove(): void;
   onPlace(place: DotPlace): void;
 }
@@ -131,7 +131,7 @@ export function mountDot(
       event.preventDefault();
       event.stopPropagation();
       mover.letGo();
-      handlers.onMenu(button.getBoundingClientRect());
+      handlers.onMenu();
     },
     options,
   );

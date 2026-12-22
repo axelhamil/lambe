@@ -128,15 +128,24 @@ card:
   empty: "Select some text first, then try again."
   close: "Close the translation"
 
-menu:
-  label: "Lambë menu"
-  translateTo: "Translate this page to"
+panel:
+  label: "Lambë"
+  pageLanguage: "Page language"
+  unknownLanguage: "Unknown"
+  translateTo: "Translate to"
   moreLanguages: "More languages…"
-  retryUntranslated: "Try the missing passages again ($1)"
+  view: "View"
+  viewTranslation: "Translation"
+  viewOriginal: "Original"
+  model: "Model"
+  otherModel: "You use $1. Choosing a mode replaces it."
+  modeRemakes: "A change applies to all your pages and translates this one again at once."
+  modeNext: "A change applies to all your pages, from the next translation."
+  modeMissing: "$1 is not installed, so nothing changes. Run this command on the computer that runs Ollama, then choose this mode again."
+  autoTranslate: "Always translate this site"
   translateMenus: "Translate the menus too"
-  autoTranslateSite: "Always translate this site"
-  hideOnSite: "Hide the dot on this site"
-  settings: "Lambë settings"
+  hideOnSite: "Hide the dot here"
+  settings: "Settings"
 
 options:
   shell:
@@ -296,7 +305,7 @@ options:
   translation:
     languageTitle: "Language"
     targetLabel: "Translate into"
-    targetHint: "For pages and YouTube captions. Default: your browser language, $1. The dot menu can pick another one for a single page."
+    targetHint: "For pages and YouTube captions. Default: your browser language, $1. The panel of the dot can pick another one for a single page."
     pick: "Choose a language"
     search: "Search languages"
     empty: "No language matches this search."
@@ -308,7 +317,7 @@ options:
     everywhereLabel: "Show the dot on every site"
     everywhereHint: "One click on it translates the page. Chrome asks you to let Lambë read and change the sites you visit. Without it, the toolbar button and the shortcut still translate the current tab."
     legendTitle: "What it tells you"
-    legendHint: "Right click it for its menu. Drag it along the edge to move it."
+    legendHint: "Right click it for its panel. Drag it along the edge to move it."
     legend:
       rest: "Original page"
       busy: "Translating"
@@ -324,7 +333,7 @@ options:
     addHint: "A domain or a full address. Chrome asks you for access to it."
     addInvalid: "Type a site address such as example.org or https://example.org."
     emptyTitle: "No site yet"
-    listEmpty: "Add one above, or use the dot menu on the site itself."
+    listEmpty: "Add one above, or use the panel of the dot on the site itself."
     autoTranslate: "Auto translate"
     hideBubble: "Dot hidden"
     hiddenElsewhere: "The dot is hidden, except on the sites in your list that still show it. Elsewhere, $1 and the Lambë button in the toolbar still translate the page."

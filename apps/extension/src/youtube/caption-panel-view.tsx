@@ -5,16 +5,16 @@ import { CAPTION_BACKGROUNDS, CAPTION_SIZES, type CaptionStyle } from "../settin
 import { Button } from "../ui/components/button";
 import { Card, CardContent } from "../ui/components/card";
 import { Kbd } from "../ui/components/kbd";
-import { CaptionChoice } from "./caption-choice";
+import { LabeledRow } from "../ui/labeled-row";
+import { SingleChoice } from "../ui/single-choice";
+import { firstTabStop } from "../ui/tab-stops";
 import { CaptionMoverRow } from "./caption-mover-row";
 import type { Direction } from "./caption-place";
-import { CaptionRow } from "./caption-row";
 import {
   type CaptionStartEvents,
   CaptionStartRow,
   type CaptionStartView,
 } from "./caption-start-row";
-import { firstTabStop } from "./caption-tab-stops";
 import { SENTENCE_KEYS } from "./sentence-keys";
 
 export interface CaptionPanelViewProps extends CaptionStartEvents {
@@ -49,7 +49,7 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
     <Card ref={panel} className="gap-0 py-3 select-none">
       <CardContent className="grid gap-2 px-3">
         {transcript.offered && (
-          <CaptionRow label={text.translate("youtube.transcript.title")}>
+          <LabeledRow label={text.translate("youtube.transcript.title")}>
             <Button
               variant="outline"
               size="sm"
@@ -63,11 +63,11 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
                 transcript.open ? "youtube.transcript.hide" : "youtube.transcript.show",
               )}
             </Button>
-          </CaptionRow>
+          </LabeledRow>
         )}
 
-        <CaptionRow label={sizeLabel}>
-          <CaptionChoice
+        <LabeledRow label={sizeLabel}>
+          <SingleChoice
             label={sizeLabel}
             value={style.size}
             choices={CAPTION_SIZES.map((value) => ({
@@ -77,10 +77,10 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
             }))}
             onChoose={(size) => onChange({ size })}
           />
-        </CaptionRow>
+        </LabeledRow>
 
-        <CaptionRow label={backgroundLabel}>
-          <CaptionChoice
+        <LabeledRow label={backgroundLabel}>
+          <SingleChoice
             label={backgroundLabel}
             value={style.background}
             choices={CAPTION_BACKGROUNDS.map((value) => {
@@ -90,7 +90,7 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
             })}
             onChoose={(background) => onChange({ background })}
           />
-        </CaptionRow>
+        </LabeledRow>
 
         <CaptionMoverRow
           moved={style.place !== undefined}
@@ -106,7 +106,7 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
           onStartChannel={props.onStartChannel}
         />
 
-        <CaptionRow label={text.translate("youtube.sentence.label")}>
+        <LabeledRow label={text.translate("youtube.sentence.label")}>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
             {SENTENCE_KEYS.map(({ key, label }) => (
               <span key={key} className="flex items-center gap-1.5">
@@ -115,7 +115,7 @@ export function CaptionPanelView(props: CaptionPanelViewProps) {
               </span>
             ))}
           </div>
-        </CaptionRow>
+        </LabeledRow>
       </CardContent>
     </Card>
   );

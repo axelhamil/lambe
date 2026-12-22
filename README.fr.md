@@ -61,11 +61,11 @@ La pastille est une petite commande ronde au bord de la page. Sa forme dit où e
 | Un disque pâle | Page d'origine |
 | Un arc qui grandit | Traduction en cours |
 | Un anneau plein | Page traduite |
-| Un anneau en tirets | Traduite en partie : le menu permet de réessayer les passages manquants |
+| Un anneau en tirets | Traduite en partie : le panneau permet de réessayer les passages manquants |
 | Un point d'exclamation | Échec : cliquez pour savoir quoi faire |
 | Un glyphe barré | Modèle indisponible : cliquez pour savoir quoi faire |
 
-Glissez-la le long du bord gauche ou droit, ou déplacez-la avec les flèches du clavier. Un double clic traduit la page de nouveau. Un clic droit ouvre son menu :
+Glissez-la le long du bord gauche ou droit, ou déplacez-la avec les flèches du clavier. Un double clic traduit la page de nouveau. Un clic droit ouvre son [panneau](docs/usage.fr.md#le-panneau-de-la-pastille) : les langues, la traduction ou l'original, le mode Rapide ou Qualité, ce site, et la dernière erreur avec la marche à suivre.
 
 <img src="docs/store/assets/screenshot-3-1280x800.png" alt="Le menu de la pastille : traduire la page en anglais, français, allemand ou japonais, toujours traduire ce site, masquer la pastille sur ce site, ouvrir les réglages" width="100%">
 

@@ -3,10 +3,10 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import type { UiText } from "../i18n/ui-text";
 import { createPanel } from "../panels/panel";
 import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
+import { cycleTabStops } from "../ui/tab-stops";
 import panelCss from "./caption-panel.css?raw";
 import type { Direction } from "./caption-place";
 import type { CaptionStartEvents, CaptionStartView } from "./caption-start-row";
-import { cycleTabStops } from "./caption-tab-stops";
 import { CAPTION_PANEL_TAG, controlsLift, FAILURE_NOTICE_TAG } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
 import { isOnTheVideo, playerStage, setOn } from "./player-stage";

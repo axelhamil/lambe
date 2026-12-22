@@ -52,18 +52,32 @@ Le texte principal à l'écran est traduit d'abord et seul, puis celui de l'écr
 - **Wikipédia** et les autres sites MediaWiki : d'abord le corps de l'article ; les menus, encadrés, références et catégories en dernier.
 - **Stack Overflow** et Stack Exchange, **Reddit**, **Hacker News**, **MDN** et **npm** : d'abord la question, la publication, les commentaires ou la référence.
 
-Un texte laissé exprès dans la langue d'origine ne compte pas comme manquant. **Traduire aussi les menus**, dans le menu de la pastille, le traduit pour la page courante.
+Un texte laissé exprès dans la langue d'origine ne compte pas comme manquant. **Traduire aussi les menus**, dans le [panneau de la pastille](#le-panneau-de-la-pastille), le traduit pour la page courante.
 
-Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son menu permet de les réessayer.
+Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son panneau permet de les réessayer.
 
 ## La pastille
 
 - Glissez-la à la hauteur voulue sur le bord gauche ou droit. Sa place est retenue et commune à toutes les pages.
 - Au clavier : `Tab` pour l'atteindre, `Entrée` pour traduire, les flèches haut et bas pour la déplacer, gauche et droite pour changer de bord.
-- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire aussi les menus, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
+- Un clic droit, ou la touche menu quand elle a le focus, ouvre [son panneau](#le-panneau-de-la-pastille).
 - Quand elle montre un point d'exclamation ou un glyphe barré, un clic ouvre une note avec la cause et la marche à suivre. Un second clic la ferme.
 - Elle se cache pendant une vidéo en plein écran.
 - Une fois masquée sur un site, l'icône de la barre d'outils et le raccourci y traduisent toujours. Rétablissez-la dans **Sites**.
+
+### Le panneau de la pastille
+
+Ce que vous changez le plus souvent, sans quitter la page. Traduire n'en a jamais besoin : un clic sur la pastille, l'icône de la barre d'outils et `Alt+L` traduisent toujours tout de suite.
+
+- **Langue de la page** : celle que la page déclare, sinon celle que le navigateur reconnaît dans ses titres. Rien n'est demandé au modèle.
+- **Traduire en** : votre langue cible, l'anglais, le français et celles que vous utilisez le plus. Un choix s'applique aussitôt à cette page et ne change pas votre langue par défaut ; **Plus de langues…** ouvre les réglages.
+- **Vue** : la traduction ou l'original.
+- **Traduire aussi les menus**, quand la page a du texte laissé exprès dans la langue d'origine.
+- **Mode**, avec Ollama : [Rapide ou Qualité](#rapide-ou-qualité), enregistré aussitôt pour toutes vos pages. Si cette page est traduite, le nouveau modèle la retraduit, sans passer par le cache ; les pages ouvertes dans d'autres onglets gardent leur texte. Si le modèle n'est pas installé, rien ne change et le panneau donne la commande `ollama pull` à copier. Un autre modèle Ollama est nommé et gardé tant que vous ne choisissez pas de mode ; avec un autre type de serveur, le panneau nomme seulement le modèle.
+- **Toujours traduire ce site** : actif aussitôt si Chrome laisse déjà Lambë lire le site, sinon les réglages s'ouvrent pour le demander.
+- **Masquer la pastille ici**, et **Réglages**.
+
+Quand une traduction a échoué, le panneau s'ouvre sur la cause et la marche à suivre ; quand des passages manquent, il permet de les réessayer. `Tab` et les flèches se déplacent dans le panneau, `Échap` ou un clic ailleurs le ferme.
 
 ## Réglages
 
@@ -89,7 +103,7 @@ Les requêtes vers le fournisseur partent du service worker ou de la page des r�
 
 ### Rapide ou Qualité
 
-Avec Ollama, les réglages **Fournisseur** proposent 2 modes. Qualité est le mode par défaut. Choisissez-en un, puis **Enregistrer le fournisseur** ; si son modèle n'est pas installé, l'écran donne la commande `ollama pull` à copier.
+Avec Ollama, les réglages **Fournisseur** proposent 2 modes. Qualité est le mode par défaut. Choisissez-en un, puis **Enregistrer le fournisseur** ; si son modèle n'est pas installé, l'écran donne la commande `ollama pull` à copier. Le [panneau de la pastille](#le-panneau-de-la-pastille) change le mode depuis n'importe quelle page.
 
 | Mesuré sur une RTX 5070 Ti, 4 emplacements, de l'anglais au français | Rapide, `translategemma:4b` | Qualité, `translategemma:12b` |
 | --- | --- | --- |
@@ -120,7 +134,7 @@ Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_
 
 Survoler la pastille ou lui donner le focus au clavier charge le modèle à l'avance, pour environ 1 minute, afin que la première traduction ne l'attende pas. Faire défiler ou recliquer n'arrête pas un chargement commencé. Rien n'est chargé avant votre accord sur les données, sur une page déjà traduite, pour un modèle cloud d'Ollama ou pour un autre type de serveur.
 
-Changer de mode ou de modèle dans les réglages décharge aussitôt l'ancien, ou dès la fin de sa dernière requête, pour ne jamais garder 2 modèles en mémoire. Un modèle que le test de connexion a dû charger est déchargé à la fin du test. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, ou juste après si vous changez de modèle, au lieu du délai qu'il avait demandé.
+Changer de mode ou de modèle décharge aussitôt l'ancien, ou dès la fin de sa dernière requête, pour ne jamais garder 2 modèles en mémoire. Un modèle que le test de connexion a dû charger est déchargé à la fin du test. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, ou juste après si vous changez de modèle, au lieu du délai qu'il avait demandé.
 
 Comme Lambë envoie son propre `keep_alive`, `OLLAMA_KEEP_ALIVE` n'a pas d'effet sur ses requêtes. Les autres fournisseurs gèrent eux-mêmes leur mémoire.
 
