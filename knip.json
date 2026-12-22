@@ -9,10 +9,7 @@
     },
     "apps/extension": {
       "entry": ["entrypoints/*.ts", "entrypoints/*/main.tsx", "scripts/*.ts"],
-      "project": ["src/**/*.{ts,tsx,css}", "entrypoints/**/*.{ts,tsx,css}", "scripts/**/*.ts"],
-      "ignoreIssues": {
-        "src/ui/components/**": ["exports", "types"]
-      }
+      "project": ["src/**/*.{ts,tsx,css}", "entrypoints/**/*.{ts,tsx,css}", "scripts/**/*.ts"]
     }
   },
   "ignoreWorkspaces": ["packages/typescript-config"],

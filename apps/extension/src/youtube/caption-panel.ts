@@ -3,7 +3,7 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import type { UiText } from "../i18n/ui-text";
 import { createPanel } from "../panels/panel";
 import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
-import { cycleTabStops } from "../ui/tab-stops";
+import { keepTabInside } from "../ui/tab-stops";
 import panelCss from "./caption-panel.css?raw";
 import type { Direction } from "./caption-place";
 import type { CaptionStartEvents, CaptionStartView } from "./caption-start-row";
@@ -95,15 +95,6 @@ export function mountCaptionPanel(
     );
   };
 
-  const onKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" && event.key !== "Tab") return;
-
-    event.preventDefault();
-
-    if (event.key === "Escape") close(true);
-    else if (host.shadowRoot !== null) cycleTabStops(host.shadowRoot, event.shiftKey);
-  };
-
   const onOutside = (event: Event): void => {
     if (!event.isTrusted) return;
 
@@ -154,7 +145,7 @@ export function mountCaptionPanel(
     draw();
   };
 
-  host.addEventListener("keydown", onKeydown);
+  keepTabInside(host, () => close(true));
   host.addEventListener("contextmenu", (event) => event.preventDefault());
   keepFromPlayer(host);
 

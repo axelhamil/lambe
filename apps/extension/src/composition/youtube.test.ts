@@ -7,6 +7,7 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
+import { answerAsWorker } from "../messaging/testing/fake-worker";
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { defaultSettings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
@@ -80,7 +81,7 @@ const startOnVideo = async () => {
 
   Object.assign(chrome, {
     storage: { local: area },
-    runtime: { ...extensionApis.runtime, id: "lambe", connect, sendMessage: mock(async () => {}) },
+    runtime: { ...extensionApis.runtime, id: "lambe", connect, sendMessage: mock(answerAsWorker) },
   });
   startYoutube(ctx);
   await settled();

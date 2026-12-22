@@ -8,9 +8,9 @@ import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
 import { catalogUiText } from "../i18n/ui-text";
 import { createLogger, debugSetting } from "../logging/logger";
+import { saveSetting, tellWorker } from "../messaging/ask-worker";
 import { connectWorker } from "../messaging/connect-worker";
-import type { OpenOptionsMessage } from "../messaging/open-options.contract";
-import type { CaptionPlace, CaptionStyle } from "../settings/caption-style";
+import type { CaptionPlace } from "../settings/caption-style";
 import { SettingsStore } from "../settings/settings-store";
 import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-overlay";
 import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
@@ -31,7 +31,6 @@ interface YoutubeApp {
   start: StartChoice;
   showTranscript(): void;
   seekTo(ms: number): void;
-  restyle(change: Partial<CaptionStyle>): Promise<void>;
   release(): void;
 }
 
@@ -104,14 +103,6 @@ async function buildApp(
     start,
     showTranscript,
     seekTo: (ms) => surface.seekTo(ms),
-    async restyle(change) {
-      const saved = await store.update((current) => ({
-        ...current,
-        captionStyle: { ...current.captionStyle, ...change },
-      }));
-
-      if (saved.isFailure) console.error("Lambë could not save the style.", saved.getError());
-    },
     release() {
       unfollow();
       unlisten();
@@ -130,7 +121,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
   const panel = mountCaptionPanel(
     document,
     {
-      onChange: (change) => restyle(change),
+      onChange: (style) => void saveSetting({ kind: "caption-style", style }),
       onToggle: (open) => {
         button.showStyleOpen(open);
 
@@ -180,53 +171,34 @@ export function startYoutube(ctx: ContentScriptContext): void {
     },
     catalogUiText,
   );
-  const app = buildApp({ button, notice, panel, transcript }, (place) => restyle({ place }));
-  const restyle = (change: Partial<CaptionStyle>): void => {
-    void app
-      .then((started) => started.restyle(change))
-      .catch((cause: unknown) => console.error("Lambë could not change the style.", cause));
+  const app = buildApp(
+    { button, notice, panel, transcript },
+    (place) => void saveSetting({ kind: "caption-place", place }),
+  );
+  const run = (action: (started: YoutubeApp) => void | Promise<void>, failure: string): void => {
+    void app.then(action).catch((cause: unknown) => console.error(failure, cause));
   };
-  const move = (change: (overlay: CaptionOverlay) => void): void => {
-    void app
-      .then(({ overlay }) => change(overlay))
-      .catch((cause: unknown) => console.error("Lambë could not move the captions.", cause));
-  };
-  const read = (use: (started: YoutubeApp) => void): void => {
-    void app
-      .then(use)
-      .catch((cause: unknown) => console.error("Lambë could not use the transcript.", cause));
-  };
-  const changeStart = (change: (start: StartChoice) => void | Promise<void>): void => {
-    void app
-      .then(({ start }) => change(start))
-      .catch((cause: unknown) => console.error("Lambë could not change the start.", cause));
-  };
-  const toggle = (): void => {
-    void app
-      .then(async ({ autostart, captions, translator }) => {
-        const toggled = autostart.toggle();
+  const move = (change: (overlay: CaptionOverlay) => void): void =>
+    run(({ overlay }) => change(overlay), "Lambë could not move the captions.");
+  const read = (use: (started: YoutubeApp) => void): void =>
+    run(use, "Lambë could not use the transcript.");
+  const changeStart = (change: (start: StartChoice) => void | Promise<void>): void =>
+    run(({ start }) => change(start), "Lambë could not change the start.");
+  const toggle = (): void =>
+    run(async ({ autostart, captions, translator }) => {
+      const toggled = autostart.toggle();
 
-        if (isShowingTranslation(captions.state())) translator.warmUp();
+      if (isShowingTranslation(captions.state())) translator.warmUp();
 
-        await toggled;
-      })
-      .catch((cause: unknown) => console.error("Lambë could not toggle the captions.", cause));
-  };
-
-  const retry = (): void => {
-    void app
-      .then(({ captions, translator }) => {
-        if (captions.retry()) translator.warmUp();
-      })
-      .catch((cause: unknown) => console.error("Lambë could not retry the captions.", cause));
-  };
+      await toggled;
+    }, "Lambë could not toggle the captions.");
+  const retry = (): void =>
+    run(({ captions, translator }) => {
+      if (captions.retry()) translator.warmUp();
+    }, "Lambë could not retry the captions.");
   const openSettings = (): void => {
-    const message: OpenOptionsMessage = { type: "lambe/open-options" };
-
     window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
-    void chrome.runtime.sendMessage(message).catch((cause: unknown) => {
-      console.error("Lambë could not open its settings.", cause);
-    });
+    tellWorker({ type: "lambe/open-options" });
   };
 
   app.catch((cause: unknown) => console.error("Lambë could not start on YouTube.", cause));

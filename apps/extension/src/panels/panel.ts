@@ -6,7 +6,7 @@ export interface Panel {
   hide(): void;
 }
 
-export const PAGE_HOST_CSS = `:host {
+const PAGE_HOST_CSS = `:host {
   all: initial !important;
   position: fixed !important;
   inset: 0 auto auto 0 !important;
@@ -16,6 +16,27 @@ export const PAGE_HOST_CSS = `:host {
 :host([data-video-fullscreen]) {
   display: none !important;
 }`;
+
+const KEPT_FROM_PAGE = ["keydown", "keyup", "keypress", "pointerdown", "mousedown", "click"];
+
+export function createPagePanel(tag: string): { host: HTMLElement; panel: Panel } {
+  const host = document.createElement(tag);
+
+  for (const type of KEPT_FROM_PAGE)
+    host.addEventListener(type, (event) => event.stopPropagation());
+
+  return { host, panel: createPanel(host, PAGE_HOST_CSS) };
+}
+
+export function onPressOutside(host: HTMLElement, close: () => void, signal: AbortSignal): void {
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!event.composedPath().includes(host)) close();
+    },
+    { capture: true, signal },
+  );
+}
 
 export function createPanel(host: HTMLElement, hostCss: string): Panel {
   const shadow = host.attachShadow({ mode: "open" });

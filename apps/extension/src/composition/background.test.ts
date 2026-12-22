@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { SELECTION_MENU_ID } from "../activation/selection-menu";
 import { SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
-import { translateSelectionMessage } from "../messaging/translate-selection.contract";
 import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY } from "../settings/settings-store";
+import type { SettingsChange } from "../settings/settings-change";
+import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { startBackground } from "./background";
 
@@ -35,6 +34,7 @@ const startWorker = () => {
     icon: fakeEvent(),
     command: fakeEvent(),
     menu: fakeEvent(),
+    message: fakeEvent(),
   };
   const sendMessage = mock(async (_tabId: number, _message: unknown) => {});
   const openOptionsPage = mock(async () => {});
@@ -46,7 +46,7 @@ const startWorker = () => {
       ...extensionApis.runtime,
       onInstalled: events.installed,
       onStartup: fakeEvent(),
-      onMessage: fakeEvent(),
+      onMessage: events.message,
       onConnect: fakeEvent(),
       openOptionsPage,
     },
@@ -63,7 +63,7 @@ const startWorker = () => {
   });
   startBackground();
 
-  return { events, sendMessage, openOptionsPage };
+  return { events, sendMessage, openOptionsPage, area };
 };
 
 beforeEach(() => {
@@ -86,10 +86,10 @@ describe("background", () => {
     await events.menu.fire({ menuItemId: SELECTION_MENU_ID, selectionText: "Forks" }, { id: 4 });
 
     expect(sendMessage.mock.calls).toEqual([
-      [1, TOGGLE_MESSAGE],
-      [2, TOGGLE_MESSAGE],
-      [3, translateSelectionMessage()],
-      [4, translateSelectionMessage("Forks")],
+      [1, { type: "lambe/toggle" }],
+      [2, { type: "lambe/toggle" }],
+      [3, { type: "lambe/translate-selection" }],
+      [4, { type: "lambe/translate-selection", text: "Forks" }],
     ]);
   });
 
@@ -103,6 +103,26 @@ describe("background", () => {
     expect({ afterUpdate, afterInstall: openOptionsPage.mock.calls.length }).toEqual({
       afterUpdate: 0,
       afterInstall: 1,
+    });
+  });
+
+  test("two_tabs_that_save_at_the_same_moment_both_keep_their_setting", async () => {
+    const { events, area } = startWorker();
+    const reply = mock((_saved: unknown) => {});
+    const save = (change: SettingsChange): Promise<void> =>
+      events.message.fire({ type: "lambe/save-setting", change }, {}, reply);
+
+    await Promise.all([
+      save({ kind: "page-view", pageView: "bilingual" }),
+      save({ kind: "dot-place", dotPlace: { side: "left", height: 0.1 } }),
+    ]);
+
+    const { settings } = await new SettingsStore(area, "en").load();
+
+    expect(reply.mock.calls).toEqual([[true], [true]]);
+    expect(settings).toMatchObject({
+      pageView: "bilingual",
+      dotPlace: { side: "left", height: 0.1 },
     });
   });
 });

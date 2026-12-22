@@ -1,23 +1,18 @@
 import { t } from "../../i18n/t";
-import { toastSaved } from "../saved-toast";
+import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
 import { useSettings } from "../use-settings";
 
 export function PageViewGroup() {
-  const { loaded, update } = useSettings();
+  const { loaded } = useSettings();
+  const save = useSavedChange();
 
-  const choose = (bilingual: boolean): void => {
-    void update((current) => ({
-      ...current,
-      pageView: bilingual ? "bilingual" : "translation",
-    })).then((saved) =>
-      toastSaved(
-        saved,
-        t(bilingual ? "options.translation.bilingualOn" : "options.translation.bilingualOff"),
-      ),
+  const choose = (bilingual: boolean): void =>
+    save(
+      (current) => ({ ...current, pageView: bilingual ? "bilingual" : "translation" }),
+      t(bilingual ? "options.translation.bilingualOn" : "options.translation.bilingualOff"),
     );
-  };
 
   return (
     <SettingsGroup title={t("options.translation.viewTitle")}>

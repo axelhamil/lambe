@@ -77,9 +77,9 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | Q7 | **Mode**: Fast or Quality, and the page is translated again | `content.test.ts`: `a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked`; `mode-switch.test.ts`: `only_the_page_that_asked_takes_the_new_model_as_its_own_change` | |
 | Q8 | A mode whose model is missing changes nothing and gives the command | `mode-switch.test.ts`: `a_mode_whose_model_is_missing_changes_nothing_and_says_so`; `quick-panel.test.ts`: `a_missing_model_gives_the_command_whether_it_was_asked_or_in_use` | |
 | Q9 | Another model or server is named, never replaced on its own | `quick-panel.test.ts`: `the_modes_are_for_ollama_and_another_model_is_named_instead` | |
-| Q10 | **Always translate this site**: at once, or through the settings when Chrome must ask | `panel-requests.test.ts`: `a_site_already_open_to_lambe_is_translated_from_now_on_without_the_settings`, `a_site_that_still_needs_an_access_or_the_consent_goes_through_the_settings` | Turn it off again from the panel: no test covers that way back |
+| Q10 | **Always translate this site**: at once, or through the settings when Chrome must ask | `panel-requests.test.ts`: `a_site_already_open_to_lambe_is_translated_from_now_on_without_the_settings`, `a_site_that_still_needs_an_access_or_the_consent_goes_through_the_settings`; `content.test.ts`: `a_site_translated_on_its_own_stops_from_the_panel_and_keeps_its_other_rule` | |
 | Q11 | **Hide the dot here** | `content.test.ts`: `a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule` | |
-| Q12 | **Settings** and **More languages…** open the settings on the right section | `open-options.contract.test.ts`: `sites_request_keeps_the_encoded_origin_in_the_hash`; `section-model.test.ts`: `hash_selects_the_section` | Click both |
+| Q12 | **Settings** and **More languages…** open the settings on the right section | `worker-messages.test.ts`: `sites_request_keeps_the_encoded_origin_in_the_hash`; `section-model.test.ts`: `hash_selects_the_section` | Click both |
 | Q13 | On a failure it opens on the cause and the fix | `page-control.test.ts`: `a_failure_shows_in_the_open_panel_instead_of_a_note_over_it` | |
 | Q14 | `Tab` stays in it; `Esc` or a click elsewhere closes it | `quick-panel.test.ts`: `tab_stays_in_the_panel_and_escape_gives_the_focus_back_to_the_dot`, `a_click_on_the_page_closes_it_and_a_click_inside_does_not` | |
 
@@ -175,6 +175,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | O26 | Settings that cannot be read are left alone until you reset them | `saved-choices.test.tsx`: `settings_that_cannot_be_read_are_replaced_only_when_asked`; `settings-store.test.ts`: `invalid_stored_settings_are_reported_not_dropped`, `settings_from_a_newer_version_are_not_overwritten` | |
 | O27 | Settings of older versions still load | `settings-store.test.ts`: `v0_shaped_legacy_override_is_migrated`, `settings_saved_before_the_caption_choices_existed_keep_loading`; `dot-place.test.ts`: `settings_saved_before_the_dot_could_move_still_load` | |
 | O28 | **Glossary**: add a term, for every site or one, and remove it | `glossary-group.test.tsx`: `adds_a_term_for_a_site_then_removes_it`; `glossary.test.ts` (settings): `adding_a_term_again_replaces_it_for_its_site_only` | |
+| O29 | Two settings changed at the same moment, from two tabs for example, are both kept | `background.test.ts`: `two_tabs_that_save_at_the_same_moment_both_keep_their_setting`; `settings-store.test.ts`: `two_settings_written_at_the_same_moment_are_both_kept` | |
 
 ## Providers and the memory of the model
 

@@ -19,7 +19,7 @@ import {
   languageOptions,
   searchLanguages,
 } from "../languages";
-import { toastSaved } from "../saved-toast";
+import { useSavedChange } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
@@ -46,7 +46,8 @@ function LanguageItem({ option, value, selected, onChoose }: LanguageItemProps) 
 }
 
 export function TranslationSection() {
-  const { loaded, update, uiLanguage } = useSettings();
+  const { loaded, uiLanguage } = useSettings();
+  const save = useSavedChange();
   const options = useMemo(() => languageOptions(uiLanguage), [uiLanguage]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -58,8 +59,9 @@ export function TranslationSection() {
   const choose = (code: string): void => {
     setOpen(false);
     setQuery("");
-    void update((current) => ({ ...current, target: code })).then((saved) =>
-      toastSaved(saved, t("options.translation.saved", languageLabel(code, uiLanguage))),
+    save(
+      (current) => ({ ...current, target: code }),
+      t("options.translation.saved", languageLabel(code, uiLanguage)),
     );
   };
 

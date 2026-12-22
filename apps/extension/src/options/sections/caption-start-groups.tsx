@@ -1,6 +1,6 @@
 import { t } from "../../i18n/t";
 import { type CaptionStart, withoutChannel } from "../../settings/caption-start";
-import { toastSaved } from "../saved-toast";
+import { useSavedChange } from "../saved-toast";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
@@ -9,13 +9,11 @@ import { ChannelList } from "./channel-list";
 import { channelLabel } from "./channel-list-model";
 
 function useCaptionStart() {
-  const { loaded, update } = useSettings();
+  const { loaded } = useSettings();
+  const save = useSavedChange();
 
-  const change = (next: (current: CaptionStart) => CaptionStart, saved: string): void => {
-    void update((current) => ({ ...current, captionStart: next(current.captionStart) })).then(
-      (result) => toastSaved(result, saved),
-    );
-  };
+  const change = (next: (current: CaptionStart) => CaptionStart, success: string): void =>
+    save((current) => ({ ...current, captionStart: next(current.captionStart) }), success);
 
   return { ...loaded.settings.captionStart, change };
 }

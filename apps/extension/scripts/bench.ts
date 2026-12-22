@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EXCLUDED_SELECTOR } from "@lambe/translation/infrastructure/dom/protected-nodes";
 import { z } from "zod";
-import { TOGGLE_MESSAGE } from "../src/messaging/toggle.contract";
+import type { TabMessage } from "../src/messaging/tab-messages";
 import { PAGE_SCRIPT } from "../src/permissions";
 import { defaultSettings, type Settings } from "../src/settings/settings";
 import { SETTINGS_KEY } from "../src/settings/settings-store";
@@ -189,7 +189,7 @@ function clickExpression(url: string): string {
     const [tab] = await chrome.tabs.query({ url: ${JSON.stringify(url)} });
     const clickedAt = Date.now();
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [${JSON.stringify(PAGE_SCRIPT)}] });
-    await chrome.tabs.sendMessage(tab.id, ${JSON.stringify(TOGGLE_MESSAGE)});
+    await chrome.tabs.sendMessage(tab.id, ${JSON.stringify({ type: "lambe/toggle" } satisfies TabMessage)});
     return clickedAt;
   })()`;
 }

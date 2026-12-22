@@ -42,21 +42,19 @@ export function toggleState(on: boolean, granted: string[], patterns: string[]):
   return { on, permissionMissing: on && !patterns.every((pattern) => isGranted(granted, pattern)) };
 }
 
+export function patternsOf(pattern: Option<string>): string[] {
+  return pattern.map((found) => [found]).unwrapOr([]);
+}
+
 function neededOrigins(settings: Settings): string[] {
   const sites = settings.sites
     .filter((rule) => rule.autoTranslate || rule.hideBubble)
-    .flatMap((rule) =>
-      sitePatternOf(rule.origin)
-        .map((pattern) => [pattern])
-        .unwrapOr([]),
-    );
+    .flatMap((rule) => patternsOf(sitePatternOf(rule.origin)));
 
   return [
     ...(settings.bubbleEverywhere ? OPTIONAL_HOSTS : []),
     ...(settings.youtube ? YOUTUBE_HOSTS : []),
-    ...remotePatternOf(settings.provider.baseUrl)
-      .map((pattern) => [pattern])
-      .unwrapOr([]),
+    ...patternsOf(remotePatternOf(settings.provider.baseUrl)),
     ...sites,
   ];
 }

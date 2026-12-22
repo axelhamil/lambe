@@ -8,7 +8,6 @@ type Saved = Result<void, SettingsProblem>;
 
 interface SettingsContextValue {
   loaded: LoadedSettings;
-  save(next: Settings): Promise<Saved>;
   update(change: (current: Settings) => Settings): Promise<Saved>;
   reset(): Promise<Saved>;
   secrets: SecretsStore;
@@ -39,23 +38,21 @@ export function SettingsProvider({
   useEffect(() => store.subscribe(setLoaded), [store]);
 
   const value = useMemo<SettingsContextValue>(() => {
-    const save = async (next: Settings): Promise<Saved> => {
-      const saved = await store.save(next);
+    const reloaded = async (saving: Promise<Saved>): Promise<Saved> => {
+      const saved = await saving;
 
       if (saved.isSuccess) setLoaded(await store.load());
 
       return saved;
     };
 
-    const update = async (change: (current: Settings) => Settings): Promise<Saved> => {
-      const updated = await store.update(change);
-
-      if (updated.isSuccess) setLoaded(await store.load());
-
-      return updated;
+    return {
+      loaded,
+      update: (change) => reloaded(store.update(change)),
+      reset: () => reloaded(store.save(defaults)),
+      secrets,
+      uiLanguage,
     };
-
-    return { loaded, save, update, reset: () => save(defaults), secrets, uiLanguage };
   }, [loaded, store, secrets, defaults, uiLanguage]);
 
   return <SettingsContext value={value}>{children}</SettingsContext>;
