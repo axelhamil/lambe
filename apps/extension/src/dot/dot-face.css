@@ -1,0 +1,161 @@
+:root,
+:host {
+  --lambe-fade: 0.18s;
+  --lambe-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lambe-dot-face: 36px;
+  --lambe-dot-rest: 0.4;
+  --lambe-dot-lit: 0.85;
+  --lambe-dot-ring: 1.5;
+  --lambe-dot-arc: 2;
+  --lambe-dot-first-arc: 3;
+  --lambe-dot-dashes: 8.5 4;
+  --lambe-dot-mark: 2.4;
+}
+
+.face {
+  display: block;
+  width: var(--lambe-dot-face);
+  height: var(--lambe-dot-face);
+  overflow: visible;
+  opacity: var(--lambe-dot-lit);
+  pointer-events: none;
+  transition:
+    opacity var(--lambe-fade) ease,
+    transform var(--lambe-fade) var(--lambe-ease-out);
+}
+
+.face > * {
+  transition: opacity var(--lambe-fade) ease;
+}
+
+.ground {
+  fill: var(--lambe-dot-ground);
+}
+
+.plate {
+  fill: var(--lambe-plate);
+}
+
+.glyph {
+  fill: var(--lambe-glyph);
+}
+
+.track,
+.ring,
+.alert,
+.slash {
+  fill: none;
+  stroke: var(--lambe-lit);
+  stroke-width: var(--lambe-dot-ring);
+}
+
+.alert,
+.slash {
+  stroke-width: var(--lambe-dot-mark);
+  stroke-linecap: round;
+}
+
+.alert {
+  stroke: var(--lambe-glyph);
+}
+
+.track,
+.alert,
+.slash {
+  opacity: 0;
+}
+
+[data-status="rest"] {
+  .face {
+    opacity: var(--lambe-dot-rest);
+  }
+
+  :is(.ground, .ring) {
+    opacity: 0;
+  }
+}
+
+[data-status="busy"] {
+  .face {
+    opacity: 1;
+  }
+
+  .track {
+    opacity: 0.3;
+  }
+
+  .ring {
+    stroke-width: var(--lambe-dot-arc);
+    stroke-dasharray: max(var(--lambe-dot-first-arc), var(--lambe-dot-done)) 100;
+  }
+
+  .glyph {
+    animation: lambe-dot-pulse 0.8s ease-in-out infinite alternate;
+  }
+}
+
+[data-status="partial"] .ring {
+  stroke-width: var(--lambe-dot-arc);
+  stroke-dasharray: var(--lambe-dot-dashes);
+}
+
+[data-status="error"] {
+  .plate {
+    fill: var(--lambe-alarm);
+  }
+
+  .ring {
+    stroke: var(--lambe-alarm);
+  }
+
+  .glyph {
+    opacity: 0;
+  }
+
+  .alert {
+    opacity: 1;
+  }
+}
+
+[data-status="unavailable"] {
+  --lambe-dot-off: light-dark(#57606a, #aab4be);
+
+  .plate {
+    fill: var(--lambe-dot-ground);
+    stroke: var(--lambe-dot-off);
+    stroke-width: var(--lambe-dot-ring);
+  }
+
+  .glyph {
+    fill: var(--lambe-dot-off);
+  }
+
+  .ring {
+    opacity: 0;
+  }
+
+  .slash {
+    stroke: var(--lambe-dot-off);
+    opacity: 1;
+  }
+}
+
+@keyframes lambe-dot-pulse {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: opacity var(--lambe-fade) ease;
+  }
+
+  [data-status="busy"] .glyph {
+    animation: none;
+  }
+}

@@ -9,23 +9,21 @@ import {
   ServerIcon,
   ShieldIcon,
 } from "lucide-react";
+import { webUrlOf } from "../access/web-origin";
 import { t } from "../i18n/t";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "./components/ui/sidebar";
-import { Tipped } from "./help-tip";
 import { LambeGlyph } from "./lambe-glyph";
 import { hashOf, NAV_GROUPS, SECTION_NAME, type SectionId } from "./section-model";
+import { Tipped } from "./tipped";
 import { useSettings } from "./use-settings";
 
 const SECTION_ICON = {
@@ -43,6 +41,17 @@ export interface AppSidebarProps {
   current: SectionId;
 }
 
+export interface NavItemProps {
+  section: SectionId;
+  current: boolean;
+}
+
+function hostOf(baseUrl: string): string {
+  return webUrlOf(baseUrl)
+    .map(({ host }) => host)
+    .unwrapOr(baseUrl);
+}
+
 function ModelInUse() {
   const { loaded } = useSettings();
   const { setOpenMobile } = useSidebar();
@@ -51,15 +60,21 @@ function ModelInUse() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <Tipped side="right" tip={t("options.shell.modelInUseTip", provider.baseUrl)}>
-          <SidebarMenuButton asChild>
+        <Tipped
+          side="right"
+          tip={t("options.shell.modelInUseTip", provider.model, provider.baseUrl)}
+        >
+          <SidebarMenuButton asChild size="lg">
             <a
               href={hashOf("provider")}
               aria-label={t("options.shell.modelInUse", provider.model)}
               onClick={() => setOpenMobile(false)}
             >
               <ServerIcon />
-              <span>{provider.model}</span>
+              <span data-slot="model-in-use" className="flex min-w-0 flex-col">
+                <span className="truncate">{provider.model}</span>
+                <small className="truncate">{hostOf(provider.baseUrl)}</small>
+              </span>
             </a>
           </SidebarMenuButton>
         </Tipped>
@@ -68,9 +83,27 @@ function ModelInUse() {
   );
 }
 
-export function AppSidebar({ current }: AppSidebarProps) {
+function NavItem({ section, current }: NavItemProps) {
   const { setOpenMobile } = useSidebar();
+  const Icon = SECTION_ICON[section];
 
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={current}>
+        <a
+          href={hashOf(section)}
+          aria-current={current ? "page" : undefined}
+          onClick={() => setOpenMobile(false)}
+        >
+          <Icon />
+          <span>{t(SECTION_NAME[section])}</span>
+        </a>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+export function AppSidebar({ current }: AppSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader>
@@ -80,33 +113,13 @@ export function AppSidebar({ current }: AppSidebarProps) {
         </p>
       </SidebarHeader>
       <SidebarContent>
-        <nav aria-label={t("options.shell.navLabel")}>
-          {NAV_GROUPS.map((group) => (
-            <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {group.sections.map((section) => {
-                    const Icon = SECTION_ICON[section];
-
-                    return (
-                      <SidebarMenuItem key={section}>
-                        <SidebarMenuButton asChild isActive={section === current}>
-                          <a
-                            href={hashOf(section)}
-                            aria-current={section === current ? "page" : undefined}
-                            onClick={() => setOpenMobile(false)}
-                          >
-                            <Icon />
-                            <span>{t(SECTION_NAME[section])}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+        <nav aria-label={t("options.shell.navLabel")} className="flex flex-col gap-gutter p-inline">
+          {NAV_GROUPS.map((sections) => (
+            <SidebarMenu key={sections.join()}>
+              {sections.map((section) => (
+                <NavItem key={section} section={section} current={section === current} />
+              ))}
+            </SidebarMenu>
           ))}
         </nav>
       </SidebarContent>

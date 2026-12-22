@@ -1,15 +1,37 @@
 import { useMemo } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
-import { Card, CardContent } from "../components/ui/card";
+import { SENTENCE_KEYS } from "../../youtube/sentence-keys";
+import { Kbd } from "../components/ui/kbd";
+import { SettingRow } from "../setting-row";
+import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
 import { useGrantedOrigins } from "../use-granted-origins";
 import { useSettings } from "../use-settings";
-import { CaptionStartCards } from "./caption-start-cards";
-import { CaptionStyleCard } from "./caption-style-card";
+import { AlwaysStartField, StartChannelsGroup } from "./caption-start-groups";
+import { CaptionStyleGroup } from "./caption-style-group";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
-import { SentenceKeysCard } from "./sentence-keys-card";
 import { youtubeModel, youtubeState } from "./youtube-model";
+
+function SentenceKeysGroup() {
+  return (
+    <SettingsGroup title={t("options.youtube.keysTitle")}>
+      <SettingRow
+        label={t("options.youtube.sentenceTitle")}
+        hint={t("options.youtube.sentenceHint")}
+      >
+        <ul className="flex flex-wrap gap-x-gutter gap-y-inline">
+          {SENTENCE_KEYS.map(({ key, label }) => (
+            <li key={key} className="flex items-center gap-inline">
+              <Kbd>{key}</Kbd>
+              {t(label)}
+            </li>
+          ))}
+        </ul>
+      </SettingRow>
+    </SettingsGroup>
+  );
+}
 
 export function YoutubeSection() {
   const { loaded, update } = useSettings();
@@ -22,27 +44,25 @@ export function YoutubeSection() {
   return (
     <>
       <ChangeNotice notice={notice} />
-      <Card>
-        <CardContent>
-          <SwitchField
-            id="youtube-captions"
-            label={t("options.youtube.enableLabel")}
-            description={t("options.youtube.enableHint")}
-            tip={t("options.youtube.enableTip")}
-            checked={state.on}
-            onCheckedChange={(on) =>
-              follow(model.setEnabled(on), t(on ? "options.youtube.on" : "options.youtube.off"))
-            }
-          >
-            {missing && <PermissionMissing onRegrant={() => follow(model.setEnabled(true))} />}
-          </SwitchField>
-        </CardContent>
-      </Card>
+      <SettingsGroup title={t("options.youtube.captionsTitle")}>
+        <SwitchField
+          id="youtube-captions"
+          label={t("options.youtube.enableLabel")}
+          description={t("options.youtube.enableHint")}
+          checked={state.on}
+          onCheckedChange={(on) =>
+            follow(model.setEnabled(on), t(on ? "options.youtube.on" : "options.youtube.off"))
+          }
+        >
+          {missing && <PermissionMissing onRegrant={() => follow(model.setEnabled(true))} />}
+        </SwitchField>
+        {state.on && <AlwaysStartField />}
+      </SettingsGroup>
       {state.on && (
         <>
-          <CaptionStartCards />
-          <CaptionStyleCard />
-          <SentenceKeysCard />
+          <CaptionStyleGroup />
+          <SentenceKeysGroup />
+          <StartChannelsGroup />
         </>
       )}
     </>

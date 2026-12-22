@@ -7,7 +7,6 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-  FieldTitle,
 } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
@@ -19,6 +18,7 @@ import {
   SelectValue,
 } from "../components/ui/select";
 import { localModelGuideUrl } from "../project-links";
+import { hintIdOf } from "../setting-row";
 import { useSettings } from "../use-settings";
 import type { ProviderDraft, ProviderKind } from "./provider-model";
 
@@ -50,7 +50,7 @@ export function ModelField({ draft, models, listed, onChange }: ModelFieldProps)
         id="provider-model"
         value={draft.model}
         onChange={(event) => onChange(event.target.value)}
-        aria-describedby="provider-model-description"
+        aria-describedby={hintIdOf("provider-model")}
         autoComplete="off"
         spellCheck={false}
       />
@@ -61,7 +61,7 @@ export function ModelField({ draft, models, listed, onChange }: ModelFieldProps)
 
   return (
     <Select value={listed.unwrapOr(draft.model)} onValueChange={onChange}>
-      <SelectTrigger id="provider-model" aria-describedby="provider-model-description">
+      <SelectTrigger id="provider-model" aria-describedby={hintIdOf("provider-model")}>
         <SelectValue placeholder={t("options.provider.modelPlaceholder")} />
       </SelectTrigger>
       <SelectContent>
@@ -90,19 +90,21 @@ export function KindChoice({ value, onChange }: KindChoiceProps) {
 
   return (
     <FieldSet>
-      <FieldLegend>{t("options.provider.kindLabel")}</FieldLegend>
-      <RadioGroup value={value} onValueChange={onChange} className="md:grid-cols-2">
-        {PROVIDER_KINDS.map((kind) => (
-          <FieldLabel key={kind} htmlFor={`provider-kind-${kind}`}>
-            <Field orientation="horizontal">
+      <FieldLegend variant="label">{t("options.provider.kindLabel")}</FieldLegend>
+      <RadioGroup value={value} onValueChange={onChange} className="gap-gutter">
+        {PROVIDER_KINDS.map((kind) => {
+          const id = `provider-kind-${kind}`;
+
+          return (
+            <Field key={kind} orientation="horizontal">
+              <RadioGroupItem value={kind} id={id} aria-describedby={hintIdOf(id)} />
               <FieldContent>
-                <FieldTitle>{t(KIND_LABEL[kind])}</FieldTitle>
-                <FieldDescription>{t(KIND_DESCRIPTION[kind])}</FieldDescription>
+                <FieldLabel htmlFor={id}>{t(KIND_LABEL[kind])}</FieldLabel>
+                <FieldDescription id={hintIdOf(id)}>{t(KIND_DESCRIPTION[kind])}</FieldDescription>
               </FieldContent>
-              <RadioGroupItem value={kind} id={`provider-kind-${kind}`} />
             </Field>
-          </FieldLabel>
-        ))}
+          );
+        })}
       </RadioGroup>
       <FieldDescription>
         {t("options.provider.guideIntro")}{" "}

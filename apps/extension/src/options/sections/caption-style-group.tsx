@@ -5,8 +5,6 @@ import {
   CAPTION_SIZES,
   captionStyleSchema,
 } from "../../settings/caption-style";
-import { Card, CardContent } from "../components/ui/card";
-import { Field, FieldDescription, FieldGroup } from "../components/ui/field";
 import {
   Select,
   SelectContent,
@@ -14,14 +12,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import { TipLabel } from "../help-tip";
 import { toastSaved } from "../saved-toast";
+import { hintIdOf, SettingRow } from "../setting-row";
+import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
+import { CaptionPreview } from "./caption-preview";
 
 export interface StepSelectProps<T extends string> {
   id: string;
   label: string;
-  tip: string;
+  hint: string;
   value: T;
   steps: readonly T[];
   stepLabel: Record<T, MessageKey>;
@@ -31,17 +31,16 @@ export interface StepSelectProps<T extends string> {
 function StepSelect<T extends string>({
   id,
   label,
-  tip,
+  hint,
   value,
   steps,
   stepLabel,
   onChange,
 }: StepSelectProps<T>) {
   return (
-    <Field>
-      <TipLabel htmlFor={id} label={label} tip={tip} />
+    <SettingRow htmlFor={id} label={label} hint={hint}>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="md:max-w-xs">
+        <SelectTrigger id={id} aria-describedby={hintIdOf(id)}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -52,13 +51,13 @@ function StepSelect<T extends string>({
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </SettingRow>
   );
 }
 
-export function CaptionStyleCard() {
+export function CaptionStyleGroup() {
   const { loaded, update } = useSettings();
-  const { size, background } = loaded.settings.captionStyle;
+  const { captionStyle } = loaded.settings;
 
   const change = (next: Record<string, string>): void => {
     void update((current) => ({
@@ -70,30 +69,26 @@ export function CaptionStyleCard() {
   };
 
   return (
-    <Card>
-      <CardContent>
-        <FieldGroup>
-          <StepSelect
-            id="caption-size"
-            label={t("youtube.size.label")}
-            tip={t("options.youtube.sizeTip")}
-            value={size}
-            steps={CAPTION_SIZES}
-            stepLabel={CAPTION_SIZE_LABEL}
-            onChange={(value) => change({ size: value })}
-          />
-          <StepSelect
-            id="caption-background"
-            label={t("youtube.background.label")}
-            tip={t("options.youtube.backgroundTip")}
-            value={background}
-            steps={CAPTION_BACKGROUNDS}
-            stepLabel={CAPTION_BACKGROUND_LABEL}
-            onChange={(value) => change({ background: value })}
-          />
-          <FieldDescription>{t("options.youtube.styleHint")}</FieldDescription>
-        </FieldGroup>
-      </CardContent>
-    </Card>
+    <SettingsGroup title={t("options.youtube.styleTitle")} hint={t("options.youtube.styleHint")}>
+      <CaptionPreview style={captionStyle} />
+      <StepSelect
+        id="caption-size"
+        label={t("youtube.size.label")}
+        hint={t("options.youtube.sizeHint")}
+        value={captionStyle.size}
+        steps={CAPTION_SIZES}
+        stepLabel={CAPTION_SIZE_LABEL}
+        onChange={(value) => change({ size: value })}
+      />
+      <StepSelect
+        id="caption-background"
+        label={t("youtube.background.label")}
+        hint={t("options.youtube.backgroundHint")}
+        value={captionStyle.background}
+        steps={CAPTION_BACKGROUNDS}
+        stepLabel={CAPTION_BACKGROUND_LABEL}
+        onChange={(value) => change({ background: value })}
+      />
+    </SettingsGroup>
   );
 }

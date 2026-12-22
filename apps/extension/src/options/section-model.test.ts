@@ -12,7 +12,7 @@ describe("section model", () => {
   });
 
   test("nav_groups_list_every_section_exactly_once", () => {
-    const listed = NAV_GROUPS.flatMap((group) => group.sections);
+    const listed = NAV_GROUPS.flat();
 
     expect([...listed].sort()).toEqual([...SECTIONS].sort());
   });

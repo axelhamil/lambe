@@ -2,12 +2,21 @@ import { Option } from "@lambe/kernel/option";
 import { InfoIcon, ShieldAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n/t";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
+import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "../components/ui/item";
 import { toastResult } from "../saved-toast";
 import { type Change, changeNoticeOf } from "./permission-change";
 
 export interface PermissionMissingProps {
+  site?: string;
   onRegrant(): void;
 }
 
@@ -32,18 +41,31 @@ export function useChangeFeedback() {
   return { notice, follow };
 }
 
-export function PermissionMissing({ onRegrant }: PermissionMissingProps) {
+export function PermissionMissing({ site, onRegrant }: PermissionMissingProps) {
+  const regrant = t("options.sites.regrant");
+
   return (
-    <Alert>
-      <ShieldAlertIcon />
-      <AlertTitle>{t("options.sites.permissionMissing")}</AlertTitle>
-      <AlertDescription>
-        <p>{t("options.sites.permissionMissingBody")}</p>
-        <Button size="sm" onClick={onRegrant}>
-          {t("options.sites.regrant")}
+    <Item variant="muted" size="sm" data-permission="missing">
+      <ItemMedia>
+        <ShieldAlertIcon />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{t("options.sites.permissionMissing")}</ItemTitle>
+        {site === undefined && (
+          <ItemDescription>{t("options.sites.permissionMissingBody")}</ItemDescription>
+        )}
+      </ItemContent>
+      <ItemActions>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={site && `${regrant}, ${site}`}
+          onClick={onRegrant}
+        >
+          {regrant}
         </Button>
-      </AlertDescription>
-    </Alert>
+      </ItemActions>
+    </Item>
   );
 }
 

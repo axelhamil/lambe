@@ -14,11 +14,6 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number];
 
-export interface NavGroup {
-  label: MessageKey;
-  sections: SectionId[];
-}
-
 const DEFAULT_SECTION: SectionId = "provider";
 
 export const SECTION_NAME = {
@@ -43,11 +38,11 @@ export const SECTION_SUMMARY = {
   privacy: "options.shell.summary.privacy",
 } satisfies Record<SectionId, MessageKey>;
 
-export const NAV_GROUPS: NavGroup[] = [
-  { label: "options.shell.group.setup", sections: ["provider", "translation"] },
-  { label: "options.shell.group.reach", sections: ["sites", "youtube", "shortcut"] },
-  { label: "options.shell.group.tuning", sections: ["prompt", "cache"] },
-  { label: "options.shell.group.data", sections: ["privacy"] },
+export const NAV_GROUPS: SectionId[][] = [
+  ["provider", "translation"],
+  ["sites", "youtube", "shortcut"],
+  ["prompt", "cache"],
+  ["privacy"],
 ];
 
 function isSection(value: string): value is SectionId {

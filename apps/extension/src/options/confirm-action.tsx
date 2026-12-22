@@ -11,11 +11,9 @@ import {
   AlertDialogTrigger,
 } from "./components/ui/alert-dialog";
 import { Button } from "./components/ui/button";
-import { Tipped } from "./help-tip";
 
 export interface ConfirmActionProps {
   label: string;
-  tip: string;
   title: string;
   description: string;
   disabled?: boolean;
@@ -24,7 +22,6 @@ export interface ConfirmActionProps {
 
 export function ConfirmAction({
   label,
-  tip,
   title,
   description,
   disabled = false,
@@ -32,13 +29,11 @@ export function ConfirmAction({
 }: ConfirmActionProps) {
   return (
     <AlertDialog>
-      <Tipped tip={tip}>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline" disabled={disabled}>
-            {label}
-          </Button>
-        </AlertDialogTrigger>
-      </Tipped>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" disabled={disabled}>
+          {label}
+        </Button>
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

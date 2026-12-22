@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { Field, FieldContent, FieldDescription } from "./components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "./components/ui/field";
 import { Switch } from "./components/ui/switch";
-import { TipLabel } from "./help-tip";
+import { hintIdOf } from "./setting-row";
 
 export interface SwitchFieldProps {
   id: string;
   label: string;
   description: string;
-  tip: string;
   checked: boolean;
   onCheckedChange(on: boolean): void;
   children?: ReactNode;
@@ -17,7 +16,6 @@ export function SwitchField({
   id,
   label,
   description,
-  tip,
   checked,
   onCheckedChange,
   children,
@@ -25,13 +23,13 @@ export function SwitchField({
   return (
     <Field orientation="horizontal">
       <FieldContent>
-        <TipLabel htmlFor={id} label={label} tip={tip} />
-        <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldDescription id={hintIdOf(id)}>{description}</FieldDescription>
         {children}
       </FieldContent>
       <Switch
         id={id}
-        aria-describedby={`${id}-description`}
+        aria-describedby={hintIdOf(id)}
         checked={checked}
         onCheckedChange={onCheckedChange}
       />

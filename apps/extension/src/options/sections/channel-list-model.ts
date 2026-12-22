@@ -1,0 +1,14 @@
+import type { StartChannel } from "../../settings/caption-start";
+import { fold } from "../languages";
+
+export const SEARCH_FROM = 9;
+
+export function channelLabel({ id, name }: StartChannel): string {
+  return name || id;
+}
+
+export function matchingChannels(channels: StartChannel[], query: string): StartChannel[] {
+  const wanted = fold(query);
+
+  return channels.filter((channel) => fold(channelLabel(channel)).includes(wanted));
+}
