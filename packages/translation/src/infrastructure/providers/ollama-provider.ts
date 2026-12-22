@@ -30,7 +30,7 @@ export interface OllamaConfig {
   origin: string;
 }
 
-const counter = z.number().nonnegative().default(0);
+const counter = z.number().nonnegative().catch(0);
 
 const chatChunkSchema = z.union([
   z.object({ error: z.string() }),

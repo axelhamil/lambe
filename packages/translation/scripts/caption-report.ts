@@ -185,7 +185,7 @@ async function reportModel(model: string, tracks: NamedTrack[]): Promise<void> {
 
   const warmUp = await providerOf(model).chat([{ role: "user", content: "Hello" }], {
     contextTokens: modelProfileOf(model).contextTokens,
-    maxOutputTokens: 1,
+    maxOutputTokens: 8,
   });
 
   if (warmUp.isFailure) throw new Error(warmUp.getError().message);

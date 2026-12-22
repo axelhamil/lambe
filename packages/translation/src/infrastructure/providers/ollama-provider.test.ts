@@ -103,6 +103,24 @@ describe("OllamaProvider", () => {
     expect(result.getValue()).toBe("Bonjour");
   });
 
+  test("a_broken_timing_counter_does_not_lose_the_reply", async () => {
+    const fetch = fetchReturning(() =>
+      ndjson(
+        { message: { role: "assistant", content: "Oui" }, done: false },
+        {
+          message: { role: "assistant", content: "" },
+          done: true,
+          eval_count: 1,
+          eval_duration: -1,
+        },
+      ),
+    );
+
+    const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
+
+    expect(result.getValue()).toBe("Oui");
+  });
+
   test("maps_403_to_PROVIDER_FORBIDDEN_ORIGIN_with_the_origin", async () => {
     const error = await errorOf(fetchReturning(() => new Response("", { status: 403 })));
 

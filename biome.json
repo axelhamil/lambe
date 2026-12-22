@@ -15,6 +15,7 @@
     "includes": [
       "**",
       "!.claude",
+      "!!.worktrees",
       "!.superpowers",
       "!docs/mockups",
       "!assets",
