@@ -4,6 +4,7 @@ import { webUrlOf } from "../access/web-origin";
 import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
 import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";
+import { glossarySchema } from "./glossary";
 import { DEFAULT_PAGE_VIEW, pageViewSchema } from "./page-view";
 import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./passage-key";
 import { siteRuleSchema } from "./site-rule";
@@ -49,6 +50,7 @@ export const settingsSchema = z.object({
   captionStart: captionStartSchema.default(DEFAULT_CAPTION_START),
   sites: z.array(siteRuleSchema),
   prompt: z.string(),
+  glossary: glossarySchema.default([]),
   debug: z.boolean(),
 });
 
@@ -89,6 +91,7 @@ export function defaultSettings(uiLanguage: string): Settings {
     captionStart: DEFAULT_CAPTION_START,
     sites: [],
     prompt: "",
+    glossary: [],
     debug: false,
   };
 }

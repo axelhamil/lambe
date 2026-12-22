@@ -43,6 +43,7 @@ const batchRequestDtoSchema = z.object({
     }),
   ]),
   cachePolicy: z.enum(["use", "refresh"]),
+  surroundings: z.object({ section: z.string(), previous: z.string() }).optional(),
 });
 
 export type BatchRequestDto = z.infer<typeof batchRequestDtoSchema>;
@@ -176,6 +177,7 @@ export function toBatchRequestDto(request: BatchRequest): BatchRequestDto {
     target: request.target.value,
     brief: toBriefDto(request.brief),
     cachePolicy: request.cachePolicy,
+    surroundings: request.surroundings,
   };
 }
 
@@ -188,6 +190,7 @@ export function fromBatchRequestDto(dto: BatchRequestDto): Result<BatchRequest, 
         target,
         brief,
         cachePolicy: dto.cachePolicy,
+        surroundings: dto.surroundings,
       })),
     ),
   );

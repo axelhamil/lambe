@@ -28,6 +28,7 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   ],
   form: "numbered",
   guidelines: "",
+  glossary: [],
   ...overrides,
 });
 
@@ -123,6 +124,7 @@ describe("translateGemmaPrompt", () => {
         target: captions.target,
         brief: captionBrief,
         guidelines: "",
+        glossary: [],
       }),
     ).toBeLessThan(520);
   });

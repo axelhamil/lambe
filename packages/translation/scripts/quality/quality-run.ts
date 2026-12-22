@@ -155,6 +155,7 @@ export async function runQualitySet(
     contextTokens: profile.contextTokens,
     maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
     guidelines: DEFAULT_GUIDELINES,
+    glossary: set.glossary,
   });
   const segments: ReportedSegment[] = [];
   const startedAt = now();
@@ -166,6 +167,7 @@ export async function runQualitySet(
       target: set.target,
       brief: briefOf(page, set),
       cachePolicy: "refresh",
+      surroundings: page.surroundings,
     });
 
     if (translated.isFailure) return Result.fail(translated.getError());

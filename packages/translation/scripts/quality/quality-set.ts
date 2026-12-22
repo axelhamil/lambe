@@ -52,11 +52,18 @@ const segmentSchema = z
 
 export type QualitySegment = z.infer<typeof segmentSchema>;
 
+const glossaryEntrySchema = z.strictObject({
+  term: text,
+  translation: z.string().default(""),
+  site: z.string().default(""),
+});
+
 const pageSchema = z.strictObject({
   host: text,
   title: text,
   description: text,
   headings: z.array(text),
+  surroundings: z.strictObject({ section: z.string(), previous: z.string() }).optional(),
   segments: z.array(segmentSchema).min(1),
 });
 
@@ -74,6 +81,7 @@ export const qualitySetSchema = z
   .strictObject({
     source: languageSchema,
     target: languageSchema,
+    glossary: z.array(glossaryEntrySchema).default([]),
     pages: z.array(pageSchema).min(1),
   })
   .refine((set) => areUnique(segmentsOf(set).map(({ id }) => id)), "Two segments share an id.")

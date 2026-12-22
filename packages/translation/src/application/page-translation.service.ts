@@ -5,13 +5,18 @@ import { type BlockTranslation, letterCount, textSlots } from "../domain/block/b
 import type { InlineNode } from "../domain/block/inline-node";
 import type { BlockId } from "../domain/block/value-objects/block-id.vo";
 import type { CachePolicy } from "../domain/cache/cache-policy";
-import { isTooShortToDetect, shouldSkipBlock } from "../domain/language/skip-policy";
+import {
+  foreignLanguageOf,
+  isTooShortToDetect,
+  shouldSkipBlock,
+} from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { peelEdges } from "../domain/markup/edge-shell";
 import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
 import { fitSlots } from "../domain/markup/slot-edges";
 import type { PageBrief } from "../domain/page/page-brief";
+import { needsSurroundings, type Surroundings } from "../domain/page/surroundings";
 import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
 import { type ProviderError, providerError } from "../domain/provider/provider-error";
 import {
@@ -73,6 +78,10 @@ interface Shown {
 }
 
 type Outcomes = Map<string, SegmentOutcome>;
+
+interface BlockSegment extends SegmentRequest {
+  block: Block;
+}
 
 function nodesOf(markup: string): Option<InlineNode[]> {
   return parseMarkup(markup).match({
@@ -167,6 +176,7 @@ export class PageTranslationService extends ViewStateSource {
   private readonly refused = new Set<string>();
   private readonly menusToFinish = new Set<string>();
   private readonly plain = new Set<string>();
+  private readonly detected = new Map<string, LanguageCode>();
   private readonly pump: RequestPump<Block>;
   private readonly passages = new Passages();
   private session: Session | undefined;
@@ -600,6 +610,7 @@ export class PageTranslationService extends ViewStateSource {
     this.ranks.delete(key);
     this.positions.delete(key);
     this.plain.delete(key);
+    this.detected.delete(key);
     this.reported.delete(key);
     this.menusToFinish.delete(key);
     this.passages.forget(key);
@@ -913,7 +924,7 @@ export class PageTranslationService extends ViewStateSource {
 
     const policy = this.policyFor(batch);
     const structured = await this.request(
-      sendable.map((block, index) => ({ id: `${index}`, markup: toMarkup(block.nodes) })),
+      sendable.map((block, index) => ({ id: `${index}`, markup: toMarkup(block.nodes), block })),
       session,
       policy,
       {
@@ -991,14 +1002,15 @@ export class PageTranslationService extends ViewStateSource {
     signal: AbortSignal,
   ): Promise<Result<BlockTranslation[], ProviderError>> {
     const slots = blocks.map((block) => textSlots(block.nodes));
-    const segments = slots.flatMap((texts, blockIndex) =>
-      texts.flatMap((slot, slotIndex) =>
+    const segments = blocks.flatMap((block, blockIndex) =>
+      (slots[blockIndex] ?? []).flatMap((slot, slotIndex) =>
         this.isPlainText(slot)
           ? []
           : [
               {
                 id: `${blockIndex}.${slotIndex}`,
                 markup: toMarkup([{ kind: "text", text: slot }]),
+                block,
               },
             ],
       ),
@@ -1050,7 +1062,12 @@ export class PageTranslationService extends ViewStateSource {
   private async isInTargetLanguage(block: Block): Promise<boolean> {
     if (isTooShortToDetect(contentLength(block))) return false;
 
-    return this.isIn(block, await this.deps.detector.detect(textSlots(block.nodes).join("")));
+    const detected = await this.deps.detector.detect(textSlots(block.nodes).join(""));
+
+    if (detected.isSome()) this.detected.set(block.id.value, detected.unwrap());
+    else this.detected.delete(block.id.value);
+
+    return this.isIn(block, detected);
   }
 
   private isIn(block: Block, detected: Option<LanguageCode>): boolean {
@@ -1077,22 +1094,60 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private async request(
-    segments: SegmentRequest[],
+    segments: BlockSegment[],
     session: Session,
     cachePolicy: CachePolicy,
     options: BatchTranslateOptions,
   ): Promise<Result<Outcomes, ProviderError>> {
-    const result = await this.deps.translator.translate(
-      {
-        segments,
-        source: await session.source,
-        target: this.target,
-        brief: session.brief,
-        cachePolicy,
-      },
-      options,
+    const page = await session.source;
+    const outcomes: Outcomes = new Map();
+    const byLanguage = Map.groupBy(segments, ({ block }) =>
+      this.languageOf(block, page)
+        .map(({ value }) => value)
+        .unwrapOr(""),
     );
 
-    return result.map((outcomes) => new Map(outcomes.map((outcome) => [outcome.id, outcome])));
+    for (const [first, ...others] of byLanguage.values()) {
+      if (first === undefined) continue;
+
+      const alike = [first, ...others];
+      const result = await this.deps.translator.translate(
+        {
+          segments: alike.map(({ id, markup }) => ({ id, markup })),
+          source: this.languageOf(first.block, page),
+          target: this.target,
+          brief: session.brief,
+          cachePolicy,
+          surroundings: this.surroundingsOf(alike),
+        },
+        options,
+      );
+
+      if (result.isFailure) return Result.fail(result.getError());
+
+      for (const outcome of result.getValue()) outcomes.set(outcome.id, outcome);
+    }
+
+    return Result.ok(outcomes);
+  }
+
+  private languageOf(block: Block, page: Option<LanguageCode>): Option<LanguageCode> {
+    const foreign = foreignLanguageOf({
+      declared: block.language,
+      detected: Option.fromNullable(this.detected.get(block.id.value)),
+      page,
+      charCount: contentLength(block),
+    });
+
+    return foreign.isSome() ? foreign : page;
+  }
+
+  private surroundingsOf(segments: BlockSegment[]): Surroundings | undefined {
+    const [first] = segments;
+
+    if (first === undefined || !needsSurroundings(segments.map(({ markup }) => markup)))
+      return undefined;
+
+    return this.deps.surface.readSurroundings(first.block.id);
   }
 }

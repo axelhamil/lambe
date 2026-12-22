@@ -336,6 +336,10 @@ export function startContent(ctx: ContentScriptContext): void {
         .catch((cause: unknown) => console.error("Lambë could not read its shortcut.", cause));
     };
     const apply = (rules: PageRules): void => {
+      const glossaryChanged = latest
+        .filter(({ glossaryId }) => glossaryId !== rules.glossaryId)
+        .isSome();
+
       latest = Option.some(rules);
       page.retarget(pageTarget.unwrapOr(rules.target));
       page.pair(rules.pageView === "bilingual");
@@ -343,10 +347,10 @@ export function startContent(ctx: ContentScriptContext): void {
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
 
-      if (modes.settle(rules.model.model))
+      if (modes.settle(rules.model.model) || glossaryChanged)
         run(
           translating(async ({ page }) => page.outdate()),
-          "Lambë could not translate the page with the new mode.",
+          "Lambë could not translate the page with the new settings.",
         );
 
       control.refresh();

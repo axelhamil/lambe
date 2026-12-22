@@ -26,6 +26,7 @@ const input: PromptInput = {
   segments: [{ n: 1, markup: "Fork the <g1>repository</g1>." }],
   form: "numbered",
   guidelines: "",
+  glossary: [],
 };
 
 const CUSTOM = "Use formal French and translate every technical term.";

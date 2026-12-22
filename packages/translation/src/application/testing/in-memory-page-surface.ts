@@ -5,12 +5,14 @@ import type { BlockTranslation } from "../../domain/block/block-translation";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import type { PageBrief } from "../../domain/page/page-brief";
+import { NO_SURROUNDINGS, type Surroundings } from "../../domain/page/surroundings";
 import type { PageSurface, SurfaceListener, SurfaceView } from "../ports/page-surface";
 
 export class InMemoryPageSurface implements PageSurface {
   public readonly listeners: SurfaceListener[] = [];
   public readonly translations = new Map<string, BlockTranslation>();
   public readonly passageViews = new Map<string, SurfaceView>();
+  public readonly surroundings = new Map<string, Surroundings>();
   public view: SurfaceView = "original";
   public paired: Option<LanguageCode> = Option.none();
 
@@ -21,6 +23,10 @@ export class InMemoryPageSurface implements PageSurface {
 
   public readBrief(): PageBrief {
     return this.brief;
+  }
+
+  public readSurroundings(id: BlockId): Surroundings {
+    return this.surroundings.get(id.value) ?? NO_SURROUNDINGS;
   }
 
   public scan(): Block[] {

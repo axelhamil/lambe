@@ -313,6 +313,34 @@ describe("page content", () => {
     });
   });
 
+  test("a_glossary_change_translates_the_shown_page_again_only_when_it_concerns_the_site", async () => {
+    let requests = 0;
+
+    await startContentWith({}, (request) => {
+      requests += 1;
+
+      return inCapitals(request);
+    });
+    const store = new SettingsStore(chrome.storage.local, "en");
+    const addTerm = async (site: string): Promise<number> => {
+      await store.update((current) => ({
+        ...current,
+        glossary: [...current.glossary, { term: "fork", translation: "", site }],
+      }));
+      await settled();
+
+      return requests;
+    };
+
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const elsewhere = await addTerm("other.example");
+    const here = await addTerm("news.example");
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect({ elsewhere, here }).toEqual({ elsewhere: 1, here: 2 });
+  });
+
   test("the_view_is_kept_for_the_next_pages_and_changing_it_asks_the_model_nothing", async () => {
     let requests = 0;
 

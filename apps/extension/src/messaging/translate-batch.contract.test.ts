@@ -32,6 +32,7 @@ const request: BatchRequest = {
     sourceLanguage: Option.none(),
   },
   cachePolicy: "refresh",
+  surroundings: { section: "Forking", previous: "Open the repo." },
 };
 
 describe("translate batch contract", () => {
@@ -46,6 +47,7 @@ describe("translate batch contract", () => {
     expect(restored.brief.kind === "page" && restored.brief.sourceLanguage.isNone()).toBe(true);
     expect(restored.cachePolicy).toBe("refresh");
     expect(restored.segments).toEqual(request.segments);
+    expect(restored.surroundings).toEqual(request.surroundings);
   });
 
   test("caption_brief_survives_the_port_roundtrip", () => {

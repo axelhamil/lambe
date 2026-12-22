@@ -23,6 +23,7 @@ import { toastSaved } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
+import { GlossaryGroup } from "./glossary-group";
 import { PageViewGroup } from "./page-view-group";
 
 const ID = "target-language";
@@ -121,6 +122,7 @@ export function TranslationSection() {
         </SettingRow>
       </SettingsGroup>
       <PageViewGroup />
+      <GlossaryGroup />
     </>
   );
 }

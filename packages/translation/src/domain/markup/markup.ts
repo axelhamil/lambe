@@ -185,7 +185,10 @@ export function plainTextOf(markup: string): Option<string> {
 function appendLoose(target: InlineNode[], raw: string): void {
   if (raw === "") return;
 
-  const text = unescapeText(raw).unwrapOr(raw);
+  const text = raw.replace(
+    ENTITY_PATTERN,
+    (entity, decimal, hex, name) => decodeEntity(decimal, hex, name) ?? entity,
+  );
   const last = target.at(-1);
 
   if (last?.kind === "text") {

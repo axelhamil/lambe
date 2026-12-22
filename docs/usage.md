@@ -48,6 +48,12 @@ The choice is kept for every page. The dot, the toolbar icon and `Alt+L` then sw
 
 Large images, videos and embedded content are not repeated in the copy of the original, and a button inside a paragraph is only text there.
 
+### The glossary
+
+Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
+
+Lambë finds a term whatever its capitals, in the singular or in a plural in "s", and sends the model only the terms that the text to translate holds. When you change the glossary, a page already translated updates: only the passages that hold the term are asked again, the rest comes from the cache. YouTube captions follow it too, but for a video already open, reload the page. The model applies it, so it can still miss a term now and then.
+
 ### A selection
 
 Select words, a sentence or several paragraphs, then right click and choose **Translate the selection with Lambë**, or press `Alt+Shift+L`. A small card opens beside the text with the translation and a button to copy it. In a text field that can be edited, **Replace** writes the translation over the selection, and `Ctrl+Z` undoes it. `Esc` or a click elsewhere closes the card. No button ever pops up on its own when you select text, and password and payment fields are never read.
@@ -69,6 +75,8 @@ The main text on the screen is translated first and alone, then the main text of
 - **GitHub**: the README, descriptions, comments, releases, wiki pages and titles first. The navigation, file list, diffs, labels, branches and user names stay in the original.
 - **Wikipedia** and other MediaWiki sites: the body first; menus, info boxes, references and categories last.
 - **Stack Overflow** and Stack Exchange, **Reddit**, **Hacker News**, **MDN** and **npm**: the question, post, comments or reference first.
+
+A short text goes with the title of its section and the sentence before it, so that an ambiguous word gets the right meaning: "bow" is not the same under "Archery" and under "Parts of a ship". A passage of at least 40 characters in another language than the page, or a shorter one that the page marks as such, is sent with its own language.
 
 Text left in the original on purpose does not count as missing. **Translate the menus too**, in the [panel of the dot](#the-panel-of-the-dot), translates it for the current page.
 
@@ -102,7 +110,7 @@ When a translation failed, the panel opens on the cause with what to do; when pa
 | Section | What you set |
 | --- | --- |
 | Provider | Ollama or OpenAI-compatible, base URL, mode ([Fast or Quality](#fast-or-quality)) or any other model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
-| Translation | The target language, by default the browser language, and the [bilingual view](#the-bilingual-view), off by default |
+| Translation | The target language, by default the browser language, and the [bilingual view](#the-bilingual-view), off by default, and the [glossary](#the-glossary) |
 | Sites | Show the dot on every site, and per site rules: translate automatically, hide the dot |
 | YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
 | Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |

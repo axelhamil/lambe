@@ -12,6 +12,7 @@ import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
 import type { PageBrief } from "../../domain/page/page-brief";
+import { NO_SURROUNDINGS, type Surroundings } from "../../domain/page/surroundings";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import {
   BlockWatcher,
@@ -29,6 +30,7 @@ import { LabelWatcher } from "./page-labels/label-watcher";
 import { type PageLabel, PageLabels } from "./page-labels/page-labels";
 import type { Arrangement, Layout } from "./page-layout";
 import { PageRoles } from "./page-text/page-roles";
+import { readSurroundings } from "./surroundings-reader";
 
 export interface DomPageSurfaceDeps {
   doc: Document;
@@ -391,6 +393,12 @@ export class DomPageSurface implements PageSurface {
     const brief = readPageBrief(this.deps.doc, (element) => this.originalText(element));
 
     return { ...brief, title: this.labels.siteTitle() };
+  }
+
+  public readSurroundings(id: BlockId): Surroundings {
+    const read = this.reads.get(id.value);
+
+    return read ? readSurroundings(read, this.reads.values()) : NO_SURROUNDINGS;
   }
 
   public scan(): Block[] {

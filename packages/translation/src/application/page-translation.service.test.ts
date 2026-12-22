@@ -578,6 +578,54 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("a_block_in_another_language_than_the_page_is_sent_with_its_own_language", async () => {
+    const german = "Das Projekt wurde im Jahr 1998 von einer kleinen Gruppe gegründet.";
+    const { service, near, requests, committed } = setup({
+      blocks: [
+        paragraph("a", "The project is maintained by volunteers around the world."),
+        paragraph("b", german),
+        { ...paragraph("c", "Hola a todos"), language: Option.some(language("es")) },
+        paragraph("d", "Ein kurzer Satz"),
+      ],
+      detect: (input) =>
+        Option.some(language(/Das|Ein/u.test(input) ? "de" : /Hola/u.test(input) ? "es" : "en")),
+    });
+
+    await service.toggle();
+    for (const id of ["a", "b", "c", "d"]) near(id, 0);
+    await service.whenIdle();
+
+    const sent = requests().map(({ source, segments }) => [
+      source.toUndefined()?.value,
+      segments.length,
+    ]);
+    expect(sent).toEqual([
+      ["en", 2],
+      ["de", 1],
+      ["es", 1],
+    ]);
+    expect(committed("b")).toBeDefined();
+    expect(committed("d")).toBeDefined();
+  });
+
+  test("a_short_request_carries_its_section_and_previous_sentence_a_long_one_does_not", async () => {
+    const { surface, service, near, requests } = setup({
+      blocks: [paragraph("a", "Raise the bow slowly."), paragraph("b", "A long text. ".repeat(30))],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+    });
+    const surroundings = { section: "Archery", previous: "Stand sideways to the target." };
+    surface.surroundings.set("a", surroundings);
+    surface.surroundings.set("b", surroundings);
+
+    await service.toggle();
+    near("a", 0);
+    near("b", 0);
+    await service.whenIdle();
+
+    expect(requests().map((request) => request.surroundings)).toEqual([surroundings, undefined]);
+  });
+
   test("short_block_in_target_language_is_still_sent", async () => {
     const { service, near, sentMarkup } = setup({
       blocks: [paragraph("oui", "Oui.")],
