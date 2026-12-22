@@ -43,6 +43,10 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | P31 | Passages left out are counted and can be tried again alone | `page-translation.service.test.ts`: `retry_sends_only_the_blocks_left_in_the_original`; `page-control.test.ts`: `a_page_with_missing_passages_says_so_and_can_retry_them_from_the_note_or_the_panel` | |
 | P32 | A site can translate on its own as soon as it opens | `registrations.test.ts`: `site_rule_registers_the_page_script_for_its_origin_only_when_granted`; `page-rules.test.ts`: `auto_translate_requires_consent` | Add a site, then open it in a new tab |
 | P33 | An update of the extension gives open pages back in the original | `content.test.ts`: `an_updated_extension_gives_the_page_back_as_the_site_wrote_it` | |
+| P34 | Glossary: a term is kept or forced, everywhere or on one site and its subdomains; the site wins | `glossary.test.ts` (engine): `the_entry_of_a_site_wins_over_the_one_for_every_site`, `finds_a_term_in_the_plural_in_any_case_and_across_tags`, `ignores_a_term_inside_another_word_or_a_longer_term` | |
+| P35 | A change of the glossary asks again only the passages that hold the term | `batch-translation.service.test.ts`: `a_glossary_term_asks_again_only_the_segments_that_hold_it` | Add a term on a translated page |
+| P36 | A short text goes with the title of its section and the sentence before it | `page-translation.service.test.ts`: `a_short_request_carries_its_section_and_previous_sentence_a_long_one_does_not` | `pnpm quality:report` |
+| P37 | A passage in another language than the page is read in its own | `page-translation.service.test.ts`: `a_block_in_another_language_than_the_page_is_sent_with_its_own_language` | |
 
 ## The dot
 
@@ -170,6 +174,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | O25 | **Privacy and about**: withdraw the consent after a confirmation | `saved-choices.test.tsx`: `the_consent_is_withdrawn_after_a_confirmation` | |
 | O26 | Settings that cannot be read are left alone until you reset them | `saved-choices.test.tsx`: `settings_that_cannot_be_read_are_replaced_only_when_asked`; `settings-store.test.ts`: `invalid_stored_settings_are_reported_not_dropped`, `settings_from_a_newer_version_are_not_overwritten` | |
 | O27 | Settings of older versions still load | `settings-store.test.ts`: `v0_shaped_legacy_override_is_migrated`, `settings_saved_before_the_caption_choices_existed_keep_loading`; `dot-place.test.ts`: `settings_saved_before_the_dot_could_move_still_load` | |
+| O28 | **Glossary**: add a term, for every site or one, and remove it | `glossary-group.test.tsx`: `adds_a_term_for_a_site_then_removes_it`; `glossary.test.ts` (settings): `adding_a_term_again_replaces_it_for_its_site_only` | |
 
 ## Providers and the memory of the model
 
@@ -220,15 +225,6 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | A5 | The store listing names every permission, and no other | `listing.test.ts`: `both_listings_cover_every_manifest_permission`, `listings_mention_no_permission_the_manifest_lacks` | |
 | A6 | The API key is never logged nor shown in an error | `logger.test.ts`: `a_payload_with_an_api_key_field_is_redacted`; `openai-compatible-provider.test.ts`: `api_key_never_appears_in_error_messages` | |
 | A7 | On YouTube, the script in the page never runs text as code | `timedtext-relay.test.ts`: `main_world_modules_never_build_code_from_strings` | |
-
-## Pending
-
-These come with tickets still open when this list was written. Their tests are to be named here when they merge.
-
-| # | What it does | Proof | Real browser |
-| --- | --- | --- | --- |
-| L20 | Glossary: terms to keep or to force, everywhere or for one site. A change asks again only the passages that hold the term | Pending | Add a term on a translated page |
-| L21 | The section title and the previous sentence go with each request, and a passage in another language is read in its own | Pending | `pnpm quality:report` |
 
 ## Reference figures
 
