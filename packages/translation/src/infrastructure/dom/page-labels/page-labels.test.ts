@@ -284,9 +284,10 @@ describe("page labels", () => {
     expect(near.size).toBe(2);
   });
 
-  test("the_fields_of_the_github_navigation_are_left_out", () => {
+  test("the_tab_title_and_the_search_fields_of_github_are_left_out", () => {
+    document.head.innerHTML = "<title>Pull requests</title>";
     document.body.innerHTML = `<nav><input placeholder="Find a file"></nav>
-      <main><input aria-controls="file-results-list" placeholder="Go to file"><textarea placeholder="Leave a comment"></textarea></main>`;
+      <main><input placeholder="Search issues"><textarea placeholder="Leave a comment"></textarea></main>`;
 
     const ids = (): BlockId => BlockId.create("b1").getValue();
     const roles = new PageRoles(document, () => "https://github.com/acme/widget");
@@ -296,8 +297,9 @@ describe("page labels", () => {
     const labels = new PageLabels({ doc: document, ids, roles }).scan();
 
     expect(labels.map(({ block }) => [textOf(block), block.role])).toEqual([
+      ["Pull requests", "never"],
       ["Find a file", "never"],
-      ["Go to file", "never"],
+      ["Search issues", "never"],
       ["Leave a comment", "menu"],
     ]);
   });
