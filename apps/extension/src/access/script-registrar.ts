@@ -17,6 +17,7 @@ function registrationOf(script: RegisteredScript): Registration {
     js: (script.js ?? []).map(rooted),
     css: (script.css ?? []).map(rooted),
     matches: script.matches ?? [],
+    excludeMatches: script.excludeMatches ?? [],
     world: script.world ?? "ISOLATED",
     runAt: script.runAt ?? "document_idle",
     allFrames: script.allFrames ?? false,
@@ -24,8 +25,12 @@ function registrationOf(script: RegisteredScript): Registration {
   };
 }
 
-function scriptOf({ css, ...registration }: Registration): RegisteredScript {
-  return css.length > 0 ? { ...registration, css } : registration;
+function scriptOf({ css, excludeMatches, ...registration }: Registration): RegisteredScript {
+  return {
+    ...registration,
+    ...(css.length > 0 && { css }),
+    ...(excludeMatches.length > 0 && { excludeMatches }),
+  };
 }
 
 export const chromeScriptRegistrar: ScriptRegistrar = {

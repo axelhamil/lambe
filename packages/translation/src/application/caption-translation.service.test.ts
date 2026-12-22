@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { VideoBrief } from "../domain/caption/caption-brief";
-import { noCaptions } from "../domain/caption/caption-error";
+import { liveVideo, noCaptions } from "../domain/caption/caption-error";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import type { CaptionTrack, TimedText } from "../domain/caption/caption-track";
 import { VideoId } from "../domain/caption/value-objects/video-id.vo";
@@ -1544,5 +1544,27 @@ describe("CaptionTranslationService", () => {
 
       expect(signals[0]?.aborted).toBe(true);
     });
+  });
+
+  test("a_live_video_is_refused_without_asking_anything_and_the_next_one_is_translated", async () => {
+    const { surface, service, load, navigate, requests, texts } = setup();
+
+    surface.live = true;
+    await service.toggle();
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(service.state()).toEqual({ kind: "error", error: liveVideo() });
+    expect({ loads: surface.loads, requests: requests().length }).toEqual({
+      loads: 0,
+      requests: 0,
+    });
+
+    surface.live = false;
+    navigate(OTHER);
+    load(manualTrack(1, { video: OTHER }));
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0."]);
   });
 });

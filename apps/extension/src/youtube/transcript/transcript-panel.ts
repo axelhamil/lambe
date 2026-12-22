@@ -7,6 +7,7 @@ import { crossIcon } from "../../brand/cross-icon";
 import type { UiText } from "../../i18n/ui-text";
 import { TRANSCRIPT_TAG } from "../controls-lift";
 import { keepFromPlayer } from "../keep-from-player";
+import { playerStage } from "../player-stage";
 import panelCss from "./transcript.css?raw";
 import { createTranscriptDock } from "./transcript-dock";
 import { createTranscriptExport } from "./transcript-export";
@@ -23,6 +24,7 @@ export interface TranscriptPanelEvents extends TranscriptActions {
 export interface TranscriptPanel {
   toggle(opener: HTMLElement): void;
   isOpen(): boolean;
+  hasRoom(): boolean;
   render(state: ViewState, transcript: Option<Transcript>): void;
   destroy(): void;
 }
@@ -101,16 +103,13 @@ export function mountTranscriptPanel(
   keepFromPlayer(host, isForThePanel);
 
   const timeMs = (): number => {
-    const player = doc.querySelector(YOUTUBE_SELECTORS.player);
-    const video = player?.querySelector(YOUTUBE_SELECTORS.video);
+    const video = playerStage(doc)?.player.querySelector(YOUTUBE_SELECTORS.video);
 
     return video instanceof HTMLMediaElement ? Math.round(video.currentTime * 1000) : 0;
   };
 
   const showsAd = (): boolean =>
-    doc
-      .querySelector(YOUTUBE_SELECTORS.player)
-      ?.classList.contains(YOUTUBE_SELECTORS.adShowingClass) === true;
+    playerStage(doc)?.player.classList.contains(YOUTUBE_SELECTORS.adShowingClass) === true;
 
   const showFiles = (): void => {
     if (shown === undefined) {
@@ -183,15 +182,19 @@ export function mountTranscriptPanel(
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
     const resizes = new ResizeObserver(redock);
-    const player = doc.querySelector(YOUTUBE_SELECTORS.player);
+    const player = playerStage(doc)?.player;
 
     opener = from;
     opened = listeners;
 
-    if (player !== null) resizes.observe(player);
+    if (player !== undefined) resizes.observe(player);
 
     listeners.signal.addEventListener("abort", () => resizes.disconnect());
     window.addEventListener("resize", redock, options);
+    window.addEventListener("pointerup", () => window.requestAnimationFrame(redock), {
+      ...options,
+      capture: true,
+    });
 
     for (const type of MOVING_EVENTS) doc.addEventListener(type, redock, options);
     for (const type of TIME_EVENTS)
@@ -226,6 +229,7 @@ export function mountTranscriptPanel(
       else shut(true);
     },
     isOpen: () => opened !== undefined,
+    hasRoom: () => dock.hasRoom(),
     render(state, transcript) {
       const focused = root.activeElement;
       const next = transcript.toUndefined();

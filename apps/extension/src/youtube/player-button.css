@@ -27,6 +27,47 @@
   stroke: var(--lambe-alarm);
 }
 
+.ytp-button:is(.lambe-ytp-button, .lambe-ytp-style):is([data-page="shorts"], [data-page="embed"]) {
+  --lambe-ytp-side: 48px;
+  --lambe-ytp-hover: rgb(255 255 255 / 15%);
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--lambe-ytp-side);
+  height: var(--lambe-ytp-side);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--lambe-ytp-side) / 2);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ytp-button.lambe-ytp-style:is([data-page="shorts"], [data-page="embed"]) {
+  width: calc(var(--lambe-ytp-side) / 2);
+}
+
+.ytp-button:is([data-page="shorts"], [data-page="embed"]) > svg {
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 50%));
+}
+
+.ytp-button:is([data-page="shorts"], [data-page="embed"]):focus-visible {
+  outline: 2px solid var(--lambe-lit);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .ytp-button:is(.lambe-ytp-button, .lambe-ytp-style):is(
+    [data-page="shorts"],
+    [data-page="embed"]
+  ):hover {
+    background: var(--lambe-ytp-hover);
+  }
+}
+
 .html5-video-player .ytp-right-controls .ytp-button.lambe-ytp-style {
   --lambe-ytp-style-width: 20px;
   --lambe-ytp-style-pull: -10px;
@@ -83,6 +124,24 @@
 
 .lambe-ytp-tooltip[hidden] {
   display: none;
+}
+
+.lambe-ytp-tooltip:is([data-page="shorts"], [data-page="embed"]) {
+  --lambe-ytp-tooltip-fill: rgb(0 0 0 / 60%);
+
+  z-index: 2300;
+  font:
+    500 13px / 15px "YouTube Noto",
+    Roboto,
+    Arial,
+    Helvetica,
+    sans-serif;
+}
+
+@media (height < 300px) {
+  .lambe-ytp-tooltip[data-page="embed"] {
+    display: none;
+  }
 }
 
 .ytp-big-mode .lambe-ytp-tooltip {

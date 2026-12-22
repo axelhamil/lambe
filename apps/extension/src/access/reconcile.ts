@@ -12,13 +12,14 @@ export interface ReconcileDeps {
 const ATTEMPTS = 2;
 
 const sameList = (left: string[], right: string[]): boolean =>
-  left.length === right.length && left.every((entry, index) => entry === right[index]);
+  left.length === right.length && left.every((entry) => right.includes(entry));
 
 function sameRegistration(left: Registration, right: Registration): boolean {
   return (
     sameList(left.js, right.js) &&
     sameList(left.css, right.css) &&
     sameList(left.matches, right.matches) &&
+    sameList(left.excludeMatches, right.excludeMatches) &&
     left.world === right.world &&
     left.runAt === right.runAt &&
     left.allFrames === right.allFrames &&

@@ -21,7 +21,7 @@ Ce qu'il fait :
 - Traduit d'abord la partie visible de la page, puis ce que vous faites défiler.
 - Bascule entre la traduction et l'original d'un clic sur la pastille, sur l'icône de la barre d'outils ou avec Alt+L, sans nouvelle requête.
 - Un double clic sur la pastille relance la traduction et rafraîchit le cache.
-- Traduit les sous-titres YouTube dans le lecteur, quelques phrases avant la tête de lecture, avec le style des sous-titres natifs.
+- Traduit les sous-titres YouTube dans le lecteur, sur les vidéos, les Shorts et les lecteurs intégrés à d'autres sites, quelques phrases avant la tête de lecture, avec le style des sous-titres natifs.
 - Garde les traductions sur votre appareil : les pages déjà vues s'ouvrent aussitôt.
 
 Réglages :
@@ -79,7 +79,7 @@ Comme localhost, pour les utilisateurs dont l'adresse d'Ollama s'écrit 127.0.0.
 
 ### `https://*/*`
 
-Facultative, demandée uniquement au moment du clic. Les origines accordées sont les sites que l'utilisateur choisit dans les réglages (pastille partout, site traduit automatiquement, YouTube) et l'adresse d'un fournisseur distant compatible OpenAI qu'il saisit. Rien n'est demandé à l'installation.
+Facultative, demandée uniquement au moment du clic. Les origines accordées sont les sites que l'utilisateur choisit dans les réglages (pastille partout, site traduit automatiquement, www.youtube.com et www.youtube-nocookie.com pour les sous-titres YouTube) et l'adresse d'un fournisseur distant compatible OpenAI qu'il saisit. Rien n'est demandé à l'installation.
 
 ### `http://*/*`
 

@@ -18,9 +18,16 @@ const language = (code: string): LanguageCode => LanguageCode.create(code).getVa
 const channel = (letter: string): ChannelId =>
   ChannelId.create(`UC${letter.repeat(22)}`).getValue();
 
-const watched = (id: string, options: { channel?: string; languages?: string[] } = {}) => ({
+const watched = (
+  id: string,
+  options: { channel?: string; languages?: string[]; live?: boolean } = {},
+) => ({
   id: VideoId.create(id.repeat(11)).getValue(),
   channel: Option.some({ id: channel(options.channel ?? "x"), name: "Earth Lab" }),
+  title: "",
+  author: "Earth Lab",
+  description: "",
+  live: options.live ?? false,
   originalLanguages: (options.languages ?? ["en"]).map(language),
 });
 
@@ -112,6 +119,13 @@ describe("CaptionAutostartService", () => {
   test("without_a_rule_nothing_starts", () => {
     expect(setup({ rule: Option.none() }).running()).toBe(false);
     expect(setup({ rule: Option.some({ ...ALWAYS, always: false }) }).running()).toBe(false);
+  });
+
+  test("a_live_video_never_starts_on_its_own", () => {
+    const { running, surface } = setup({ video: watched("l", { live: true }) });
+
+    expect(running()).toBe(false);
+    expect(surface.loads).toBe(0);
   });
 
   test("a_channel_rule_starts_the_videos_of_that_channel_only", () => {

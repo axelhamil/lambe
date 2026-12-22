@@ -28,12 +28,17 @@ export const FAILURE_ACTIONS: Record<Failure["code"], Option<FailureAction>> = {
   PROVIDER_MODEL_MISSING: settings,
   CONSENT_REQUIRED: settings,
   NO_CAPTIONS: Option.none(),
+  LIVE_VIDEO: Option.none(),
 };
 
 const ACTION_LABEL = {
   retry: "failure.retry",
   settings: "failure.settings",
 } satisfies Record<FailureAction, MessageKey>;
+
+export function isExpected({ code }: Failure): boolean {
+  return code === "LIVE_VIDEO";
+}
 
 export function failureAdvice(failure: Failure, text: UiText): FailureAdvice {
   return {

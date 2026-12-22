@@ -1,7 +1,7 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { CaptionBrief, KnownLine } from "../domain/caption/caption-brief";
-import { type CaptionError, noCaptions } from "../domain/caption/caption-error";
+import { type CaptionError, liveVideo, noCaptions } from "../domain/caption/caption-error";
 import {
   type CaptionFile,
   type CaptionFileFormat,
@@ -85,6 +85,8 @@ const CAPTION_WAIT_MS = 8000;
 const CAPTION_RETRY_MS = 2000;
 
 const FAILURE_RETRIES = 3;
+
+const UNTRANSLATABLE = new Set<string>(["NO_CAPTIONS", "LIVE_VIDEO"]);
 
 const REMEMBERED_TRACKS = 5;
 
@@ -208,15 +210,17 @@ export class CaptionTranslationService extends ViewStateSource {
 
     this.active = true;
     this.automatic = false;
-    this.begin(this.deps.surface.videoId(), this.deps.surface.loadCaptions());
+    this.begin(this.deps.surface.videoId(), () => this.deps.surface.loadCaptions());
   }
 
   public start(): boolean {
-    if (this.active || !this.deps.surface.loadCaptions()) return false;
+    const { surface } = this.deps;
+
+    if (this.active || surface.isLive() || !surface.loadCaptions()) return false;
 
     this.active = true;
     this.automatic = true;
-    this.begin(this.deps.surface.videoId(), true);
+    this.begin(surface.videoId(), () => true);
 
     return true;
   }
@@ -238,7 +242,7 @@ export class CaptionTranslationService extends ViewStateSource {
       return true;
     }
 
-    this.begin(this.deps.surface.videoId(), this.deps.surface.reloadCaptions());
+    this.begin(this.deps.surface.videoId(), () => this.deps.surface.reloadCaptions());
 
     return this.views.isShowingTranslation();
   }
@@ -334,6 +338,8 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (!this.active || this.session?.signature === trackSignature(track)) return;
 
+    if (this.deps.surface.isLive()) return;
+
     this.startSession(track);
   }
 
@@ -346,10 +352,18 @@ export class CaptionTranslationService extends ViewStateSource {
   private navigate(videoId: Option<VideoId>): void {
     this.endSession();
 
-    if (this.active) this.begin(videoId, this.deps.surface.loadCaptions());
+    if (this.active) this.begin(videoId, () => this.deps.surface.loadCaptions());
   }
 
-  private begin(videoId: Option<VideoId>, available: boolean): void {
+  private begin(videoId: Option<VideoId>, load: () => boolean): void {
+    if (this.deps.surface.isLive()) {
+      this.giveUp();
+
+      return;
+    }
+
+    const available = load();
+
     this.deps.surface.hideNative(true);
     this.views.set({ kind: "translating" });
     this.startKnownTrack(videoId);
@@ -436,10 +450,12 @@ export class CaptionTranslationService extends ViewStateSource {
     this.retryPending = false;
   }
 
-  private giveUp(error: CaptionError | CaptionLoadError = noCaptions()): void {
+  private giveUp(failure: CaptionError | CaptionLoadError = noCaptions()): void {
     if (!this.active || this.session !== undefined) return;
 
-    if (this.automatic && error.code === "NO_CAPTIONS") {
+    const error = this.deps.surface.isLive() ? liveVideo() : failure;
+
+    if (this.automatic && UNTRANSLATABLE.has(error.code)) {
       this.stop();
 
       return;

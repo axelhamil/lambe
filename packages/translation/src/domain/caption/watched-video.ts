@@ -11,11 +11,16 @@ export interface VideoChannel {
 export interface WatchedVideo {
   id: VideoId;
   channel: Option<VideoChannel>;
+  title: string;
+  author: string;
+  description: string;
+  live: boolean;
   originalLanguages: LanguageCode[];
 }
 
 export function needsTranslation(video: WatchedVideo, target: LanguageCode): boolean {
   return (
+    !video.live &&
     video.originalLanguages.length > 0 &&
     !video.originalLanguages.some((language) => language.sharesPrimarySubtagWith(target))
   );

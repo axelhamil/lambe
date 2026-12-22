@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
 import { SENTENCE_KEYS } from "../../youtube/sentence-keys";
+import { Button } from "../components/ui/button";
 import { Kbd } from "../components/ui/kbd";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
@@ -11,7 +12,7 @@ import { useSettings } from "../use-settings";
 import { AlwaysStartField, StartChannelsGroup } from "./caption-start-groups";
 import { CaptionStyleGroup } from "./caption-style-group";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
-import { youtubeModel, youtubeState } from "./youtube-model";
+import { lacksEmbeds, youtubeModel, youtubeState } from "./youtube-model";
 
 function SentenceKeysGroup() {
   return (
@@ -41,6 +42,8 @@ export function YoutubeSection() {
   const state = youtubeState(loaded.settings, granted.unwrapOr([]));
   const missing = granted.isSome() && state.permissionMissing;
 
+  const embedsClosed = granted.isSome() && lacksEmbeds(loaded.settings, granted.unwrap());
+
   return (
     <>
       <ChangeNotice notice={notice} />
@@ -56,6 +59,20 @@ export function YoutubeSection() {
         >
           {missing && <PermissionMissing onRegrant={() => follow(model.setEnabled(true))} />}
         </SwitchField>
+        {embedsClosed && (
+          <SettingRow
+            label={t("options.youtube.embedsTitle")}
+            hint={t("options.youtube.embedsHint")}
+          >
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => follow(model.allowEmbeds(), t("options.youtube.embedsAllowed"))}
+            >
+              {t("options.youtube.embedsAllow")}
+            </Button>
+          </SettingRow>
+        )}
         {state.on && <AlwaysStartField />}
       </SettingsGroup>
       {state.on && (

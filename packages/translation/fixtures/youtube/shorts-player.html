@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <ytd-app>
+      <ytd-shorts>
+        <ytd-reel-video-renderer id="first">
+          <div id="player-container">
+            <div id="shorts-player" class="html5-video-player ytp-hide-controls playing-mode ytp-autohide">
+              <div class="html5-video-container"><video class="video-stream html5-main-video"></video></div>
+              <div class="ytp-caption-window-container"></div>
+            </div>
+            <ytd-shorts-player-controls>
+              <div id="left-controls"></div>
+              <div id="right-controls"><div class="ytdShortsPlayerControlsTrailingButton"><button aria-label="More actions"></button></div></div>
+            </ytd-shorts-player-controls>
+          </div>
+          <yt-reel-metapanel-view-model></yt-reel-metapanel-view-model>
+        </ytd-reel-video-renderer>
+        <ytd-reel-video-renderer id="second">
+          <div id="player-container">
+            <ytd-shorts-player-controls>
+              <div id="right-controls"><div class="ytdShortsPlayerControlsTrailingButton"><button aria-label="More actions"></button></div></div>
+            </ytd-shorts-player-controls>
+          </div>
+          <yt-reel-metapanel-view-model></yt-reel-metapanel-view-model>
+        </ytd-reel-video-renderer>
+      </ytd-shorts>
+      <ytd-watch-flexy hidden>
+        <div id="movie_player" class="html5-video-player unstarted-mode">
+          <video class="video-stream html5-main-video"></video>
+          <div class="ytp-right-controls"><button class="ytp-subtitles-button ytp-button" aria-pressed="false"></button></div>
+        </div>
+      </ytd-watch-flexy>
+    </ytd-app>
+  </body>
+</html>

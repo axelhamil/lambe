@@ -56,6 +56,13 @@ const fakeChrome = (settings: Partial<Settings>, origins: string[]) => {
   };
 };
 
+const YOUTUBE_IDS = [
+  "lambe-youtube",
+  "lambe-youtube-embed",
+  "lambe-youtube-embed-main",
+  "lambe-youtube-main",
+];
+
 describe("reconcile", () => {
   test("reconcile_is_idempotent", async () => {
     const chrome = fakeChrome({ bubbleEverywhere: true, youtube: true }, OPTIONAL_HOSTS);
@@ -63,7 +70,7 @@ describe("reconcile", () => {
     await reconcile(chrome.deps);
     await reconcile(chrome.deps);
 
-    expect(chrome.ids()).toEqual(["lambe-page", "lambe-youtube", "lambe-youtube-main"]);
+    expect(chrome.ids()).toEqual(["lambe-page", ...YOUTUBE_IDS]);
     expect(chrome.registrar.register).toHaveBeenCalledTimes(1);
     expect(chrome.registrar.unregister).not.toHaveBeenCalled();
   });
@@ -78,7 +85,7 @@ describe("reconcile", () => {
     chrome.revoke("http://*/*");
     await reconcile(chrome.deps);
 
-    expect(chrome.ids()).toEqual(["lambe-youtube", "lambe-youtube-main"]);
+    expect(chrome.ids()).toEqual(YOUTUBE_IDS);
     expect(chrome.storage.stored(SETTINGS_KEY)).toMatchObject({ bubbleEverywhere: true });
   });
 
@@ -97,7 +104,20 @@ describe("reconcile", () => {
     expect(chrome.registrar.update).toHaveBeenCalledWith([current]);
     expect(chrome.registrar.unregister).not.toHaveBeenCalled();
     expect(chrome.scripts.get("lambe-youtube")).toEqual(current);
-    expect(chrome.ids()).toEqual(["lambe-youtube", "lambe-youtube-main"]);
+    expect(chrome.ids()).toEqual(YOUTUBE_IDS);
+  });
+
+  test("scripts_chrome_lists_in_another_order_are_left_alone", async () => {
+    const chrome = fakeChrome({ youtube: true }, OPTIONAL_HOSTS);
+
+    await reconcile(chrome.deps);
+
+    for (const [id, script] of chrome.scripts)
+      chrome.scripts.set(id, { ...script, matches: script.matches.toReversed() });
+
+    await reconcile(chrome.deps);
+
+    expect(chrome.registrar.update).not.toHaveBeenCalled();
   });
 
   test("already_registered_id_does_not_throw", async () => {
@@ -108,7 +128,7 @@ describe("reconcile", () => {
     await reconcile(chrome.deps);
 
     expect(chrome.registrar.register).toHaveBeenCalledTimes(2);
-    expect(chrome.ids()).toEqual(["lambe-youtube", "lambe-youtube-main"]);
+    expect(chrome.ids()).toEqual(YOUTUBE_IDS);
   });
 
   test("already_removed_id_does_not_throw", async () => {

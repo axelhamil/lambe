@@ -17,6 +17,8 @@ Caption tracks for the YouTube adapters in `src/infrastructure/youtube`, in `you
 
 The 5 tracks are the caption set: `pnpm captions:report` measures them, and counts how often each name or word of `terms-en` keeps its most used translation.
 
+Player pages, written by hand from the structure read on the public pages in a headless Brave on 2026-12-22, with made up content: `youtube/watch-player.html`, `youtube/shorts-player.html` (the player moves from one Short to the next and has no subtitles button; the watch player stays hidden in the page) and `youtube/embedded-player.html` (the controls are laid over the player, outside of it).
+
 Quality set for `pnpm quality:report`, in `quality/`.
 
 - `quality/en-fr.json`: 72 English segments on 6 made up pages, written by hand for this project (MIT, like the code). Tags use the engine's own markup. Each segment lists the translations accepted for its terms and numbers.

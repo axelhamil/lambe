@@ -3,6 +3,7 @@ import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
   YOUTUBE_CSS,
+  YOUTUBE_HOSTS,
   YOUTUBE_MAIN_SCRIPT,
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
@@ -33,6 +34,7 @@ describe("desiredRegistrations", () => {
       js: [PAGE_SCRIPT],
       css: [],
       matches: OPTIONAL_HOSTS,
+      excludeMatches: [],
       world: "ISOLATED",
       runAt: "document_idle",
       allFrames: false,
@@ -43,12 +45,13 @@ describe("desiredRegistrations", () => {
   test("youtube_registers_main_at_document_start_and_isolated_at_idle", () => {
     const registrations = desiredRegistrations(settingsWith({ youtube: true }), YOUTUBE_MATCHES);
 
-    expect(registrations).toEqual([
+    expect(registrations.slice(0, 2)).toEqual([
       {
         id: "lambe-youtube-main",
         js: [YOUTUBE_MAIN_SCRIPT],
         css: [],
         matches: YOUTUBE_MATCHES,
+        excludeMatches: ["https://www.youtube.com/embed/*"],
         world: "MAIN",
         runAt: "document_start",
         allFrames: false,
@@ -59,6 +62,7 @@ describe("desiredRegistrations", () => {
         js: [YOUTUBE_SCRIPT],
         css: [YOUTUBE_CSS],
         matches: YOUTUBE_MATCHES,
+        excludeMatches: ["https://www.youtube.com/embed/*"],
         world: "ISOLATED",
         runAt: "document_idle",
         allFrames: false,
@@ -71,6 +75,26 @@ describe("desiredRegistrations", () => {
     expect(idsOf(settingsWith({ youtube: true }), ["https://*/*"])).toEqual([
       "lambe-youtube-main",
       "lambe-youtube",
+      "lambe-youtube-embed-main",
+      "lambe-youtube-embed",
+    ]);
+  });
+
+  test("embedded_players_are_reached_in_every_frame_and_nocookie_only_once_granted", () => {
+    const embedsWith = (granted: string[]) =>
+      desiredRegistrations(settingsWith({ youtube: true }), granted)
+        .filter(({ allFrames }) => allFrames)
+        .map(({ id, matches }) => ({ id, matches }));
+    const youtube = "https://www.youtube.com/embed/*";
+    const nocookie = "https://www.youtube-nocookie.com/embed/*";
+
+    expect(embedsWith(YOUTUBE_MATCHES)).toEqual([
+      { id: "lambe-youtube-embed-main", matches: [youtube] },
+      { id: "lambe-youtube-embed", matches: [youtube] },
+    ]);
+    expect(embedsWith(YOUTUBE_HOSTS)).toEqual([
+      { id: "lambe-youtube-embed-main", matches: [youtube, nocookie] },
+      { id: "lambe-youtube-embed", matches: [youtube, nocookie] },
     ]);
   });
 
@@ -88,9 +112,8 @@ describe("desiredRegistrations", () => {
 
     expect(main.length).toBeGreaterThan(0);
 
-    for (const registration of main) {
-      expect(registration.matches).toEqual(YOUTUBE_MATCHES);
-    }
+    for (const pattern of main.flatMap(({ matches }) => matches))
+      expect(pattern).toMatch(/^https:\/\/www\.youtube(-nocookie)?\.com\//);
   });
 
   test("site_rule_registers_the_page_script_for_its_origin_only_when_granted", () => {
