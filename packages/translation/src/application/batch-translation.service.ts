@@ -16,6 +16,7 @@ import {
   planBatches,
 } from "../domain/batch/budget";
 import { draftText } from "../domain/batch/draft-text";
+import { isOverlong } from "../domain/batch/overlong";
 import { splitNodes } from "../domain/batch/split";
 import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
@@ -38,9 +39,9 @@ import {
 } from "../domain/markup/markup";
 import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
-import { withKnownTags, withoutStrayMarks } from "../domain/markup/stray-marks";
+import { inventsTags, withKnownTags, withoutStrayMarks } from "../domain/markup/stray-marks";
 import { missingGroups } from "../domain/markup/structure-check";
-import type { Surroundings } from "../domain/page/surroundings";
+import { hasSurroundings, type Surroundings } from "../domain/page/surroundings";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
   type BatchForm,
@@ -122,6 +123,7 @@ type PieceReadings = Map<Piece, PieceReading>;
 
 interface Answer {
   results: PieceReadings;
+  leaked: Piece[];
   isCut: boolean;
 }
 
@@ -192,13 +194,21 @@ function earlyResult(piece: Piece, response: string): PieceResult {
   );
 }
 
-function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceReadings {
-  if (isCut && pieces.length === 1) return tooLong(pieces);
+function hasLeak({ markup }: Piece, written: string): boolean {
+  return isOverlong(markup, written) || inventsTags(markup, written);
+}
+
+function answerOf(pieces: Piece[], { text, isCut }: ChatReply): Answer {
+  if (isCut && pieces.length === 1) return { results: tooLong(pieces), leaked: pieces, isCut };
 
   const sources = pieces.map(({ markup }) => markup);
   const decoded = isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
 
-  return new Map(pieces.map((piece, index) => [piece, read(piece, decoded.get(index + 1))]));
+  return {
+    results: new Map(pieces.map((piece, index) => [piece, read(piece, decoded.get(index + 1))])),
+    leaked: pieces.filter((piece, index) => hasLeak(piece, decoded.get(index + 1) ?? "")),
+    isCut,
+  };
 }
 
 const LONG_TEXT = 120;
@@ -288,6 +298,32 @@ function usualOutputTokens(pieces: Piece[]): number {
 
 function wasCutAlone({ pieces }: Attempt, { isCut }: Answer): boolean {
   return isCut && pieces.length === 1 && pieces[0]?.shortening === undefined;
+}
+
+function mayLeak({ surroundings }: BatchRequest): boolean {
+  return hasSurroundings(surroundings);
+}
+
+function doubtfulPieces(
+  { pieces, stage }: Attempt,
+  { results, leaked }: Answer,
+  request: BatchRequest,
+): Piece[] {
+  if (!mayLeak(request)) return [];
+
+  return pieces.filter(
+    (piece) => leaked.includes(piece) || (stage === "unit" && results.get(piece)?.isFailure),
+  );
+}
+
+function withoutPieces(answer: Answer, left: Piece[]): Answer {
+  const results = new Map([...answer.results].filter(([piece]) => !left.includes(piece)));
+
+  return { ...answer, results };
+}
+
+function withoutSurroundings(scope: RunScope): RunScope {
+  return { ...scope, request: { ...scope.request, surroundings: undefined } };
 }
 
 function deliversSome({ results }: Answer): boolean {
@@ -578,7 +614,11 @@ class BatchRun {
   }
 }
 
-function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => void {
+function streamedSegments(
+  pieces: Piece[],
+  run: BatchRun,
+  isGuarded: boolean,
+): (delta: string) => void {
   const seen = new Set<number>();
   const sources = pieces.map((piece) => piece.markup);
   let streamed = "";
@@ -594,6 +634,8 @@ function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => vo
       if (seen.has(n) || piece === undefined) continue;
 
       seen.add(n);
+
+      if (isGuarded && hasLeak(piece, markup)) continue;
 
       const result = earlyResult(piece, markup);
 
@@ -876,6 +918,10 @@ export class BatchTranslationService {
     if (answered.isFailure) return Result.fail(answered.getError());
 
     const answer = answered.getValue();
+    const doubtful = doubtfulPieces(attempt, answer, scope.request);
+
+    if (doubtful.length > 0) return this.askWithoutSurroundings(attempt, answer, doubtful, scope);
+
     const longer = this.longerAttempt(attempt, answer, scope);
 
     if (longer.isSome()) return this.tryLonger(longer.unwrap(), scope);
@@ -883,6 +929,23 @@ export class BatchTranslationService {
     if (wasCutAlone(attempt, answer)) this.cuts.cutAlone();
 
     return this.translateParts(retriesOf(attempt, this.settledResults(answer), scope.run), scope);
+  }
+
+  private async askWithoutSurroundings(
+    attempt: Attempt,
+    answer: Answer,
+    doubtful: Piece[],
+    scope: RunScope,
+  ): Promise<Result<void, ProviderError>> {
+    const sound = this.settledResults(withoutPieces(answer, doubtful));
+    const others = await this.translateParts(retriesOf(attempt, sound, scope.run), scope);
+
+    if (others.isFailure) return others;
+
+    return this.translateTogether(
+      { ...attempt, pieces: doubtful, outputTokens: usualOutputTokens(doubtful) },
+      withoutSurroundings(scope),
+    );
   }
 
   private async translateParts(
@@ -922,7 +985,11 @@ export class BatchTranslationService {
     if (answered.isFailure && answered.getError().code !== "PROVIDER_BAD_RESPONSE")
       return Result.fail(answered.getError());
 
-    const answer = answered.unwrapOr({ results: tooLong(attempt.pieces), isCut: true });
+    const answer = answered.unwrapOr({
+      results: tooLong(attempt.pieces),
+      leaked: [],
+      isCut: true,
+    });
 
     if (answer.isCut) this.cuts.cutAlone();
 
@@ -967,8 +1034,10 @@ export class BatchTranslationService {
       glossary: terms,
       surroundings: stage === "repair" ? undefined : request.surroundings,
     });
-    const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run);
-    const showDrafts = wantsDrafts && stage === "batch" ? streamedDrafts(pieces, run) : ignore;
+    const isGuarded = mayLeak(request);
+    const canDraft = wantsDrafts && stage === "batch" && !isGuarded;
+    const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run, isGuarded);
+    const showDrafts = canDraft ? streamedDrafts(pieces, run) : ignore;
     const response = await this.deps.provider.chat(messages, {
       contextTokens: this.deps.contextTokens,
       maxOutputTokens: outputTokens,
@@ -979,9 +1048,7 @@ export class BatchTranslationService {
       },
     });
 
-    const answered = response.map(
-      (reply): Answer => ({ results: resultsOf(pieces, reply), isCut: reply.isCut }),
-    );
+    const answered = response.map((reply) => answerOf(pieces, reply));
 
     for (const [piece, result] of answered.map(({ results }) => results).unwrapOr(new Map()))
       if (result.isFailure) run.withdraw(piece);

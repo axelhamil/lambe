@@ -9,6 +9,10 @@ export interface Surroundings {
 
 export const NO_SURROUNDINGS: Surroundings = { section: "", previous: "" };
 
+export function hasSurroundings({ section, previous }: Surroundings = NO_SURROUNDINGS): boolean {
+  return section !== "" || previous !== "";
+}
+
 const SHORT_REQUEST_LENGTH = 240;
 
 const MAX_SECTION_LENGTH = 100;

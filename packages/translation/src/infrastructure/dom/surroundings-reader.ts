@@ -43,7 +43,9 @@ export function readSurroundings(read: ReadBlock, reads: Iterable<ReadBlock>): S
   }
 
   const isInSection =
-    previous && (section === undefined || isBefore(section.anchor, previous.anchor));
+    !isHeading(own) &&
+    previous &&
+    (section === undefined || isBefore(section.anchor, previous.anchor));
 
   return surroundingsOf(section?.nodes ?? [], isInSection ? (previous?.nodes ?? []) : []);
 }

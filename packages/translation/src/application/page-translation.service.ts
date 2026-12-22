@@ -1145,8 +1145,9 @@ export class PageTranslationService extends ViewStateSource {
   private surroundingsOf(segments: BlockSegment[]): Surroundings | undefined {
     const [first] = segments;
 
-    if (first === undefined || !needsSurroundings(segments.map(({ markup }) => markup)))
-      return undefined;
+    if (first?.block.role !== "main") return undefined;
+
+    if (!needsSurroundings(segments.map(({ markup }) => markup))) return undefined;
 
     return this.deps.surface.readSurroundings(first.block.id);
   }
