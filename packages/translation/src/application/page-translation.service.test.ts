@@ -18,6 +18,7 @@ import type {
   SegmentOutcome,
 } from "./batch-translation.service";
 import { PageTranslationService } from "./page-translation.service";
+import type { Pause } from "./pause";
 import { InMemoryPageSurface } from "./testing/in-memory-page-surface";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
@@ -79,6 +80,8 @@ const french = translatedWith((markup, request) =>
 
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
+const broken = providerError("PROVIDER_BAD_RESPONSE", "Ollama answered with HTTP 500.");
+
 function setup(
   options: {
     blocks?: Block[];
@@ -89,6 +92,7 @@ function setup(
     firstRequestSegments?: number;
     concurrency?: () => Option<number>;
     maxConcurrency?: number;
+    pause?: Pause;
   } = {},
 ) {
   const surface = new InMemoryPageSurface(options.brief ?? brief, options.blocks ?? []);
@@ -105,6 +109,7 @@ function setup(
     maxConcurrency: options.maxConcurrency ?? 8,
     maxSegmentsPerRequest: options.maxSegmentsPerRequest ?? 8,
     firstRequestSegments: options.firstRequestSegments ?? 8,
+    pause: options.pause ?? (async () => undefined),
   });
 
   const near = (id: string, rank: ProximityRank): void => {
@@ -206,6 +211,37 @@ const LONG_SENTENCE =
   "Forks share code with upstream, keep their own history and send pull requests back upstream.";
 
 const LONG = paragraph("long", LONG_SENTENCE);
+
+function virtualClock() {
+  const sleepers: Array<{ at: number; wake: () => void }> = [];
+  let now = 0;
+
+  const pause: Pause = (ms) =>
+    new Promise((wake) => {
+      sleepers.push({ at: now + ms, wake });
+    });
+
+  const runUntil = async (idle: Promise<void>): Promise<void> => {
+    let running = true;
+
+    void idle.then(() => {
+      running = false;
+    });
+    await flush();
+
+    while (running) {
+      const next = sleepers.sort((left, right) => left.at - right.at).shift();
+
+      if (next === undefined) throw new Error("Nothing is left to wait for.");
+
+      now = next.at;
+      next.wake();
+      await flush();
+    }
+  };
+
+  return { pause, runUntil, now: () => now };
+}
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -728,13 +764,14 @@ describe("PageTranslationService", () => {
 
   test("rejected_translator_sets_unreachable_error_and_toggle_recovers", async () => {
     const { service, near, translator, committed } = setup({ blocks: [ALPHA] });
-    translator.translate.mockImplementationOnce(async () => {
+    translator.translate.mockImplementation(async () => {
       throw new Error("Extension context invalidated.");
     });
     await service.toggle();
     near("alpha", 0);
     await service.whenIdle();
     const failed = service.state();
+    translator.translate.mockImplementation(french);
 
     await service.toggle();
     await service.whenIdle();
@@ -1316,5 +1353,203 @@ describe("PageTranslationService", () => {
       [LONG_SENTENCE, "Pull requests flow back upstream.", "[1]"].sort(),
     );
     expect(others.length).toBeGreaterThan(1);
+  });
+
+  test("one_failed_request_among_thirty_blocks_leaves_none_untranslated", async () => {
+    const blocks = Array.from({ length: 30 }, (_, index) =>
+      paragraph(`p${index}`, `Sentence number ${index} has enough words.`),
+    );
+    const { service, surface, near, translator } = setup({ blocks });
+    translator.translate
+      .mockImplementationOnce(french)
+      .mockImplementationOnce(async () => Result.fail(broken));
+
+    await service.toggle();
+    for (const { id } of blocks) near(id.value, 0);
+    await service.whenIdle();
+
+    expect(surface.translations.size).toBe(30);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("batch_that_always_fails_is_left_original_and_counted_until_the_next_toggle", async () => {
+    const { service, near, sentMarkup, committed, translator } = setup({
+      blocks: [ALPHA, BETA, GAMMA],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+      translate: async (request) =>
+        request.segments.some(({ markup }) => markup.startsWith("Forks"))
+          ? Result.fail(broken)
+          : french(request),
+    });
+    const attempts = (): number =>
+      sentMarkup().filter(([markup]) => markup?.startsWith("Forks")).length;
+
+    await service.toggle();
+    for (const id of ["alpha", "beta", "gamma"]) near(id, 0);
+    await service.whenIdle();
+    near("alpha", 0);
+    await service.whenIdle();
+    const leftOut = { state: service.state(), attempts: attempts() };
+    translator.translate.mockImplementation(french);
+    await service.toggle();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(leftOut).toEqual({ state: { kind: "translated", untranslated: 1 }, attempts: 3 });
+    expect(committed("beta")).toBeDefined();
+    expect(committed("gamma")).toBeDefined();
+    expect(committed("alpha")).toBeDefined();
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("outage_of_three_seconds_ends_with_every_block_translated", async () => {
+    const clock = virtualClock();
+    const blocks = Array.from({ length: 30 }, (_, index) =>
+      paragraph(`p${index}`, `Sentence number ${index} has enough words.`),
+    );
+    const { service, surface, near } = setup({
+      blocks,
+      pause: clock.pause,
+      translate: async (request) => (clock.now() < 3000 ? Result.fail(broken) : french(request)),
+    });
+
+    await service.toggle();
+    for (const { id } of blocks) near(id.value, 0);
+    await clock.runUntil(service.whenIdle());
+
+    expect(surface.translations.size).toBe(30);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("bad_block_does_not_take_its_seven_neighbours_along", async () => {
+    const blocks = Array.from({ length: 24 }, (_, index) =>
+      paragraph(`p${index}`, `Sentence number ${index} has enough words.`),
+    );
+    const { service, surface, near, requests } = setup({
+      blocks,
+      translate: async (request) =>
+        request.segments.some(({ markup }) => markup.startsWith("Sentence number 3 "))
+          ? Result.fail(broken)
+          : french(request),
+    });
+
+    await service.toggle();
+    for (const { id } of blocks) near(id.value, 0);
+    await service.whenIdle();
+    near("p3", 0);
+    await service.whenIdle();
+
+    expect(surface.translations.size).toBe(23);
+    expect(requests()).toHaveLength(12);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+  });
+
+  test("left_out_block_far_from_the_screen_waits_until_it_comes_back", async () => {
+    let scrollAway = (): void => undefined;
+    const { service, near, far, translator, committed } = setup({
+      blocks: [ALPHA],
+      pause: async (ms) => {
+        if (ms === 4000) scrollAway();
+      },
+    });
+    scrollAway = () => far("alpha");
+    translator.translate
+      .mockImplementationOnce(async () => Result.fail(broken))
+      .mockImplementationOnce(async () => Result.fail(broken));
+
+    await service.toggle();
+    near("alpha", 0);
+    await service.whenIdle();
+    const whileFar = { state: service.state(), calls: translator.translate.mock.calls.length };
+    near("alpha", 0);
+    await service.whenIdle();
+
+    expect(whileFar).toEqual({ state: { kind: "translated", untranslated: 1 }, calls: 2 });
+    expect(committed("alpha")).toBeDefined();
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("last_batch_of_the_page_gets_its_last_chance_after_four_seconds", async () => {
+    const clock = virtualClock();
+    const { service, surface, near, requests } = setup({
+      blocks: [ALPHA, BETA, GAMMA],
+      pause: clock.pause,
+      translate: async (request) => (clock.now() < 3000 ? Result.fail(broken) : french(request)),
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta", "gamma"]) near(id, 0);
+    await clock.runUntil(service.whenIdle());
+
+    expect(surface.translations.size).toBe(3);
+    expect(requests()).toHaveLength(5);
+    expect(clock.now()).toBe(7000);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("three_bad_blocks_in_a_row_do_not_stop_the_last_chances", async () => {
+    const blocks = Array.from({ length: 8 }, (_, index) =>
+      paragraph(`p${index}`, `Sentence number ${index} has enough words.`),
+    );
+    const { service, surface, near, requests } = setup({
+      blocks,
+      translate: async (request) =>
+        request.segments.some(({ markup }) => /number [012] /.test(markup))
+          ? Result.fail(broken)
+          : french(request),
+    });
+
+    await service.toggle();
+    for (const { id } of blocks) near(id.value, 0);
+    await service.whenIdle();
+
+    expect(surface.translations.size).toBe(5);
+    expect(requests()).toHaveLength(10);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 3 });
+  });
+
+  test("unreachable_server_ends_the_last_chances_with_its_error", async () => {
+    const unreachable = providerError("PROVIDER_UNREACHABLE", "Ollama is not reachable.");
+    const { service, near, translator } = setup({
+      blocks: [ALPHA, BETA, GAMMA, DELTA],
+      translate: async () => Result.fail(unreachable),
+    });
+    translator.translate
+      .mockImplementationOnce(async () => Result.fail(broken))
+      .mockImplementationOnce(async () => Result.fail(broken));
+
+    await service.toggle();
+    for (const id of ["alpha", "beta", "gamma", "delta"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(service.state()).toEqual({ kind: "error", error: unreachable });
+    expect(translator.translate.mock.calls.length).toBeLessThanOrEqual(4);
+  });
+
+  test("toggle_during_the_wait_before_the_last_chances_cancels_it", async () => {
+    const waits: AbortSignal[] = [];
+    const { service, near, translator } = setup({
+      blocks: [ALPHA],
+      translate: async () => Result.fail(broken),
+      pause: async (ms, signal) => {
+        if (ms !== 4000) return;
+
+        waits.push(signal);
+        await new Promise<void>((resolve) => {
+          signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+      },
+    });
+
+    await service.toggle();
+    near("alpha", 0);
+    await flush();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(waits.map((signal) => signal.aborted)).toEqual([true]);
+    expect(translator.translate).toHaveBeenCalledTimes(2);
+    expect(service.state()).toEqual({ kind: "original" });
   });
 });

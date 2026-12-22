@@ -20,12 +20,13 @@ import type {
   SegmentOutcome,
   SegmentRequest,
 } from "./batch-translation.service";
+import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 import { RequestPump, type RequestScope, settle } from "./request-pump";
-import { ViewStateSource } from "./view-state";
+import { translatedView, ViewStateSource } from "./view-state";
 
 export type { ViewState } from "./view-state";
 
@@ -38,6 +39,7 @@ export interface PageTranslationDeps {
   maxConcurrency: number;
   maxSegmentsPerRequest: number;
   firstRequestSegments: number;
+  pause?: Pause;
 }
 
 interface Session {
@@ -147,10 +149,12 @@ export class PageTranslationService extends ViewStateSource {
         canPump: () => this.canPump(),
         take: (free, concurrency) => this.takeNext(free, concurrency),
         run: (batch, scope) => this.process(batch, scope),
+        leftOut: () => this.nearLeftOut(),
+        requeue: (batch) => this.requeue(batch),
         keyOf: (block) => block.id.value,
         drained: (failure) => this.afterDrain(failure),
       },
-      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency },
+      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency, pause: deps.pause },
     );
   }
 
@@ -266,9 +270,7 @@ export class PageTranslationService extends ViewStateSource {
     this.firstRequestPending = true;
     this.deps.surface.show("original");
     this.settled.clear();
-
-    for (const key of this.ranks.keys()) this.enqueueIfPending(key);
-
+    this.enqueuePending();
     this.views.set({ kind: "translating" });
     this.schedule();
   }
@@ -280,7 +282,10 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private resume(): void {
-    this.views.set({ kind: this.isComplete() ? "translated" : "translating" });
+    this.enqueuePending();
+    this.views.set(
+      this.isComplete() ? translatedView(this.untranslatedCount()) : { kind: "translating" },
+    );
     this.schedule();
   }
 
@@ -290,6 +295,23 @@ export class PageTranslationService extends ViewStateSource {
     return [...this.blocks.keys()].every((key) => this.reported.has(key));
   }
 
+  private nearLeftOut(): Block[] {
+    if (this.queue.size() > 0) return [];
+
+    return [...this.ranks]
+      .filter(([key]) => this.isLeftOriginal(key))
+      .sort(([, left], [, right]) => left - right)
+      .flatMap(([key]) => this.blocks.get(key) ?? []);
+  }
+
+  private untranslatedCount(): number {
+    return [...this.blocks.keys()].filter((key) => this.isLeftOriginal(key)).length;
+  }
+
+  private isLeftOriginal(key: string): boolean {
+    return !this.settled.has(key) && this.pump.gaveUpOn(key);
+  }
+
   private addBlocks(blocks: Block[]): void {
     for (const block of blocks) {
       const key = block.id.value;
@@ -297,6 +319,7 @@ export class PageTranslationService extends ViewStateSource {
       this.blocks.set(key, block);
       this.positions.set(key, this.positions.get(key) ?? this.nextPosition++);
       this.settled.delete(key);
+      this.pump.forgive(key);
       this.enqueueIfPending(key);
     }
   }
@@ -335,6 +358,14 @@ export class PageTranslationService extends ViewStateSource {
     );
   }
 
+  private enqueuePending(): void {
+    for (const key of this.ranks.keys()) this.enqueueIfPending(key);
+  }
+
+  private requeue(batch: Block[]): void {
+    for (const block of batch) this.enqueue(block.id.value);
+  }
+
   private enqueueIfPending(key: string): void {
     if (this.pump.isInFlight(key)) return;
 
@@ -347,7 +378,7 @@ export class PageTranslationService extends ViewStateSource {
 
     if (block === undefined || rank === undefined) return;
 
-    if (this.settled.has(key)) return;
+    if (this.settled.has(key) || this.pump.gaveUpOn(key)) return;
 
     this.queue.enqueue(block.id, rank, block.role, this.positions.get(key) ?? 0);
   }
@@ -375,8 +406,7 @@ export class PageTranslationService extends ViewStateSource {
       return;
     }
 
-    if (this.views.current().kind === "translating" && this.isComplete())
-      this.views.set({ kind: "translated" });
+    if (this.isComplete()) this.views.complete(this.untranslatedCount());
   }
 
   private takeNext(free: number, concurrency: number): Block[][] {
@@ -445,8 +475,6 @@ export class PageTranslationService extends ViewStateSource {
     const stale = !this.pump.isCurrent(scope) || scope.signal.aborted;
 
     if (!stale && plan.isSuccess) this.apply(plan.getValue());
-
-    for (const block of batch) this.enqueue(block.id.value);
 
     return plan.map(() => undefined);
   }

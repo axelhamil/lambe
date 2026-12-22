@@ -17,6 +17,7 @@ interface Stream {
   content: string;
   emit(delta: string): void;
   finish(): void;
+  fail(error: ProviderError): void;
 }
 
 const ask = (content: string): ChatMessage[] => [{ role: "user", content }];
@@ -36,6 +37,7 @@ function controllableServer() {
           content,
           emit: (delta) => chatOptions.onText?.(delta),
           finish: () => resolve(Result.ok(content)),
+          fail: (error) => resolve(Result.fail(error)),
         });
       }),
   );
@@ -168,38 +170,20 @@ describe("AdaptiveConcurrencyProvider", () => {
     }
   });
 
-  test("rate_limited_call_is_retried_after_the_advised_delay_then_with_backoff", async () => {
-    const answers: ChatResult[] = [
-      Result.fail(providerError("PROVIDER_RATE_LIMITED", "slow", { retryAfterMs: "500" })),
-      Result.fail(providerError("PROVIDER_RATE_LIMITED", "slow")),
-      Result.ok("done"),
-    ];
-    const extra: ChatResult = Result.ok("extra");
-    const chat = mock(async () => answers.shift() ?? extra);
-    const sleep = mock(async (_ms: number) => undefined);
+  test("rate_limited_call_halves_the_slots_and_reports_the_limit", async () => {
+    const { inner, streams } = controllableServer();
+    const provider = adaptive(inner);
+    const limited = providerError("PROVIDER_RATE_LIMITED", "slow");
 
-    const result = await adaptive({ id: "openai", model: "gpt", chat }, { sleep }).chat(
-      ask("Hello"),
-      options,
-    );
+    const calls = ["a", "b"].map((content) => provider.chat(ask(content), options));
+    await settle();
+    for (const stream of streams) stream.emit("x");
+    const before = provider.concurrency().unwrap();
+    streams[0]?.fail(limited);
+    const result = await calls[0];
 
-    expect(result.getValue()).toBe("done");
-    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([500, 2000]);
-  });
-
-  test("rate_limited_wait_stops_when_the_request_is_cancelled", async () => {
-    const controller = new AbortController();
-    const chat = mock(async () =>
-      Result.fail<string, ProviderError>(providerError("PROVIDER_RATE_LIMITED", "slow")),
-    );
-    const sleep = mock(async () => controller.abort());
-
-    const result = await adaptive({ id: "openai", model: "gpt", chat }, { sleep }).chat(
-      ask("Hello"),
-      { ...options, signal: controller.signal },
-    );
-
-    expect(result.getError().code).toBe("REQUEST_CANCELLED");
-    expect(chat).toHaveBeenCalledTimes(1);
+    expect(before).toBe(2);
+    expect(provider.concurrency().unwrap()).toBe(1);
+    expect(result?.getError()).toEqual(limited);
   });
 });

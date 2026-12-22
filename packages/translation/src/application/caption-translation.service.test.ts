@@ -98,6 +98,8 @@ const streamed = (id: string, text: string): SegmentOutcome => ({
 
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
+const broken = providerError("PROVIDER_BAD_RESPONSE", "Ollama answered with HTTP 500.");
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -177,6 +179,7 @@ function setup(
     aheadMs: options.aheadMs ?? 10000,
     captionWaitMs: options.captionWaitMs,
     captionRetryMs: options.captionRetryMs,
+    pause: async () => undefined,
   });
 
   service.attach();
@@ -882,5 +885,43 @@ describe("CaptionTranslationService", () => {
     ]);
     expect(requests()[0]?.source.unwrap().value).toBe("en");
     expect(requests().every((request) => request.cachePolicy === "use")).toBe(true);
+  });
+
+  test("sentences_of_a_batch_that_always_fails_stay_original_and_the_rest_is_translated", async () => {
+    const { service, load, texts } = setup({
+      sentencesPerRequest: 1,
+      translate: async (request) =>
+        request.segments.some(({ id }) => id === "1") ? Result.fail(broken) : french(request),
+    });
+    load(manualTrack(4));
+
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0.", "Sentence 1.", "fr Sentence 2.", "fr Sentence 3."]);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+  });
+
+  test("left_out_sentence_is_tried_again_only_near_the_playhead", async () => {
+    let healed = false;
+    const { service, load, seek, sent, texts } = setup({
+      sentencesPerRequest: 1,
+      translate: async (request) =>
+        !healed && request.segments.some(({ id }) => id === "8")
+          ? Result.fail(broken)
+          : french(request),
+    });
+    load(manualTrack(12));
+
+    await service.toggle();
+    await service.whenIdle();
+    const whileFar = sent().filter(([text]) => text === "Sentence 8.").length;
+    healed = true;
+    seek(40000);
+    await service.whenIdle();
+
+    expect(whileFar).toBe(2);
+    expect(texts()[8]).toBe("fr Sentence 8.");
+    expect(service.state()).toEqual({ kind: "translated" });
   });
 });

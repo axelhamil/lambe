@@ -1,6 +1,9 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import { LAST_CHANCE_DELAY_MS } from "../domain/provider/failure-policy";
 import { type ProviderError, providerError } from "../domain/provider/provider-error";
+import { FailureLedger } from "./failure-ledger";
+import { type Pause, timerPause } from "./pause";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 
 export interface RequestScope {
@@ -12,6 +15,8 @@ export interface PumpWork<Unit> {
   canPump(): boolean;
   take(free: number, concurrency: number): Unit[][];
   run(units: Unit[], scope: RequestScope): Promise<Result<void, ProviderError>>;
+  leftOut(): Unit[];
+  requeue(units: Unit[], scope: RequestScope): void;
   keyOf(unit: Unit): string;
   drained(failure: Option<ProviderError>): void;
 }
@@ -19,6 +24,7 @@ export interface PumpWork<Unit> {
 export interface RequestPumpDeps {
   capacity: ProviderCapacity;
   maxConcurrency: number;
+  pause?: Pause;
 }
 
 const REQUESTS_AHEAD = 1;
@@ -42,15 +48,21 @@ function workerDisconnected(): ProviderError {
   );
 }
 
+function stopError(error: ProviderError): ProviderError {
+  return error.code === "REQUEST_CANCELLED" ? workerDisconnected() : error;
+}
+
 export class RequestPump<Unit> {
   private readonly inFlight = new Map<string, AbortController>();
   private readonly controllers = new Set<AbortController>();
+  private readonly pausing = new Set<AbortController>();
+  private readonly failures = new FailureLedger();
+  private readonly pause: Pause;
   private epoch = 0;
   private leading = false;
   private leader: AbortSignal | undefined;
   private failure: Option<ProviderError> = Option.none();
-  private transportRetried = false;
-  private transportGeneration = 0;
+  private lull: AbortController | undefined;
   private pumping = false;
   private wake: () => void = () => undefined;
   private drained: Promise<void> = Promise.resolve();
@@ -58,7 +70,9 @@ export class RequestPump<Unit> {
   public constructor(
     private readonly work: PumpWork<Unit>,
     private readonly deps: RequestPumpDeps,
-  ) {}
+  ) {
+    this.pause = deps.pause ?? timerPause;
+  }
 
   public schedule(): void {
     if (this.pumping) {
@@ -75,7 +89,7 @@ export class RequestPump<Unit> {
 
   public cancelAll(): void {
     this.epoch += 1;
-    this.transportRetried = false;
+    this.failures.reset();
     this.failure = Option.none();
     this.endLead();
 
@@ -96,6 +110,14 @@ export class RequestPump<Unit> {
 
   public isInFlight(key: string): boolean {
     return this.inFlight.has(key);
+  }
+
+  public gaveUpOn(key: string): boolean {
+    return this.failures.gaveUpOn(key);
+  }
+
+  public forgive(key: string): void {
+    this.failures.forgive(key);
   }
 
   public isPumping(): boolean {
@@ -131,7 +153,7 @@ export class RequestPump<Unit> {
 
     this.pumping = false;
 
-    if (failure.isSome()) this.transportRetried = false;
+    if (failure.isSome()) this.failures.reset();
 
     this.work.drained(failure);
   }
@@ -145,23 +167,21 @@ export class RequestPump<Unit> {
 
     for (;;) {
       const free = this.leading ? 0 : this.laneCount() - lanes.size;
-      const requests =
-        this.failure.isNone() && this.work.canPump() && free > 0
-          ? this.work.take(free, this.concurrency())
-          : [];
+      const requests = this.nextRequests(free);
+      const lull = requests.length === 0 && lanes.size === 0 && this.awaitsLastChances();
+      const work = lull
+        ? [this.waitForLastChances()]
+        : requests.map((units) => this.process(units));
 
-      for (const units of requests) {
-        const lane = this.process(units).then((processed) => {
+      for (const running of work) {
+        const lane = running.then(() => {
           lanes.delete(lane);
-
-          if (processed.isFailure && this.failure.isNone())
-            this.failure = Option.some(processed.getError());
         });
 
         lanes.add(lane);
       }
 
-      if (requests.length > 0) continue;
+      if (work.length > 0) continue;
 
       if (lanes.size === 0) return this.failure;
 
@@ -174,6 +194,51 @@ export class RequestPump<Unit> {
     }
   }
 
+  private nextRequests(free: number): Unit[][] {
+    if (this.failure.isSome() || !this.work.canPump() || free <= 0) return [];
+
+    const queued = this.work.take(free, this.concurrency());
+
+    return queued.length > 0 ? queued : this.lastChances(free);
+  }
+
+  private lastChances(free: number): Unit[][] {
+    return this.work
+      .leftOut()
+      .filter((unit) => this.deservesLastChance(this.work.keyOf(unit)))
+      .slice(0, free)
+      .map((unit) => [unit]);
+  }
+
+  private awaitsLastChances(): boolean {
+    if (this.failure.isSome() || !this.work.canPump()) return false;
+
+    return this.work
+      .leftOut()
+      .some((unit) => this.failures.awaitsLastChance(this.work.keyOf(unit)));
+  }
+
+  private async waitForLastChances(): Promise<void> {
+    const controller = new AbortController();
+
+    this.controllers.add(controller);
+    this.lull = controller;
+    await this.pause(LAST_CHANCE_DELAY_MS, controller.signal);
+    this.lull = undefined;
+    this.controllers.delete(controller);
+
+    if (!controller.signal.aborted) this.failures.grantLastChances();
+  }
+
+  private succeed(): void {
+    this.failures.succeed();
+    this.lull?.abort();
+  }
+
+  private deservesLastChance(key: string): boolean {
+    return !this.isInFlight(key) && this.failures.deservesLastChance(key);
+  }
+
   private laneCount(): number {
     return this.concurrency() + REQUESTS_AHEAD;
   }
@@ -182,10 +247,10 @@ export class RequestPump<Unit> {
     return Math.max(1, this.deps.capacity.concurrency().unwrapOr(this.deps.maxConcurrency));
   }
 
-  private async process(units: Unit[]): Promise<Result<void, ProviderError>> {
+  private async process(units: Unit[]): Promise<void> {
     const controller = new AbortController();
     const scope = { epoch: this.epoch, signal: controller.signal };
-    const generation = this.transportGeneration;
+    const incident = this.failures.currentIncident();
     const keys = units.map((unit) => this.work.keyOf(unit));
 
     this.controllers.add(controller);
@@ -196,36 +261,56 @@ export class RequestPump<Unit> {
 
     const result = await settle(this.work.run(units, scope));
 
+    if (scope.signal === this.leader) this.endLead();
+
+    if (this.isLive(scope) && result.isSuccess) this.succeed();
+
+    if (this.isLive(scope) && result.isFailure && this.failure.isNone())
+      await this.recover(result.getError(), keys, controller, incident);
+
     this.controllers.delete(controller);
 
     for (const key of keys) this.inFlight.delete(key);
 
-    if (scope.signal === this.leader) this.endLead();
+    this.work.requeue(units, scope);
+  }
 
-    if (!this.isCurrent(scope) || scope.signal.aborted) return Result.ok();
+  private async recover(
+    error: ProviderError,
+    keys: string[],
+    controller: AbortController,
+    incident: number,
+  ): Promise<void> {
+    const { epoch } = this;
+    const verdict = this.failures.record(error, keys, incident);
 
-    if (result.isFailure) return this.transportFailure(result.getError(), generation);
+    if (verdict === "stop") {
+      this.stop(error);
 
-    this.transportRetried = false;
+      return;
+    }
 
-    return Result.ok();
+    this.wake();
+    this.pausing.add(controller);
+    await this.pause(this.failures.delayMs(error), controller.signal);
+    this.pausing.delete(controller);
+
+    if (verdict === "open-incident" && epoch === this.epoch) this.failures.endIncident();
+  }
+
+  private stop(error: ProviderError): void {
+    this.failure = Option.some(stopError(error));
+    this.lull?.abort();
+
+    for (const controller of this.pausing) controller.abort();
+  }
+
+  private isLive(scope: RequestScope): boolean {
+    return this.isCurrent(scope) && !scope.signal.aborted;
   }
 
   private endLead(): void {
     this.leading = false;
     this.leader = undefined;
-  }
-
-  private transportFailure(error: ProviderError, generation: number): Result<void, ProviderError> {
-    if (error.code !== "REQUEST_CANCELLED") return Result.fail(error);
-
-    if (generation !== this.transportGeneration) return Result.ok();
-
-    if (this.transportRetried) return Result.fail(workerDisconnected());
-
-    this.transportRetried = true;
-    this.transportGeneration += 1;
-
-    return Result.ok();
   }
 }
