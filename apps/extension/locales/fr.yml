@@ -58,6 +58,13 @@ youtube:
     medium: "Moyen"
     strong: "Fort"
     full: "Plein"
+  position:
+    label: "Position"
+    reset: "Rétablir"
+    left: "Vers la gauche"
+    up: "Vers le haut"
+    down: "Vers le bas"
+    right: "Vers la droite"
 
 menu:
   label: "Menu de Lambë"

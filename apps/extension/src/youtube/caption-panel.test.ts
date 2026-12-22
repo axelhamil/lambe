@@ -4,6 +4,7 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import type { CaptionStyle } from "../settings/caption-style";
 import { mountCaptionPanel } from "./caption-panel";
+import type { Direction } from "./caption-place";
 import { CAPTION_PANEL_TAG } from "./controls-lift";
 
 const FIXTURE = readFileSync(
@@ -31,15 +32,29 @@ function chosen(): string[] {
     .map((step) => step.getAttribute("aria-label") ?? "");
 }
 
+function button(label: string): HTMLButtonElement {
+  const root = document.querySelector(CAPTION_PANEL_TAG)?.shadowRoot;
+  const found = [...(root?.querySelectorAll("button") ?? [])].find(
+    (candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label,
+  );
+
+  if (found === undefined) throw new Error(`panel lacks ${label}`);
+
+  return found;
+}
+
 const mountOpen = () => {
   const onChange = mock((_change: Partial<CaptionStyle>) => {});
   const onToggle = mock((_open: boolean) => {});
-  const panel = mountCaptionPanel(document, { onChange, onToggle }, fakeUiText);
+  const onNudge = mock((_direction: Direction) => {});
+  const onHome = mock(() => {});
+  const events = { onChange, onToggle, onNudge, onHome };
+  const panel = mountCaptionPanel(document, events, fakeUiText);
 
   panel.render({ size: "large", background: "none" });
   panel.toggle(element(YOUTUBE_SELECTORS.subtitlesButton));
 
-  return { panel, onChange, onToggle };
+  return { panel, onChange, onToggle, onNudge, onHome };
 };
 
 beforeEach(() => {
@@ -105,6 +120,36 @@ describe("caption panel", () => {
     video.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
 
     expect(pause).toHaveBeenCalledTimes(1);
+
+    panel.destroy();
+  });
+
+  test("the_captions_move_with_its_arrows_by_click_or_by_key", () => {
+    const { panel, onNudge } = mountOpen();
+
+    button("<youtube.position.left>").click();
+    button("<youtube.position.left>").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }),
+    );
+
+    expect(onNudge.mock.calls).toEqual([["left"], ["up"]]);
+
+    panel.destroy();
+  });
+
+  test("the_way_back_shows_only_once_the_captions_have_moved", () => {
+    const { panel, onHome } = mountOpen();
+    const reset = button("<youtube.position.reset>");
+
+    expect(reset.hidden).toBe(true);
+
+    panel.render({ size: "large", background: "none", place: { x: 0.2, y: 0.1 } });
+
+    expect(reset.hidden).toBe(false);
+
+    reset.click();
+
+    expect(onHome).toHaveBeenCalledTimes(1);
 
     panel.destroy();
   });

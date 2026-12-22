@@ -14,6 +14,7 @@
   --lambe-step-pad: 0 9px;
   --lambe-step-radius: 8px;
   --lambe-step-gap: 2px;
+  --lambe-arrow-size: 18px;
   --lambe-step-hover: rgb(255 255 255 / 12%);
   --lambe-step-glide: 0.12s ease;
   --lambe-panel-fade: 0.1s ease-out;
@@ -83,6 +84,42 @@
     color var(--lambe-step-glide);
 }
 
+button.step {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+}
+
+.step[hidden] {
+  display: none;
+}
+
+.reset {
+  margin-left: auto;
+}
+
+.step > svg {
+  width: var(--lambe-arrow-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.step[data-direction="left"] > svg {
+  rotate: -90deg;
+}
+
+.step[data-direction="down"] > svg {
+  rotate: 180deg;
+}
+
+.step[data-direction="right"] > svg {
+  rotate: 90deg;
+}
+
 .step > input {
   position: absolute;
   inset: 0;
@@ -107,7 +144,8 @@
   font-size: 24px;
 }
 
-.step:hover {
+.step:hover,
+button.step:active {
   background: var(--lambe-step-hover);
 }
 
@@ -116,7 +154,8 @@
   background: var(--lambe-plate);
 }
 
-.step:has(:focus-visible) {
+.step:has(:focus-visible),
+button.step:focus-visible {
   outline: 2px solid var(--lambe-lit);
   outline-offset: 1px;
 }
