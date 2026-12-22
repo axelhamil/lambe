@@ -26,7 +26,8 @@ async function shownFor(view: ConnectionView | undefined, installed: boolean, te
   };
 }
 
-const ok = (models: string[]): ConnectionView => ({ kind: "ok", models, modelInstalled: true });
+const ok = (models: string[]) =>
+  ({ kind: "ok", models, modelInstalled: true }) satisfies ConnectionView;
 
 const UNREACHABLE: ConnectionView = {
   kind: "error",
@@ -46,6 +47,22 @@ describe("connection", () => {
     const shown = await shownFor(UNREACHABLE, false);
 
     expect(shown).toEqual({ dot: "error", commands: ["ollama serve"] });
+  });
+
+  test("a_server_that_answers_one_by_one_stays_connected_and_shows_the_command", async () => {
+    const queued: ConnectionView = { ...ok(["gemma"]), replies: "oneByOne" };
+    const checking: ConnectionView = { ...ok(["gemma"]), replies: "checking" };
+
+    expect(await shownFor(queued, true)).toEqual({
+      dot: "on",
+      commands: [
+        "sudo systemctl edit ollama",
+        'Environment="OLLAMA_NUM_PARALLEL=4"',
+        "sudo systemctl restart ollama",
+      ],
+    });
+    expect((await shownFor(checking, true)).commands).toEqual([]);
+    expect((await shownFor(queued, true, true)).commands).toEqual([]);
   });
 
   test("a_new_test_hides_the_previous_failure", async () => {

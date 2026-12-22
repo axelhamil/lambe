@@ -1,3 +1,5 @@
+import type { Option } from "@lambe/kernel/option";
+import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { InlineNode } from "./inline-node";
 import type { BlockId } from "./value-objects/block-id.vo";
 
@@ -9,4 +11,5 @@ export interface Block {
   id: BlockId;
   nodes: InlineNode[];
   role: BlockRole;
+  language: Option<LanguageCode>;
 }

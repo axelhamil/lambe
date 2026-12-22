@@ -6,7 +6,7 @@ Chaque release est envoyée au Chrome Web Store par `.github/workflows/release.y
 
 L'API ne met à jour qu'un élément qui existe déjà : la première version passe donc par le [tableau de bord développeur](https://chrome.google.com/webstore/devconsole).
 
-1. Téléchargez le fichier `*-chrome-store.zip` d'une release GitHub, ou générez-le avec `pnpm zip`.
+1. Générez le zip du store avec `pnpm zip`.
 2. Dans le tableau de bord, cliquez sur **New item** (nouvel élément) et envoyez le zip.
 3. Remplissez les onglets **Store listing** et **Privacy** à partir de [`listing.fr.md`](listing.fr.md) et [`listing.en.md`](listing.en.md), avec la vignette et les captures de `assets/`.
 4. Soumettez pour examen.
@@ -37,14 +37,14 @@ Dans le dépôt, **Settings**, **Secrets and variables**, **Actions** :
 | `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | `client_email` de la clé JSON |
 | `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` | `private_key` de la clé JSON, de `-----BEGIN` à `END PRIVATE KEY-----` ; le workflow convertit les `\n` littéraux en retours à la ligne |
 
-La variable `BOT_CLIENT_ID` et le secret `BOT_PRIVATE_KEY` (l'application GitHub qui crée les releases) sont déjà requis par release-please ([releases.md](../maintenance/releases.md#repository-settings)). Tant qu'un secret `CHROME_*` manque, l'étape de publication est ignorée avec un avertissement et la release reçoit quand même ses zips. Supprimez le fichier de clé JSON une fois les secrets enregistrés.
+La variable `BOT_CLIENT_ID` et le secret `BOT_PRIVATE_KEY` (l'application GitHub qui crée les releases) sont déjà requis par release-please ([releases.md](../maintenance/releases.md#repository-settings)). Tant qu'un secret `CHROME_*` manque, l'étape de publication est ignorée avec un avertissement et la release reçoit quand même son zip. Supprimez le fichier de clé JSON une fois les secrets enregistrés.
 
 ## 5. Déroulé d'une release
 
 1. Fusionnez des Conventional Commits (`feat:`, `fix:`) dans `develop`.
 2. release-please ouvre ou met à jour une PR de release contre `develop` avec la version suivante et le changelog.
-3. La fusion de cette PR crée le tag, publie la release GitHub en préversion et avance `main` jusqu'à elle.
-4. Le job `publish` récupère le tag, lance `pnpm verify`, génère `*-chrome.zip` (version non empaquetée, garde `key`) et `*-chrome-store.zip` (`LAMBE_STORE=1`, sans `key`), vérifie les deux manifestes et joint les zips à la release.
+3. La fusion de cette PR crée le tag, publie la release GitHub et avance `main` jusqu'à elle.
+4. Le job `publish` récupère le tag, lance `pnpm verify`, génère `*-chrome.zip` (version non empaquetée, garde `key`) et `*-chrome-store.zip` (`LAMBE_STORE=1`, sans `key`), vérifie les deux manifestes et joint le premier à la release.
 5. `wxt submit` envoie le zip du store par l'[API CWS v2](https://developer.chrome.com/docs/webstore/api) avec le `publishType` `DEFAULT_PUBLISH` : la version est [publiée dès son approbation](https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/publish).
 
 Ne modifiez jamais une version ou un tag à la main.

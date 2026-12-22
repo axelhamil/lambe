@@ -1,3 +1,5 @@
+import { flatClosest, flatParent, openRootOf } from "./flat-tree";
+
 const HIDDEN_COPY_SELECTOR = '[aria-hidden="true"]';
 
 const TYPED_FIELD_SELECTOR =
@@ -11,15 +13,30 @@ const found = new WeakSet<Element>();
 
 const compact = (text: string): string => text.replace(/\s+/gu, "");
 
+const outerOf = (el: Element): Element | null => el.parentElement ?? flatParent(el);
+
+function fieldsIn(tree: Element | ShadowRoot): Element[] {
+  const near = [...tree.children].flatMap((child) => [child, ...child.children]);
+  const roots = near.flatMap((el) => openRootOf(el) ?? []);
+
+  return [...tree.querySelectorAll(TYPED_FIELD_SELECTOR), ...roots.flatMap(fieldsIn)];
+}
+
+function fieldsOf(around: Element): Element[] {
+  const root = openRootOf(around);
+
+  return [...fieldsIn(around), ...(root ? fieldsIn(root) : [])];
+}
+
 function fieldsAround(el: Element): Element[] {
-  let around = el.parentElement;
+  let around = outerOf(el);
 
   for (let level = 0; around && level < FIELD_REACH; level += 1) {
-    const fields = [...around.querySelectorAll(TYPED_FIELD_SELECTOR)];
+    const fields = fieldsOf(around);
 
     if (fields.length > 0) return fields;
 
-    around = around.parentElement;
+    around = outerOf(around);
   }
 
   return [];
@@ -54,12 +71,13 @@ export function isFieldMirror(el: Element): boolean {
 }
 
 export function isInFieldMirror(el: Element): boolean {
-  for (
-    let hidden = el.closest(HIDDEN_COPY_SELECTOR);
-    hidden;
-    hidden = hidden.parentElement?.closest(HIDDEN_COPY_SELECTOR) ?? null
-  )
-    if (isFieldMirror(hidden)) return true;
+  const hidden = flatClosest(el, HIDDEN_COPY_SELECTOR);
 
-  return false;
+  if (!hidden) return false;
+
+  if (isFieldMirror(hidden)) return true;
+
+  const around = flatParent(hidden);
+
+  return around !== null && isInFieldMirror(around);
 }

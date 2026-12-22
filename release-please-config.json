@@ -7,7 +7,7 @@
   "prerelease": true,
   "initial-version": "0.1.0",
   "pull-request-title-pattern": "chore: release ${version}",
-  "pull-request-header": "Merging this PR publishes the release below as a GitHub pre-release, attaches its zips and submits it to the Chrome Web Store.",
+  "pull-request-header": "Merging this PR publishes the release below on GitHub, with the zip to install and how to install it.",
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug fixes" },

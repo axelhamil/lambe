@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type {
   BatchRequest,
+  SegmentDraft,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
@@ -55,9 +56,12 @@ describe("PortBatchTranslator", () => {
     const { ports, connect, translator } = setup();
     const [first] = ports;
     const onOutcome = mock((_outcome: SegmentOutcome) => {});
+    const onDraft = mock((_draft: SegmentDraft) => {});
+    const draft: SegmentDraft = { id: "0", status: "written", markup: "Bon" };
     expect(connect).not.toHaveBeenCalled();
 
-    const pending = translator.translate(request, { onOutcome });
+    const pending = translator.translate(request, { onOutcome, onDraft });
+    first?.deliver({ type: "draft", requestId: "1", draft });
     first?.deliver({ type: "outcome", requestId: "1", outcome: bonjour });
     first?.deliver({
       type: "done",
@@ -75,6 +79,7 @@ describe("PortBatchTranslator", () => {
     });
     await second;
 
+    expect(onDraft.mock.calls).toEqual([[draft]]);
     expect(onOutcome.mock.calls).toEqual([[bonjour]]);
     expect(result.getValue()).toEqual([bonjour]);
     expect(connect).toHaveBeenCalledTimes(1);
@@ -187,6 +192,17 @@ describe("PortBatchTranslator", () => {
 
     expect((await pending).getError().code).toBe("REQUEST_CANCELLED");
     expect(first?.port.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  test("closing_after_the_extension_was_updated_is_not_a_failure", () => {
+    const { ports, translator } = setup();
+
+    void translator.translate(request);
+    ports[0]?.port.disconnect.mockImplementation(() => {
+      throw new Error("Extension context invalidated.");
+    });
+
+    expect(() => translator.close()).not.toThrow();
   });
 
   test.each([

@@ -195,10 +195,7 @@ importers:
 
   apps/extension:
     dependencies:
-      '@fontsource-variable/alegreya':
-        specifier: 5.3.1
-        version: 5.3.1
-      '@fontsource/alegreya-sans':
+      '@fontsource-variable/geist':
         specifier: 5.3.1
         version: 5.3.1
       '@lambe/kernel':
@@ -540,11 +537,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource-variable/alegreya@5.3.1':
-    resolution: {integrity: sha512-1aL3S6FZfgg6ITpoqMmYz726j9AbE/ShtDuDsMCWYqPasdKIjMZ8dAQCI3rHHL0K8dMxyUNBWXUarbXkCmhqDQ==}
-
-  '@fontsource/alegreya-sans@5.3.1':
-    resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
+  '@fontsource-variable/geist@5.3.1':
+    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
   '@happy-dom/global-registrator@21.0.4':
     resolution: {integrity: sha512-Bbr0hW9hhDhBf3Jp0EyDlkCbFgbr0z2jd3BMKYOYW+fOkPM4Nx195GMXyCtRCGEgoNn6i09FabXrSkNFm2ONzg==}
@@ -3309,9 +3303,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource-variable/alegreya@5.3.1': {}
-
-  '@fontsource/alegreya-sans@5.3.1': {}
+  '@fontsource-variable/geist@5.3.1': {}
 
   '@happy-dom/global-registrator@21.0.4':
     dependencies:

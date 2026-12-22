@@ -16,13 +16,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="A French video with its captions translated into English by Lambë; the Lambë button is lit in the player controls" width="100%">
+  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="A French video with its captions translated into English by Lambë, and its transcript in English beside the player; the Lambë button is lit in the player controls" width="100%">
 </p>
 
 <p align="center"><sub>Demonstration: the real extension on a local page that imitates the player, with prepared translations. The other screenshots are made the same way.</sub></p>
 
 > [!NOTE]
-> Lambë is in `0.x`: every release is a pre-release, and behavior may still change. It is not on the Chrome Web Store yet, so you [install it from a zip](#install).
+> Lambë is in `0.x`: behavior may still change between releases. It is not on the Chrome Web Store: you [install it from a zip](#install).
 
 ## What it does
 
@@ -42,6 +42,10 @@ Lambë adds a button to the player, left of the subtitles button. Click it and t
 
 Press `Alt+L`, or click the toolbar icon or the dot. The visible part is translated first, then what you scroll to. Do it again to get the original back at once.
 
+To translate one paragraph alone, choose a key in the settings, then hold it over the text. Off by default.
+
+To translate a selection, right click it or press `Alt+Shift+L`: a small card shows the translation, to copy or to put in place of the text in a field.
+
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides translated from French into English, its code block unchanged, with the dot ringed on the right edge" width="100%">
 
 What you came to read goes first. On GitHub, the README, the descriptions and the comments are translated and the repository navigation is left alone. On Wikipedia, the article comes before the menus. Stack Overflow, Reddit, Hacker News, MDN and npm have their own rules too, and any other site gets its main text first.
@@ -57,13 +61,13 @@ The dot is a small round control on the edge of the page. Its shape tells you wh
 | A pale disc | Original page |
 | An arc that grows | Translating |
 | A full ring | Page translated |
-| A dashed ring | Translated in part: the menu can try the missing passages again |
+| A dashed ring | Translated in part: the panel can try the missing passages again |
 | An exclamation mark | Failed: click to see what to do |
 | A crossed out glyph | Model unavailable: click to see what to do |
 
-Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its menu:
+Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its [panel](docs/usage.md#the-panel-of-the-dot): the languages, the translation or the original, the Fast or Quality mode, this site, and the last error with what to do.
 
-<img src="docs/store/assets/screenshot-3-1280x800.png" alt="The menu of the dot: translate this page to English, French, German or Japanese, always translate this site, hide the dot on this site, open the settings" width="100%">
+<img src="docs/store/assets/screenshot-3-1280x800.png" alt="The panel of the dot on a French article: the page language, the language to translate to, the translation or the original, the Fast or Quality mode, always translate this site, hide the dot here, open the settings" width="100%">
 
 ### Settings
 
@@ -80,7 +84,7 @@ Every gesture, key and setting is described in the [usage guide](docs/usage.md).
 
 You need Chrome 130 or newer, or a Chromium browser on the same base such as Brave.
 
-1. Open the [releases](https://github.com/axelhamil/lambe/releases) and download the file that ends in `-chrome.zip`, not `-chrome-store.zip`.
+1. Open the [latest release](https://github.com/axelhamil/lambe/releases/latest) and download the file that ends in `-chrome.zip`.
 2. Unzip it in a folder you will keep: Chrome reads the extension from there.
 3. Open `chrome://extensions` and turn on **Developer mode**.
 4. Click **Load unpacked** and pick the unzipped folder.
@@ -98,7 +102,7 @@ To update, replace the contents of the folder with the new zip, then click the r
    ollama pull translategemma:12b
    ```
 
-   With 8 GB of memory, take `translategemma:4b` (3.3 GB) and pick it in **Provider**.
+   With 8 GB of memory, take `translategemma:4b` (3.3 GB) and choose the **Fast** mode in **Provider**: almost twice as fast, [less accurate](docs/usage.md#fast-or-quality).
 
 2. Let Lambë talk to Ollama, which refuses extensions it does not know. On Linux, run `sudo systemctl edit ollama` and add:
 

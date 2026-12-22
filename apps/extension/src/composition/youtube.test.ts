@@ -5,6 +5,7 @@ import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timed
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
+import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { defaultSettings } from "../settings/settings";
 import { SETTINGS_KEY } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
@@ -52,7 +53,9 @@ async function toggle(): Promise<void> {
 async function openSettingsFromTheNotice(): Promise<void> {
   const notice = element("lambe-failure-notice").shadowRoot;
 
-  notice?.querySelector(".action")?.dispatchEvent(new MouseEvent("click"));
+  notice
+    ?.querySelector("[data-slot=alert-description] button")
+    ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   await settled();
 }
 
@@ -105,6 +108,7 @@ const startOnVideo = async () => {
 };
 
 beforeEach(() => {
+  installPanels();
   window.location.href = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
   document.body.innerHTML = new DOMParser().parseFromString(
     PLAYER_PAGE,
@@ -117,6 +121,7 @@ beforeEach(() => {
 afterEach(async () => {
   ctx.abort("test over");
   await settled();
+  removePanels();
   Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
   window.location.href = "about:blank";

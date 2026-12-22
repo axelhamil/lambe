@@ -68,6 +68,8 @@ The download takes a while (see the table above for the size). On a weaker compu
 ollama pull translategemma:4b
 ```
 
+On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 47 to 48 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
+
 Check the list of installed models:
 
 ```sh
@@ -118,7 +120,7 @@ sudo systemctl restart ollama
 1. Install Lambë. The settings page opens on its own; otherwise right click the Lambë icon in the toolbar and pick **Options**.
 2. Read the welcome screen and click **Agree and turn on translation**. Lambë sends nothing before you agree.
 3. Open the **Provider** section. Keep **Ollama** as the server type and `http://localhost:11434` as the server address, then click **Test connection**. It either confirms the connection or explains what to fix.
-4. The model list is now filled in. Pick `translategemma:12b` (or the model you downloaded), then click **Save provider**.
+4. Choose a mode: **Quality** uses `translategemma:12b`, **Fast** uses `translategemma:4b`. For another model, pick it in the list below, now filled in. Then click **Save provider**.
 5. Open any page and click the Lambë icon in the toolbar, or press `Alt+L`. To keep the dot on every page, turn it on in the **Sites** section.
 
 ## Other option: an OpenAI-compatible server
@@ -146,6 +148,28 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 
 **Translation is slow.** The first translation loads the model in memory, which can take some seconds; the next ones are faster. If it stays slow, take the smaller model. `ollama ps` shows where the model runs: `100% GPU` is the fast case, `100% CPU` or a split means the model does not fit in your graphics memory.
 
+**Ollama answers one request at a time.** This is its default on most computers. Lambë sends several requests at once, so they wait in line and pages fill in more slowly. The connection test in the settings notices it and shows the command for your system. You can also run it yourself, on the computer that runs Ollama:
+
+- **Windows** (in PowerShell), then quit Ollama from the tray and start it again:
+
+  ```powershell
+  setx OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **macOS** (in Terminal), then quit the Ollama app and open it again:
+
+  ```sh
+  launchctl setenv OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **Linux**: run `sudo systemctl edit ollama`, add this line under `[Service]`, below the `OLLAMA_ORIGINS` one, then run `sudo systemctl restart ollama`:
+
+  ```ini
+  Environment="OLLAMA_NUM_PARALLEL=4"
+  ```
+
+Each extra request needs more memory. If the model no longer fits on your graphics card (`ollama ps` shows a split), use `2` instead of `4`. More than `4` brought no gain on an RTX 5070 Ti: see [the figures](usage.md#optional-parallel-requests).
+
 **Out of memory, or the computer freezes.** The model is too large for your RAM or graphics memory. Close other programs or switch to `translategemma:4b`.
 
 ## Sources
@@ -156,5 +180,5 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 - Gemma 3 measured on a Raspberry Pi 5 with Ollama, CPU only: https://www.kunalganglani.com/blog/gemma-3-raspberry-pi-5-benchmark.md
 - llama.cpp, speed on Apple Silicon (LLaMA 7B, 4 bit): https://github.com/ggml-org/llama.cpp/discussions/4167
 - Ollama install guides: https://docs.ollama.com/windows, https://docs.ollama.com/macos, https://docs.ollama.com/linux
-- Ollama FAQ (`OLLAMA_ORIGINS`, port 11434, `ollama ps`): https://docs.ollama.com/faq
+- Ollama FAQ (`OLLAMA_ORIGINS`, `OLLAMA_NUM_PARALLEL`, port 11434, `ollama ps`): https://docs.ollama.com/faq
 - LM Studio OpenAI-compatible server: https://lmstudio.ai/docs/developer/openai-compat

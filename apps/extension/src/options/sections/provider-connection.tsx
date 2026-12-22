@@ -1,56 +1,23 @@
-import { CheckIcon, CopyIcon } from "lucide-react";
-import { useState } from "react";
 import type { DotStatus } from "../../dot/dot-state";
 import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
-import { Button } from "../components/ui/button";
-import { Field, FieldContent, FieldDescription, FieldTitle } from "../components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "../components/ui/input-group";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Button } from "../../ui/components/button";
+import { Field, FieldContent, FieldDescription, FieldTitle } from "../../ui/components/field";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/components/tabs";
+import { CommandLine } from "../command-line";
 import { DotFace } from "../dot-face";
-import type { FixGuide } from "../ollama-origins-fix";
-import { Tipped } from "../tipped";
+import { type FixGuide, ollamaParallelFix } from "../ollama-fix";
 import type { ConnectionView, ProviderKind } from "./provider-model";
 
-export interface CommandLineProps {
-  text: string;
-}
-
-function CommandLine({ text }: CommandLineProps) {
-  const [copied, setCopied] = useState(false);
-  const label = copied ? t("options.provider.copied") : t("common.copy");
-
-  const copy = (): void => {
-    void navigator.clipboard.writeText(text).then(() => setCopied(true));
-  };
-
-  return (
-    <InputGroup>
-      <InputGroupInput readOnly value={text} aria-label={t("options.provider.command")} />
-      <InputGroupAddon align="inline-end">
-        <Tipped tip={label}>
-          <InputGroupButton size="icon-xs" aria-label={label} onClick={copy}>
-            {copied ? <CheckIcon /> : <CopyIcon />}
-          </InputGroupButton>
-        </Tipped>
-      </InputGroupAddon>
-    </InputGroup>
-  );
-}
-
-export interface OriginFixProps {
+export interface StepsBySystemProps {
+  intro: string;
   fix: FixGuide[];
 }
 
-function OriginFix({ fix }: OriginFixProps) {
+function StepsBySystem({ intro, fix }: StepsBySystemProps) {
   return (
     <Tabs defaultValue="linux" className="w-full">
-      <p>{t("options.provider.fixIntro")}</p>
+      <p>{intro}</p>
       <TabsList>
         {fix.map(({ os }) => (
           <TabsTrigger key={os} value={os}>
@@ -60,13 +27,13 @@ function OriginFix({ fix }: OriginFixProps) {
       </TabsList>
       {fix.map(({ os, steps }) => (
         <TabsContent key={os} value={os}>
-          <ol className="flex flex-col gap-list">
+          <ol className="list-decimal pl-5 flex flex-col gap-3">
             {steps.map((step) => (
               <li key={step.kind === "command" ? step.text : step.note}>
                 {step.kind === "command" ? (
                   <CommandLine text={step.text} />
                 ) : (
-                  <span className="flex flex-col gap-inline">
+                  <span className="flex flex-col gap-2">
                     {t(`options.provider.fix.${step.note}`)}
                     {step.line.map((line) => <CommandLine key={line} text={line} />).toUndefined()}
                   </span>
@@ -145,7 +112,7 @@ function testingNotice(): ConnectionNotice {
 
 function StartOllama() {
   return (
-    <div className="flex flex-col gap-inline">
+    <div className="flex flex-col gap-2">
       <p>{t("options.provider.startHint")}</p>
       <CommandLine text="ollama serve" />
     </div>
@@ -155,12 +122,13 @@ function StartOllama() {
 export function Connection({ view, kind, installed, testing, onTest }: ConnectionProps) {
   const notice = testing ? testingNotice() : noticeOf(view, installed);
   const failed = view?.kind === "error" && !testing ? view : undefined;
+  const replies = view?.kind === "ok" && !testing ? view.replies : undefined;
   const stopped = failed?.error.code === "PROVIDER_UNREACHABLE" && kind === "ollama";
 
   return (
     <>
       <Field orientation="responsive">
-        <div data-slot="connection" className="flex flex-1 items-center gap-gutter">
+        <div className="flex flex-1 items-center gap-4">
           <DotFace status={notice.status} size="medium" />
           <FieldContent role="status">
             <FieldTitle>{notice.title}</FieldTitle>
@@ -172,7 +140,15 @@ export function Connection({ view, kind, installed, testing, onTest }: Connectio
         </Button>
       </Field>
       {stopped && <StartOllama />}
-      {failed && failed.fix.length > 0 && <OriginFix fix={failed.fix} />}
+      {failed && failed.fix.length > 0 && (
+        <StepsBySystem intro={t("options.provider.fixIntro")} fix={failed.fix} />
+      )}
+      {replies === "checking" && (
+        <FieldDescription role="status">{t("options.provider.repliesChecking")}</FieldDescription>
+      )}
+      {replies === "oneByOne" && (
+        <StepsBySystem intro={t("options.provider.repliesOneByOne")} fix={ollamaParallelFix()} />
+      )}
     </>
   );
 }

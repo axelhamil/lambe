@@ -4,6 +4,11 @@ export interface PageTexts {
 }
 
 export interface ProbeReport {
+  firstWordsAt: number | null;
+  meanWordsAt: number | null;
+  longestTaskMs: number;
+  layoutShift: number;
+  heightFlips: number;
   firstBlockAt: number | null;
   screenDoneAt: number | null;
   mainDoneAt: number | null;
@@ -40,7 +45,12 @@ export function installProbe(excluded: string, mainText: string, menus: string):
   const before = new Map<Element, string>();
   const onScreen = new Set<Element>();
   const nextScreen = new Set<Element>();
+  const firstWordsAt = new Map<Element, number>();
   const changedAt = new Map<Element, number>();
+  const heights = new Map<Element, { height: number; grew: boolean | undefined }>();
+  let heightFlips = 0;
+  let longestTaskMs = 0;
+  let layoutShift = 0;
   const roots: (Element | ShadowRoot)[] = [document.body];
   let lastChangeAt = Date.now();
 
@@ -154,10 +164,16 @@ export function installProbe(excluded: string, mainText: string, menus: string):
     lastChangeAt = now;
 
     for (const block of touched) {
-      if (!block || changedAt.has(block) || !before.has(block)) continue;
+      if (!block || !before.has(block)) continue;
 
-      if (joined(textsUnder(block).filter((text) => blockOf(text) === block)) === before.get(block))
+      const text = joined(textsUnder(block).filter((node) => blockOf(node) === block));
+
+      if (text === before.get(block)) {
+        changedAt.delete(block);
         continue;
+      }
+
+      if (!firstWordsAt.has(block)) firstWordsAt.set(block, now);
 
       changedAt.set(block, now);
     }
@@ -166,6 +182,35 @@ export function installProbe(excluded: string, mainText: string, menus: string):
   for (const root of roots) {
     observer.observe(root, { childList: true, characterData: true, subtree: true });
   }
+
+  new PerformanceObserver((list) => {
+    for (const { duration } of list.getEntries()) longestTaskMs = Math.max(longestTaskMs, duration);
+  }).observe({ type: "longtask" });
+
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries())
+      if ("value" in entry && typeof entry.value === "number") layoutShift += entry.value;
+  }).observe({ type: "layout-shift" });
+
+  const resized = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const { height } = contentRect;
+      const known = heights.get(target);
+
+      if (known === undefined || known.height === height) {
+        heights.set(target, known ?? { height, grew: undefined });
+        continue;
+      }
+
+      const grew = height > known.height;
+
+      if (known.grew !== undefined && known.grew !== grew) heightFlips += 1;
+
+      heights.set(target, { height, grew });
+    }
+  });
+
+  for (const block of onScreen) resized.observe(block);
 
   const scrollers = (): Element[] =>
     [document.documentElement, ...document.body.querySelectorAll("*")].filter((element) =>
@@ -215,10 +260,19 @@ export function installProbe(excluded: string, mainText: string, menus: string):
       );
       const left = visible.filter(([block]) => !changedAt.has(block));
       const screenTimes = [...onScreen].flatMap((block) => changedAt.get(block) ?? []);
+      const wordTimes = [...onScreen].flatMap((block) => firstWordsAt.get(block) ?? []);
       const mainBlocks = [...onScreen].filter((block) => block.matches(mainText));
       const mainTimes = mainBlocks.flatMap((block) => changedAt.get(block) ?? []);
 
       return {
+        firstWordsAt: wordTimes.length > 0 ? Math.min(...wordTimes) : null,
+        meanWordsAt:
+          wordTimes.length > 0
+            ? Math.round(wordTimes.reduce((sum, at) => sum + at, 0) / wordTimes.length)
+            : null,
+        longestTaskMs: Math.round(longestTaskMs),
+        layoutShift: Math.round(layoutShift * 1000) / 1000,
+        heightFlips,
         firstBlockAt: screenTimes.length > 0 ? Math.min(...screenTimes) : null,
         screenDoneAt: screenTimes.length > 0 ? Math.max(...screenTimes) : null,
         mainDoneAt: mainTimes.length > 0 ? Math.max(...mainTimes) : null,

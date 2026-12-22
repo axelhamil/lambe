@@ -41,6 +41,7 @@ jobs:
       - if: steps.release.outputs.release_created
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ steps.release.outputs.tag_name }}
           token: ${{ steps.bot.outputs.token }}
           fetch-depth: 0
           persist-credentials: true
@@ -86,8 +87,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
           UNPACKED_ZIP: ${{ steps.zip.outputs.unpacked }}
-          STORE_ZIP: ${{ steps.zip.outputs.store }}
-        run: gh release upload "$TAG_NAME" "$UNPACKED_ZIP" "$STORE_ZIP" --clobber --repo "$GITHUB_REPOSITORY"
+        run: tooling/ci/attach-zip.sh "$UNPACKED_ZIP"
       - id: store
         env:
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}

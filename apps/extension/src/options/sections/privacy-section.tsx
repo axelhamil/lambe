@@ -1,6 +1,6 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { t } from "../../i18n/t";
-import { Button } from "../components/ui/button";
+import { Button } from "../../ui/components/button";
 import { ConfirmAction } from "../confirm-action";
 import { PRIVACY_POLICY_URL } from "../project-links";
 import { toastSaved } from "../saved-toast";
@@ -24,7 +24,7 @@ export function PrivacySection() {
   return (
     <>
       <SettingsGroup title={t("options.privacy.dataTitle")}>
-        <div className="flex flex-col gap-list">
+        <div className="flex flex-col gap-3">
           <p>{t("onboarding.disclosure")}</p>
           <p>{t("onboarding.local")}</p>
         </div>

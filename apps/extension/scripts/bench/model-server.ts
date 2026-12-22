@@ -10,6 +10,8 @@ const TOKENS_PER_CHUNK = 4;
 
 const MARKER = "¤";
 
+const ENTITY_OR_WORD = /&\w+;|\p{L}+/gu;
+
 const TAG = /(<\/?[gx]\d+\/?>)/;
 
 const PROMPT_BODY = "\n\n\n";
@@ -44,9 +46,9 @@ export function promptSegments(prompt: string): string[] {
 }
 
 function marked(run: string): string {
-  if (!/\p{L}/u.test(run)) return run;
-
-  return run.replace(/(\s*)$/, `${MARKER}$1`);
+  return run.replaceAll(ENTITY_OR_WORD, (part) =>
+    part.startsWith("&") ? part : `${part}${MARKER}`,
+  );
 }
 
 export function fakeReply(segments: string[]): string {

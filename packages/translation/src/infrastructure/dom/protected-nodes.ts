@@ -1,4 +1,6 @@
+import { isAnchoredPath, isDottedPath, isUrl } from "../../domain/plain-text/address-text";
 import { isFieldMirror, isInFieldMirror } from "./field-mirror";
+import { flatClosest, flatParent } from "./flat-tree";
 
 const EXCLUDED_TAGS = new Set([
   "script",
@@ -50,15 +52,6 @@ const PROTECTED_INLINE_TAGS = new Set([
   "template",
 ]);
 
-const URL_PATTERN = /^(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+$/i;
-
-const ANCHORED_PATH_PATTERN = /^(?:\/|\.{1,2}\/|~\/)\S*$/;
-
-const DOTTED_PATH_PATTERN = /^[\w@-]+(?:\.[\w@-]+)*(?:\/[\w.@-]+)+\/?$/;
-
-const hasDottedSegment = (text: string): boolean =>
-  text.split("/").some((segment) => /\w\.\w/.test(segment));
-
 function endsTheHrefPath(anchor: Element, text: string): boolean {
   const href = anchor.getAttribute("href") ?? "";
 
@@ -68,9 +61,7 @@ function endsTheHrefPath(anchor: Element, text: string): boolean {
 }
 
 function looksLikeUrlOrPath(anchor: Element, text: string): boolean {
-  if (URL_PATTERN.test(text) || ANCHORED_PATH_PATTERN.test(text)) return true;
-
-  if (DOTTED_PATH_PATTERN.test(text) && hasDottedSegment(text)) return true;
+  if (isUrl(text) || isAnchoredPath(text) || isDottedPath(text)) return true;
 
   return endsTheHrefPath(anchor, text);
 }
@@ -116,7 +107,15 @@ export function isExcluded(el: Element): boolean {
 }
 
 export function isInsideExcluded(el: Element): boolean {
-  return el.closest(EXCLUDED_SELECTOR) !== null || isInFieldMirror(el);
+  return flatClosest(el, EXCLUDED_SELECTOR) !== null || isInFieldMirror(el);
+}
+
+export function isProtectedField(field: Element): boolean {
+  if (field.matches(EXCLUDED_ATTRIBUTES_SELECTOR)) return true;
+
+  const around = flatParent(field);
+
+  return around !== null && isInsideExcluded(around);
 }
 
 export function isProtectedInline(el: Element): boolean {

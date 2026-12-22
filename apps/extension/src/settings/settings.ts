@@ -4,7 +4,9 @@ import { webUrlOf } from "../access/web-origin";
 import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
 import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";
+import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./passage-key";
 import { siteRuleSchema } from "./site-rule";
+import { MODE_MODEL } from "./translation-mode";
 
 export const SETTINGS_VERSION = 1;
 
@@ -39,6 +41,7 @@ export const settingsSchema = z.object({
   recentTargets: z.array(targetSchema).max(RECENT_TARGETS_LIMIT).default([]),
   bubbleEverywhere: z.boolean(),
   dotPlace: dotPlaceSchema.default(DEFAULT_DOT_PLACE),
+  passageKey: passageKeySchema.default(DEFAULT_PASSAGE_KEY),
   youtube: z.boolean(),
   captionStyle: captionStyleSchema.default(DEFAULT_CAPTION_STYLE),
   captionStart: captionStartSchema.default(DEFAULT_CAPTION_START),
@@ -69,7 +72,7 @@ export function defaultSettings(uiLanguage: string): Settings {
     provider: {
       kind: "ollama",
       baseUrl: "http://localhost:11434",
-      model: "translategemma:12b",
+      model: MODE_MODEL.quality,
       concurrency: 8,
       timeoutMs: 120000,
     },
@@ -77,6 +80,7 @@ export function defaultSettings(uiLanguage: string): Settings {
     recentTargets: [],
     bubbleEverywhere: true,
     dotPlace: DEFAULT_DOT_PLACE,
+    passageKey: DEFAULT_PASSAGE_KEY,
     youtube: true,
     captionStyle: DEFAULT_CAPTION_STYLE,
     captionStart: DEFAULT_CAPTION_START,

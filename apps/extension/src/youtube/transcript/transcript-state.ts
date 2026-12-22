@@ -6,7 +6,12 @@ import {
 } from "@lambe/translation/domain/caption/transcript";
 import { type FailureAction, failureAdvice } from "../../i18n/failure-advice";
 import type { UiText } from "../../i18n/ui-text";
-import type { MessageView } from "./transcript-message";
+
+export interface MessageView {
+  message: string;
+  action?: { label: string; run(): void };
+  progress?: { value: number; max: number };
+}
 
 export interface TranscriptActions extends Record<FailureAction, () => void> {
   start(): void;
@@ -86,4 +91,15 @@ export function footerView(
     progress: { value: done, max: progress.total },
     action: { label: text.translate("youtube.transcript.stop"), run: actions.stop },
   };
+}
+
+export interface ExportView {
+  missing: number;
+  finishing: boolean;
+}
+
+export function exportView(state: ViewState, { lines, finishing }: Transcript): ExportView {
+  const { missed, pending } = transcriptProgress(lines);
+
+  return { missing: missed + pending, finishing: finishing && state.kind !== "error" };
 }

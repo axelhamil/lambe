@@ -20,7 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "./components/ui/sidebar";
+} from "../ui/components/sidebar";
 import { LambeGlyph } from "./lambe-glyph";
 import { hashOf, NAV_GROUPS, SECTION_NAME, type SectionId } from "./section-model";
 import { Tipped } from "./tipped";
@@ -71,9 +71,11 @@ function ModelInUse() {
               onClick={() => setOpenMobile(false)}
             >
               <ServerIcon />
-              <span data-slot="model-in-use" className="flex min-w-0 flex-col">
+              <span className="grid min-w-0 leading-tight">
                 <span className="truncate">{provider.model}</span>
-                <small className="truncate">{hostOf(provider.baseUrl)}</small>
+                <small className="truncate text-xs text-muted-foreground">
+                  {hostOf(provider.baseUrl)}
+                </small>
               </span>
             </a>
           </SidebarMenuButton>
@@ -107,13 +109,13 @@ export function AppSidebar({ current }: AppSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader>
-        <p className="flex items-center gap-inline p-inline">
+        <p className="flex items-center gap-2 p-2 text-lg font-semibold">
           <LambeGlyph className="size-7" />
           {t("ext.name")}
         </p>
       </SidebarHeader>
       <SidebarContent>
-        <nav aria-label={t("options.shell.navLabel")} className="flex flex-col gap-gutter p-inline">
+        <nav aria-label={t("options.shell.navLabel")} className="flex flex-col gap-4 p-2">
           {NAV_GROUPS.map((sections) => (
             <SidebarMenu key={sections.join()}>
               {sections.map((section) => (

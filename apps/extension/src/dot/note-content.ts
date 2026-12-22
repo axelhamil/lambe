@@ -2,7 +2,7 @@ import type { ViewState } from "@lambe/translation/application/view-state";
 import { failureAdvice } from "../i18n/failure-advice";
 import { hiddenReminder } from "../i18n/hidden-reminder";
 import type { UiText } from "../i18n/ui-text";
-import type { NoteAction, NoteContent } from "./dot-note";
+import type { NoteAction, NoteContent } from "./note";
 
 export interface NoteEvents {
   retry(): void;

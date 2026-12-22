@@ -13,22 +13,33 @@ import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";
 import dotFaceCss from "../dot/dot-face.css?raw";
-import type { MenuActions } from "../dot/dot-menu";
-import dotMenuCss from "../dot/dot-menu.css?raw";
-import dotNoteCss from "../dot/dot-note.css?raw";
 import { mountPageControl, type PageControl, type PageControlDeps } from "../dot/page-control";
 import { pageGroundAt } from "../dot/page-ground";
+import type { QuickPanelActions } from "../dot/quick-panel-state";
 import { catalogUiText } from "../i18n/ui-text";
+import type { AutoTranslateMessage } from "../messaging/auto-translate.contract";
 import { connectWorker } from "../messaging/connect-worker";
+import {
+  INSTALLED_MODELS_MESSAGE,
+  installedModelsReplySchema,
+} from "../messaging/installed-models.contract";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
+import { translateSelectionMessageSchema } from "../messaging/translate-selection.contract";
 import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
+import { type Point, watchPassageHold } from "../passage/passage-hold";
+import { mountPassageMarks } from "../passage/passage-marks";
+import passageMarksCss from "../passage/passage-marks.css?raw";
+import { copyText } from "../selection/copy-text";
 import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
-import { menuActions } from "./menu-actions";
+import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
+import { pageLanguageOf } from "./page-language";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
+import { selectionTranslator } from "./selection";
+import { siteActions } from "./site-actions";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -40,19 +51,23 @@ function blockIds(): () => BlockId {
   };
 }
 
+const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text));
+
 interface ContentApp {
   page: PageTranslationService;
+  surface: DomPageSurface;
   translator: PortBatchTranslator;
 }
 
 async function buildApp(store: SettingsStore): Promise<ContentApp> {
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
+  const surface = new DomPageSurface({ doc: document, window, ids: blockIds() });
   const service = new PageTranslationService({
-    surface: new DomPageSurface({ doc: document, window, ids: blockIds() }),
+    surface,
     translator,
     capacity: translator,
-    detector: new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text)),
+    detector: pageDetector,
     target: config.target,
     maxConcurrency: config.provider.concurrency,
     maxSegmentsPerRequest: config.maxSegmentsPerRequest,
@@ -65,7 +80,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     if (state.kind === "original") translator.close();
   });
 
-  return { page: service, translator };
+  return { page: service, surface, translator };
 }
 
 interface MountedControl {
@@ -77,23 +92,31 @@ type AppAction = (app: ContentApp) => Promise<void>;
 
 async function pageControl(
   ctx: ContentScriptContext,
-  page: PageTranslationService,
+  { page, surface }: ContentApp,
   deps: PageControlDeps,
   asked: () => boolean,
 ): Promise<PageControl> {
   const ui = await createShadowRootUi<MountedControl>(ctx, {
     name: "lambe-dot",
-    css: [paletteCss, dotFaceCss, dotCss, dotMenuCss, dotNoteCss].join("\n"),
+    css: [paletteCss, dotFaceCss, dotCss, passageMarksCss].join("\n"),
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,
     onMount: (_container, shadow) => {
       const control = mountPageControl(shadow, deps);
-      const unsubscribe = page.subscribe((state) => control.render(state, asked()));
+      const marks = mountPassageMarks(shadow, {
+        boxOf: (id) => surface.boxOf(id),
+        groundAt: deps.groundAt,
+      });
+      const stops = [
+        page.subscribe((state) => control.render(state, asked())),
+        page.followPassages((waiting) => marks.show(waiting)),
+        marks.destroy,
+      ];
 
       control.render(page.state(), asked());
 
-      return { control, unsubscribe };
+      return { control, unsubscribe: () => stops.forEach((stop) => void stop()) };
     },
     onRemove: (mounted) => {
       mounted?.unsubscribe();
@@ -114,6 +137,12 @@ async function askShortcut(): Promise<string> {
   return shortcutReplySchema.catch("").parse(reply);
 }
 
+async function askInstalledModels(): Promise<string[] | undefined> {
+  const reply: unknown = await chrome.runtime.sendMessage(INSTALLED_MODELS_MESSAGE);
+
+  return installedModelsReplySchema.catch({}).parse(reply).models;
+}
+
 export function startContent(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
@@ -126,30 +155,30 @@ export function startContent(ctx: ContentScriptContext): void {
     void app.then(action).catch((cause: unknown) => console.error(failure, cause));
   };
   const translating =
-    (action: (page: PageTranslationService) => Promise<void>): AppAction =>
-    ({ page, translator }) => {
-      translator.warmUp();
+    (action: AppAction): AppAction =>
+    (content) => {
+      content.translator.warmUp();
 
-      return action(page);
+      return action(content);
     };
   const toggle = (): void => {
     touched = true;
     run(
-      translating((page) => page.toggle()),
+      translating(({ page }) => page.toggle()),
       "Lambë could not toggle the page.",
     );
   };
   const retranslate = (): void => {
     touched = true;
     run(
-      translating((page) => page.retranslate()),
+      translating(({ page }) => page.retranslate()),
       "Lambë could not translate the page again.",
     );
   };
   const translateMenus = (): void => {
     touched = true;
     run(
-      translating((page) => page.translateMenus()),
+      translating(({ page }) => page.translateMenus()),
       "Lambë could not translate the menus of the page.",
     );
   };
@@ -169,7 +198,7 @@ export function startContent(ctx: ContentScriptContext): void {
     touched = true;
     pageTarget = Option.some(language);
     run(
-      translating(async (page) => {
+      translating(async ({ page }) => {
         page.retarget(language);
 
         if (isShowingTranslation(page.state())) return;
@@ -179,9 +208,9 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not translate the page to this language.",
     );
   };
-  const sendToWorker = (message: OpenOptionsMessage): void => {
+  const sendToWorker = (message: OpenOptionsMessage | AutoTranslateMessage): void => {
     void chrome.runtime.sendMessage(message).catch((cause: unknown) => {
-      console.error("Lambë could not open its settings.", cause);
+      console.error("Lambë could not reach its worker.", cause);
     });
   };
   const openSettings = (): void => {
@@ -207,17 +236,50 @@ export function startContent(ctx: ContentScriptContext): void {
       (cause: unknown) => console.error("Lambë could not read its settings.", cause),
     );
   };
-  const follow: AppAction = async ({ page }) => {
+  const translatePassage = (point: Point): void =>
+    run(async ({ page, surface, translator }) => {
+      await page.openPage();
+
+      const passage = surface.passageAt(point).toUndefined();
+
+      if (passage === undefined) return;
+
+      translator.warmUp();
+      page.togglePassage(passage);
+    }, "Lambë could not translate the passage.");
+  const hold = watchPassageHold((point) => withConsent(() => translatePassage(point)), ctx.signal);
+  const translateSelection = selectionTranslator(ctx, {
+    store,
+    detector: pageDetector,
+    readBrief: async () => (await app).surface.readBrief(),
+    targetOr: (target) => pageTarget.unwrapOr(target),
+    openSettings: () => sendToWorker({ type: "lambe/open-options" }),
+  });
+  const follow: AppAction = async (content) => {
+    const { page, surface } = content;
+    let pageLanguage = Option.none<LanguageCode>();
     let latest: Option<PageRules> = Option.none();
     let hiding = false;
-    const site = menuActions({
+    const site = siteActions({
       origin: location.origin,
       settings: store,
       translateWith: (language) => withConsent(() => translateWith(language)),
       sendToWorker,
     });
-    const actions: MenuActions = {
+    const modes = createModeSwitch({
+      installedModels: askInstalledModels,
+      currentModel: () => latest.unwrap().model.model,
+      save: site.useModel,
+      changed: () => control.refresh(),
+    });
+    const actions: QuickPanelActions = {
       ...site,
+      toggleView: () => withConsent(toggle),
+      chooseMode: (mode) =>
+        void modes
+          .choose(mode)
+          .catch((cause: unknown) => console.error("Lambë could not change its mode.", cause)),
+      copy: copyText,
       hideOnSite() {
         hiding = true;
         site.hideOnSite();
@@ -226,24 +288,34 @@ export function startContent(ctx: ContentScriptContext): void {
       translateMenus: () => withConsent(translateMenus),
       openSettings,
     };
-    const menu: PageControlDeps["menu"] = () => {
+    const panel: PageControlDeps["panel"] = () => {
       const rules = latest.unwrap();
 
       return {
-        origin: location.origin,
-        siteRule: rules.siteRule,
+        pageLanguage,
+        target: pageTarget.unwrapOr(rules.target),
         languages: rules.languages,
+        model: rules.model,
+        mode: modes.view(),
         menusLeftOut: page.leavesTextOut(),
+        autoTranslate: rules.siteRule.autoTranslate,
       };
+    };
+    const readPageLanguage: AppAction = async () => {
+      pageLanguage = await pageLanguageOf(surface, pageDetector);
+      control.refresh();
     };
     const control = await pageControl(
       ctx,
-      page,
+      content,
       {
         actions,
-        menu,
+        panel,
+        onOpen: () => {
+          modes.forgetMissing();
+          run(readPageLanguage, "Lambë could not read the language of the page.");
+        },
         onReach: loadModelEarly,
-        onToggle: () => withConsent(toggle),
         onRetranslate: () => withConsent(retranslate),
         onPlace: savePlace,
         groundAt: pageGroundAt,
@@ -260,7 +332,16 @@ export function startContent(ctx: ContentScriptContext): void {
       latest = Option.some(rules);
       page.retarget(pageTarget.unwrapOr(rules.target));
       control.place(rules.dotPlace);
+      hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
+
+      if (modes.settle(rules.model.model))
+        run(
+          translating(async ({ page }) => page.outdate()),
+          "Lambë could not translate the page with the new mode.",
+        );
+
+      control.refresh();
 
       if (hiding && rules.hideBubble) {
         hiding = false;
@@ -277,6 +358,13 @@ export function startContent(ctx: ContentScriptContext): void {
   };
 
   chrome.runtime.onMessage.addListener((message) => {
+    const selection = translateSelectionMessageSchema.safeParse(message);
+
+    if (selection.success)
+      void translateSelection(selection.data.text).catch((cause: unknown) =>
+        console.error("Lambë could not translate the selection.", cause),
+      );
+
     if (!toggleMessageSchema.safeParse(message).success) return false;
 
     asked = true;
@@ -286,5 +374,8 @@ export function startContent(ctx: ContentScriptContext): void {
     return false;
   });
 
+  ctx.onInvalidated(() =>
+    run(async ({ page }) => page.close(), "Lambë could not give the page back."),
+  );
   run(follow, "Lambë could not follow its settings.");
 }

@@ -9,6 +9,7 @@ import { LanguageCode } from "@lambe/translation/domain/language/value-objects/l
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../../i18n/testing/fake-ui-text";
+import { installPanels, removePanels, settled } from "../../panels/testing/install-panels";
 import { TRANSCRIPT_TAG } from "../controls-lift";
 import { mountTranscriptPanel, type TranscriptPanel } from "./transcript-panel";
 
@@ -75,14 +76,21 @@ function shadow(): ShadowRoot {
 const rows = (): HTMLLIElement[] => [...shadow().querySelectorAll("li")];
 
 const shownTexts = (): (string | null | undefined)[] =>
-  rows()
-    .filter(({ hidden }) => !hidden)
-    .map((row) => row.querySelector(".words")?.textContent);
+  rows().map((row) => row.querySelector("[data-words]")?.textContent);
 
 const currentText = (): string | null | undefined =>
-  shadow().querySelector("[aria-current] .words")?.textContent;
+  shadow().querySelector("[aria-current] [data-words]")?.textContent;
 
-const footer = (): string | null | undefined => shadow().querySelector(".footer p")?.textContent;
+const footer = (): string | null | undefined =>
+  shadow().querySelector("[data-footer] p")?.textContent;
+
+const FOOTER_ACTION = "[data-footer] button";
+const FINISH = "[role=group] button";
+const ANYWAY = "[role=group] button:last-child";
+const SRT = "[data-format=srt]";
+const RESUME = "[data-resume]";
+
+const question = (): Element | null => shadow().querySelector("[role=group] > p");
 
 const act = (selector: string): void => {
   const button = shadow().querySelector(selector);
@@ -97,8 +105,8 @@ function type(query: string): void {
 
   if (field === null) throw new Error("no search field");
 
-  field.value = query;
-  field.dispatchEvent(new Event("input"));
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, query);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function press(target: Element | null | undefined, key: string): void {
@@ -116,6 +124,7 @@ function play(seconds: number): void {
 }
 
 beforeEach(() => {
+  installPanels();
   document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
 
   for (const event of Object.values(events)) event.mockClear();
@@ -130,6 +139,7 @@ beforeEach(() => {
 
 afterEach(() => {
   panel.destroy();
+  removePanels();
   Reflect.deleteProperty(document, "fullscreenElement");
   document.body.replaceChildren();
 });
@@ -157,7 +167,7 @@ describe("transcript panel", () => {
     expect(last?.querySelector("button")?.getAttribute("aria-description")).toBe(
       "<youtube.transcript.pending>",
     );
-    expect(last?.querySelector(".words")?.getAttribute("lang")).toBe("en");
+    expect(last?.querySelector("[data-words]")?.getAttribute("lang")).toBe("en");
 
     panel.render(
       TRANSLATED,
@@ -165,8 +175,8 @@ describe("transcript panel", () => {
     );
 
     expect(last?.querySelector("button")?.hasAttribute("aria-description")).toBe(false);
-    expect(last?.querySelector(".words")?.getAttribute("lang")).toBe("fr");
-    expect(last?.querySelector(".words")?.textContent).toBe("C’est fini.");
+    expect(last?.querySelector("[data-words]")?.getAttribute("lang")).toBe("fr");
+    expect(last?.querySelector("[data-words]")?.textContent).toBe("C’est fini.");
   });
 
   test("the_search_keeps_the_matching_sentences_and_says_when_there_is_none", () => {
@@ -178,7 +188,7 @@ describe("transcript panel", () => {
 
     type("rien");
 
-    expect(shadow().querySelector(".empty p")?.textContent).toBe(
+    expect(shadow().querySelector("[data-empty] p")?.textContent).toBe(
       "<youtube.transcript.notFoundYet>",
     );
 
@@ -200,17 +210,17 @@ describe("transcript panel", () => {
     expect(currentText()).toBe("L’été arrive.");
     expect(scrolls).toHaveBeenCalledTimes(1);
 
-    list?.dispatchEvent(new Event("wheel"));
+    list?.dispatchEvent(new Event("wheel", { bubbles: true }));
     play(3726);
 
     expect(currentText()).toBe("It ends here.");
     expect(scrolls).toHaveBeenCalledTimes(1);
 
-    act(".resume");
+    act(RESUME);
     play(1);
 
     expect(scrolls.mock.calls.length).toBeGreaterThan(1);
-    expect(shadow().querySelector(".resume")?.hasAttribute("hidden")).toBe(true);
+    expect(shadow().querySelector(RESUME)).toBeNull();
   });
 
   test("an_ad_never_moves_the_current_sentence", () => {
@@ -251,78 +261,90 @@ describe("transcript panel", () => {
     expect(footer()).toBe("<youtube.transcript.translated 2 3>");
     expect(events.translateAll).not.toHaveBeenCalled();
 
-    act(".footer .action");
+    act(FOOTER_ACTION);
     panel.render(TRANSLATED, Option.some(transcriptOf(LINES, { finishing: true })));
 
     expect(events.translateAll).toHaveBeenCalledTimes(1);
     expect(footer()).toBe("<youtube.transcript.finishing 2 3>");
 
-    act(".footer .action");
+    act(FOOTER_ACTION);
 
     expect(events.stop).toHaveBeenCalledTimes(1);
   });
 
   test("a_complete_transcript_downloads_at_once", () => {
     panel.render(TRANSLATED, Option.some(transcriptOf(LINES.slice(0, 2))));
-    act(".choice button:last-child");
+    act("[data-format=vtt]");
 
     expect(events.download.mock.calls).toEqual([["vtt"]]);
   });
 
-  test("an_incomplete_download_says_what_is_missing_and_offers_to_finish_first", () => {
-    const question = (): Element | null => shadow().querySelector(".question:not([hidden])");
-
+  test("an_incomplete_download_says_what_is_missing_and_offers_to_finish_first", async () => {
     panel.render(TRANSLATED, Option.some(transcriptOf(LINES)));
-    act(".choice button");
+    act(SRT);
+    await settled();
 
-    expect(question()?.querySelector("p")?.textContent).toBe("<youtube.transcript.missing 1>");
+    expect(question()?.textContent).toBe("<youtube.transcript.missing 1>");
     expect(events.download).not.toHaveBeenCalled();
 
     press(shadow().activeElement, "Escape");
+    await settled();
 
     expect(question()).toBeNull();
     expect(shadow().activeElement?.textContent).toBe("SRT");
 
-    act(".choice button");
-    act(".question .quiet");
+    act(SRT);
+    await settled();
+    act(ANYWAY);
+    await settled();
 
     expect(events.download.mock.calls).toEqual([["srt"]]);
 
-    act(".choice button");
-    act(".question .action");
+    act(SRT);
+    await settled();
+    act(FINISH);
+    await settled();
 
     expect(events.translateAll).toHaveBeenCalledTimes(1);
     expect(question()).toBeNull();
   });
 
-  test("a_download_waits_while_translated_sentences_are_still_changing", () => {
+  test("a_download_waits_while_translated_sentences_are_still_changing", async () => {
     const changing = transcriptOf(LINES.slice(0, 2), { finishing: true });
 
     panel.render(TRANSLATED, Option.some(changing));
-    act(".choice button");
-    const question = shadow().querySelector(".question:not([hidden])");
 
     expect(footer()).toBe("<youtube.transcript.finishing 2 2>");
+
+    act(SRT);
+    await settled();
+    const asked = question()?.textContent;
+    const finish = shadow().querySelector(FINISH)?.textContent;
+
     expect(events.download).not.toHaveBeenCalled();
-    expect(question?.querySelector("p")?.textContent).toBe("<youtube.transcript.changing>");
-    expect(question?.querySelector(".action")?.textContent).toBe("<youtube.transcript.wait>");
+    expect(asked).toBe("<youtube.transcript.changing>");
+    expect(finish).toBe("<youtube.transcript.wait>");
 
     panel.render(TRANSLATED, Option.some(transcriptOf(LINES.slice(0, 2))));
+    await settled();
 
-    expect(shadow().querySelector(".question:not([hidden])")).toBeNull();
+    expect(question()).toBeNull();
 
-    act(".choice button");
+    act(SRT);
+    await settled();
 
     expect(events.download.mock.calls).toEqual([["srt"]]);
   });
 
-  test("after_a_failure_the_export_offers_to_translate_the_rest_again", () => {
+  test("after_a_failure_the_export_offers_to_translate_the_rest_again", async () => {
     const error = providerError("PROVIDER_UNREACHABLE", "", { baseUrl: "http://server" });
 
     panel.render({ kind: "error", error }, Option.some(transcriptOf(LINES, { finishing: true })));
-    act(".choice button");
-    const label = shadow().querySelector(".question .action")?.textContent;
-    act(".question .action");
+    act(SRT);
+    await settled();
+    const label = shadow().querySelector(FINISH)?.textContent;
+    act(FINISH);
+    await settled();
 
     expect(label).toBe("<youtube.transcript.finishFirst>");
     expect(events.translateAll).toHaveBeenCalledTimes(1);
@@ -330,13 +352,13 @@ describe("transcript panel", () => {
 
   test("without_sentences_it_says_what_to_do", () => {
     const message = (): string | null | undefined =>
-      shadow().querySelector(".empty:not([hidden]) p")?.textContent;
+      shadow().querySelector("[data-empty] p")?.textContent;
 
     panel.render({ kind: "original" }, Option.none());
 
     expect(message()).toBe("<youtube.transcript.off>");
 
-    act(".empty:not([hidden]) .action");
+    act("[data-empty] button");
     panel.render({ kind: "translating" }, Option.none());
 
     expect(message()).toBe("<youtube.transcript.loading>");
@@ -352,7 +374,7 @@ describe("transcript panel", () => {
     expect(events.start).toHaveBeenCalledTimes(1);
     expect(message()).toBe("No model server at http://server.");
 
-    act(".empty:not([hidden]) .action");
+    act("[data-empty] button");
 
     expect(events.retry).toHaveBeenCalledTimes(1);
   });

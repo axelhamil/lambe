@@ -4,7 +4,9 @@ import {
   decodeBatch,
   decodeStreamedBatch,
   encodeBatch,
+  lineBeingWritten,
   type Shortening,
+  type WrittenLine,
 } from "../domain/batch/batch-format";
 import {
   estimateTokens,
@@ -13,6 +15,7 @@ import {
   maxOutputTokens,
   planBatches,
 } from "../domain/batch/budget";
+import { draftText } from "../domain/batch/draft-text";
 import { splitNodes } from "../domain/batch/split";
 import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
@@ -63,8 +66,12 @@ export type SegmentOutcome =
   | { id: string; status: "translated"; markup: string; fromCache: boolean; lostGroups?: number }
   | { id: string; status: "failed"; code: SegmentFailureCode };
 
+export type SegmentDraft =
+  { id: string; status: "written"; markup: string } | { id: string; status: "withdrawn" };
+
 export interface BatchTranslateOptions {
   onOutcome?: (outcome: SegmentOutcome) => void;
+  onDraft?: (draft: SegmentDraft) => void;
   signal?: AbortSignal;
 }
 
@@ -113,6 +120,7 @@ interface RunScope {
   request: BatchRequest;
   run: BatchRun;
   signal: AbortSignal | undefined;
+  wantsDrafts: boolean;
   overheadTokens: number;
 }
 
@@ -160,6 +168,32 @@ function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceResults {
   const decoded = isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
 
   return new Map(pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]));
+}
+
+const LONG_TEXT = 120;
+
+function longTextOf({ nodes }: Piece): Option<string> {
+  const [only] = nodes;
+
+  if (nodes.length !== 1 || only?.kind !== "text") return Option.none();
+
+  return Option.some(only.text).filter((text) => text.length >= LONG_TEXT);
+}
+
+function draftOf(piece: Piece, { text, isWhole }: WrittenLine): Option<string> {
+  if (isWhole)
+    return validate(piece, text).match({
+      ok: (markup) => Option.some(markup),
+      fail: () => Option.none<string>(),
+    });
+
+  const [written, ...others] = parseTolerant(text);
+
+  if (written?.kind !== "text" || others.length > 0 || text.includes("<")) return Option.none();
+
+  return longTextOf(piece)
+    .flatMap((source) => draftText(source, written.text))
+    .map((draft) => toMarkup([{ kind: "text", text: draft }]));
 }
 
 const PLACEHOLDER = /<(?:x\d+\/|g\d+)>/;
@@ -324,12 +358,14 @@ class BatchRun {
   private readonly pieces: PieceResults = new Map();
   private readonly previews: PieceResults = new Map();
   private readonly previewed = new Map<SegmentGroup, string>();
+  private readonly drafts = new Map<SegmentGroup, string>();
   private readonly settled = new Map<SegmentGroup, GroupResult>();
   private readonly writes: Promise<void>[] = [];
 
   public constructor(
     private readonly cache: TranslationCache,
     private readonly onOutcome: (outcome: SegmentOutcome) => void,
+    private readonly onDraft: (draft: SegmentDraft) => void,
   ) {}
 
   public plan(group: SegmentGroup, plan: PiecePlan): void {
@@ -360,7 +396,7 @@ class BatchRun {
   public preview(piece: Piece, result: PieceResult): void {
     const { group } = piece;
 
-    if (this.settled.has(group) || this.previewed.has(group)) return;
+    if (this.isShown(group)) return;
 
     this.previews.set(piece, result);
 
@@ -379,6 +415,30 @@ class BatchRun {
     for (const id of group.ids) {
       this.onOutcome(translatedOutcome(id, group, markup, false));
     }
+  }
+
+  public draft({ group }: Piece, written: string): void {
+    const plan = this.plans.get(group);
+
+    if (this.isShown(group) || plan?.pieces.length !== 1) return;
+
+    const markup = rewrap(plan.shell, written).unwrapOr("");
+
+    if (markup === "" || this.drafts.get(group) === markup) return;
+
+    this.drafts.set(group, markup);
+
+    for (const id of group.ids) this.onDraft({ id, status: "written", markup });
+  }
+
+  public withdraw({ group }: Piece): void {
+    if (this.isShown(group) || !this.drafts.delete(group)) return;
+
+    for (const id of group.ids) this.onDraft({ id, status: "withdrawn" });
+  }
+
+  private isShown(group: SegmentGroup): boolean {
+    return this.settled.has(group) || this.previewed.has(group);
   }
 
   public record(piece: Piece, result: PieceResult): void {
@@ -462,7 +522,28 @@ function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => vo
   };
 }
 
-const ignoreOutcome = (): void => undefined;
+function streamedDrafts(pieces: Piece[], run: BatchRun): (delta: string) => void {
+  const sources = pieces.map((piece) => piece.markup);
+  let streamed = "";
+  let drafted: Piece | undefined;
+
+  return (delta) => {
+    streamed += delta;
+
+    const line = lineBeingWritten(streamed, sources);
+    const piece = line.flatMap(({ n }) => Option.fromNullable(pieces[n - 1])).toUndefined();
+
+    if (drafted !== undefined && drafted !== piece) run.withdraw(drafted);
+
+    drafted = piece;
+
+    if (piece === undefined) return;
+
+    line.flatMap((written) => draftOf(piece, written)).map((markup) => run.draft(piece, markup));
+  };
+}
+
+const ignore = (): void => undefined;
 
 export class BatchTranslationService {
   private readonly guidelinesId: Promise<string>;
@@ -478,7 +559,11 @@ export class BatchTranslationService {
   ): Promise<Result<SegmentOutcome[], ProviderError>> {
     const groups = await this.groupsOf(request);
     const cached = await this.readCache(groups, request.cachePolicy);
-    const run = new BatchRun(this.deps.cache, options.onOutcome ?? ignoreOutcome);
+    const run = new BatchRun(
+      this.deps.cache,
+      options.onOutcome ?? ignore,
+      options.onDraft ?? ignore,
+    );
     const overheadTokens = this.overheadTokens(request);
     const budget = maxInputTokens(this.deps.contextTokens, overheadTokens);
     const pieceBudget = budget - this.wrapperTokens();
@@ -507,6 +592,7 @@ export class BatchTranslationService {
       request,
       run,
       signal: options.signal,
+      wantsDrafts: options.onDraft !== undefined && request.brief.kind === "page",
       overheadTokens,
     });
 
@@ -714,8 +800,8 @@ export class BatchTranslationService {
   }
 
   private async ask(
-    { pieces, form, outputTokens }: Attempt,
-    { request, run, signal }: RunScope,
+    { pieces, stage, form, outputTokens }: Attempt,
+    { request, run, signal, wantsDrafts }: RunScope,
   ): Promise<Result<Answer, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
 
@@ -732,16 +818,24 @@ export class BatchTranslationService {
       form,
       guidelines: this.deps.guidelines,
     });
+    const showSegments = streamedSegments(pieces, run);
+    const showDrafts = wantsDrafts && stage === "batch" ? streamedDrafts(pieces, run) : ignore;
     const response = await this.deps.provider.chat(messages, {
       contextTokens: this.deps.contextTokens,
       maxOutputTokens: outputTokens,
       signal,
-      onText: streamedSegments(pieces, run),
+      onText: (delta) => {
+        showSegments(delta);
+        showDrafts(delta);
+      },
     });
 
     const answered = response.map(
       (reply): Answer => ({ results: resultsOf(pieces, reply), isCut: reply.isCut }),
     );
+
+    for (const [piece, result] of answered.map(({ results }) => results).unwrapOr(new Map()))
+      if (result.isFailure) run.withdraw(piece);
 
     if (answered.isSuccess && deliversSome(answered.getValue())) this.cuts.delivered();
 

@@ -8,6 +8,7 @@ import type { PageSurface, SurfaceListener, SurfaceView } from "../ports/page-su
 export class InMemoryPageSurface implements PageSurface {
   public readonly listeners: SurfaceListener[] = [];
   public readonly translations = new Map<string, BlockTranslation>();
+  public readonly passageViews = new Map<string, SurfaceView>();
   public view: SurfaceView = "original";
 
   public constructor(
@@ -26,7 +27,9 @@ export class InMemoryPageSurface implements PageSurface {
   public watch(listener: SurfaceListener): () => void {
     this.listeners.push(listener);
 
-    return () => {};
+    return () => {
+      this.listeners.splice(this.listeners.indexOf(listener), 1);
+    };
   }
 
   public commit(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {
@@ -35,8 +38,16 @@ export class InMemoryPageSurface implements PageSurface {
     return Result.ok();
   }
 
+  public draft(translation: BlockTranslation): void {
+    this.commit(translation);
+  }
+
   public revert(id: BlockId): void {
     this.translations.delete(id.value);
+  }
+
+  public showPassage(id: BlockId, view: SurfaceView): void {
+    this.passageViews.set(id.value, view);
   }
 
   public show(view: SurfaceView): void {

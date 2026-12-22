@@ -1,3 +1,5 @@
+import { flatClosest, flatParent } from "../flat-tree";
+
 const MENU_ROLES = [
   "navigation",
   "banner",
@@ -36,15 +38,17 @@ const PAGE_BAND_SELECTOR = "header, footer";
 const SECTIONING_SELECTOR = 'main, article, section, [role~="main"]';
 
 function isInPageBand(el: Element): boolean {
-  for (let band = el.closest(PAGE_BAND_SELECTOR); band; ) {
-    if (!band.parentElement?.closest(SECTIONING_SELECTOR)) return true;
+  for (let band = flatClosest(el, PAGE_BAND_SELECTOR); band; ) {
+    const outer = flatParent(band);
 
-    band = band.parentElement.closest(PAGE_BAND_SELECTOR);
+    if (!outer || !flatClosest(outer, SECTIONING_SELECTOR)) return true;
+
+    band = flatClosest(outer, PAGE_BAND_SELECTOR);
   }
 
   return false;
 }
 
 export function isInMenu(el: Element): boolean {
-  return el.closest(MENU_SELECTOR) !== null || isInPageBand(el);
+  return flatClosest(el, MENU_SELECTOR) !== null || isInPageBand(el);
 }

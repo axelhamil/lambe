@@ -1,8 +1,8 @@
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { t } from "../i18n/t";
-import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert";
-import { Button } from "./components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "../ui/components/alert";
+import { Button } from "../ui/components/button";
 import { problemNotice } from "./sections/settings-access";
 import { useSettings } from "./use-settings";
 
@@ -15,20 +15,20 @@ export function SettingsProblem() {
   const problem = loaded.problem.unwrap();
 
   return (
-    <div className="w-full max-w-content px-gutter py-block md:px-page">
+    <div className="w-full max-w-4xl px-4 py-6 md:px-8">
       <Alert variant="destructive">
         <CircleAlertIcon />
         <AlertTitle>{t("options.shell.problemTitle")}</AlertTitle>
-        <AlertDescription className="flex flex-col gap-list">
+        <AlertDescription className="flex flex-col gap-3">
           <p>{problemNotice(problem)}</p>
-          <ul className="flex flex-col gap-tight">
+          <ul className="flex flex-col gap-1">
             {problem.issues.map((issue) => (
               <li key={issue}>
-                <code>{issue}</code>
+                <code className="font-mono text-xs wrap-anywhere">{issue}</code>
               </li>
             ))}
           </ul>
-          <span className="flex flex-wrap gap-inline">
+          <span className="flex flex-wrap gap-2">
             <Button onClick={() => void reset()}>{t("options.shell.resetDefaults")}</Button>
             <Button variant="outline" onClick={() => setKeeping(true)}>
               {t("options.shell.keepAndFix")}

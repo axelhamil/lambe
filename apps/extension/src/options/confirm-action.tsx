@@ -9,8 +9,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "./components/ui/alert-dialog";
-import { Button } from "./components/ui/button";
+} from "../ui/components/alert-dialog";
+import { Button } from "../ui/components/button";
 
 export interface ConfirmActionProps {
   label: string;

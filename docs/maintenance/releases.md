@@ -1,6 +1,6 @@
 # Releases of Lambë
 
-How `axelhamil/lambe` publishes a release, from a merged PR to the Chrome Web Store. A fork runs none of this: `release` and `sync-develop` are keyed on `github.repository` and are skipped anywhere else.
+How `axelhamil/lambe` publishes a release, from a merged PR to the zip people install. Lambë is distributed on GitHub only for now; the Chrome Web Store step sleeps until its secrets exist. A fork runs none of this: `release` and `sync-develop` are keyed on `github.repository` and are skipped anywhere else.
 
 ## Branches
 
@@ -13,16 +13,16 @@ How `axelhamil/lambe` publishes a release, from a merged PR to the Chrome Web St
 The `release` workflow runs on every push to `develop`, only when `github.repository` is `axelhamil/lambe`:
 
 1. [release-please](https://github.com/googleapis/release-please) keeps a release PR against `develop` that bumps the version in `package.json`, `apps/extension/package.json` (hence the manifest version) and `.release-please-manifest.json`, and writes `CHANGELOG.md` from the Conventional Commits. Its checks are the last proof before a release.
-2. Merging it tags the release (`v0.1.0`, no component in the tag) and publishes the GitHub Release as a pre-release. release-please writes the release notes alone.
+2. Merging it tags the release (`v0.1.0`, no component in the tag) and publishes the GitHub Release, as a pre-release for the few minutes its zip takes to build. release-please writes the release notes alone.
 3. The workflow then moves `main` to the release with the App token.
 4. The `publish` job checks out the tag, runs `pnpm verify` and `tooling/ci/build-zips.sh`, which builds two zips and checks both manifests with `check:manifest`:
    - `*-chrome.zip`, a loadable unpacked build that keeps its `key`, so its id is `dccgcoohbalgmgkflpndagoallbcgnch`;
    - `*-chrome-store.zip`, built with `LAMBE_STORE=1`, which drops the `key` the store rejects; the store guard checks it has no `key`, no static content script, and exactly the narrow `permissions`, `host_permissions` and `optional_host_permissions`.
-5. Both zips are attached to the GitHub Release. Then `tooling/ci/store-secrets.sh` checks the store secrets: when one is missing, the submit is skipped with a notice and the release keeps its zips. Otherwise `tooling/ci/publish-store.sh` submits the store zip with `wxt submit` over the CWS API v2, with `CHROME_PUBLISH_TYPE: DEFAULT_PUBLISH`: it goes live as soon as the review passes.
+5. `tooling/ci/attach-zip.sh` attaches `*-chrome.zip` to the GitHub Release adds how to install it to the notes, then marks the release as the latest. If a step before fails, the former release stays the latest, so its link always leads to a zip: fix the cause, then use **Run workflow**. The store zip is not attached: nobody can install it by hand with the right id. Then `tooling/ci/store-secrets.sh` checks the store secrets: when one is missing, the submit is skipped with a notice and the release keeps its zip. Otherwise `tooling/ci/publish-store.sh` submits the store zip with `wxt submit` over the CWS API v2, with `CHROME_PUBLISH_TYPE: DEFAULT_PUBLISH`: it goes live as soon as the review passes.
 
-**Run workflow** on `release` with an existing tag (for example `v0.2.0`) reruns only the publish: it rebuilds that tag, replaces the release assets and submits again. Publishes run one at a time. The one time store setup, the first upload by hand and the retry rules are in [`../store/publishing.md`](../store/publishing.md).
+**Run workflow** on `release` with an existing tag (for example `v0.2.0`) reruns only the publish: it rebuilds that tag, replaces the release zip and submits again. The tag must hold `attach-zip.sh`, so it works for releases after `v0.1.2`. Publishes run one at a time. The one time store setup, the first upload by hand and the retry rules are in [`../store/publishing.md`](../store/publishing.md).
 
-Never set a version, edit `.release-please-manifest.json`, a `version` field or `CHANGELOG.md`, or create a tag by hand. The project stays in `0.x`, every release marked as a pre-release, until the maintainer decides on `1.0.0`.
+Never set a version, edit `.release-please-manifest.json`, a `version` field or `CHANGELOG.md`, or create a tag by hand. The project stays in `0.x` until the maintainer decides on `1.0.0`.
 
 ## What each commit releases
 

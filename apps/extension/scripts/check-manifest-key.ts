@@ -4,7 +4,13 @@ import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "../src/permissions";
 
 const MANIFEST_PATH = resolve(import.meta.dir, "../.output/chrome-mv3/manifest.json");
 
-const EXPECTED_PERMISSIONS = ["storage", "unlimitedStorage", "activeTab", "scripting"];
+const EXPECTED_PERMISSIONS = [
+  "storage",
+  "unlimitedStorage",
+  "activeTab",
+  "scripting",
+  "contextMenus",
+];
 
 const manifestSchema = z.object({
   name: z.string(),

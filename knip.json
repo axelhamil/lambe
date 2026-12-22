@@ -11,7 +11,7 @@
       "entry": ["entrypoints/*.ts", "entrypoints/*/main.tsx", "scripts/*.ts"],
       "project": ["src/**/*.{ts,tsx,css}", "entrypoints/**/*.{ts,tsx,css}", "scripts/**/*.ts"],
       "ignoreIssues": {
-        "src/options/components/ui/**": ["exports", "types"]
+        "src/ui/components/**": ["exports", "types"]
       }
     }
   },

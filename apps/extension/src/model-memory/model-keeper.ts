@@ -117,6 +117,8 @@ export class ModelKeeper {
 
     if (memory.isNone() || !(await this.isAbsent(target, memory.unwrap()))) return Result.ok();
 
+    await this.oldModelGone();
+
     const kept = await memory.unwrap().keepLoadedFor(RELEASE_AFTER_MS, contextTokens);
 
     if (kept.isFailure) {
@@ -130,6 +132,11 @@ export class ModelKeeper {
     this.enqueue(() => this.keep({ target, contextTokens, released: true, expiresAt }));
 
     return Result.ok();
+  }
+
+  private async oldModelGone(): Promise<void> {
+    this.review();
+    await Promise.race([this.whenIdle(), this.deps.pause(SETTLE_MS)]);
   }
 
   private async isAbsent(target: LeaseTarget, memory: ModelMemory): Promise<boolean> {
@@ -164,18 +171,21 @@ export class ModelKeeper {
   private async reviewLease(lease: ModelLease, current: string): Promise<void> {
     if (lease.expiresAt <= this.deps.now()) return this.drop(lease);
 
-    const needed = this.isNeeded(lease, current);
+    const stayMs = this.stayMs(lease, current);
+    const stillWanted = (): boolean => this.stayMs(lease, current) === stayMs;
 
-    if (needed !== lease.released) return;
+    if (stayMs === (lease.released ? RELEASE_AFTER_MS : MODEL_KEEP_ALIVE_MS)) return;
 
-    if (!needed) await this.deps.pause(SETTLE_MS);
+    if (stayMs === RELEASE_AFTER_MS) await this.deps.pause(SETTLE_MS);
 
-    if (this.isNeeded(lease, current) !== needed) return;
-
-    await this.reschedule(lease, () => this.isNeeded(lease, current) === needed);
+    if (stillWanted()) await this.reschedule(lease, stayMs, stillWanted);
   }
 
-  private async reschedule(lease: ModelLease, stillWanted: () => boolean): Promise<void> {
+  private async reschedule(
+    lease: ModelLease,
+    stayMs: number,
+    stillWanted: () => boolean,
+  ): Promise<void> {
     const memory = this.deps.memoryOf(lease.target);
 
     if (memory.isNone()) return this.drop(lease);
@@ -194,15 +204,16 @@ export class ModelKeeper {
 
     if (!stillWanted()) return;
 
-    const keepMs = lease.released ? MODEL_KEEP_ALIVE_MS : RELEASE_AFTER_MS;
-    const kept = await memory.unwrap().keepLoadedFor(keepMs, lease.contextTokens);
+    const kept = await memory.unwrap().keepLoadedFor(stayMs, lease.contextTokens);
 
     if (kept.isFailure) return this.report(kept.getError());
 
+    if (stayMs === 0) return this.drop(lease);
+
     await this.keep({
       ...lease,
-      released: !lease.released,
-      expiresAt: this.deps.now() + keepMs,
+      released: stayMs === RELEASE_AFTER_MS,
+      expiresAt: this.deps.now() + stayMs,
     });
   }
 
@@ -214,10 +225,14 @@ export class ModelKeeper {
     );
   }
 
-  private isNeeded({ target }: ModelLease, current: string): boolean {
+  private stayMs({ target }: ModelLease, current: string): number {
     const key = leaseKey(target);
 
-    return this.jobsOn(key) > 0 || (this.tabs > 0 && key === current);
+    if (this.jobsOn(key) > 0) return MODEL_KEEP_ALIVE_MS;
+
+    if (key !== current) return 0;
+
+    return this.tabs > 0 ? MODEL_KEEP_ALIVE_MS : RELEASE_AFTER_MS;
   }
 
   private jobsOn(key: string): number {

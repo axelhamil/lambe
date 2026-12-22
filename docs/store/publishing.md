@@ -6,7 +6,7 @@ Every release is submitted to the Chrome Web Store by `.github/workflows/release
 
 The API only updates an item that already exists, so the first version goes through the [developer dashboard](https://chrome.google.com/webstore/devconsole).
 
-1. Download the `*-chrome-store.zip` asset of a GitHub release, or build it with `pnpm zip`.
+1. Build the store zip with `pnpm zip`.
 2. In the dashboard, click **New item** and upload the zip.
 3. Fill the **Store listing** and **Privacy** tabs from [`listing.en.md`](listing.en.md) and [`listing.fr.md`](listing.fr.md), with the promo tile and the screenshots in `assets/`.
 4. Submit for review.
@@ -37,14 +37,14 @@ Repository **Settings**, **Secrets and variables**, **Actions**:
 | `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | `client_email` of the JSON key |
 | `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` | `private_key` of the JSON key, from `-----BEGIN` to `END PRIVATE KEY-----`; literal `\n` sequences are turned into line breaks by the workflow |
 
-The variable `BOT_CLIENT_ID` and the secret `BOT_PRIVATE_KEY` (the GitHub App that cuts releases) are already required by release-please ([releases.md](../maintenance/releases.md#repository-settings)). While any `CHROME_*` secret is missing, the publish step is skipped with a notice and the release still gets its zips. Delete the JSON key file once the secrets are set.
+The variable `BOT_CLIENT_ID` and the secret `BOT_PRIVATE_KEY` (the GitHub App that cuts releases) are already required by release-please ([releases.md](../maintenance/releases.md#repository-settings)). While any `CHROME_*` secret is missing, the publish step is skipped with a notice and the release still gets its zip. Delete the JSON key file once the secrets are set.
 
 ## 5. How a release flows
 
 1. Merge Conventional Commits (`feat:`, `fix:`) into `develop`.
 2. release-please opens or updates a release PR against `develop` with the next version and changelog.
-3. Merging that PR tags the release, publishes it as a GitHub pre-release and moves `main` to it.
-4. The `publish` job checks out the tag, runs `pnpm verify`, builds `*-chrome.zip` (unpacked, keeps `key`) and `*-chrome-store.zip` (`LAMBE_STORE=1`, no `key`), checks both manifests and attaches the zips to the release.
+3. Merging that PR tags the release, publishes it on GitHub and moves `main` to it.
+4. The `publish` job checks out the tag, runs `pnpm verify`, builds `*-chrome.zip` (unpacked, keeps `key`) and `*-chrome-store.zip` (`LAMBE_STORE=1`, no `key`), checks both manifests and attaches the first one to the release.
 5. `wxt submit` uploads the store zip over the [CWS API v2](https://developer.chrome.com/docs/webstore/api) with `publishType` `DEFAULT_PUBLISH`: the version is [published right after approval](https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/publish).
 
 Never edit a version or a tag by hand.

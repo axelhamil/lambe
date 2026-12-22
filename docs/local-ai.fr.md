@@ -68,6 +68,8 @@ Le téléchargement prend un moment (voir la taille dans le tableau plus haut). 
 ollama pull translategemma:4b
 ```
 
+Sur une RTX 5070 Ti, le petit remplit un écran en 3,4 s au lieu de 6,2 s, mais rend 47 à 48 termes techniques sur 66 comme attendu, au lieu de 62. Voir [la comparaison complète](usage.fr.md#rapide-ou-qualité).
+
 Pour voir les modèles installés :
 
 ```sh
@@ -118,7 +120,7 @@ sudo systemctl restart ollama
 1. Installez Lambë. La page des réglages s'ouvre d'elle-même ; sinon, faites un clic droit sur l'icône de Lambë dans la barre d'outils et choisissez **Options**.
 2. Lisez l'écran d'accueil et cliquez sur **Accepter et activer la traduction**. Lambë n'envoie rien avant votre accord.
 3. Ouvrez la section **Fournisseur**. Gardez **Ollama** comme type de serveur et `http://localhost:11434` comme adresse du serveur, puis cliquez sur **Tester la connexion**. Le test confirme la connexion ou explique quoi corriger.
-4. La liste des modèles est maintenant remplie. Choisissez `translategemma:12b` (ou le modèle téléchargé), puis cliquez sur **Enregistrer le fournisseur**.
+4. Choisissez un mode : **Qualité** utilise `translategemma:12b`, **Rapide** utilise `translategemma:4b`. Pour un autre modèle, prenez-le dans la liste en dessous, maintenant remplie. Cliquez ensuite sur **Enregistrer le fournisseur**.
 5. Ouvrez une page et cliquez sur l'icône de Lambë dans la barre d'outils, ou appuyez sur `Alt+L`. Pour garder la pastille sur toutes les pages, activez-la dans la section **Sites**.
 
 ## Autre option : un serveur compatible OpenAI
@@ -146,6 +148,28 @@ Lambë a des consignes adaptées aux modèles TranslateGemma ; les autres modèl
 
 **La traduction est lente.** La première traduction charge le modèle en mémoire, ce qui peut prendre quelques secondes ; les suivantes vont plus vite. Si elle reste lente, prenez le petit modèle. `ollama ps` montre où tourne le modèle : `100% GPU` est le cas rapide, `100% CPU` ou un partage signifie que le modèle ne tient pas dans la mémoire de votre carte graphique.
 
+**Ollama répond à une demande à la fois.** C'est son réglage par défaut sur la plupart des ordinateurs. Lambë envoie plusieurs demandes en même temps : elles font alors la queue et les pages se remplissent plus lentement. Le test de connexion des réglages le remarque et donne la commande pour votre système. Vous pouvez aussi la lancer vous-même, sur l'ordinateur qui fait tourner Ollama :
+
+- **Windows** (dans PowerShell), puis quittez Ollama depuis la zone de notification et relancez-le :
+
+  ```powershell
+  setx OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **macOS** (dans Terminal), puis quittez l'application Ollama et rouvrez-la :
+
+  ```sh
+  launchctl setenv OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **Linux** : lancez `sudo systemctl edit ollama`, ajoutez cette ligne sous `[Service]`, après celle d'`OLLAMA_ORIGINS`, puis lancez `sudo systemctl restart ollama` :
+
+  ```ini
+  Environment="OLLAMA_NUM_PARALLEL=4"
+  ```
+
+Chaque demande de plus prend de la mémoire. Si le modèle ne tient plus dans votre carte graphique (`ollama ps` montre un partage), mettez `2` au lieu de `4`. Au-delà de `4`, aucun gain sur une RTX 5070 Ti : voir [les mesures](usage.fr.md#facultatif--requêtes-en-parallèle).
+
 **Mémoire insuffisante, ou l'ordinateur se fige.** Le modèle est trop gros pour votre RAM ou votre mémoire graphique. Fermez d'autres programmes ou passez à `translategemma:4b`.
 
 ## Sources
@@ -156,5 +180,5 @@ Lambë a des consignes adaptées aux modèles TranslateGemma ; les autres modèl
 - Gemma 3 mesuré sur un Raspberry Pi 5 avec Ollama, sur processeur seul : https://www.kunalganglani.com/blog/gemma-3-raspberry-pi-5-benchmark.md
 - llama.cpp, vitesse sur Apple Silicon (LLaMA 7B, 4 bits) : https://github.com/ggml-org/llama.cpp/discussions/4167
 - Guides d'installation d'Ollama : https://docs.ollama.com/windows, https://docs.ollama.com/macos, https://docs.ollama.com/linux
-- FAQ d'Ollama (`OLLAMA_ORIGINS`, port 11434, `ollama ps`) : https://docs.ollama.com/faq
+- FAQ d'Ollama (`OLLAMA_ORIGINS`, `OLLAMA_NUM_PARALLEL`, port 11434, `ollama ps`) : https://docs.ollama.com/faq
 - Serveur compatible OpenAI de LM Studio : https://lmstudio.ai/docs/developer/openai-compat

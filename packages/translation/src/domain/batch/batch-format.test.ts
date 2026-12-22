@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decodeBatch, decodeStreamedBatch, encodeBatch } from "./batch-format";
+import { decodeBatch, decodeStreamedBatch, encodeBatch, lineBeingWritten } from "./batch-format";
 
 const TWO = ["Hello", "Bye"];
 
@@ -102,5 +102,20 @@ describe("batch format", () => {
   test("streamed_decode_stops_as_soon_as_the_numbers_go_wrong", () => {
     expect(decodeStreamedBatch("[1] a\n[2] b\n[3] c", TWO)).toEqual(new Map());
     expect(decodeStreamedBatch("[1] a\n[1] b\n[2] c", TWO)).toEqual(new Map());
+  });
+
+  test("line_being_written_is_whole_from_its_line_break_to_the_next_number", () => {
+    const line = (partial: string) => lineBeingWritten(partial, TWO).toUndefined();
+
+    expect(line("[1] Bon")).toEqual({ n: 1, text: "Bon", isWhole: false });
+    expect(line("[1] Bonjour.\n")).toEqual({ n: 1, text: "Bonjour.", isWhole: true });
+    expect(line("[1] Bonjour.\n[2")).toEqual({ n: 1, text: "Bonjour.", isWhole: true });
+    expect(line("[1] Bonjour.\n[2] Au")).toEqual({ n: 2, text: "Au", isWhole: false });
+  });
+
+  test("line_being_written_is_nothing_once_the_reply_spills_or_loses_count", () => {
+    expect(lineBeingWritten("[1] Bonjour\ntout", TWO).isNone()).toBe(true);
+    expect(lineBeingWritten("[1] a\n[3] b", TWO).isNone()).toBe(true);
+    expect(lineBeingWritten("[1] a\n[2] b\n[3] c", TWO).isNone()).toBe(true);
   });
 });

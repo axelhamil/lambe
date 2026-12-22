@@ -19,6 +19,8 @@
     "./application/ports/translation-provider": "./src/application/ports/translation-provider.ts",
     "./application/ports/watched-video-source": "./src/application/ports/watched-video-source.ts",
     "./application/provider-check.service": "./src/application/provider-check.service.ts",
+    "./application/reply-queue.service": "./src/application/reply-queue.service.ts",
+    "./application/selection-translation": "./src/application/selection-translation.ts",
     "./application/view-state": "./src/application/view-state.ts",
     "./domain/batch/batch-format": "./src/domain/batch/batch-format.ts",
     "./domain/block/value-objects/block-id.vo": "./src/domain/block/value-objects/block-id.vo.ts",

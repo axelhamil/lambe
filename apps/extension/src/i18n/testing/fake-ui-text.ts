@@ -10,4 +10,5 @@ export const fakeUiText: UiText = {
   translate: (...parts) => `<${parts.join(" ")}>`,
   renderError: (error) => renderError(error, (key) => ERRORS[key] ?? ""),
   number: (value) => `${value}`,
+  language: (code) => `<${code}>`,
 };

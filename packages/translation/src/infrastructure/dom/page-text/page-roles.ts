@@ -1,4 +1,5 @@
 import type { BlockRole } from "../../../domain/block/block";
+import { flatClosest, flatContains, flatParent } from "../flat-tree";
 import { GeneralRoles, holds } from "./general-roles";
 import { isInMenu, MENU_SELECTOR } from "./menu-selector";
 import { type SiteTextRule, siteTextRuleOf } from "./site-text-rules";
@@ -34,7 +35,7 @@ class SiteRoles {
   }
 
   public roleOf(el: Element): SiteRole {
-    const nearest = el.closest(this.any);
+    const nearest = flatClosest(el, this.any);
 
     if (!nearest) return "none";
 
@@ -42,9 +43,9 @@ class SiteRoles {
 
     if (nearest.matches(this.last)) return "last";
 
-    const menu = el.closest(MENU_SELECTOR);
+    const menu = flatClosest(el, MENU_SELECTOR);
 
-    return menu && menu !== nearest && nearest.contains(menu) ? "last" : "first";
+    return menu && menu !== nearest && flatContains(nearest, menu) ? "last" : "first";
   }
 }
 
@@ -80,7 +81,8 @@ export class PageRoles {
   public roleOf(texts: Text[]): BlockRole {
     const filled = texts.filter(isFilled);
 
-    for (const { parentElement: el } of filled) {
+    for (const text of filled) {
+      const el = flatParent(text);
       const role = el ? this.siteRoleOf(el) : "none";
 
       if (role === "never") continue;
@@ -91,6 +93,10 @@ export class PageRoles {
     }
 
     return "never";
+  }
+
+  public isLeftOut(el: Element): boolean {
+    return this.siteRoleOf(el) === "never";
   }
 
   private siteRoleOf(el: Element): SiteRole {

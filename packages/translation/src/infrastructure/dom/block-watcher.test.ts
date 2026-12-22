@@ -165,7 +165,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
     const dropped = events.onDetached.mock.calls.flatMap(([ids]) => ids.map((id) => id.value));
     stop();
 
-    expect(initial.length).toBe(0);
+    expect(initial.map(({ role }) => role)).toEqual(["menu"]);
     expect(events.onBlocks.mock.calls.length).toBe(1);
     expect(reported.map(textOf).join("|")).toBe(
       [1, 2, 3].flatMap((n) => [`Release ${n}`, "Run  to upgrade to this release."]).join("|"),
@@ -256,7 +256,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
     callFunction(scope, "__append", 1);
     await settle();
 
-    expect(observedBefore).toEqual([2, 2]);
+    expect(observedBefore).toEqual([3, 3]);
     expect(near()?.observed.size).toBe(0);
     expect(viewport()?.observed.size).toBe(0);
     expect(events.onBlocks.mock.calls.length).toBe(1);
@@ -355,14 +355,14 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
     const article = doc.querySelector("article");
     callFunction(scope, "__trim");
     await settle();
-    const observedAfterTrim = near()?.observed.size;
+    const observedAfterTrim = [...(near()?.observed ?? [])];
     if (article) doc.querySelector("main")?.append(article);
     await settle();
     const result =
       heading && surface.commit({ blockId: heading.id, kind: "text-slots", texts: ["Version"] });
     stop();
 
-    expect(observedAfterTrim).toBe(0);
+    expect(observedAfterTrim).toEqual([doc.documentElement]);
     expect(result?.isFailure).toBe(true);
     expect(doc.querySelector("h2")?.textContent).toBe("Release 1");
   });

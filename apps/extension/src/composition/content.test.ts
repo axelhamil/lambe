@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
+import { z } from "zod";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
-import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY } from "../settings/settings-store";
+import { translateSelectionMessage } from "../messaging/translate-selection.contract";
+import { installPanels, removePanels } from "../panels/testing/install-panels";
+import { HOLD_MS } from "../passage/passage-hold";
+import { defaultSettings, type Settings } from "../settings/settings";
+import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { startContent } from "./content";
 
@@ -13,6 +17,8 @@ const ORIGIN = "https://news.example";
 const extensionApis = { ...chrome };
 
 let ctx: ContentScriptContext;
+
+let deliver: (message: unknown) => boolean = () => false;
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
 
@@ -24,42 +30,67 @@ function shadow(): ShadowRoot {
   return root;
 }
 
-const noteShown = (): boolean => shadow().querySelector<HTMLElement>(".note")?.hidden === false;
+const noteShown = (): boolean => document.querySelector("lambe-note") !== null;
 
-const startOnAutoTranslatedSite = async () => {
-  const { area } = fakeStorageArea({
-    [SETTINGS_KEY]: {
-      ...defaultSettings("fr"),
-      consentAt: 1,
-      sites: [{ origin: ORIGIN, autoTranslate: true, hideBubble: false }],
-    },
+const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") };
+
+const requestSchema = z.object({
+  requestId: z.string(),
+  payload: z.object({ segments: z.array(z.object({ id: z.string(), markup: z.string() })) }),
+});
+
+type SentRequest = z.infer<typeof requestSchema>["payload"];
+
+const inCapitals = ({ segments }: SentRequest) => ({
+  ok: true,
+  outcomes: segments.map(({ id, markup }) => ({
+    id,
+    status: "translated",
+    markup: markup.toUpperCase(),
+    fromCache: false,
+  })),
+});
+
+const startContentWith = async (
+  settings: Partial<Settings>,
+  answer: (request: SentRequest) => unknown,
+) => {
+  const { area, changeFromElsewhere } = fakeStorageArea({
+    [SETTINGS_KEY]: { ...defaultSettings("fr"), consentAt: 1, ...settings },
   });
+  const set = async (next: Record<string, unknown>): Promise<void> =>
+    changeFromElsewhere(
+      Object.fromEntries(Object.entries(next).map(([key, newValue]) => [key, { newValue }])),
+    );
   const connect = mock(() => {
     const port = fakeRuntimePort();
 
     port.port.postMessage.mockImplementation((message) => {
-      if (typeof message !== "object" || message === null || !("requestId" in message)) return;
+      const sent = requestSchema.safeParse(message);
 
-      queueMicrotask(() =>
-        port.deliver({
-          type: "done",
-          requestId: message.requestId,
-          response: { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") },
-        }),
-      );
+      if (!sent.success) return;
+
+      const { requestId, payload } = sent.data;
+
+      queueMicrotask(() => port.deliver({ type: "done", requestId, response: answer(payload) }));
     });
 
     return port.port;
   });
 
   Object.assign(chrome, {
-    storage: { local: area },
+    storage: { local: { ...area, set } },
     i18n: { ...extensionApis.i18n, detectLanguage: async () => ({ languages: [] }) },
     runtime: {
       ...extensionApis.runtime,
       connect,
       sendMessage: mock(async () => {}),
-      onMessage: { addListener: () => {}, removeListener: () => {} },
+      onMessage: {
+        addListener: (listener: (message: unknown) => boolean) => {
+          deliver = listener;
+        },
+        removeListener: () => {},
+      },
     },
   });
   startContent(ctx);
@@ -88,6 +119,7 @@ class VisibleObserver {
 const BrowserObserver = globalThis.IntersectionObserver;
 
 beforeEach(() => {
+  installPanels();
   window.location.href = `${ORIGIN}/story`;
   document.body.innerHTML = "<p>Forks share code with upstream.</p>";
   Object.assign(globalThis, { IntersectionObserver: VisibleObserver });
@@ -98,6 +130,7 @@ beforeEach(() => {
 afterEach(async () => {
   ctx.abort("test over");
   await settled();
+  removePanels();
   Object.assign(globalThis, { IntersectionObserver: BrowserObserver });
   Reflect.deleteProperty(document, "elementsFromPoint");
   Object.assign(chrome, extensionApis);
@@ -107,14 +140,17 @@ afterEach(async () => {
 
 describe("page content", () => {
   test("a_retry_that_fails_on_an_auto_translated_page_shows_the_error_again", async () => {
-    await startOnAutoTranslatedSite();
+    await startContentWith(
+      { sites: [{ origin: ORIGIN, autoTranslate: true, hideBubble: false }] },
+      () => refused,
+    );
     const quiet = !noteShown();
 
     await click(shadow().querySelector("button"));
     const opened = noteShown();
-    const retry = [...shadow().querySelectorAll(".note button")].find(
-      ({ textContent }) => textContent === t("failure.retry"),
-    );
+    const retry = [
+      ...(document.querySelector("lambe-note")?.shadowRoot?.querySelectorAll("button") ?? []),
+    ].find(({ textContent }) => textContent === t("failure.retry"));
     await click(retry);
 
     expect({ quiet, opened, again: noteShown() }).toEqual({
@@ -122,5 +158,132 @@ describe("page content", () => {
       opened: true,
       again: true,
     });
+  });
+
+  test("holding_the_chosen_key_translates_the_pointed_passage_alone_and_again_restores_it", async () => {
+    document.body.innerHTML = "<p>Forks share code.</p><p>Branches live inside.</p>";
+    Object.assign(document, { elementFromPoint: () => document.querySelector("p") });
+    await startContentWith({ passageKey: "shift" }, inCapitals);
+
+    const texts = () => [...document.querySelectorAll("p")].map((p) => p.textContent);
+    const hold = async (): Promise<void> => {
+      window.dispatchEvent(new MouseEvent("pointermove", { clientX: 0, clientY: 0 }));
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
+      document.body.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift", bubbles: true }));
+      await settled();
+    };
+
+    await hold();
+    const alone = texts();
+    await hold();
+
+    expect({ alone, back: texts() }).toEqual({
+      alone: ["FORKS SHARE CODE.", "Branches live inside."],
+      back: ["Forks share code.", "Branches live inside."],
+    });
+  });
+
+  test("a_selection_asked_from_the_menu_is_translated_in_a_card_and_leaves_the_page_alone", async () => {
+    document.body.innerHTML = "<p>Forks share code.</p>";
+    await startContentWith({}, inCapitals);
+    document.getSelection()?.selectAllChildren(document.body);
+    deliver(translateSelectionMessage());
+    await settled();
+    await settled();
+
+    const card = document.querySelector("lambe-card")?.shadowRoot;
+
+    expect(card?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
+    expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
+  });
+
+  const texts = (): (string | null)[] =>
+    [...document.querySelectorAll("p")].map(({ textContent }) => textContent);
+
+  const pressInPanel = async (label: string): Promise<void> => {
+    const pressed = [
+      ...(document.querySelector("lambe-panel")?.shadowRoot?.querySelectorAll("button") ?? []),
+    ].find(({ textContent }) => textContent === label);
+
+    if (pressed === undefined) throw new Error(`No button ${label} in the panel.`);
+
+    pressed.click();
+    await settled();
+    await settled();
+  };
+
+  const openPanel = async (): Promise<void> => {
+    shadow()
+      .querySelector("button")
+      ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await settled();
+  };
+
+  test("a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked", async () => {
+    let answers = 0;
+
+    await startContentWith({}, ({ segments }) => {
+      answers += 1;
+
+      return {
+        ok: true,
+        outcomes: segments.map(({ id }) => ({
+          id,
+          status: "translated",
+          markup: `Answer ${answers}`,
+          fromCache: false,
+        })),
+      };
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const first = texts();
+    await pressInPanel(t("options.provider.mode.fast"));
+    const remade = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+    await pressInPanel(t("options.provider.mode.quality"));
+    const original = texts();
+    await pressInPanel(t("panel.viewTranslation"));
+    const last = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect({ first, remade, original, last }).toEqual({
+      first: ["Answer 1"],
+      remade: ["Answer 2"],
+      original: ["Forks share code with upstream."],
+      last: ["Answer 3"],
+    });
+  });
+
+  test("an_updated_extension_gives_the_page_back_as_the_site_wrote_it", async () => {
+    await startContentWith({}, inCapitals);
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const translated = texts();
+
+    ctx.abort("updated");
+    await settled();
+
+    expect({ translated, left: texts() }).toEqual({
+      translated: ["FORKS SHARE CODE WITH UPSTREAM."],
+      left: ["Forks share code with upstream."],
+    });
+  });
+
+  test("a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule", async () => {
+    const site = { origin: ORIGIN, autoTranslate: true, hideBubble: false };
+
+    await startContentWith({ sites: [site] }, inCapitals);
+    await openPanel();
+    await pressInPanel(t("panel.hideOnSite"));
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect(settings.sites).toEqual([{ ...site, hideBubble: true }]);
+    expect(shadow().querySelector("button")?.hidden).toBe(true);
+    expect(document.querySelector("lambe-panel")).toBeNull();
+
+    await click(shadow().querySelector("button"));
   });
 });

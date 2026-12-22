@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { fakeHostAccess } from "../../access/testing/fake-host-access";
 import { renderError } from "../../i18n/render-error";
+import { fakeOllama } from "../../model-memory/testing/fake-ollama";
 import { SecretsStore } from "../../settings/secrets-store";
 import { defaultSettings } from "../../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../../settings/settings-store";
@@ -16,7 +17,7 @@ import {
 
 const EXTENSION_ID = "lambeextensionid";
 
-type Route = (url: string, init?: RequestInit) => Response;
+type Route = (url: string, init?: RequestInit) => Response | Promise<Response>;
 
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -101,6 +102,39 @@ describe("provider model", () => {
     );
   });
 
+  test("only_a_local_ollama_model_is_asked_for_two_replies_at_once", async () => {
+    const asked: string[] = [];
+    const { model } = setup((url) => {
+      asked.push(url);
+
+      return json({ error: "busy" }, 500);
+    });
+    const { signal } = new AbortController();
+
+    await model.answersOneByOne(cloudDraft, signal);
+    await model.answersOneByOne(ollamaDraft("gpt-oss:120b-cloud"), signal);
+    const askedElsewhere = asked.length;
+    await model.answersOneByOne(ollamaDraft("gemma3"), signal);
+
+    expect(askedElsewhere).toBe(0);
+    expect(asked.filter((url) => url.endsWith("/api/chat"))).toHaveLength(2);
+  });
+
+  test.each([
+    ["it_loaded_itself", false, ["gemma3 0s"]],
+    ["that_was_already_there", true, []],
+  ])("the_replies_check_unloads_only_a_model_%s", async (_case, loadedBefore, unloaded) => {
+    const ollama = fakeOllama(Date.now);
+    const { model } = setup(ollama.fetch);
+
+    if (loadedBefore)
+      ollama.running.set("gemma3", { contextTokens: 8192, expiresAt: Date.now() + 60_000 });
+
+    await model.answersOneByOne(ollamaDraft("gemma3"), new AbortController().signal);
+
+    expect(ollama.deadlines).toEqual(unloaded);
+  });
+
   test("unreachable_error_carries_the_base_url", async () => {
     const { model } = setup(unreachable);
 
@@ -163,6 +197,19 @@ describe("provider model", () => {
       Option.some("sk-secret"),
     );
     expect(JSON.stringify(storage.stored(SETTINGS_KEY))).not.toContain("sk-secret");
+  });
+
+  test("only_an_address_already_allowed_is_asked_for_its_models_without_a_test", async () => {
+    const local = setup(ollamaTags("translategemma:4b"));
+    const remote = setup(ollamaTags("translategemma:4b"));
+    const elsewhere = { ...ollamaDraft("translategemma:4b"), baseUrl: "http://192.168.1.20:11434" };
+
+    const known = await local.model.lookUp(ollamaDraft("translategemma:12b"));
+    const refused = await remote.model.lookUp(elsewhere);
+
+    expect(known.toUndefined()).toMatchObject({ kind: "ok", models: ["translategemma:4b"] });
+    expect(refused.isNone()).toBe(true);
+    expect(remote.requested()).toEqual([]);
   });
 
   test("switching_kind_resets_the_model_and_default_base_url", () => {

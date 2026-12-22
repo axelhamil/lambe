@@ -486,6 +486,37 @@ describe("BlockReader markup weight", () => {
   });
 });
 
+describe("BlockReader languages", () => {
+  test("a_block_carries_the_language_its_element_declares_only_when_it_can_be_trusted", () => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html lang="en"><body>
+        <p>Page language</p>
+        <p lang="fr-CA">Texte cité</p>
+        <ul><li><a lang="de">Deutsch</a></li></ul>
+        <p lang="en-GB">Same as the page</p>
+        <p lang="not a code">Broken value</p>
+        <p>Mixed <i lang="fr">bonjour</i> sentence</p>
+        <main lang="es"><p>Whole page wrapper</p></main>
+      </body></html>`,
+      "text/html",
+    );
+
+    const languages = readerFor(doc)
+      .read(doc)
+      .map(({ block }) => block.language.map(({ value }) => value).toUndefined());
+
+    expect(languages).toEqual([
+      undefined,
+      "fr-CA",
+      "de",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+});
+
 describe("text typed by the reader", () => {
   const textsOf = (reads: ReadBlock[]): string[] => reads.map(textOf);
 
@@ -525,6 +556,57 @@ describe("text typed by the reader", () => {
     );
 
     expect(textsOf(readerFor(doc).read(doc))).toEqual([]);
+  });
+
+  const COPY = '<div aria-hidden="true">my private draft</div>';
+
+  const FIELD = "<textarea>my private draft</textarea>";
+
+  const inShadow = (tag: string, shadow: string, light = ""): HTMLElement => {
+    const host = document.createElement(tag);
+
+    host.innerHTML = light;
+    host.attachShadow({ mode: "open" }).innerHTML = shadow;
+
+    return host;
+  };
+
+  const readWith = (...nodes: Node[]): string[] => {
+    const doc = htmlDocument("<main><p>Open issues</p><div id='form'></div></main>");
+
+    doc.querySelector("#form")?.append(...nodes);
+
+    return textsOf(readerFor(doc).read(doc));
+  };
+
+  test("the_copy_of_a_field_stays_unread_on_either_side_of_a_shadow_root", () => {
+    const nested = inShadow("note-area", `${COPY}<p>Shown help</p>`);
+    const copy = document.createRange().createContextualFragment(COPY);
+
+    nested.shadowRoot?.append(inShadow("text-field", FIELD));
+
+    expect({
+      sameRoot: readWith(inShadow("note-area", `${FIELD}${COPY}`)),
+      fieldDeeper: readWith(nested),
+      copyDeeper: readWith(
+        inShadow("text-copy", COPY),
+        document.createRange().createContextualFragment(FIELD),
+      ),
+      copyOutside: readWith(inShadow("text-field", FIELD), copy),
+      copySlotted: readWith(inShadow("text-field", `${FIELD}<slot></slot>`, COPY)),
+    }).toEqual({
+      sameRoot: ["Open issues"],
+      fieldDeeper: ["Open issues", "Shown help"],
+      copyDeeper: ["Open issues"],
+      copyOutside: ["Open issues"],
+      copySlotted: ["Open issues"],
+    });
+  });
+
+  test("other_text_marked_aria_hidden_in_a_shadow_root_is_still_read", () => {
+    const host = inShadow("note-area", `${FIELD}<div aria-hidden="true">Write your note</div>`);
+
+    expect(readWith(host)).toEqual(["Open issues", "Write your note"]);
   });
 
   test("visible_text_marked_aria_hidden_is_still_read_even_beside_a_field", () => {

@@ -16,13 +16,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="Une vidéo en français dont Lambë traduit les sous-titres en anglais ; le bouton Lambë est allumé dans les commandes du lecteur" width="100%">
+  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="Une vidéo en français dont Lambë traduit les sous-titres en anglais, avec sa transcription en anglais à côté du lecteur ; le bouton Lambë est allumé dans les commandes du lecteur" width="100%">
 </p>
 
 <p align="center"><sub>Démonstration : la vraie extension sur une page locale qui imite le lecteur, avec des traductions préparées. Les autres captures sont faites de la même façon, avec l'interface en anglais.</sub></p>
 
 > [!NOTE]
-> Lambë est en `0.x` : chaque release est une préversion, et son comportement peut encore changer. Elle n'est pas encore sur le Chrome Web Store : on l'[installe depuis un zip](#installer).
+> Lambë est en `0.x` : son comportement peut encore changer d'une release à l'autre. Elle n'est pas sur le Chrome Web Store : on l'[installe depuis un zip](#installer).
 
 ## Ce qu'elle fait
 
@@ -42,6 +42,10 @@ Lambë ajoute un bouton au lecteur, à gauche de celui des sous-titres. Un clic 
 
 Appuyez sur `Alt+L`, ou cliquez sur l'icône de la barre d'outils ou sur la pastille. La partie visible est traduite d'abord, puis ce que vous faites défiler. Recommencez pour retrouver aussitôt l'original.
 
+Pour traduire un seul paragraphe, choisissez une touche dans les réglages, puis maintenez-la sur le texte. Désactivé par défaut.
+
+Pour traduire une sélection, faites un clic droit dessus ou appuyez sur `Alt+Maj+L` : une petite carte montre la traduction, à copier ou à mettre à la place du texte dans un champ.
+
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="Un article sur les marées traduit du français vers l'anglais, son bloc de code inchangé, avec la pastille cerclée sur le bord droit" width="100%">
 
 Ce que vous venez lire passe d'abord. Sur GitHub, le README, les descriptions et les commentaires sont traduits, et la navigation du dépôt est laissée telle quelle. Sur Wikipédia, l'article passe avant les menus. Stack Overflow, Reddit, Hacker News, MDN et npm ont aussi leurs règles, et partout ailleurs le texte principal passe en premier.
@@ -57,13 +61,13 @@ La pastille est une petite commande ronde au bord de la page. Sa forme dit où e
 | Un disque pâle | Page d'origine |
 | Un arc qui grandit | Traduction en cours |
 | Un anneau plein | Page traduite |
-| Un anneau en tirets | Traduite en partie : le menu permet de réessayer les passages manquants |
+| Un anneau en tirets | Traduite en partie : le panneau permet de réessayer les passages manquants |
 | Un point d'exclamation | Échec : cliquez pour savoir quoi faire |
 | Un glyphe barré | Modèle indisponible : cliquez pour savoir quoi faire |
 
-Glissez-la le long du bord gauche ou droit, ou déplacez-la avec les flèches du clavier. Un double clic traduit la page de nouveau. Un clic droit ouvre son menu :
+Glissez-la le long du bord gauche ou droit, ou déplacez-la avec les flèches du clavier. Un double clic traduit la page de nouveau. Un clic droit ouvre son [panneau](docs/usage.fr.md#le-panneau-de-la-pastille) : les langues, la traduction ou l'original, le mode Rapide ou Qualité, ce site, et la dernière erreur avec la marche à suivre.
 
-<img src="docs/store/assets/screenshot-3-1280x800.png" alt="Le menu de la pastille : traduire la page en anglais, français, allemand ou japonais, toujours traduire ce site, masquer la pastille sur ce site, ouvrir les réglages" width="100%">
+<img src="docs/store/assets/screenshot-3-1280x800.png" alt="Le panneau de la pastille sur un article en français : la langue de la page, celle de la traduction, la traduction ou l'original, le mode Rapide ou Qualité, toujours traduire ce site, masquer la pastille ici, ouvrir les réglages" width="100%">
 
 ### Réglages
 
@@ -80,7 +84,7 @@ Chaque geste, touche et réglage est décrit dans le [guide d'utilisation](docs/
 
 Il vous faut Chrome 130 ou plus récent, ou un navigateur Chromium de même base comme Brave.
 
-1. Ouvrez les [releases](https://github.com/axelhamil/lambe/releases) et téléchargez le fichier qui finit par `-chrome.zip`, pas `-chrome-store.zip`.
+1. Ouvrez la [dernière release](https://github.com/axelhamil/lambe/releases/latest) et téléchargez le fichier qui finit par `-chrome.zip`.
 2. Décompressez-le dans un dossier que vous garderez : Chrome y lit l'extension.
 3. Ouvrez `chrome://extensions` et activez le **mode développeur**.
 4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé.
@@ -98,7 +102,7 @@ Pour mettre à jour, remplacez le contenu du dossier par celui du nouveau zip, p
    ollama pull translategemma:12b
    ```
 
-   Avec 8 Go de mémoire, prenez `translategemma:4b` (3,3 Go) et choisissez-le dans **Fournisseur**.
+   Avec 8 Go de mémoire, prenez `translategemma:4b` (3,3 Go) et choisissez le mode **Rapide** dans **Fournisseur** : presque 2 fois plus rapide, [moins juste](docs/usage.fr.md#rapide-ou-qualité).
 
 2. Autorisez Lambë dans Ollama, qui refuse les extensions qu'il ne connaît pas. Sous Linux, lancez `sudo systemctl edit ollama` et ajoutez :
 

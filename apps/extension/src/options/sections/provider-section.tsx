@@ -1,23 +1,24 @@
 import { Option } from "@lambe/kernel/option";
 import { CircleXIcon } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
+import { listedModel } from "../../settings/listed-model";
 import { defaultSettings } from "../../settings/settings";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Button } from "../components/ui/button";
-import { Field, FieldDescription } from "../components/ui/field";
-import { Input } from "../components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
+import { Button } from "../../ui/components/button";
+import { Field, FieldDescription } from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
 import { toastResult } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
 import { Connection } from "./provider-connection";
 import { isProviderKind, KindChoice, ModelField } from "./provider-fields";
+import { ModeChoice } from "./provider-mode";
 import {
   type ConnectionView,
   editBaseUrl,
-  listedModel,
   type ProviderDraft,
   type ProviderSaveError,
   providerDraft,
@@ -46,6 +47,7 @@ export function ProviderSection() {
   const [view, setView] = useState<ConnectionView>();
   const [testing, setTesting] = useState(false);
   const [saved, setSaved] = useState<SaveResult>();
+  const repliesCheck = useRef(new AbortController());
   const savedBaseUrl = loaded.settings.provider.baseUrl;
 
   useEffect(() => {
@@ -53,6 +55,8 @@ export function ProviderSection() {
       setDraft((current) => ({ ...current, apiKey: apiKey.unwrapOr(current.apiKey) }));
     });
   }, [secrets, savedBaseUrl]);
+
+  useEffect(() => () => repliesCheck.current.abort(), []);
 
   const model = () =>
     providerModel({
@@ -78,16 +82,49 @@ export function ProviderSection() {
     setSaved(undefined);
   };
 
+  const checkReplies = async (connected: ConnectionView): Promise<void> => {
+    if (connected.kind !== "ok" || !connected.modelInstalled || draft.kind !== "ollama") return;
+
+    const checking: ConnectionView = { ...connected, replies: "checking" };
+
+    setView(checking);
+
+    const oneByOne = await model().answersOneByOne(draft, repliesCheck.current.signal);
+
+    setView((current) => {
+      if (current !== checking) return current;
+
+      return oneByOne ? { ...connected, replies: "oneByOne" } : connected;
+    });
+  };
+
   const test = (): void => {
+    repliesCheck.current.abort();
+    repliesCheck.current = new AbortController();
     setTesting(true);
     setSaved(undefined);
     void model()
       .testConnection(draft)
-      .then(setView)
-      .finally(() => setTesting(false));
+      .finally(() => setTesting(false))
+      .then((tested) => {
+        setView(tested);
+
+        return checkReplies(tested);
+      });
   };
 
-  const models = view?.kind === "ok" ? view.models : [];
+  const chooseMode = (next: string): void => {
+    edit({ model: next }, true);
+
+    if (view !== undefined || testing) return;
+
+    void model()
+      .lookUp({ ...draft, model: next })
+      .then((found) => setView((current) => current ?? found.toUndefined()));
+  };
+
+  const connected = view?.kind === "ok" ? view : undefined;
+  const models = connected?.models ?? [];
   const listed = listedModel(draft.kind, models, draft.model);
 
   const save = (event: FormEvent<HTMLFormElement>): void => {
@@ -104,7 +141,7 @@ export function ProviderSection() {
   const failure = saved?.isFailure ? saveMessage(saved.getError()) : undefined;
 
   return (
-    <form className="flex flex-col gap-section" onSubmit={save} noValidate>
+    <form className="flex flex-col gap-6" onSubmit={save} noValidate>
       <SettingsGroup title={t("options.provider.serverTitle")}>
         <KindChoice value={draft.kind} onChange={changeKind} />
         <SettingRow
@@ -153,6 +190,14 @@ export function ProviderSection() {
         />
       </SettingsGroup>
       <SettingsGroup title={t("options.provider.modelTitle")}>
+        {draft.kind === "ollama" && (
+          <ModeChoice
+            kind={draft.kind}
+            model={draft.model}
+            models={connected?.models}
+            onChange={chooseMode}
+          />
+        )}
         <SettingRow
           htmlFor="provider-model"
           label={t("options.provider.modelLabel")}

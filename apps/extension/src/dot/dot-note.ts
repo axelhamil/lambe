@@ -1,20 +1,17 @@
-import { crossIcon } from "../brand/cross-icon";
 import type { UiText } from "../i18n/ui-text";
-import { placeBeside } from "./placement";
+import { createPanel, PAGE_HOST_CSS } from "../panels/panel";
+import type { NoteContent } from "./note";
+import type { GroundAt } from "./page-ground";
 
-export interface NoteAction {
-  label: string;
-  run(): void;
-}
-
-export interface NoteContent {
-  role: "alert" | "status";
-  message: string;
-  actions: NoteAction[];
-  brief: boolean;
+export interface DotNoteDeps {
+  text: UiText;
+  groundAt: GroundAt;
+  dot: { anchor(): DOMRect; focus(): void };
+  dotHost: Element;
 }
 
 export interface DotNote {
+  host: HTMLElement;
   open(content: NoteContent): void;
   follow(): void;
   isOpen(): boolean;
@@ -24,33 +21,30 @@ export interface DotNote {
 
 export const BRIEF_MS = 8000;
 
-export function mountDotNote(
-  shadow: ShadowRoot,
-  text: UiText,
-  dot: { anchor(): DOMRect; focus(): void },
-): DotNote {
-  const note = document.createElement("div");
-  const sentence = document.createElement("p");
-  const buttons = document.createElement("div");
-  const listeners = new AbortController();
-  const options = { signal: listeners.signal };
-  let brief = false;
-  let closing: number | undefined;
+const NOTE_TAG = "lambe-note";
 
-  note.className = "note";
-  note.hidden = true;
-  buttons.className = "note-actions";
+const KEPT_FROM_PAGE = ["pointerdown", "click", "keydown"];
+
+export function mountDotNote({ text, groundAt, dot, dotHost }: DotNoteDeps): DotNote {
+  const host = document.createElement(NOTE_TAG);
+  const panel = createPanel(host, PAGE_HOST_CSS);
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let shown: NoteContent | undefined;
+  let dark = false;
+  let closing: number | undefined;
 
   const keepOpen = (): void => window.clearTimeout(closing);
 
   const close = (): void => {
-    if (note.hidden) return;
+    if (shown === undefined) return;
 
-    const focused = note.contains(shadow.activeElement);
+    const focused = document.activeElement === host;
 
     keepOpen();
-    note.hidden = true;
-    sentence.replaceChildren();
+    shown = undefined;
+    panel.hide();
+    host.remove();
 
     if (focused) dot.focus();
   };
@@ -58,86 +52,77 @@ export function mountDotNote(
   const closeSoon = (): void => {
     keepOpen();
 
-    if (brief) closing = window.setTimeout(close, BRIEF_MS);
+    if (shown?.brief) closing = window.setTimeout(close, BRIEF_MS);
   };
 
-  const button = (
-    className: string,
-    content: string | SVGElement,
-    run?: () => void,
-  ): HTMLButtonElement => {
-    const created = document.createElement("button");
+  const draw = (): void => {
+    if (shown === undefined) return;
 
-    created.type = "button";
-    created.className = className;
-    created.append(content);
-    created.addEventListener("click", () => {
-      close();
-      run?.();
-    });
+    const { role, message, actions } = shown;
 
-    return created;
+    panel.show(
+      {
+        panel: "dot-note",
+        props: {
+          role,
+          message,
+          actions: actions.map(({ label, run }) => ({
+            label,
+            run() {
+              close();
+              run();
+            },
+          })),
+          closeLabel: text.translate("failure.close"),
+          onClose: close,
+          anchor: dot.anchor,
+        },
+      },
+      dark,
+    );
   };
 
-  const dismiss = button("note-close", crossIcon(document));
+  host.addEventListener("pointerenter", keepOpen);
+  host.addEventListener("focusin", keepOpen);
+  host.addEventListener("pointerleave", closeSoon);
+  host.addEventListener("focusout", closeSoon);
 
-  dismiss.setAttribute("aria-label", text.translate("failure.close"));
-  note.append(sentence, buttons, dismiss);
+  for (const type of KEPT_FROM_PAGE)
+    host.addEventListener(type, (event) => event.stopPropagation());
 
-  const follow = (): void => {
-    if (!note.hidden) placeBeside(dot.anchor(), note);
-  };
-
-  note.addEventListener("pointerenter", keepOpen, options);
-  note.addEventListener("focusin", keepOpen, options);
-  note.addEventListener("pointerleave", closeSoon, options);
-  note.addEventListener("focusout", closeSoon, options);
-  shadow.addEventListener(
+  window.addEventListener(
     "keydown",
     (event) => {
-      if (note.hidden || !(event instanceof KeyboardEvent) || event.key !== "Escape") return;
+      if (shown === undefined || event.key !== "Escape") return;
+
+      const path = event.composedPath();
+
+      if (!path.includes(host) && !path.includes(dotHost)) return;
 
       event.stopPropagation();
       close();
     },
-    options,
+    { capture: true, signal },
   );
-
-  for (const type of ["pointerdown", "click", "keydown"])
-    note.addEventListener(
-      type,
-      (event) => {
-        if (!(event instanceof KeyboardEvent) || event.key !== "Escape") event.stopPropagation();
-      },
-      options,
-    );
-
-  window.addEventListener("resize", follow, options);
-  shadow.append(note);
+  window.addEventListener("resize", draw, { signal });
 
   return {
+    host,
     open(content) {
-      const [main, ...others] = content.actions;
+      const { x, y, width, height } = dot.anchor();
 
-      brief = content.brief;
-      sentence.setAttribute("role", content.role);
-      buttons.replaceChildren(
-        ...(main ? [button("note-action note-main", main.label, main.run)] : []),
-        ...others.map(({ label, run }) => button("note-action", label, run)),
-      );
-      buttons.hidden = content.actions.length === 0;
-      note.hidden = false;
-      sentence.textContent = content.message;
-      follow();
+      shown = content;
+      dark = groundAt(x + width / 2, y + height / 2).dark;
+      document.documentElement.append(host);
+      draw();
       closeSoon();
     },
-    follow,
-    isOpen: () => !note.hidden,
+    follow: draw,
+    isOpen: () => shown !== undefined,
     close,
     destroy() {
-      keepOpen();
       listeners.abort();
-      note.remove();
+      close();
     },
   };
 }

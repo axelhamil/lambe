@@ -9,7 +9,7 @@ import { followGround, type GroundAt } from "./page-ground";
 
 export interface DotHandlers extends ClickHandlers {
   onReach(): void;
-  onMenu(anchor: DOMRect): void;
+  onMenu(): void;
   onMove(): void;
   onPlace(place: DotPlace): void;
 }
@@ -24,8 +24,6 @@ export interface Dot {
 }
 
 const REACH_MS = 100;
-
-export const DOT_SELECTOR = "button.dot";
 
 function createButton(text: UiText): HTMLButtonElement {
   const button = document.createElement("button");
@@ -133,7 +131,7 @@ export function mountDot(
       event.preventDefault();
       event.stopPropagation();
       mover.letGo();
-      handlers.onMenu(button.getBoundingClientRect());
+      handlers.onMenu();
     },
     options,
   );

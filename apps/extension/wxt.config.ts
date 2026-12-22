@@ -35,7 +35,7 @@ export default defineConfig({
     default_locale: "en",
     minimum_chrome_version: MINIMUM_CHROME,
     ...(STORE_BUILD ? {} : { key: EXTENSION_PUBLIC_KEY }),
-    permissions: ["storage", "unlimitedStorage", "activeTab", "scripting"],
+    permissions: ["storage", "unlimitedStorage", "activeTab", "scripting", "contextMenus"],
     host_permissions: LOCAL_HOSTS,
     optional_host_permissions: OPTIONAL_HOSTS,
     icons: ICONS,
@@ -44,6 +44,10 @@ export default defineConfig({
       "toggle-translation": {
         suggested_key: { default: "Alt+L" },
         description: "__MSG_ext_commandToggle__",
+      },
+      "translate-selection": {
+        suggested_key: { default: "Alt+Shift+L" },
+        description: "__MSG_ext_commandSelection__",
       },
     },
   },

@@ -42,6 +42,7 @@ const block = (id: string, ...nodes: InlineNode[]): Block => ({
   id: blockId(id),
   nodes,
   role: "main",
+  language: Option.none(),
 });
 
 const text = (value: string): InlineNode => ({ kind: "text", text: value });
@@ -423,11 +424,11 @@ describe("PageTranslationService", () => {
 
     service.retarget(language("es"));
     const toggled = service.toggle();
-    const shownBeforeAnswer = surface.view;
+    const shownBeforeAnswer = surface.translations.size;
     await toggled;
     await service.whenIdle();
 
-    expect(shownBeforeAnswer).toBe("original");
+    expect(shownBeforeAnswer).toBe(0);
     expect(requests().map((request) => request.target.value)).toEqual(["fr", "es"]);
     expect(service.state()).toEqual({ kind: "translated" });
   });
@@ -443,6 +444,77 @@ describe("PageTranslationService", () => {
 
     expect(requests().map((request) => request.target.value)).toEqual(["fr", "es"]);
     expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  const answeredBy = (model: { name: string }): Translate =>
+    translatedWith((markup) => `${model.name} ${markup}`);
+
+  const quality = async (blocks: Block[]) => {
+    const model = { name: "12b" };
+    const page = setup({ blocks, translate: answeredBy(model) });
+
+    await page.service.toggle();
+    page.near("alpha", 0);
+    await page.service.whenIdle();
+
+    return { ...page, model };
+  };
+
+  test.each<[string, (service: PageTranslationService) => Promise<void> | void]>([
+    ["toggle", (service) => service.toggle()],
+    ["held_key", (service) => service.togglePassage(ALPHA.id)],
+    ["menus", (service) => service.translateMenus()],
+  ])("after_an_outdated_translation_the_%s_shows_the_new_one", async (_gesture, ask) => {
+    const { service, surface, model, near } = await quality([ALPHA]);
+
+    await service.toggle();
+    model.name = "4b";
+    service.outdate();
+    const kept = surface.translations.size;
+    near("alpha", 0);
+    await ask(service);
+    await service.whenIdle();
+
+    expect(kept).toBe(0);
+    expect(surface.translations.get("alpha")).toMatchObject({
+      nodes: [text("4b Forks share code with upstream.")],
+    });
+  });
+
+  test("an_outdated_page_on_screen_is_asked_again_through_the_cache_and_never_shown_again", async () => {
+    const { service, surface, model, near, far, requests } = await quality([ALPHA, BETA]);
+
+    near("beta", 0);
+    await service.whenIdle();
+    far("beta");
+    model.name = "4b";
+    service.outdate();
+    await service.whenIdle();
+    await service.toggle();
+    await service.toggle();
+
+    expect([...surface.translations.keys()]).toEqual(["alpha"]);
+    expect(requests().map(({ cachePolicy }) => cachePolicy)).toEqual(["use", "use", "use"]);
+  });
+
+  test("a_page_never_translated_asks_nothing_when_outdated", async () => {
+    const { service, translator } = setup({ blocks: [ALPHA] });
+
+    service.outdate();
+    await service.whenIdle();
+
+    expect(translator.translate).not.toHaveBeenCalled();
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_closed_page_is_back_to_the_original_and_no_longer_watched", async () => {
+    const { service, surface } = await quality([ALPHA]);
+
+    service.close();
+
+    expect(service.state()).toEqual({ kind: "original" });
+    expect(surface.view).toBe("original");
+    expect(surface.listeners).toEqual([]);
   });
 
   test("third_toggle_shows_translated_without_calling_the_translator", async () => {
@@ -505,6 +577,94 @@ describe("PageTranslationService", () => {
     await service.whenIdle();
 
     expect(sentMarkup()).toEqual([["Oui."]]);
+  });
+
+  test("short_text_never_calls_the_detector_and_a_declared_target_language_is_not_sent", async () => {
+    const french = Option.some(language("fr"));
+    const { service, near, sentMarkup, detector } = setup({
+      blocks: [
+        paragraph("oui", "Oui."),
+        { ...paragraph("declared", "Bonjour"), language: french },
+        { ...paragraph("mislabelled", "Forks share code with upstream."), language: french },
+        { ...paragraph("unsure", "Fjord, Lac, Mont, Val"), language: french },
+      ],
+      detect: (input) => (input.startsWith("Forks") ? Option.some(language("en")) : Option.none()),
+    });
+
+    await service.toggle();
+    for (const id of ["oui", "declared", "mislabelled", "unsure"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Oui.", "Forks share code with upstream."]]);
+    expect(detector.detect.mock.calls.map(([input]) => input)).toEqual([
+      "Forks share code with upstream.",
+      "Fjord, Lac, Mont, Val",
+    ]);
+  });
+
+  test("text_with_nothing_to_translate_is_neither_sent_nor_counted_nor_missing", async () => {
+    const { service, near, sentMarkup, committed } = setup({
+      blocks: [paragraph("file", "README.md"), paragraph("stars", "191k"), ALPHA],
+      translate: translatedWith(() => undefined),
+    });
+    const totals: number[] = [];
+
+    await service.toggle();
+    service.subscribe((state) => {
+      if (state.kind === "translating" && state.progress) totals.push(state.progress.total);
+    });
+    for (const id of ["file", "stars", "alpha"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Forks share code with upstream."]]);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+    expect(totals).toEqual([1]);
+    expect(committed("file")).toBeUndefined();
+  });
+
+  test("a_page_with_nothing_to_translate_ends_translated_and_leaves_no_text_out", async () => {
+    const { service, near, translator } = setup({
+      blocks: [paragraph("file", "README.md"), never("version", "v1.2.3")],
+    });
+
+    await service.toggle();
+    near("file", 0);
+    near("version", 0);
+    await service.whenIdle();
+
+    expect(translator.translate).not.toHaveBeenCalled();
+    expect(service.state()).toEqual({ kind: "translated" });
+    expect(service.leavesTextOut()).toBe(false);
+  });
+
+  test("a_word_of_the_old_target_is_sent_after_a_change_of_target", async () => {
+    const { service, near, sentMarkup } = setup({ blocks: [paragraph("reply", "Répondre")] });
+
+    await service.toggle();
+    near("reply", 0);
+    await service.whenIdle();
+    const before = sentMarkup();
+    service.retarget(language("de"));
+    await service.whenIdle();
+
+    expect(before).toEqual([]);
+    expect(sentMarkup()).toEqual([["Répondre"]]);
+  });
+
+  test("the_repair_piece_by_piece_leaves_out_the_pieces_with_nothing_to_translate", async () => {
+    const { service, near, sentMarkup, committed } = setup({
+      blocks: [block("mixed", text("See "), group(1, text("README.md")), text(" then fork."))],
+      translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
+    });
+
+    await service.toggle();
+    near("mixed", 0);
+    await service.whenIdle();
+
+    expect(sentMarkup().at(-1)).toEqual(["See", "then fork."]);
+    expect(committed("mixed")).toMatchObject({
+      texts: ["fr See ", "README.md", " fr then fork."],
+    });
   });
 
   test("failed_structured_segment_falls_back_to_text_slots", async () => {
@@ -1387,6 +1547,70 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  const draftedPage = async () => {
+    const controlled = controlledTranslator();
+    const page = setup({ blocks: [ALPHA, BETA], translate: controlled.translate });
+
+    await page.service.toggle();
+    const sent = controlled.nextCall();
+    page.near("alpha", 0);
+    page.near("beta", 1);
+    await sent;
+
+    const send = (id: string, markup: string) =>
+      controlled.calls[0]?.options.onDraft?.({ id, status: "written", markup });
+
+    return { ...page, controlled, send };
+  };
+
+  test("draft_shows_on_the_screen_then_the_outcome_takes_its_place", async () => {
+    const { service, committed, controlled, send } = await draftedPage();
+    const alpha = streamedFrench("0", "Forks share code with upstream.");
+
+    send("0", "fr Forks share code");
+    const drafted = committed("alpha");
+    const progress = service.state();
+    controlled.calls[0]?.finish(Result.ok([alpha]));
+    await flush();
+
+    expect(drafted).toMatchObject({ nodes: [text("fr Forks share code")] });
+    expect(progress).toEqual({ kind: "translating" });
+    expect(committed("alpha")).toMatchObject({
+      nodes: [text("fr Forks share code with upstream.")],
+    });
+  });
+
+  test("draft_of_a_block_out_of_the_screen_is_left_out", async () => {
+    const { committed, controlled, send, far, near } = await draftedPage();
+
+    near("alpha", 1);
+    send("0", "fr Forks");
+    far("alpha");
+
+    expect(controlled.calls[0]?.request.segments).toHaveLength(1);
+    expect(committed("alpha")).toBeUndefined();
+  });
+
+  test("draft_withdrawn_failed_or_cancelled_gives_the_original_back", async () => {
+    const withdrawn = await draftedPage();
+    withdrawn.send("0", "fr Forks");
+    withdrawn.controlled.calls[0]?.options.onDraft?.({ id: "0", status: "withdrawn" });
+
+    const failed = await draftedPage();
+    failed.send("0", "fr Forks");
+    failed.controlled.calls[0]?.finish(Result.fail(forbidden));
+    await flush();
+
+    const cancelled = await draftedPage();
+    cancelled.send("0", "fr Forks");
+    await cancelled.service.toggle();
+    cancelled.controlled.calls[0]?.finish(Result.fail(requestCancelled()));
+    await flush();
+
+    for (const { committed } of [withdrawn, failed, cancelled])
+      expect(committed("alpha")).toBeUndefined();
+  });
+
   test("streamed_translation_that_ends_failed_gives_way_to_the_original", async () => {
     const controlled = controlledTranslator();
     const { service, near, committed } = setup({
@@ -1646,7 +1870,7 @@ describe("PageTranslationService", () => {
 
     expect(first).toEqual(["Forks share code with upstream.", "A fork keeps its own history."]);
     expect(others.flat().sort()).toEqual(
-      [LONG_SENTENCE, "Pull requests flow back upstream.", "[1]"].sort(),
+      [LONG_SENTENCE, "Pull requests flow back upstream."].sort(),
     );
     expect(others.length).toBeGreaterThan(1);
   });
@@ -2014,5 +2238,195 @@ describe("PageTranslationService", () => {
     expect(waits.map((signal) => signal.aborted)).toEqual([true]);
     expect(translator.translate).toHaveBeenCalledTimes(2);
     expect(service.state()).toEqual({ kind: "original" });
+  });
+});
+
+const sentTexts = (translator: {
+  translate: { mock: { calls: [BatchRequest, ...unknown[]][] } };
+}) =>
+  translator.translate.mock.calls.flatMap(([request]) =>
+    request.segments.map(({ markup }) => markup),
+  );
+
+describe("one passage alone", () => {
+  const story = [paragraph("a", "Forks share code."), paragraph("b", "Branches live inside.")];
+
+  test("a_passage_is_translated_alone_on_a_page_never_translated", async () => {
+    const { service, surface, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    surface.listeners[0]?.onProximity(blockId("a"), Option.some(0));
+    surface.listeners[0]?.onProximity(blockId("b"), Option.some(0));
+    service.togglePassage(blockId("b"));
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Branches live inside."]);
+    expect([...surface.translations.keys()]).toEqual(["b"]);
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_passage_goes_back_to_the_original_then_to_its_translation_without_a_request", async () => {
+    const { service, surface, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    service.togglePassage(blockId("a"));
+    const back = surface.passageViews.get("a");
+    service.togglePassage(blockId("a"));
+
+    expect({ back, again: surface.passageViews.get("a") }).toEqual({
+      back: "original",
+      again: "translated",
+    });
+    expect(translator.translate).toHaveBeenCalledTimes(1);
+  });
+
+  test("on_a_translated_page_a_passage_shows_its_original_and_the_page_stays_translated", async () => {
+    const { service, surface, near } = setup({ blocks: story });
+
+    await service.toggle();
+    near("a", 0);
+    near("b", 0);
+    await service.whenIdle();
+    service.togglePassage(blockId("a"));
+
+    expect([...surface.passageViews]).toEqual([["a", "original"]]);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("the_page_is_translated_after_a_passage_without_sending_it_again", async () => {
+    const { service, translator, near } = setup({ blocks: story });
+
+    await service.openPage();
+    near("a", 0);
+    near("b", 0);
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Forks share code.", "Branches live inside."]);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_passage_that_scrolls_away_is_still_translated", async () => {
+    const reply = Promise.withResolvers<void>();
+    const { service, surface, near, far } = setup({
+      blocks: story,
+      translate: async (request, options) => {
+        await reply.promise;
+
+        return options?.signal?.aborted
+          ? Result.fail(requestCancelled())
+          : french(request, options);
+      },
+    });
+
+    await service.openPage();
+    near("a", 0);
+    service.togglePassage(blockId("a"));
+    await Promise.resolve();
+    await Promise.resolve();
+    far("a");
+    reply.resolve();
+    await service.whenIdle();
+
+    expect([...surface.translations.keys()]).toEqual(["a"]);
+  });
+
+  test("asking_again_while_a_passage_waits_gives_it_up", async () => {
+    const pending: BlockId[][] = [];
+    const { service, surface } = setup({
+      blocks: story,
+      translate: (_request, options) =>
+        new Promise((resolve) => {
+          options?.signal?.addEventListener("abort", () =>
+            resolve(Result.fail(requestCancelled())),
+          );
+        }),
+    });
+
+    service.followPassages((ids) => pending.push(ids));
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await new Promise((resolve) => setTimeout(resolve));
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(pending.map((ids) => ids.map(({ value }) => value))).toEqual([["a"], []]);
+    expect(surface.translations.size).toBe(0);
+  });
+
+  test("a_failed_passage_is_reported_and_the_retry_asks_for_it_alone", async () => {
+    let allowed = false;
+    const { service, surface, translator, near } = setup({
+      blocks: story,
+      translate: async (request) => (allowed ? french(request) : Result.fail(forbidden)),
+    });
+
+    await service.openPage();
+    near("a", 0);
+    near("b", 0);
+    service.togglePassage(blockId("b"));
+    await service.whenIdle();
+    const failed = service.state();
+    near("a", 1);
+    allowed = true;
+    await service.retry();
+    await service.whenIdle();
+
+    expect(failed).toEqual({ kind: "error", error: forbidden });
+    expect(sentTexts(translator)).toEqual(["Branches live inside.", "Branches live inside."]);
+    expect([...surface.translations.keys()]).toEqual(["b"]);
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_passage_the_model_cannot_translate_is_a_failure_to_act_on", async () => {
+    const { service } = setup({ blocks: story, translate: refusingForks });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(service.state()).toMatchObject({
+      kind: "error",
+      error: { code: "PROVIDER_BAD_RESPONSE" },
+    });
+  });
+
+  test("a_passage_still_waited_for_is_asked_again_alone_when_outdated", async () => {
+    let installed = false;
+    const { service, surface, translator } = setup({
+      blocks: story,
+      translate: async (request) => (installed ? french(request) : Result.fail(forbidden)),
+    });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    installed = true;
+    service.outdate();
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Forks share code.", "Forks share code."]);
+    expect([...surface.translations.keys()]).toEqual(["a"]);
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_new_target_language_translates_the_passage_again", async () => {
+    const { service, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    service.retarget(language("de"));
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(translator.translate.mock.calls.map(([request]) => request.target.value)).toEqual([
+      "fr",
+      "de",
+    ]);
   });
 });

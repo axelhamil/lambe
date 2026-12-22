@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "./components/ui/field";
-import { Switch } from "./components/ui/switch";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "../ui/components/field";
+import { Switch } from "../ui/components/switch";
 import { hintIdOf } from "./setting-row";
 
 export interface SwitchFieldProps {

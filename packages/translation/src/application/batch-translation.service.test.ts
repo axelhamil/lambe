@@ -22,6 +22,7 @@ import {
 import {
   type BatchRequest,
   BatchTranslationService,
+  type SegmentDraft,
   type SegmentOutcome,
   type SegmentRequest,
 } from "./batch-translation.service";
@@ -181,6 +182,17 @@ const streaming =
   };
 
 const emitted = () => mock((_outcome: SegmentOutcome) => {});
+
+const LONG_TEXT =
+  "Forks share code with upstream and keep their own history, so that anyone can try a change without asking the people who own the project.";
+
+function drafted() {
+  const onDraft = mock((_draft: SegmentDraft) => {});
+  const drafts = (): (string | undefined)[] =>
+    onDraft.mock.calls.map(([draft]) => (draft.status === "written" ? draft.markup : undefined));
+
+  return { onDraft, drafts };
+}
 
 describe("BatchTranslationService", () => {
   test("cache_hit_returns_cached_markup_and_makes_no_provider_call", async () => {
@@ -649,6 +661,99 @@ describe("BatchTranslationService", () => {
       { id: "a", status: "translated", markup: "Bonjour.", fromCache: false },
       { id: "b", status: "translated", markup: "Lancez <x1/> maintenant.", fromCache: false },
     ]);
+  });
+
+  test("long_plain_text_is_drafted_word_by_word_with_the_rest_of_the_original", async () => {
+    const { provider, service, written } = setup();
+    const { onDraft, drafts } = drafted();
+    const translation = `Les forks partagent ${"leur code avec le projet amont ".repeat(5)}.`;
+    provider.chat.mockImplementationOnce(
+      streaming(["[1] Les", " forks", " par", translation.slice("Les forks par".length)]),
+    );
+
+    await service.translate(request([{ id: "a", markup: `<g1>${LONG_TEXT}</g1>` }]), { onDraft });
+
+    expect(drafts().slice(0, 2)).toEqual([
+      `<g1>Les ${LONG_TEXT.slice("Forks ".length)}</g1>`,
+      `<g1>Les forks ${LONG_TEXT.slice("Forks share ".length)}</g1>`,
+    ]);
+    expect([...written().values()]).toEqual([`<g1>${translation}</g1>`]);
+  });
+
+  test("tagged_or_short_text_is_drafted_only_once_its_line_ends", async () => {
+    const { provider, service } = setup();
+    const { onDraft, drafts } = drafted();
+    provider.chat.mockImplementationOnce(
+      streaming(["[1] Lancez <x1/>", " maintenant.", "\n", "[2] Au", " revoir."]),
+    );
+
+    await service.translate(
+      request([
+        { id: "a", markup: RUN },
+        { id: "b", markup: "Bye." },
+      ]),
+      { onDraft },
+    );
+
+    expect(drafts()).toEqual(["Lancez <x1/> maintenant."]);
+  });
+
+  test("draft_of_a_line_that_spills_over_is_withdrawn_at_once", async () => {
+    const { provider, service } = setup();
+    const { onDraft, drafts } = drafted();
+    const seen: number[] = [];
+    provider.chat.mockImplementationOnce(
+      streaming(["[1] Bonjour.\n", "ici"], () => seen.push(drafts().length)),
+    );
+
+    await service.translate(request([{ id: "a", markup: "Hello." }]), { onDraft });
+
+    expect(seen).toEqual([1, 2]);
+    expect(drafts()).toEqual(["Bonjour.", undefined]);
+  });
+
+  test("draft_of_a_cut_reply_is_withdrawn_before_the_next_try_and_never_cached", async () => {
+    const { provider, service, written } = setup();
+    const { onDraft, drafts } = drafted();
+    provider.chat.mockImplementationOnce(async (_messages, options) => {
+      options.onText?.("[1] Les forks partagent");
+
+      return Result.ok(cut("[1] Les forks partagent"));
+    });
+    provider.chat.mockImplementationOnce(async () => {
+      expect(drafts().at(-1)).toBeUndefined();
+
+      return Result.ok(complete("Les forks partagent tout."));
+    });
+
+    await service.translate(request([{ id: "a", markup: LONG_TEXT }]), { onDraft });
+
+    expect(drafts()).toHaveLength(2);
+    expect([...written().values()]).toEqual(["Les forks partagent tout."]);
+  });
+
+  test("captions_are_never_drafted", async () => {
+    const { provider, service } = setup();
+    const { onDraft, drafts } = drafted();
+    provider.chat.mockImplementationOnce(streaming(["[1] Les forks partagent", " tout."]));
+
+    await service.translate(
+      {
+        ...request([{ id: "a", markup: LONG_TEXT }]),
+        brief: {
+          kind: "captions",
+          videoId: "v",
+          host: "www.youtube.com",
+          topics: [],
+          generated: false,
+          preceding: [],
+          known: [],
+        },
+      },
+      { onDraft },
+    );
+
+    expect(drafts()).toEqual([]);
   });
 
   test("spilled_streamed_segment_is_retried_after_the_stream_and_emitted_once", async () => {

@@ -4,6 +4,7 @@ import {
   LOCAL_HOSTS,
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
+  PANELS_SCRIPT,
   YOUTUBE_CSS,
   YOUTUBE_HOSTS,
   YOUTUBE_MAIN_SCRIPT,
@@ -12,12 +13,18 @@ import {
 
 describe("permissions", () => {
   test("script_paths_exist_in_the_wxt_public_path_type", () => {
-    const scripts = [PAGE_SCRIPT, YOUTUBE_SCRIPT, YOUTUBE_MAIN_SCRIPT] satisfies ScriptPublicPath[];
+    const scripts = [
+      PAGE_SCRIPT,
+      YOUTUBE_SCRIPT,
+      YOUTUBE_MAIN_SCRIPT,
+      PANELS_SCRIPT,
+    ] satisfies ScriptPublicPath[];
 
     expect(scripts).toEqual([
       "/content-scripts/content.js",
       "/content-scripts/youtube.js",
       "/content-scripts/youtube-timedtext.js",
+      "/panels.js",
     ]);
     expect(YOUTUBE_CSS).toBe("/content-scripts/youtube.css");
   });

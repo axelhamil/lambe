@@ -391,6 +391,42 @@ describe("DomPageSurface commit and restore", () => {
     expect(paragraph?.innerHTML).toBe(translated);
   });
 
+  test.each([
+    ["a_link", '<a href="#a">Evidence</a> in <a href="#b">Galilee</a> shows it.'],
+    ["only_links", '<a href="#a">Evidence</a><a href="#b">Galilee</a>'],
+  ])("a_block_that_starts_with_%s_dropped_then_repaired_comes_back_exact", (_, content) => {
+    const { doc, surface, blocks } = bodySurface(`<p>Before.</p><p>${content}</p>`);
+    const original = doc.body.innerHTML;
+    const [, block] = blocks;
+
+    if (block === undefined) throw new Error("no block");
+
+    const stop = surface.watch({
+      onBlocks: () => {},
+      onProximity: () => {},
+      onDetached: () => {},
+    });
+    const written = (nodes: InlineNode[]): BlockTranslation => ({
+      blockId: block.id,
+      kind: "structured",
+      nodes,
+    });
+
+    surface.commit(written([{ kind: "text", text: "Les preuves le montrent." }]));
+    surface.show("original");
+
+    expect(doc.body.innerHTML).toBe(original);
+
+    surface.show("translated");
+
+    expect(surface.commit(written(rewrite(block.nodes, false))).isSuccess).toBe(true);
+
+    surface.show("original");
+    stop();
+
+    expect(doc.body.innerHTML).toBe(original);
+  });
+
   test("extra_removed_by_the_framework_is_not_reinserted", () => {
     const { doc, surface, blocks } = bodySurface('<p id="p">Hello <b>x</b></p>');
     const block = blocks[0];
@@ -503,6 +539,109 @@ describe("DomPageSurface revert", () => {
 });
 
 describe("DomPageSurface on Wikipedia-like markup", () => {
+  const draftSurface = (body: string, reducedMotion = false) => {
+    const doc = new DOMParser().parseFromString(`<body>${body}</body>`, "text/html");
+    const frames: (() => void)[] = [];
+    const still = Object.assign(Object.create(window), {
+      matchMedia: () => ({ matches: reducedMotion }),
+    });
+    const surface = new DomPageSurface({
+      doc,
+      window: still,
+      ids: idSource(),
+      observers: { ...silentPorts(), nextFrame: (callback) => frames.push(callback) },
+    });
+    const [block] = surface.scan();
+
+    if (block === undefined) throw new Error("The page has no block.");
+
+    const translation = (text: string): BlockTranslation => ({
+      blockId: block.id,
+      kind: "structured",
+      nodes: [{ kind: "text", text }],
+    });
+    const nextFrame = (): void => {
+      for (const frame of frames.splice(0)) frame();
+    };
+
+    return {
+      surface,
+      translation,
+      nextFrame,
+      waiting: () => frames.length,
+      shown: () => doc.body.textContent,
+      style: () => doc.querySelector("p")?.getAttribute("style"),
+      id: block.id,
+    };
+  };
+
+  test("drafts_are_written_once_per_frame_and_restore_the_exact_original", () => {
+    const { surface, translation, nextFrame, waiting, shown } = draftSurface("<p>Hello you</p>");
+
+    surface.draft(translation("Bon you"));
+    surface.draft(translation("Bonjour you"));
+    const frames = waiting();
+    const before = shown();
+    nextFrame();
+    const drafted = shown();
+    surface.draft(translation("Bonjour vous"));
+    surface.show("original");
+    nextFrame();
+
+    expect([frames, before, drafted, shown()]).toEqual([
+      1,
+      "Hello you",
+      "Bonjour you",
+      "Hello you",
+    ]);
+  });
+
+  test("a_draft_holds_the_height_of_its_block_and_leaves_no_trace_of_it", () => {
+    const body = '<p style="color:red;height:40px">Hello you</p>';
+    const endings: ((page: ReturnType<typeof draftSurface>) => void)[] = [
+      ({ surface, translation }) => surface.commit(translation("Bonjour")),
+      ({ surface, id }) => surface.revert(id),
+      ({ surface }) => surface.show("original"),
+    ];
+
+    for (const end of endings) {
+      const page = draftSurface(body);
+
+      page.surface.draft(page.translation("Bon you"));
+      page.nextFrame();
+      const during = page.style();
+      end(page);
+
+      expect(during).toContain("min-height: 40px");
+      expect(page.style()).toBe("color:red;height:40px");
+    }
+  });
+
+  test("a_draft_never_comes_back_over_what_replaced_it", () => {
+    const { surface, translation, nextFrame, shown, id } = draftSurface("<p>Hello you</p>");
+
+    surface.draft(translation("Bon you"));
+    surface.commit(translation("Bonjour"));
+    nextFrame();
+    const committed = shown();
+    surface.draft(translation("Bon you"));
+    surface.revert(id);
+    nextFrame();
+
+    expect([committed, shown()]).toEqual(["Bonjour", "Hello you"]);
+  });
+
+  test("drafts_stay_out_of_announced_regions_and_of_pages_with_reduced_motion", () => {
+    const announced = draftSurface('<div role="log"><p>Hello you</p></div>');
+    const reduced = draftSurface("<p>Hello you</p>", true);
+
+    for (const { surface, translation, nextFrame, shown } of [announced, reduced]) {
+      surface.draft(translation("Bon you"));
+      nextFrame();
+      expect(shown()).toBe("Hello you");
+    }
+  });
+
   test("segments_are_lighter_and_the_round_trip_keeps_links_in_place", () => {
     const { doc, surface, blocks } = bodySurface(`${WIKI_COORDINATES}${WIKI_PARAGRAPH}`);
     const roots = [doc.getElementById("coords"), doc.getElementById("intro")];
@@ -535,5 +674,56 @@ describe("DomPageSurface on Wikipedia-like markup", () => {
     expect(translated).toEqual(expected.map(visibleText));
     expect(translatedLinks).toEqual(expected.map(linksOf));
     expect(doc.body.innerHTML).toBe(original);
+  });
+});
+
+describe("one passage of the page", () => {
+  const underPointer = (doc: Document, selector: string): void => {
+    Object.assign(doc, { elementFromPoint: () => doc.querySelector(selector) });
+  };
+  const at = { x: 0, y: 0 };
+
+  test("the_passage_under_the_pointer_is_found_from_a_link_inside_it", () => {
+    const { doc, surface, blocks } = bodySurface(
+      "<p>First words.</p><p>Second <a href='/x'><b>linked words</b></a> here.</p>",
+    );
+
+    underPointer(doc, "b");
+
+    expect(
+      surface
+        .passageAt(at)
+        .map(({ value }) => value)
+        .toUndefined(),
+    ).toBe(blocks[1]?.id.value);
+  });
+
+  test("a_blank_part_of_the_page_holds_no_passage", () => {
+    const { doc, surface } = bodySurface("<main><p>First words.</p><p>Second words.</p></main>");
+
+    underPointer(doc, "main");
+
+    expect(surface.passageAt(at).isNone()).toBe(true);
+  });
+
+  test("one_passage_switches_view_and_leaves_the_others_alone", () => {
+    const { doc, surface, blocks } = bodySurface("<p>First.</p><p>Second.</p>");
+
+    for (const { id, nodes } of blocks)
+      surface.commit({ blockId: id, kind: "structured", nodes: rewrite(nodes, false) });
+
+    const texts = (): (string | null)[] => [...doc.querySelectorAll("p")].map((p) => p.textContent);
+    const [first] = blocks;
+
+    if (first === undefined) throw new Error("The page has no passage.");
+
+    surface.showPassage(first.id, "original");
+    const original = texts();
+    surface.showPassage(first.id, "translated");
+
+    expect({ original, translated: texts() }).toEqual({
+      original: ["First.", "TSecond. +"],
+      translated: ["TFirst. +", "TSecond. +"],
+    });
   });
 });

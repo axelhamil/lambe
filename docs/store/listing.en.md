@@ -21,18 +21,21 @@ What it does:
 - Translates the visible part of the page first, then what you scroll to.
 - Toggles between the translation and the original with a click on the dot, the toolbar icon or Alt+L, with no new request.
 - Double click on the dot translates again and refreshes the cache.
+- Right click on the dot opens a small panel: the language, the translation or the original, the Fast or Quality mode with Ollama, and this site.
+- Translates a selection in a small card, or one paragraph when you hold a key of your choice over it.
 - Translates YouTube captions in the player, on videos, Shorts and players embedded in other sites, a few sentences ahead of the playhead, styled like the native captions.
+- Shows the transcript of the video beside the player, to search and to save as SRT or VTT.
 - Keeps translations on your device so pages you revisit open at once.
 
 Settings:
 
-- Provider: Ollama or an OpenAI-compatible server, model picker and a connection test.
+- Provider: Ollama or an OpenAI-compatible server, Fast or Quality mode, model picker and a connection test.
 - Translation: the language you read in.
 - Sites: show the dot on every site, or translate some sites automatically and hide the dot on others.
 - YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
-- Shortcut: see and change the Alt+L binding.
+- Shortcut: see and change the keys that translate the page and the selection, and pick the one for a paragraph.
 - Privacy: read what leaves your browser and withdraw your consent.
 
 Privacy first: Lambë asks for your consent before it sends any text. Page text and captions go only to the provider you configure. Nothing goes to the developer, there are no analytics and no remote code. Lambë asks for access to a site only when you turn on a feature that needs it.
@@ -63,11 +66,15 @@ Keeps the translation cache on the device so pages and captions the user revisit
 
 ### `activeTab`
 
-When the user clicks the toolbar icon or presses Alt+L, gives temporary access to the current tab only, so Lambë can translate that page without a permanent host permission.
+When the user clicks the toolbar icon, presses a shortcut of Lambë or chooses its line in the right click menu, gives temporary access to the current tab only, so Lambë can translate that page or the selected text without a permanent host permission.
 
 ### `scripting`
 
-Injects the translation script into the current tab after that click, and registers it on the sites the user explicitly allowed (dot on every site, automatic translation of a site, YouTube captions).
+Injects the translation script into the current tab after that gesture, and registers it on the sites the user explicitly allowed (dot on every site, automatic translation of a site, YouTube captions).
+
+### `contextMenus`
+
+Adds one line to the right click menu when text is selected, to translate that selection in a small card.
 
 ### `http://localhost/*`
 
@@ -93,7 +100,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate, the text they select and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.
@@ -117,9 +124,9 @@ Manual step: make the repository public so this URL resolves, then paste it in t
 - Store icon: `apps/extension/public/icon/128.png` (128x128).
 - Small promo tile: `docs/store/assets/promo-440x280.png` (440x280), rendered by `bun apps/extension/scripts/render-promo.ts`.
 - Screenshots, 1280x800, in `docs/store/assets/`:
-  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English.
+  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English, in the Large size, with the transcript beside the player.
   2. `screenshot-2-1280x800.png`: "The page in your language, the code untouched." A translated article, with the dot on the right.
-  3. `screenshot-3-1280x800.png`: "Pick a language, always translate a site, or hide the dot." The menu of the dot.
+  3. `screenshot-3-1280x800.png`: "Language, view and mode, without leaving the page." The panel of the dot, on the same article before its translation.
   4. `screenshot-4-1280x800.png`: "Your model, on your computer." The Provider settings, connected.
   5. `screenshot-5-1280x800.png`: "Decide site by site." The Sites settings, with the states of the dot.
 
