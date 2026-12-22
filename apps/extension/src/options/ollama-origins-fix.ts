@@ -3,8 +3,7 @@ import { Option } from "@lambe/kernel/option";
 export type FixNote = "linuxEdit" | "macosRestart" | "windowsRestart";
 
 export type FixStep =
-  | { kind: "command"; text: string }
-  | { kind: "note"; note: FixNote; line: Option<string> };
+  { kind: "command"; text: string } | { kind: "note"; note: FixNote; line: Option<string> };
 
 export interface FixGuide {
   os: "linux" | "macos" | "windows";

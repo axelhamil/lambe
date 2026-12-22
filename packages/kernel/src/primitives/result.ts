@@ -1,6 +1,5 @@
 type ResultState<T, E> =
-  | { readonly kind: "ok"; readonly value: T }
-  | { readonly kind: "fail"; readonly error: E };
+  { readonly kind: "ok"; readonly value: T } | { readonly kind: "fail"; readonly error: E };
 
 export class Result<T, E = string> {
   public readonly isSuccess: boolean;

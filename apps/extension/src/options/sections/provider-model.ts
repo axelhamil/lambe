@@ -31,10 +31,7 @@ interface OriginDenied {
 }
 
 export type ProviderSaveError =
-  | OriginDenied
-  | { code: "BASE_URL_INVALID" }
-  | { code: "MODEL_REQUIRED" }
-  | SettingsProblem;
+  OriginDenied | { code: "BASE_URL_INVALID" } | { code: "MODEL_REQUIRED" } | SettingsProblem;
 
 export type SaveResult = Result<void, ProviderSaveError>;
 
