@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { textNodeCount, textSlots } from "./block-translation";
+import { textSlots } from "./block-translation";
 import type { InlineNode } from "./inline-node";
 
 describe("textSlots", () => {
@@ -20,6 +20,5 @@ describe("textSlots", () => {
     ];
 
     expect(textSlots(nodes)).toEqual(["a", "b", "c", "d", "e"]);
-    expect(textNodeCount(nodes)).toBe(5);
   });
 });

@@ -55,7 +55,7 @@ function hardSplit(word: string, fits: (text: string) => boolean): string[] {
   return pack(Array.from(word), fits, (left, right) => left + right);
 }
 
-function splitTextBy(text: string, fits: (text: string) => boolean): string[] {
+function splitText(text: string, fits: (text: string) => boolean): string[] {
   const units = textSentences(text).flatMap((sentence) => {
     if (fits(sentence)) return [sentence];
 
@@ -65,10 +65,6 @@ function splitTextBy(text: string, fits: (text: string) => boolean): string[] {
   });
 
   return pack(units, fits, (left, right) => left + right);
-}
-
-export function splitText(text: string, maxTokens: number): string[] {
-  return splitTextBy(text, (piece) => estimateTokens(piece) <= maxTokens);
 }
 
 function projectionOf(node: InlineNode): string {
@@ -172,7 +168,7 @@ export function splitNodes(
     if (chunk.length !== 1 || only?.kind !== "text")
       return Result.fail({ code: "SEGMENT_TOO_LONG" });
 
-    const pieces = splitTextBy(only.text, (text) => fits([{ kind: "text", text }]));
+    const pieces = splitText(only.text, (text) => fits([{ kind: "text", text }]));
     units.push(...pieces.map((text): InlineNode[] => [{ kind: "text", text }]));
   }
 

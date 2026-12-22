@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { textSlots } from "../block/block-translation";
 import type { InlineNode } from "../block/inline-node";
 import { toMarkup } from "../markup/markup";
 import { estimateTokens } from "./budget";
-import { splitNodes, splitText } from "./split";
+import { splitNodes } from "./split";
 
 const sentences = (count: number, label: string): string =>
   Array.from(
@@ -11,6 +12,11 @@ const sentences = (count: number, label: string): string =>
   ).join(" ");
 
 const markupOf = (pieces: InlineNode[][]): string => pieces.map(toMarkup).join(" ");
+
+const textPieces = (text: string, maxTokens: number): string[] =>
+  splitNodes([{ kind: "text", text }], maxTokens)
+    .getValue()
+    .map((piece) => textSlots(piece).join(""));
 
 describe("splitNodes", () => {
   test("splits_a_9000_char_paragraph_into_pieces_under_budget", () => {
@@ -67,19 +73,19 @@ describe("splitNodes", () => {
   });
 });
 
-describe("splitText", () => {
-  test("splitText_prefers_sentence_boundaries", () => {
+describe("splitNodes on a single text", () => {
+  test("prefers_sentence_boundaries", () => {
     const text = "One two three four. Five six seven eight. Nine ten.";
 
-    const pieces = splitText(text, 10);
+    const pieces = textPieces(text, 10);
 
     expect(pieces).toEqual(["One two three four. ", "Five six seven eight. ", "Nine ten."]);
   });
 
-  test("splitText_falls_back_to_whitespace_inside_a_long_sentence", () => {
+  test("falls_back_to_whitespace_inside_a_long_sentence", () => {
     const text = "alpha beta gamma delta epsilon zeta eta theta";
 
-    const pieces = splitText(text, 5);
+    const pieces = textPieces(text, 5);
 
     expect(pieces.join("")).toBe(text);
     expect(pieces.every((piece) => estimateTokens(piece) <= 5)).toBe(true);
@@ -87,10 +93,10 @@ describe("splitText", () => {
     expect(pieces[0]).toBe("alpha beta ");
   });
 
-  test("splitText_hard_splits_a_word_longer_than_budget", () => {
+  test("hard_splits_a_word_longer_than_budget", () => {
     const word = "x".repeat(20);
 
-    const pieces = splitText(`ok ${word}`, 3);
+    const pieces = textPieces(`ok ${word}`, 3);
 
     expect(pieces.join("")).toBe(`ok ${word}`);
     expect(pieces.every((piece) => estimateTokens(piece) <= 3)).toBe(true);

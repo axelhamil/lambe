@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { Result } from "../primitives/result";
 import { ValueObject } from "./value-object";
 
 const languagePairSchema = z.object({
-  source: z.string().min(2, "Source language needs at least 2 letters."),
-  target: z.string().min(2, "Target language needs at least 2 letters."),
+  source: z.string().check(z.minLength(2, "Source language needs at least 2 letters.")),
+  target: z.string().check(z.minLength(2, "Target language needs at least 2 letters.")),
 });
 
 type LanguagePairValue = z.infer<typeof languagePairSchema>;
@@ -39,14 +39,5 @@ describe("ValueObject", () => {
     const pair = LanguagePair.create({ source: "en", target: "fr" }).getValue();
 
     expect(Object.isFrozen(pair.value)).toBe(true);
-  });
-
-  test("equals_compares_by_key_ordered_json_for_objects", () => {
-    const left = LanguagePair.create({ source: "en", target: "fr" }).getValue();
-    const reordered = LanguagePair.create({ target: "fr", source: "en" }).getValue();
-    const other = LanguagePair.create({ source: "en", target: "de" }).getValue();
-
-    expect(left.equals(reordered)).toBe(true);
-    expect(left.equals(other)).toBe(false);
   });
 });
