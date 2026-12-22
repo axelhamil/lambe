@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
 import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
+import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY } from "../settings/settings-store";
+import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
+import { CAPTION_PANEL_TAG } from "../youtube/controls-lift";
 import { startYoutube } from "./youtube";
 
 const YOUTUBE_FIXTURES = "../../../../packages/translation/fixtures/youtube";
@@ -175,5 +178,43 @@ describe("youtube captions", () => {
     expect(document.querySelector("lambe-captions")).toBeNull();
     expect(player.classList.contains(YOUTUBE_SELECTORS.nativeHiddenClass)).toBe(false);
     expect(video().currentTime).toBe(5);
+  });
+
+  test("a_background_and_a_channel_chosen_in_the_player_are_kept", async () => {
+    const channelId = "UCAuUUnT6oDeKwE6v1NGQxug";
+
+    Object.assign(element(YOUTUBE_SELECTORS.player), {
+      getPlayerResponse: () => ({
+        videoDetails: { videoId: "dQw4w9WgXcQ", channelId, author: "TED" },
+      }),
+    });
+    answerVideoQuestions(document);
+    await startOnVideo();
+    element(".lambe-ytp-button").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+    );
+    await settled();
+
+    const choose = async (name: string): Promise<void> => {
+      [
+        ...(document
+          .querySelector(CAPTION_PANEL_TAG)
+          ?.shadowRoot?.querySelectorAll<HTMLElement>("[role=radio], [role=switch]") ?? []),
+      ]
+        .find((control) => control.getAttribute("aria-label") === name)
+        ?.click();
+      await settled();
+    };
+
+    await choose(t("youtube.background.full"));
+    await choose(t("youtube.start.channel"));
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect(settings.captionStyle.background).toBe("full");
+    expect(settings.captionStart).toEqual({
+      always: false,
+      channels: [{ id: channelId, name: "TED" }],
+    });
   });
 });

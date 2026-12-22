@@ -36,7 +36,10 @@ const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No k
 
 const requestSchema = z.object({
   requestId: z.string(),
-  payload: z.object({ segments: z.array(z.object({ id: z.string(), markup: z.string() })) }),
+  payload: z.object({
+    target: z.string(),
+    segments: z.array(z.object({ id: z.string(), markup: z.string() })),
+  }),
 });
 
 type SentRequest = z.infer<typeof requestSchema>["payload"];
@@ -380,6 +383,34 @@ describe("page content", () => {
       translated: ["FORKS SHARE CODE WITH UPSTREAM."],
       left: ["Forks share code with upstream."],
     });
+  });
+
+  test("a_language_chosen_in_the_panel_is_for_this_page_and_leaves_the_default", async () => {
+    const asked: string[] = [];
+
+    await startContentWith({}, (request) => {
+      asked.push(request.target);
+
+      return inCapitals(request);
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const panel = document.querySelector("lambe-panel")?.shadowRoot;
+
+    panel
+      ?.querySelector("[aria-haspopup=menu]")
+      ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settled();
+    await click(
+      [...(panel?.querySelectorAll("[role=menuitemradio]") ?? [])].find(
+        ({ textContent }) => textContent === "English",
+      ),
+    );
+    await settled();
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect({ asked, kept: settings.target }).toEqual({ asked: ["fr", "en"], kept: "fr" });
   });
 
   test("a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule", async () => {
