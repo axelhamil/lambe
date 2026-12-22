@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { mountCaptionOverlay } from "./caption-overlay";
-import { CAPTION_PANEL_TAG } from "./controls-lift";
+import { CAPTION_PANEL_TAG, FAILURE_NOTICE_TAG } from "./controls-lift";
 
 const FIXTURE = readFileSync(
   new URL("../../../../packages/translation/fixtures/youtube/watch-player.html", import.meta.url),
@@ -65,11 +65,13 @@ function host(): Element {
   return element("lambe-captions");
 }
 
-function controlsLift(): string {
+function hostProperty(name: string): string {
   const found = host();
 
-  return found instanceof HTMLElement ? found.style.getPropertyValue("--lambe-controls-lift") : "";
+  return found instanceof HTMLElement ? found.style.getPropertyValue(name) : "";
 }
+
+const controlsLift = (): string => hostProperty("--lambe-controls-lift");
 
 function shownText(): string[] {
   const lines = host().shadowRoot?.querySelectorAll(".line") ?? [];
@@ -277,6 +279,27 @@ describe("caption overlay", () => {
 
     expect(host().getAttribute("data-controls")).toBe("shown");
     expect(controlsLift()).toBe("164px");
+
+    overlay.destroy();
+  });
+
+  test("captions_stay_below_the_failure_notice_while_it_shows", async () => {
+    const player = element(YOUTUBE_SELECTORS.player);
+    const overlay = mountCaptionOverlay(document);
+    const notice = document.createElement(FAILURE_NOTICE_TAG);
+    const drop = (): string => hostProperty("--lambe-notice-drop");
+
+    placeAt(player, 100, 544);
+    placeAt(notice, 112, 54);
+    player.append(notice);
+    await flushMutations();
+
+    expect(drop()).toBe("66px");
+
+    notice.remove();
+    await flushMutations();
+
+    expect(drop()).toBe("0px");
 
     overlay.destroy();
   });

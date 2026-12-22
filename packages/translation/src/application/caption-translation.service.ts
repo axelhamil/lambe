@@ -206,8 +206,8 @@ export class CaptionTranslationService extends ViewStateSource {
     this.turnOff(true);
   }
 
-  public retry(): void {
-    if (!this.active || this.views.current().kind !== "error") return;
+  public retry(): boolean {
+    if (!this.active || this.views.current().kind !== "error") return false;
 
     this.automatic = false;
 
@@ -216,10 +216,12 @@ export class CaptionTranslationService extends ViewStateSource {
     if (track !== undefined) {
       this.startSession(track);
 
-      return;
+      return true;
     }
 
     this.begin(this.deps.surface.videoId(), this.deps.surface.reloadCaptions());
+
+    return this.views.isShowingTranslation();
   }
 
   public jump(jump: SentenceJump): void {

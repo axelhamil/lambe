@@ -2,6 +2,7 @@ import type { ViewState } from "@lambe/translation/application/view-state";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { type FailureAction, type FailureAdvice, failureAdvice } from "../i18n/failure-advice";
 import type { UiText } from "../i18n/ui-text";
+import { FAILURE_NOTICE_TAG } from "./controls-lift";
 import noticeCss from "./failure-notice.css?raw";
 import { keepFromPlayer } from "./keep-from-player";
 import { svgElement } from "./svg-element";
@@ -16,7 +17,6 @@ export interface FailureNotice {
   destroy(): void;
 }
 
-const HOST_TAG = "lambe-failure-notice";
 const CROSS_PATH = "M4 4l8 8M12 4l-8 8";
 
 function createCross(doc: Document): SVGElement {
@@ -48,7 +48,7 @@ export function mountFailureNotice(
   events: FailureNoticeEvents,
   text: UiText,
 ): FailureNotice {
-  const host = doc.createElement(HOST_TAG);
+  const host = doc.createElement(FAILURE_NOTICE_TAG);
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
   const notice = doc.createElement("div");

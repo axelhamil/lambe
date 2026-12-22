@@ -1,5 +1,6 @@
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
+import { isOrphaned } from "./orphan-watch";
 
 export async function followSettings(
   store: SettingsStore,
@@ -10,5 +11,7 @@ export async function followSettings(
 
   listener(settings);
 
-  return stop;
+  return () => {
+    if (!isOrphaned()) stop();
+  };
 }

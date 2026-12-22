@@ -119,6 +119,12 @@ button:focus-visible {
   }
 }
 
+@container (width < 640px) {
+  :host-context(.lambe-panel-open) .notice {
+    display: none;
+  }
+}
+
 @container (width < 450px) {
   .notice {
     margin-left: calc(var(--lambe-notice-side) - var(--lambe-notice-cards-button));

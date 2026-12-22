@@ -6,7 +6,7 @@ import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import type { CaptionStyle } from "../settings/caption-style";
 import { mountCaptionPanel } from "./caption-panel";
 import type { Direction } from "./caption-place";
-import { CAPTION_PANEL_TAG } from "./controls-lift";
+import { CAPTION_PANEL_TAG, FAILURE_NOTICE_TAG } from "./controls-lift";
 
 const FIXTURE = readFileSync(
   new URL("../../../../packages/translation/fixtures/youtube/watch-player.html", import.meta.url),
@@ -42,6 +42,13 @@ function button(label: string): HTMLButtonElement {
   if (found === undefined) throw new Error(`panel lacks ${label}`);
 
   return found;
+}
+
+function userClick(target: Element): void {
+  const click = new MouseEvent("click", { bubbles: true, composed: true });
+
+  Object.defineProperty(click, "isTrusted", { value: true });
+  target.dispatchEvent(click);
 }
 
 const mountOpen = () => {
@@ -115,14 +122,51 @@ describe("caption panel", () => {
     const video = element(YOUTUBE_SELECTORS.video);
 
     video.addEventListener("click", pause);
-    video.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    userClick(video);
 
     expect(document.querySelector(CAPTION_PANEL_TAG)).toBeNull();
     expect(pause).not.toHaveBeenCalled();
 
-    video.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    userClick(video);
 
     expect(pause).toHaveBeenCalledTimes(1);
+
+    panel.destroy();
+  });
+
+  test("a_click_made_by_a_script_leaves_it_open", () => {
+    const { panel } = mountOpen();
+
+    element(YOUTUBE_SELECTORS.subtitlesButton).click();
+    element(".ytp-settings-button").click();
+
+    expect(document.querySelector(CAPTION_PANEL_TAG)).not.toBeNull();
+
+    panel.destroy();
+  });
+
+  test("a_click_on_the_failure_notice_closes_it_and_still_counts", () => {
+    const { panel } = mountOpen();
+    const notice = document.createElement(FAILURE_NOTICE_TAG);
+    const onRetry = mock(() => {});
+
+    notice.addEventListener("click", onRetry);
+    element(YOUTUBE_SELECTORS.player).append(notice);
+    userClick(notice);
+
+    expect(document.querySelector(CAPTION_PANEL_TAG)).toBeNull();
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    panel.destroy();
+  });
+
+  test("another_video_closes_it", () => {
+    const { panel, onToggle } = mountOpen();
+
+    document.dispatchEvent(new Event(YOUTUBE_SELECTORS.navigateFinishEvent));
+
+    expect(document.querySelector(CAPTION_PANEL_TAG)).toBeNull();
+    expect(onToggle.mock.calls).toEqual([[true], [false]]);
 
     panel.destroy();
   });

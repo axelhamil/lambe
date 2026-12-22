@@ -15,7 +15,7 @@ import {
   type CaptionStartView,
   createStartRow,
 } from "./caption-start-row";
-import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
+import { CAPTION_PANEL_TAG, controlsLift, FAILURE_NOTICE_TAG } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
 import { createSentenceHint } from "./sentence-keys";
 import { svgElement } from "./svg-element";
@@ -60,7 +60,9 @@ const ARROWS: { direction: Direction; key: string; label: MessageKey }[] = [
 ];
 const TAB_STOPS =
   "input[type=radio]:checked, .step:not([hidden]) > input[type=checkbox], button:not([hidden])";
+const OPEN_CLASS = "lambe-panel-open";
 const OUTSIDE_EVENTS = ["click", "contextmenu"];
+const LEAVING_EVENTS = ["fullscreenchange", YOUTUBE_SELECTORS.navigateFinishEvent];
 
 function createSetting<T extends string>(
   doc: Document,
@@ -171,7 +173,7 @@ function createMover(
 }
 
 function isOnTheVideo(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
+  if (!(target instanceof Element) || target.closest(FAILURE_NOTICE_TAG) !== null) return false;
 
   return (
     target.closest(YOUTUBE_SELECTORS.player) !== null &&
@@ -255,6 +257,8 @@ export function mountCaptionPanel(
   };
 
   const onOutside = (event: Event): void => {
+    if (!event.isTrusted) return;
+
     const path = event.composedPath();
 
     if (path.includes(host) || (opener !== undefined && path.includes(opener))) return;
@@ -274,17 +278,23 @@ export function mountCaptionPanel(
     const place = (): void =>
       host.style.setProperty("--lambe-controls-lift", `${controlsLift(player)}px`);
     const resizes = new ResizeObserver(place);
+    const leave = (): void => close(false);
 
     opener = from;
     listeners = opened;
     place();
+    player.classList.add(OPEN_CLASS);
     player.append(host);
     resizes.observe(player);
-    opened.signal.addEventListener("abort", () => resizes.disconnect());
+    opened.signal.addEventListener("abort", () => {
+      resizes.disconnect();
+      player.classList.remove(OPEN_CLASS);
+    });
 
     for (const type of OUTSIDE_EVENTS) window.addEventListener(type, onOutside, outside);
 
-    doc.addEventListener("fullscreenchange", () => close(false), { signal: opened.signal });
+    for (const type of LEAVING_EVENTS) doc.addEventListener(type, leave, { signal: opened.signal });
+
     events.onToggle(true);
     tabStops()[0]?.focus();
   };

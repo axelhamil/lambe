@@ -93,7 +93,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate and the captions of the YouTube videos the user translates, with the page or video title, description and headings as context. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.

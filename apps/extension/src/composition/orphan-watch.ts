@@ -7,6 +7,8 @@ const CHECK_MS = 1000;
 
 const liveExtensionId = (): string | undefined => chrome.runtime?.id;
 
+export const isOrphaned = (): boolean => liveExtensionId() === undefined;
+
 export function invalidateWhenOrphaned(
   ctx: Invalidatable,
   extensionId: () => string | undefined = liveExtensionId,
