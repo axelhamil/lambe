@@ -5,8 +5,8 @@ import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
   YOUTUBE_CSS,
+  YOUTUBE_HOSTS,
   YOUTUBE_MAIN_SCRIPT,
-  YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
 } from "./permissions";
 
@@ -31,7 +31,7 @@ describe("permissions", () => {
   });
 
   test("youtube_matches_can_be_requested_from_the_optional_hosts", () => {
-    for (const pattern of YOUTUBE_MATCHES) {
+    for (const pattern of YOUTUBE_HOSTS) {
       const scheme = pattern.slice(0, pattern.indexOf("://"));
 
       expect(OPTIONAL_HOSTS).toContain(`${scheme}://*/*`);

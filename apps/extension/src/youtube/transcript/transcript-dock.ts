@@ -1,5 +1,7 @@
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { controlsLift } from "../controls-lift";
+import { type PlayerStage, playerStage } from "../player-stage";
+import { dotCover } from "./dot-cover";
 
 export type Dock = "column" | "below" | "over";
 
@@ -9,6 +11,7 @@ interface Berth {
 }
 
 export interface TranscriptDock {
+  hasRoom(): boolean;
   attach(): boolean;
   release(): void;
 }
@@ -17,6 +20,7 @@ const WIDE_PLAYER_PX = 1000;
 const ROOM_PROPERTY = "--lambe-transcript-room";
 const HEIGHT_PROPERTY = "--lambe-transcript-height";
 const FOCUS_EVENTS = ["focusin", "pointerdown"];
+const DOT_PROPERTY = "--lambe-dot-cover";
 const LIFT_PROPERTY = "--lambe-controls-lift";
 
 function shown(doc: Document, selector: string): Element | undefined {
@@ -31,9 +35,11 @@ function isBeside(column: Element, player: DOMRect): boolean {
   return left >= player.right - 1 && top < player.bottom;
 }
 
-export function berthFor(doc: Document, player: Element): Berth | undefined {
-  const frame = player.getBoundingClientRect();
-  const over: Berth = { dock: "over", parent: player };
+export function berthFor(doc: Document, stage: PlayerStage): Berth | undefined {
+  if (stage.page === "shorts") return undefined;
+
+  const frame = stage.player.getBoundingClientRect();
+  const over: Berth = { dock: "over", parent: stage.element };
 
   if (doc.fullscreenElement) return over;
 
@@ -50,24 +56,27 @@ export function berthFor(doc: Document, player: Element): Berth | undefined {
 
 export function createTranscriptDock(host: HTMLElement, onMove: () => void): TranscriptDock {
   const doc = host.ownerDocument;
-  let player: HTMLElement | undefined;
+  let stage: PlayerStage | undefined;
   let focused: HTMLElement | undefined;
 
   const leaveRoom = (): void => {
-    player?.style.removeProperty(ROOM_PROPERTY);
+    stage?.element.style.removeProperty(ROOM_PROPERTY);
   };
 
-  const measure = (dock: Dock, frame: HTMLElement): void => {
+  const measure = (dock: Dock, docked: PlayerStage): void => {
+    const frame = docked.player;
+
     host.style.setProperty(
       HEIGHT_PROPERTY,
       `${Math.round(frame.getBoundingClientRect().height)}px`,
     );
-    host.style.setProperty(LIFT_PROPERTY, `${controlsLift(frame)}px`);
+    host.style.setProperty(LIFT_PROPERTY, `${controlsLift(docked)}px`);
+    host.style.setProperty(DOT_PROPERTY, `${dotCover(host)}px`);
 
     if (dock === "over") {
       const covered = frame.getBoundingClientRect().right - host.getBoundingClientRect().left;
 
-      frame.style.setProperty(ROOM_PROPERTY, `${Math.max(0, Math.round(covered))}px`);
+      docked.element.style.setProperty(ROOM_PROPERTY, `${Math.max(0, Math.round(covered))}px`);
     } else leaveRoom();
   };
 
@@ -84,15 +93,21 @@ export function createTranscriptDock(host: HTMLElement, onMove: () => void): Tra
   };
 
   return {
+    hasRoom() {
+      const found = playerStage(doc);
+
+      return found !== undefined && berthFor(doc, found) !== undefined;
+    },
     attach() {
-      const found = doc.querySelector(YOUTUBE_SELECTORS.player);
-      const berth = found === null ? undefined : berthFor(doc, found);
+      const found = playerStage(doc);
+      const berth = found && berthFor(doc, found);
 
-      if (!(found instanceof HTMLElement) || berth === undefined) return false;
+      if (found === undefined || berth === undefined) return false;
 
-      if (player !== found) leaveRoom();
+      if (stage?.player !== found.player) leaveRoom();
 
-      player = found;
+      stage = found;
+      host.setAttribute("data-page", found.page);
       host.setAttribute("data-dock", berth.dock);
 
       const moves = host.parentElement !== berth.parent;

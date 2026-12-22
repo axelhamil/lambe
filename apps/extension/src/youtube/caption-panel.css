@@ -51,6 +51,19 @@
   transition: opacity var(--lambe-panel-fade);
 }
 
+:host(:is([data-page="shorts"], [data-page="embed"])) {
+  --lambe-panel-below-controls: 56px;
+  --lambe-panel-fill: rgb(0 0 0 / 75%);
+
+  top: var(--lambe-panel-below-controls);
+  bottom: auto;
+  max-height: calc(100% - var(--lambe-panel-below-controls) - var(--lambe-panel-gap));
+}
+
+:host([data-page="shorts"]) {
+  --lambe-panel-below-controls: 72px;
+}
+
 @starting-style {
   :host {
     opacity: 0;
@@ -71,8 +84,13 @@
   gap: var(--lambe-panel-row-gap);
 }
 
+.setting[hidden] {
+  display: none;
+}
+
 .steps {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--lambe-step-gap);
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { YOUTUBE_MATCHES } from "../../permissions";
+import { YOUTUBE_EMBED_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "../../permissions";
 import { fakePermissionDeps } from "./testing/fake-permission-deps";
-import { youtubeModel } from "./youtube-model";
+import { lacksEmbeds, youtubeModel } from "./youtube-model";
 
 describe("youtube model", () => {
   test("enabling_requests_the_youtube_origin_then_saves", async () => {
@@ -11,7 +11,7 @@ describe("youtube model", () => {
 
     const changing = youtubeModel(fake.deps).setEnabled(true);
 
-    expect(fake.access.request).toHaveBeenCalledWith(YOUTUBE_MATCHES);
+    expect(fake.access.request).toHaveBeenCalledWith(YOUTUBE_HOSTS);
     expect(fake.storage.writes).toEqual([]);
 
     grant.resolve(true);
@@ -28,5 +28,18 @@ describe("youtube model", () => {
     expect(changed.getError()).toEqual({ code: "PERMISSION_DENIED" });
     expect((await fake.current()).youtube).toBe(false);
     expect(fake.storage.writes).toEqual([]);
+  });
+
+  test("someone_who_only_opened_youtube_is_offered_the_embedded_videos_without_losing_captions", async () => {
+    const fake = fakePermissionDeps({ youtube: true });
+    const settings = await fake.current();
+
+    expect(lacksEmbeds(settings, YOUTUBE_MATCHES)).toBe(true);
+    expect(lacksEmbeds(settings, YOUTUBE_HOSTS)).toBe(false);
+    expect(lacksEmbeds({ ...settings, youtube: false }, YOUTUBE_MATCHES)).toBe(false);
+
+    await youtubeModel(fake.deps).allowEmbeds();
+
+    expect(fake.access.request).toHaveBeenCalledWith(YOUTUBE_EMBED_HOSTS);
   });
 });

@@ -12,6 +12,7 @@ export class InMemoryCaptionSurface implements CaptionSurface {
   public adPlaying = false;
   public nativeHidden = false;
   public captionsAvailable = true;
+  public live = false;
 
   public constructor(
     public video: Option<VideoId>,
@@ -21,6 +22,10 @@ export class InMemoryCaptionSurface implements CaptionSurface {
 
   public videoId(): Option<VideoId> {
     return this.video;
+  }
+
+  public isLive(): boolean {
+    return this.live;
   }
 
   public playheadMs(): Option<number> {

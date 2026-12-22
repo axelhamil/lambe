@@ -1,11 +1,16 @@
 import type { ViewState } from "@lambe/translation/application/view-state";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { crossIcon } from "../brand/cross-icon";
-import { type FailureAction, type FailureAdvice, failureAdvice } from "../i18n/failure-advice";
+import {
+  type FailureAction,
+  type FailureAdvice,
+  failureAdvice,
+  isExpected,
+} from "../i18n/failure-advice";
 import type { UiText } from "../i18n/ui-text";
 import { FAILURE_NOTICE_TAG } from "./controls-lift";
 import noticeCss from "./failure-notice.css?raw";
 import { keepFromPlayer } from "./keep-from-player";
+import { playerStage, setOn } from "./player-stage";
 
 export interface FailureNoticeEvents {
   onRetry(): void;
@@ -48,7 +53,7 @@ export function mountFailureNotice(
   };
 
   const hide = (): void => {
-    const player = host.closest<HTMLElement>(YOUTUBE_SELECTORS.player);
+    const player = host.isConnected ? playerStage(doc)?.player : undefined;
     const focused = root.activeElement !== null;
 
     host.remove();
@@ -56,10 +61,10 @@ export function mountFailureNotice(
     if (focused) player?.focus();
   };
 
-  const show = ({ message, action }: FailureAdvice): void => {
-    const player = doc.querySelector(YOUTUBE_SELECTORS.player);
+  const show = ({ message, action }: FailureAdvice, calm: boolean): void => {
+    const stage = playerStage(doc);
 
-    if (player === null) return;
+    if (stage === undefined) return;
 
     const sentence = doc.createElement("p");
     const close = createButton(doc, "close", crossIcon(doc), hide);
@@ -67,10 +72,10 @@ export function mountFailureNotice(
       .map(({ kind, label }) => [createButton(doc, "action", label, run[kind])])
       .unwrapOr([]);
 
-    sentence.setAttribute("role", "alert");
+    sentence.setAttribute("role", calm ? "status" : "alert");
     close.setAttribute("aria-label", text.translate("failure.close"));
     notice.replaceChildren(sentence, ...actions, close);
-    player.append(host);
+    setOn(stage, host);
     sentence.textContent = message;
   };
 
@@ -81,7 +86,7 @@ export function mountFailureNotice(
 
   return {
     render(state) {
-      if (state.kind === "error") show(failureAdvice(state.error, text));
+      if (state.kind === "error") show(failureAdvice(state.error, text), isExpected(state.error));
       else hide();
     },
     destroy: hide,

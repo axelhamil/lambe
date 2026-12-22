@@ -1,5 +1,6 @@
 import { CaptionAutostartService } from "@lambe/translation/application/caption-autostart.service";
 import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
+import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import { PlayerVideoSource } from "@lambe/translation/infrastructure/youtube/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/translation/infrastructure/youtube/youtube-player-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -49,12 +50,13 @@ async function buildApp(
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
   const overlay = mountCaptionOverlay(document, onMove);
+  const videos = new PlayerVideoSource(document);
   const surface = new YoutubePlayerSurface({
     doc: document,
     window,
+    videos,
     log: createLogger(debugSetting(store)),
   });
-  const videos = new PlayerVideoSource(document);
   const captions = new CaptionTranslationService({
     surface,
     display: overlay,
@@ -132,7 +134,10 @@ export function startYoutube(ctx: ContentScriptContext): void {
       onToggle: (open) => {
         button.showStyleOpen(open);
 
-        if (open) changeStart((start) => start.show());
+        if (!open) return;
+
+        panel.offerTranscript(transcript.hasRoom());
+        changeStart((start) => start.show());
       },
       onNudge: (direction) => move((overlay) => overlay.nudge(direction)),
       onHome: () => move((overlay) => overlay.goHome()),
@@ -198,10 +203,12 @@ export function startYoutube(ctx: ContentScriptContext): void {
   };
   const toggle = (): void => {
     void app
-      .then(({ autostart, translator }) => {
-        translator.warmUp();
+      .then(async ({ autostart, captions, translator }) => {
+        const toggled = autostart.toggle();
 
-        return autostart.toggle();
+        if (isShowingTranslation(captions.state())) translator.warmUp();
+
+        await toggled;
       })
       .catch((cause: unknown) => console.error("Lambë could not toggle the captions.", cause));
   };

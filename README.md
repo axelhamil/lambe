@@ -33,6 +33,7 @@ Lambë adds a button to the player, left of the subtitles button. Click it and t
 - **Whole sentences.** Captions that share a sentence are translated together, then laid out on 2 lines at most.
 - **Ahead of the video.** Only the next minute is translated. If a line is late, the original shows in its place.
 - **Your style.** Right click the button for text size and background. Drag the captions where you want them.
+- **Shorts and embedded players too.** Live videos are not supported.
 - **By sentence.** `P` goes to the previous sentence, `R` replays, `N` goes to the next.
 - **On their own.** Captions can start translated on every video, or on the channels you pick. Off by default.
 

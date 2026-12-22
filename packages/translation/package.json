@@ -43,6 +43,7 @@
     "./infrastructure/providers/adaptive-concurrency-provider": "./src/infrastructure/providers/adaptive-concurrency-provider.ts",
     "./infrastructure/providers/ollama-provider": "./src/infrastructure/providers/ollama-provider.ts",
     "./infrastructure/providers/openai-compatible-provider": "./src/infrastructure/providers/openai-compatible-provider.ts",
+    "./infrastructure/youtube/player-page": "./src/infrastructure/youtube/player-page.ts",
     "./infrastructure/youtube/player-video-relay": "./src/infrastructure/youtube/player-video-relay.ts",
     "./infrastructure/youtube/player-video-source": "./src/infrastructure/youtube/player-video-source.ts",
     "./infrastructure/youtube/timedtext-channel": "./src/infrastructure/youtube/timedtext-channel.ts",

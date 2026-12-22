@@ -5,6 +5,7 @@ import { ChannelId } from "../../domain/caption/value-objects/channel-id.vo";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { WatchedVideo } from "../../domain/caption/watched-video";
 import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
+import { askPlayer } from "./ask-player";
 import { VIDEO_ANSWER_EVENT, VIDEO_QUESTION_EVENT } from "./player-video-relay";
 
 const GENERATED = "asr";
@@ -23,6 +24,9 @@ const playerSchema = z.object({
     videoId: z.string(),
     channelId: z.string().default(""),
     author: z.string().default(""),
+    title: z.string().default(""),
+    shortDescription: z.string().default(""),
+    isLive: z.boolean().default(false),
   }),
   captions: z.object({ playerCaptionsTracklistRenderer: tracksSchema.optional() }).optional(),
 });
@@ -31,7 +35,7 @@ type Tracks = z.output<typeof tracksSchema>;
 
 type Player = z.output<typeof playerSchema>;
 
-function playerOf(answer: unknown): Option<Player> {
+function playerFrom(answer: unknown): Option<Player> {
   if (typeof answer !== "string") return Option.none();
 
   try {
@@ -69,6 +73,10 @@ function videoOf({ videoDetails, captions }: Player): Option<WatchedVideo> {
     channel: channelId.isSuccess
       ? Option.some({ id: channelId.getValue(), name: videoDetails.author })
       : Option.none(),
+    title: videoDetails.title,
+    author: videoDetails.author,
+    description: videoDetails.shortDescription,
+    live: videoDetails.isLive,
     originalLanguages: codes
       .map((code) => LanguageCode.create(code))
       .flatMap((code) => (code.isSuccess ? [code.getValue()] : [])),
@@ -79,15 +87,11 @@ export class PlayerVideoSource implements WatchedVideoSource {
   public constructor(private readonly doc: Document) {}
 
   public current(): Option<WatchedVideo> {
-    let answer: unknown;
-    const receive = (event: Event): void => {
-      if (event instanceof CustomEvent) answer = event.detail;
-    };
+    const answer = askPlayer(this.doc, {
+      question: VIDEO_QUESTION_EVENT,
+      answer: VIDEO_ANSWER_EVENT,
+    });
 
-    this.doc.addEventListener(VIDEO_ANSWER_EVENT, receive, { once: true });
-    this.doc.dispatchEvent(new CustomEvent(VIDEO_QUESTION_EVENT));
-    this.doc.removeEventListener(VIDEO_ANSWER_EVENT, receive);
-
-    return playerOf(answer).flatMap(videoOf);
+    return playerFrom(answer).flatMap(videoOf);
   }
 }

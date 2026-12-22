@@ -18,6 +18,7 @@ import {
 } from "./caption-start-row";
 import { CAPTION_PANEL_TAG, controlsLift, FAILURE_NOTICE_TAG } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
+import { isOnTheVideo, playerStage, setOn } from "./player-stage";
 import { createSentenceHint } from "./sentence-keys";
 
 export interface CaptionPanelEvents extends CaptionStartEvents {
@@ -33,6 +34,7 @@ export interface CaptionPanel {
   render(style: CaptionStyle): void;
   renderStart(view: CaptionStartView): void;
   showTranscriptOpen(open: boolean): void;
+  offerTranscript(offered: boolean): void;
   destroy(): void;
 }
 
@@ -188,6 +190,10 @@ function createTranscriptRow(doc: Document, text: UiText, onPress: () => void) {
 
   return {
     row,
+    offer(offered: boolean): void {
+      row.hidden = !offered;
+      button.hidden = !offered;
+    },
     showOpen(open: boolean): void {
       const label = open ? "youtube.transcript.hideLabel" : "youtube.transcript.showLabel";
 
@@ -198,15 +204,6 @@ function createTranscriptRow(doc: Document, text: UiText, onPress: () => void) {
       button.setAttribute("aria-expanded", String(open));
     },
   };
-}
-
-function isOnTheVideo(target: EventTarget | null): boolean {
-  if (!(target instanceof Element) || target.closest(FAILURE_NOTICE_TAG) !== null) return false;
-
-  return (
-    target.closest(YOUTUBE_SELECTORS.player) !== null &&
-    target.closest(YOUTUBE_SELECTORS.chromeBottom) === null
-  );
 }
 
 export function mountCaptionPanel(
@@ -307,30 +304,37 @@ export function mountCaptionPanel(
 
     close(false);
 
-    if (event.type === "click" && isOnTheVideo(event.target)) event.stopImmediatePropagation();
+    if (event.type !== "click" || !(event.target instanceof Element)) return;
+
+    const stage = playerStage(doc);
+    const onNotice = event.target.closest(FAILURE_NOTICE_TAG) !== null;
+
+    if (stage !== undefined && !onNotice && isOnTheVideo(stage, event.target))
+      event.stopImmediatePropagation();
   };
 
   const open = (from: HTMLElement): void => {
-    const player = from.closest(YOUTUBE_SELECTORS.player);
+    const stage = playerStage(doc);
 
-    if (player === null) return;
+    if (stage === undefined) return;
 
     const opened = new AbortController();
+    const { player, element } = stage;
     const outside = { capture: true, signal: opened.signal };
     const place = (): void =>
-      host.style.setProperty("--lambe-controls-lift", `${controlsLift(player)}px`);
+      host.style.setProperty("--lambe-controls-lift", `${controlsLift(stage)}px`);
     const resizes = new ResizeObserver(place);
     const leave = (): void => close(false);
 
     opener = from;
     listeners = opened;
     place();
-    player.classList.add(OPEN_CLASS);
-    player.append(host);
+    element.classList.add(OPEN_CLASS);
+    setOn(stage, host);
     resizes.observe(player);
     opened.signal.addEventListener("abort", () => {
       resizes.disconnect();
-      player.classList.remove(OPEN_CLASS);
+      element.classList.remove(OPEN_CLASS);
     });
 
     for (const type of OUTSIDE_EVENTS) window.addEventListener(type, onOutside, outside);
@@ -362,6 +366,7 @@ export function mountCaptionPanel(
     render,
     renderStart: start.render,
     showTranscriptOpen: transcript.showOpen,
+    offerTranscript: transcript.offer,
     destroy() {
       close(false);
     },

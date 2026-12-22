@@ -30,6 +30,10 @@ function captureOf(event: Event): TimedtextCapture | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
+export function replayTimedtext(doc: Document): void {
+  doc.dispatchEvent(new CustomEvent(READY_EVENT));
+}
+
 export function listenTimedtext(
   doc: Document,
   onCapture: (capture: TimedtextCapture) => void,
@@ -41,7 +45,7 @@ export function listenTimedtext(
   };
 
   doc.addEventListener(TIMEDTEXT_EVENT, handle);
-  doc.dispatchEvent(new CustomEvent(READY_EVENT));
+  replayTimedtext(doc);
 
   return () => doc.removeEventListener(TIMEDTEXT_EVENT, handle);
 }

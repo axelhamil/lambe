@@ -9,7 +9,14 @@ import {
 import { mountCaptionMover } from "./caption-mover";
 import overlayCss from "./caption-overlay.css?raw";
 import type { Direction } from "./caption-place";
-import { CAPTION_PANEL_TAG, captionsLift, noticeDrop } from "./controls-lift";
+import {
+  CAPTION_PANEL_TAG,
+  captionsLift,
+  changingControls,
+  controlsShown,
+  noticeDrop,
+} from "./controls-lift";
+import { type PlayerStage, playerStage, setOn } from "./player-stage";
 
 export interface CaptionOverlay extends CaptionDisplay {
   restyle(style: CaptionStyle): void;
@@ -20,6 +27,7 @@ export interface CaptionOverlay extends CaptionDisplay {
 
 interface Binding {
   player: Element;
+  follow(stage: PlayerStage): void;
   release(): void;
 }
 
@@ -29,6 +37,7 @@ const STILL_EVENTS = ["pause", "seeked"];
 const LIFT_PROPERTY = "--lambe-controls-lift";
 const DROP_PROPERTY = "--lambe-notice-drop";
 const FIT_PROPERTY = "--lambe-caption-fit";
+const AD_CLASS = "lambe-ad";
 const WIDEST_SHARE = 0.98;
 
 export function mountCaptionOverlay(
@@ -80,9 +89,16 @@ export function mountCaptionOverlay(
     if (width > room) host.style.setProperty(FIT_PROPERTY, `${room / width}`);
   };
 
+  const clickBelow = (click: PointerEvent): void => {
+    const stage = playerStage(doc);
+    const controls = stage?.page === "embed" ? changingControls(stage) : null;
+
+    (controls ?? video())?.dispatchEvent(click);
+  };
+
   const mover = mountCaptionMover(host, box, {
     onMove: (place) => onMove?.(place),
-    onClick: (event) => video()?.dispatchEvent(new PointerEvent("click", event)),
+    onClick: (event) => clickBelow(new PointerEvent("click", event)),
   });
 
   const restyle = ({ size, background, place }: CaptionStyle): void => {
@@ -92,59 +108,86 @@ export function mountCaptionOverlay(
     mover.show(place);
   };
 
-  const mirror = (player: Element): void => {
-    const autohide = player.classList.contains(YOUTUBE_SELECTORS.autohideClass);
-    const clear = autohide && player.querySelector(CAPTION_PANEL_TAG) === null;
+  const mirror = (stage: PlayerStage): void => {
+    const { page, player, element } = stage;
+    const panelOpen = page === "watch" && player.querySelector(CAPTION_PANEL_TAG) !== null;
 
-    host.setAttribute("data-controls", clear ? "hidden" : "shown");
-    host.style.setProperty(LIFT_PROPERTY, `${captionsLift(player)}px`);
-    host.style.setProperty(DROP_PROPERTY, `${noticeDrop(player)}px`);
-    host.toggleAttribute("data-ad", player.classList.contains(YOUTUBE_SELECTORS.adShowingClass));
+    host.setAttribute("data-controls", controlsShown(stage) || panelOpen ? "shown" : "hidden");
+    host.style.setProperty(LIFT_PROPERTY, `${captionsLift(stage)}px`);
+    host.style.setProperty(DROP_PROPERTY, `${noticeDrop(stage)}px`);
+
+    const adShowing = player.classList.contains(YOUTUBE_SELECTORS.adShowingClass);
+
+    host.toggleAttribute("data-ad", adShowing);
+
+    if (element !== player) element.classList.toggle(AD_CLASS, adShowing);
   };
 
-  const attach = (player: Element): void => {
-    if (host.parentNode !== player) player.append(host);
-  };
-
-  const bind = (): void => {
-    const player = doc.querySelector(YOUTUBE_SELECTORS.player);
-
-    if (player === null) return;
-
-    if (binding?.player === player) {
-      attach(player);
-
-      return;
-    }
-
-    binding?.release();
-
+  const watchStage = (stage: PlayerStage): Binding => {
+    const { player, element } = stage;
     const listeners = new AbortController();
     const options = { capture: true, signal: listeners.signal };
+    let current = stage;
+    let controls: Element | null = null;
+    const changes = { attributes: true, attributeFilter: ["class"] };
     const observer = new MutationObserver(() => {
-      mirror(player);
-      attach(player);
+      mirror(current);
+      setOn(current, host);
     });
     const resizes = new ResizeObserver(() => {
-      mirror(player);
+      mirror(current);
       fit();
     });
 
     for (const type of PLAY_EVENTS) player.addEventListener(type, startLoop, options);
     for (const type of STILL_EVENTS) player.addEventListener(type, render, options);
 
-    observer.observe(player, { attributes: true, attributeFilter: ["class"], childList: true });
+    for (const watched of new Set([player, element]))
+      observer.observe(watched, { ...changes, childList: true });
+
     resizes.observe(player);
-    binding = {
+
+    return {
       player,
+      follow(next) {
+        current = next;
+        setOn(next, host);
+
+        const found = changingControls(next);
+
+        if (found === controls) return;
+
+        if (controls !== null) resizes.unobserve(controls);
+
+        controls = found;
+        mirror(next);
+
+        if (found === null) return;
+
+        observer.observe(found, changes);
+        resizes.observe(found);
+      },
       release() {
         listeners.abort();
+        element.classList.remove(AD_CLASS);
         observer.disconnect();
         resizes.disconnect();
       },
     };
-    attach(player);
-    mirror(player);
+  };
+
+  const bind = (): void => {
+    const stage = playerStage(doc);
+
+    if (stage === undefined) return;
+
+    if (binding?.player !== stage.player) {
+      binding?.release();
+      binding = watchStage(stage);
+      mirror(stage);
+    }
+
+    binding.follow(stage);
   };
 
   const render = (): void => {

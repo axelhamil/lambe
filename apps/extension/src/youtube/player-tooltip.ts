@@ -1,4 +1,4 @@
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { playerStage, setOn } from "./player-stage";
 
 export interface PlayerTooltip {
   show(anchor: Element, hint: string, failed: boolean): void;
@@ -8,6 +8,7 @@ export interface PlayerTooltip {
 
 const TOOLTIP_CLASS = "lambe-ytp-tooltip";
 const TOOLTIP_GAP = 22;
+const TOOLTIP_GAP_BELOW = 8;
 const TOOLTIP_EDGE = 12;
 
 export function mountPlayerTooltip(doc: Document): PlayerTooltip {
@@ -28,19 +29,19 @@ export function mountPlayerTooltip(doc: Document): PlayerTooltip {
     );
 
     tooltip.style.setProperty("--lambe-ytp-tooltip-left", `${left}px`);
-    tooltip.style.setProperty(
-      "--lambe-ytp-tooltip-top",
-      `${box.top - frame.top - TOOLTIP_GAP - tooltip.offsetHeight}px`,
-    );
+    const above = box.top - frame.top - TOOLTIP_GAP - tooltip.offsetHeight;
+    const top = above < 0 ? box.bottom - frame.top + TOOLTIP_GAP_BELOW : above;
+
+    tooltip.style.setProperty("--lambe-ytp-tooltip-top", `${top}px`);
   };
 
   return {
     show(anchor, hint, failed) {
-      const player = anchor.closest(YOUTUBE_SELECTORS.player);
+      const stage = playerStage(doc);
 
-      if (player === null) return;
+      if (stage === undefined) return;
 
-      if (tooltip.parentElement !== player) player.append(tooltip);
+      setOn(stage, tooltip);
 
       tooltip.textContent = hint;
       tooltip.style.setProperty("--lambe-ytp-tooltip-left", "0px");
@@ -49,7 +50,7 @@ export function mountPlayerTooltip(doc: Document): PlayerTooltip {
       else tooltip.removeAttribute("data-state");
 
       tooltip.hidden = false;
-      place(player, anchor);
+      place(stage.player, anchor);
     },
     hide() {
       tooltip.hidden = true;

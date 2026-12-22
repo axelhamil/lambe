@@ -33,6 +33,7 @@ Lambë ajoute un bouton au lecteur, à gauche de celui des sous-titres. Un clic 
 - **Des phrases entières.** Les sous-titres d'une même phrase sont traduits ensemble, puis répartis sur 2 lignes au plus.
 - **En avance sur la vidéo.** Seule la minute qui suit est traduite. Si une ligne est en retard, l'originale s'affiche à sa place.
 - **À votre goût.** Un clic droit sur le bouton règle la taille du texte et le fond. Glissez les sous-titres où vous voulez.
+- **Les Shorts et les lecteurs intégrés aussi.** Les vidéos en direct ne sont pas prises en charge.
 - **Phrase par phrase.** `P` revient à la phrase précédente, `R` la rejoue, `N` passe à la suivante.
 - **Automatiques.** Ils peuvent démarrer traduits sur toutes les vidéos, ou sur les chaînes de votre choix. Désactivé par défaut.
 
