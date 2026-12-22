@@ -70,19 +70,18 @@ describe("instructionPrompt", () => {
   test("caption_brief_puts_video_context_in_system", () => {
     const captionBrief: CaptionBrief = {
       kind: "captions",
+      videoId: "dQw4w9WgXcQ",
       host: "www.youtube.com",
-      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      title: "How forks work",
-      channel: "Git Weekly",
-      description: "",
+      topics: ["forks", "Git Weekly"],
       generated: false,
       preceding: ["So you want a fork."],
+      known: [],
     };
     const messages = instructionPrompt.build({ ...input, brief: captionBrief });
     const system = messages[0]?.content ?? "";
 
     expect(messages.map((message) => message.role)).toEqual(["system", "user"]);
-    expect(system).toContain('Video: "How forks work" by Git Weekly on www.youtube.com.');
+    expect(system).toContain("Subjects of the video: forks, Git Weekly.");
     expect(system).toContain("natural spoken French, short enough");
     expect(system).toContain(
       "Previous lines, for context only, do not translate them: So you want a fork.",
@@ -112,13 +111,12 @@ describe("instructionPrompt", () => {
   test("caption_prompt_ignores_guidelines", () => {
     const captionBrief: CaptionBrief = {
       kind: "captions",
+      videoId: "dQw4w9WgXcQ",
       host: "www.youtube.com",
-      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      title: "How forks work",
-      channel: "Git Weekly",
-      description: "",
+      topics: ["forks", "Git Weekly"],
       generated: false,
       preceding: [],
+      known: [],
     };
     const captions = { ...input, brief: captionBrief };
 
@@ -132,13 +130,12 @@ describe("instructionPrompt", () => {
     (prompt) => {
       const captionBrief: CaptionBrief = {
         kind: "captions",
+        videoId: "dQw4w9WgXcQ",
         host: "www.youtube.com",
-        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        title: "How forks work",
-        channel: "Git Weekly",
-        description: "",
+        topics: ["forks", "Git Weekly"],
         generated: false,
         preceding: [],
+        known: [],
       };
       const segments = [
         { n: 1, markup: "Here it is.", shortening: { maxLength: 12, draft: "Voici donc." } },

@@ -60,13 +60,12 @@ describe("translate batch contract", () => {
       ],
       brief: {
         kind: "captions",
+        videoId: "dQw4w9WgXcQ",
         host: "www.youtube.com",
-        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        title: "How forks work",
-        channel: "Git Weekly",
-        description: "A short tour.",
+        topics: ["forks", "Git Weekly"],
         generated: true,
         preceding: ["So you want a fork."],
+        known: [{ source: "A fork is a copy.", translation: "Un fork est une copie." }],
       },
     };
     const message = JSON.parse(JSON.stringify(translateMessage("8", captions)));

@@ -4,7 +4,7 @@ import type {
   CaptionSurfaceListener,
 } from "../../application/ports/caption-surface";
 import type { DebugLog } from "../../application/ports/debug-log";
-import type { CaptionBrief } from "../../domain/caption/caption-brief";
+import type { VideoBrief } from "../../domain/caption/caption-brief";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import { cleanText } from "../dom/clean-text";
 import { parseTimedtext, type TimedtextCapture } from "./json3-track";
@@ -58,7 +58,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
     return Option.some(Math.round(video.currentTime * 1000));
   }
 
-  readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {
+  readBrief(): VideoBrief {
     const { window } = this.deps;
     const metadata = this.currentMetadata();
     const read = (selector: string): string =>

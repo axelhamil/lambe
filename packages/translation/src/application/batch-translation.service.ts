@@ -136,6 +136,10 @@ function worthRetrying(piece: Piece, code: SegmentFailureCode): boolean {
   return code === "RESPONSE_MISSING_SEGMENT" || !PLACEHOLDER.test(piece.markup);
 }
 
+function cacheScopeOf(brief: ContentBrief): string {
+  return brief.kind === "captions" ? `${brief.host}/${brief.videoId}` : brief.host;
+}
+
 function identityOf({ markup, shortening }: SegmentRequest): string {
   return JSON.stringify([markup, shortening?.maxLength, shortening?.draft]);
 }
@@ -476,7 +480,7 @@ export class BatchTranslationService {
         sourceMarkup: markup,
         source: request.source,
         target: request.target,
-        host: request.brief.host,
+        scope: cacheScopeOf(request.brief),
         providerId: this.deps.provider.id,
         model: this.deps.provider.model,
         promptVersion: promptVersionOf(request.brief, guidelinesId),

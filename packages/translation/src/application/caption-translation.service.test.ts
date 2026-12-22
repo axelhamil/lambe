@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { VideoBrief } from "../domain/caption/caption-brief";
 import { noCaptions } from "../domain/caption/caption-error";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import type { CaptionTrack, TimedText } from "../domain/caption/caption-track";
@@ -32,13 +32,21 @@ const VIDEO = videoId("dQw4w9WgXcQ");
 
 const OTHER = videoId("9bZkp7q19f0");
 
-const BRIEF: Omit<CaptionBrief, "generated" | "preceding"> = {
+const BRIEF: VideoBrief = {
   kind: "captions",
   host: "www.youtube.com",
   url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
   title: "Never Gonna Give You Up",
   channel: "Rick Astley",
   description: "The official video for Never Gonna Give You Up.",
+};
+
+const SPOKEN = {
+  kind: "captions",
+  videoId: VIDEO.value,
+  host: BRIEF.host,
+  generated: true,
+  topics: [],
 };
 
 const cue = (index: number, word: string): TimedText => ({
@@ -926,14 +934,44 @@ describe("CaptionTranslationService", () => {
       [sentence(0), sentence(1)],
       [sentence(2)],
     ]);
-    expect(requests().map((request) => request.brief)).toEqual([
-      { ...BRIEF, generated: true, preceding: [sentence(1), sentence(2)] },
-      { ...BRIEF, generated: true, preceding: [sentence(2), sentence(3)] },
-      { ...BRIEF, generated: true, preceding: [] },
-      { ...BRIEF, generated: true, preceding: [sentence(0), sentence(1)] },
+    expect(requests().map(({ brief }) => brief)).toMatchObject([
+      { ...SPOKEN, preceding: [sentence(1), sentence(2)] },
+      { ...SPOKEN, preceding: [sentence(2), sentence(3)] },
+      { ...SPOKEN, preceding: [] },
+      { ...SPOKEN, preceding: [sentence(0), sentence(1)] },
     ]);
     expect(requests()[0]?.source.unwrap().value).toBe("en");
     expect(requests().every((request) => request.cachePolicy === "use")).toBe(true);
+  });
+
+  test("requests_carry_the_known_translation_of_their_terms_within_the_same_video", async () => {
+    const { service, load, seek, navigate, requests } = setup({ sentencesPerRequest: 1 });
+    const spoken = (video: VideoId, texts: string[]): CaptionTrack => ({
+      ...manualTrack(0, { video }),
+      units: texts.map((text, index) => ({ ...cue(index, ""), text })),
+    });
+    const knownFor = (markup: string) =>
+      requests().flatMap(({ segments, brief }) =>
+        brief.kind === "captions" && segments[0]?.markup === markup ? [brief.known] : [],
+      );
+    load(spoken(VIDEO, ["The paddle turns.", "Rain falls today.", "One paddle broke."]));
+
+    await service.toggle();
+    await service.whenIdle();
+    navigate(OTHER);
+    load(spoken(OTHER, ["Buy one paddle.", "Nice paddle indeed."]));
+    seek(0);
+    await service.whenIdle();
+
+    const first = { source: "The paddle turns.", translation: "fr The paddle turns." };
+
+    expect(knownFor("The paddle turns.")).toEqual([[]]);
+    expect(knownFor("Rain falls today.")).toEqual([[]]);
+    expect(knownFor("One paddle broke.")).toEqual([[first]]);
+    expect(knownFor("Buy one paddle.")).toEqual([[]]);
+    expect(knownFor("Nice paddle indeed.")).toEqual([
+      [{ source: "Buy one paddle.", translation: "fr Buy one paddle." }],
+    ]);
   });
 
   test("sentences_of_a_batch_that_always_fails_stay_original_and_the_rest_is_translated", async () => {
@@ -1014,9 +1052,10 @@ describe("CaptionTranslationService", () => {
     const flat = (texts: string[]): string => texts.join(" ").replaceAll("\n", " ");
 
     test("lines_too_fast_are_asked_again_once_in_batches_with_their_draft", async () => {
-      const { service, load, requests, texts, seek } = setup({
+      const { service, surface, load, requests, texts, seek } = setup({
         translate: answering(async (request) => outcomesWith(request, brief)),
       });
+      surface.brief = { ...BRIEF, title: "Sentence lengths" };
       load(fastTrack(4));
 
       await service.toggle();
@@ -1028,6 +1067,10 @@ describe("CaptionTranslationService", () => {
       expect(asked.map(({ segments }) => segments.map(({ id }) => id))).toEqual([
         ["0", "1", "2"],
         ["3"],
+      ]);
+      expect(asked.map(({ brief }) => brief)).toMatchObject([
+        { topics: ["Sentence"], known: [] },
+        { topics: ["Sentence"], known: [] },
       ]);
       expect(asked[0]?.segments[0]).toMatchObject({
         shortening: { maxLength: 30, draft: wordy("0") },
