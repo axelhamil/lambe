@@ -78,7 +78,7 @@ interface Harness {
 const NEAR_MARGIN = "100% 0px 100% 0px";
 const VIEWPORT_MARGIN = "0px";
 
-const harness = (realMutations: boolean): Harness => {
+const harness = (realMutations: boolean, msPerRead = 0): Harness => {
   const observers = new Map<string, FakeIntersections>();
   const clock = { now: 0 };
   const alarms = new Map<() => void, number>();
@@ -115,7 +115,11 @@ const harness = (realMutations: boolean): Harness => {
       after: (ms, callback) => {
         alarms.set(callback, clock.now + ms);
       },
-      now: () => clock.now,
+      now: () => {
+        clock.now += msPerRead;
+
+        return clock.now;
+      },
     },
   };
 };
@@ -540,6 +544,34 @@ describe("BlockWatcher on content revealed later", () => {
     stop();
 
     expect(reported()).toEqual(["Appearance settings"]);
+  });
+});
+
+describe("BlockWatcher on a burst", () => {
+  test("a_burst_is_announced_in_short_slices_without_losing_or_repeating_a_block", async () => {
+    const doc = new DOMParser().parseFromString(
+      "<!doctype html><html><body><main></main></body></html>",
+      "text/html",
+    );
+    const { ports } = harness(true, 1);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    const events = listener();
+    const texts = Array.from({ length: 100 }, (_, index) => `Paragraph ${index}`);
+    surface.scan();
+    const stop = surface.watch(events);
+
+    for (const text of texts) {
+      const paragraph = doc.createElement("p");
+
+      paragraph.append(text);
+      doc.querySelector("main")?.append(paragraph);
+    }
+    for (let frame = 0; frame < 10; frame += 1) await settle();
+    stop();
+    const slices = events.onBlocks.mock.calls.map(([blocks]) => blocks.map(textOf));
+
+    expect(Math.max(...slices.map(({ length }) => length))).toBeLessThanOrEqual(10);
+    expect(slices.flat()).toEqual(texts);
   });
 });
 

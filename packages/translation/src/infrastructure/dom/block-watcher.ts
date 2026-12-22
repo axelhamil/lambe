@@ -62,7 +62,7 @@ export function browserWatcherPorts(window: Window): WatcherPorts {
 
 interface Tracked {
   read: ReadBlock;
-  target: Element;
+  target: Element | null;
 }
 
 interface Touch {
@@ -90,6 +90,8 @@ const MUTATION_OPTIONS: MutationObserverInit = {
   characterData: true,
   subtree: true,
 };
+
+const SLICE_MS = 8;
 
 const ONE_SCREEN_AHEAD = "100% 0px 100% 0px";
 
@@ -165,7 +167,7 @@ export class BlockWatcher {
 
   public start(initial: ReadBlock[]): void {
     this.mutations.observe(this.deps.root, MUTATION_OPTIONS);
-    this.track(initial);
+    this.track(initial.map((read) => ({ read, target: watchTarget(read) })));
   }
 
   public stop(): void {
@@ -299,7 +301,7 @@ export class BlockWatcher {
     const added = [...roots].filter((root) => !isInside(this.waitingRoots, root));
 
     this.jobs.push(this.stepsOf(this.takeCalm(), added));
-    this.readAll();
+    this.readSlice();
     this.setAlarm();
   }
 
@@ -386,42 +388,52 @@ export class BlockWatcher {
     for (const root of roots) if (root.isConnected) yield* this.deps.reader.walk(root);
   }
 
-  private readAll(): void {
-    const reads: ReadBlock[] = [];
+  private readSlice(): void {
+    const { now } = this.deps.ports;
+    const deadline = now() + SLICE_MS;
+    const found: Tracked[] = [];
 
-    for (const job of this.jobs.splice(0)) {
-      for (const step of job) {
-        if (step.kind === "block") reads.push(step.read);
+    for (let job = this.jobs[0]; job; job = this.jobs[0]) {
+      const { value: step } = job.next();
 
-        if (step.kind !== "changed") continue;
+      if (!step) this.jobs.shift();
+      else this.take(step, found);
 
-        this.forget(step.ids);
-        this.wait(step.container, true);
-      }
+      if (now() >= deadline) break;
     }
 
-    this.announce(reads);
+    this.announce(found);
+
+    if (this.jobs.length > 0) this.requestRead();
   }
 
-  private announce(reads: ReadBlock[]): void {
-    if (reads.length === 0) return;
+  private take(step: ReadStep, found: Tracked[]): void {
+    if (step.kind === "block") found.push({ read: step.read, target: watchTarget(step.read) });
+
+    if (step.kind !== "changed") return;
+
+    this.forget(step.ids);
+    this.wait(step.container, true);
+  }
+
+  private announce(found: Tracked[]): void {
+    if (found.length === 0) return;
+
+    const reads = found.map(({ read }) => read);
 
     this.deps.onRead(reads);
-    this.deps.listener.onBlocks(reads.map((read) => read.block));
-    this.track(reads);
+    this.deps.listener.onBlocks(reads.map(({ block }) => block));
+    this.track(found);
   }
 
-  private track(reads: ReadBlock[]): void {
-    for (const read of reads) {
-      const target = watchTarget(read);
+  private track(found: Tracked[]): void {
+    for (const { read, target } of found) {
+      const { id } = read.block;
 
-      if (!target) {
-        this.deps.listener.onProximity(read.block.id, Option.none());
-        continue;
-      }
+      this.tracked.set(id.value, { read, target });
 
-      this.tracked.set(read.block.id.value, { read, target });
-      this.target(read.block.id, target);
+      if (target) this.target(id, target);
+      else this.deps.listener.onProximity(id, Option.none());
     }
   }
 
@@ -459,7 +471,7 @@ export class BlockWatcher {
 
       this.tracked.delete(value);
 
-      if (tracked) this.untarget(tracked.target, value);
+      if (tracked?.target) this.untarget(tracked.target, value);
     }
 
     this.deps.listener.onDetached(ids);
@@ -541,7 +553,7 @@ export class BlockWatcher {
       const tracked = this.tracked.get(key);
       const target = tracked && watchTarget(tracked.read);
 
-      if (!target || target === tracked.target) continue;
+      if (!tracked?.target || !target || target === tracked.target) continue;
 
       this.untarget(tracked.target, key);
       tracked.target = target;
