@@ -194,6 +194,17 @@ describe("PortBatchTranslator", () => {
     expect(first?.port.disconnect).toHaveBeenCalledTimes(1);
   });
 
+  test("closing_after_the_extension_was_updated_is_not_a_failure", () => {
+    const { ports, translator } = setup();
+
+    void translator.translate(request);
+    ports[0]?.port.disconnect.mockImplementation(() => {
+      throw new Error("Extension context invalidated.");
+    });
+
+    expect(() => translator.close()).not.toThrow();
+  });
+
   test.each([
     ["reconnects_while_the_model_may_be_loaded", 30_000, 2],
     ["stays_away_once_the_model_is_gone", 300_000, 1],

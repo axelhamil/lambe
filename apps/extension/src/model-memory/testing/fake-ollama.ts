@@ -15,7 +15,12 @@ interface Running {
 export function fakeOllama(now: () => number) {
   const running = new Map<string, Running>();
   const deadlines: string[] = [];
-  const state = { loads: 0, down: false, onList: (): void => undefined };
+  const state = {
+    loads: 0,
+    down: false,
+    release: Promise.resolve(),
+    onList: (): void => undefined,
+  };
 
   const list = (): Response => {
     const models = [...running].map(([name, { contextTokens, expiresAt }]) => ({
@@ -29,8 +34,11 @@ export function fakeOllama(now: () => number) {
     return Response.json({ models });
   };
 
-  const chat = (body: unknown): Response => {
+  const chat = async (body: unknown): Promise<Response> => {
     const request = requestSchema.parse(JSON.parse(String(body)));
+
+    if (request.keep_alive === "0s") await state.release;
+
     const known = running.get(request.model);
     const contextTokens = request.options.num_ctx;
 

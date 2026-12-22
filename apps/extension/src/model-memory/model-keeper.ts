@@ -117,6 +117,8 @@ export class ModelKeeper {
 
     if (memory.isNone() || !(await this.isAbsent(target, memory.unwrap()))) return Result.ok();
 
+    await this.oldModelGone();
+
     const kept = await memory.unwrap().keepLoadedFor(RELEASE_AFTER_MS, contextTokens);
 
     if (kept.isFailure) {
@@ -130,6 +132,11 @@ export class ModelKeeper {
     this.enqueue(() => this.keep({ target, contextTokens, released: true, expiresAt }));
 
     return Result.ok();
+  }
+
+  private async oldModelGone(): Promise<void> {
+    this.review();
+    await Promise.race([this.whenIdle(), this.deps.pause(SETTLE_MS)]);
   }
 
   private async isAbsent(target: LeaseTarget, memory: ModelMemory): Promise<boolean> {
@@ -169,7 +176,7 @@ export class ModelKeeper {
 
     if (stayMs === (lease.released ? RELEASE_AFTER_MS : MODEL_KEEP_ALIVE_MS)) return;
 
-    if (stayMs < MODEL_KEEP_ALIVE_MS) await this.deps.pause(SETTLE_MS);
+    if (stayMs === RELEASE_AFTER_MS) await this.deps.pause(SETTLE_MS);
 
     if (stillWanted()) await this.reschedule(lease, stayMs, stillWanted);
   }

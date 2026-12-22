@@ -1,4 +1,4 @@
-import { flatClosest, flatParent } from "./flat-tree";
+import { flatClosest, flatParent, openRootOf } from "./flat-tree";
 
 const HIDDEN_COPY_SELECTOR = '[aria-hidden="true"]';
 
@@ -13,15 +13,30 @@ const found = new WeakSet<Element>();
 
 const compact = (text: string): string => text.replace(/\s+/gu, "");
 
+const outerOf = (el: Element): Element | null => el.parentElement ?? flatParent(el);
+
+function fieldsIn(tree: Element | ShadowRoot): Element[] {
+  const near = [...tree.children].flatMap((child) => [child, ...child.children]);
+  const roots = near.flatMap((el) => openRootOf(el) ?? []);
+
+  return [...tree.querySelectorAll(TYPED_FIELD_SELECTOR), ...roots.flatMap(fieldsIn)];
+}
+
+function fieldsOf(around: Element): Element[] {
+  const root = openRootOf(around);
+
+  return [...fieldsIn(around), ...(root ? fieldsIn(root) : [])];
+}
+
 function fieldsAround(el: Element): Element[] {
-  let around = el.parentElement;
+  let around = outerOf(el);
 
   for (let level = 0; around && level < FIELD_REACH; level += 1) {
-    const fields = [...around.querySelectorAll(TYPED_FIELD_SELECTOR)];
+    const fields = fieldsOf(around);
 
     if (fields.length > 0) return fields;
 
-    around = around.parentElement;
+    around = outerOf(around);
   }
 
   return [];

@@ -73,7 +73,7 @@ What you change most often, without leaving the page. Translating never needs it
 - **Translate to**: your target language, English, French and the ones you use most. A choice applies to this page at once and leaves your default alone; **More languages…** opens the settings.
 - **View**: the translation or the original.
 - **Translate the menus too**, when the page has text left in the original on purpose.
-- **Mode**, with Ollama: [Fast or Quality](#fast-or-quality), saved at once for all your pages. If this page is translated, it is translated again by the new model, without the cache; pages open in other tabs keep their text. If the model is not installed, nothing changes and the panel gives the `ollama pull` command to copy. Another Ollama model is named and kept until you choose a mode; with another kind of server, the panel only names the model.
+- **Mode**, with Ollama: [Fast or Quality](#fast-or-quality), saved at once for all your pages. If this page is translated, the new model translates it again, and going back to the previous mode uses the cache; pages open in other tabs keep their text. If the model is not installed, nothing changes and the panel gives the `ollama pull` command to copy. Another Ollama model is named and kept until you choose a mode; with another kind of server, the panel only names the model.
 - **Always translate this site**: on at once if Chrome already lets Lambë read the site, otherwise the settings open to ask for it.
 - **Hide the dot here**, and **Settings**.
 

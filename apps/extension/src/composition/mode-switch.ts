@@ -5,6 +5,7 @@ import { MODE_MODEL, type TranslationMode } from "../settings/translation-mode";
 
 export interface ModeSwitchDeps {
   installedModels(): Promise<string[] | undefined>;
+  currentModel(): string;
   save(model: string): Promise<boolean>;
   changed(): void;
 }
@@ -44,7 +45,10 @@ export function createModeSwitch(deps: ModeSwitchDeps): ModeSwitch {
         return;
       }
 
-      if (!(await deps.save(model)) && view === asking) show(REST);
+      const saved = await deps.save(model);
+      const nothingToAwait = !saved || deps.currentModel() === model;
+
+      if (nothingToAwait && view === asking) show(REST);
     },
     settle(model) {
       const asked = view.asked.filter((mode) => MODE_MODEL[mode] === model).isSome();

@@ -256,6 +256,21 @@ describe("page content", () => {
     });
   });
 
+  test("an_updated_extension_gives_the_page_back_as_the_site_wrote_it", async () => {
+    await startContentWith({}, inCapitals);
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const translated = texts();
+
+    ctx.abort("updated");
+    await settled();
+
+    expect({ translated, left: texts() }).toEqual({
+      translated: ["FORKS SHARE CODE WITH UPSTREAM."],
+      left: ["Forks share code with upstream."],
+    });
+  });
+
   test("a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule", async () => {
     const site = { origin: ORIGIN, autoTranslate: true, hideBubble: false };
 
