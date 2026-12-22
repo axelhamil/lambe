@@ -626,6 +626,17 @@ describe("PageTranslationService", () => {
     expect(requests().map((request) => request.surroundings)).toEqual([surroundings, undefined]);
   });
 
+  test("a_request_of_menus_never_carries_their_surroundings", async () => {
+    const { surface, service, near, requests } = setup({ blocks: [menu("docs", "Docs")] });
+    surface.surroundings.set("docs", { section: "Help improve this site", previous: "" });
+
+    await service.toggle();
+    near("docs", 0);
+    await service.whenIdle();
+
+    expect(requests().map((request) => request.surroundings)).toEqual([undefined]);
+  });
+
   test("short_block_in_target_language_is_still_sent", async () => {
     const { service, near, sentMarkup } = setup({
       blocks: [paragraph("oui", "Oui.")],
