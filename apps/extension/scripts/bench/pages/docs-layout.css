@@ -1,0 +1,32 @@
+/* Stand-in for the remote stylesheets of the saved docs fixture: the bench runs offline. */
+body {
+  margin: 0;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+svg {
+  width: 16px;
+  height: 16px;
+}
+ul[aria-hidden="true"],
+dialog:not([open]),
+.visually-hidden,
+[class*="InternalVisuallyHidden"] {
+  display: none;
+}
+[data-container="nav"] {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 300px;
+  overflow: auto;
+  border-right: 1px solid #ccc;
+}
+[data-container="header"],
+[data-container="secondary-nav"],
+main,
+footer {
+  margin-left: 320px;
+}

@@ -188,6 +188,7 @@ You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.
 | `pnpm verify` | Biome, type check, tests, knip, jscpd, dependency-cruiser |
 | `pnpm test` | Bun tests in every workspace |
 | `pnpm fix` | Biome with fixes |
+| `pnpm bench` | Builds, then measures 5 local pages in a throwaway headless Brave or Chromium against a fake Ollama (the real model is not measured; `--ollama http://localhost:11434` targets it). Offline, not in CI |
 | `pnpm zip` | Store zip in `apps/extension/.output/*-chrome-store.zip`, built with `LAMBE_STORE=1` (no `key`) |
 | `pnpm --filter @lambe/extension build` | Production build in `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | WXT dev mode |

@@ -5,6 +5,7 @@ const PORT = 4173;
 const ROOTS = [
   resolve(import.meta.dir, "../../../packages/translation/fixtures"),
   resolve(import.meta.dir, "../proof"),
+  resolve(import.meta.dir, "bench/pages"),
 ];
 
 const STRICT_CSP = "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'";
@@ -21,7 +22,7 @@ function decoded(pathname: string): string | undefined {
   }
 }
 
-async function find(pathname: string): Promise<Response | undefined> {
+export async function findFixture(pathname: string): Promise<Response | undefined> {
   const path = decoded(pathname);
 
   if (path === undefined) return undefined;
@@ -41,13 +42,15 @@ async function find(pathname: string): Promise<Response | undefined> {
   return undefined;
 }
 
-const server = Bun.serve({
-  port: PORT,
-  async fetch(request) {
-    const found = await find(new URL(request.url).pathname);
+if (import.meta.main) {
+  const server = Bun.serve({
+    port: PORT,
+    async fetch(request) {
+      const found = await findFixture(new URL(request.url).pathname);
 
-    return found ?? new Response("Not found", { status: 404 });
-  },
-});
+      return found ?? new Response("Not found", { status: 404 });
+    },
+  });
 
-process.stdout.write(`Fixtures on ${server.url.href}\n`);
+  process.stdout.write(`Fixtures on ${server.url.href}\n`);
+}

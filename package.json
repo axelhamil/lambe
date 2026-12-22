@@ -24,6 +24,7 @@
     "check:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
     "captions:report": "bun packages/translation/scripts/caption-report.ts",
     "zip": "pnpm --filter @lambe/extension zip",
+    "bench": "pnpm --filter @lambe/extension bench",
     "verify": "pnpm check && pnpm type-check && pnpm test && pnpm check:unused && pnpm check:duplication && pnpm check:boundaries",
     "prepare": "husky"
   },
