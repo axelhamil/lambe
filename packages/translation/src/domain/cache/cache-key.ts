@@ -13,10 +13,11 @@ export interface CacheKeyParts {
   model: string;
   promptVersion: string;
   shortening?: Shortening;
+  glossaryId?: string;
 }
 
 export function cacheKey(parts: CacheKeyParts): string {
-  const { shortening } = parts;
+  const { shortening, glossaryId } = parts;
   const shorter = shortening ? [`${shortening.maxLength}`, shortening.draft] : [];
 
   return [
@@ -28,5 +29,6 @@ export function cacheKey(parts: CacheKeyParts): string {
     parts.model,
     parts.promptVersion,
     ...shorter,
+    ...(glossaryId ? [glossaryId] : []),
   ].join(SEPARATOR);
 }

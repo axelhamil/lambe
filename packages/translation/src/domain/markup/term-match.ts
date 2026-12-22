@@ -20,7 +20,7 @@ const LOOSE_FROM = 5;
 
 const LONG_WORD = 9;
 
-function folded(text: string): string {
+export function folded(text: string): string {
   return Array.from({ length: text.length }, (_, index) => {
     const character = text.charAt(index);
 
@@ -49,6 +49,12 @@ function patternOf(term: string, wordPattern: (word: string) => string): RegExp 
   const after = isSpaced(term.at(-1)) ? "(?![\\p{L}\\p{N}])" : "";
 
   return new RegExp(`${before}${words}${after}`, "gu");
+}
+
+const pluralOf = (word: string): string => `${exactly(word)}(?:e?s)?`;
+
+export function wholeWords(term: string): RegExp {
+  return patternOf(folded(term), pluralOf);
 }
 
 function placesOf(nodes: InlineNode[], pattern: RegExp): TermPlace[] {

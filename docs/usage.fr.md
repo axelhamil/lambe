@@ -48,6 +48,12 @@ Le choix est gardé pour toutes les pages. La pastille, l'icône de la barre d'o
 
 Les grandes images, les vidéos et les contenus intégrés ne sont pas répétés dans la copie de l'original, et un bouton placé dans un paragraphe n'y est que du texte.
 
+### Le glossaire
+
+Vide par défaut. Dans les réglages **Traduction**, ajoutez un terme et la traduction voulue, ou laissez-la vide pour le garder tel quel. Il vaut pour tous les sites, ou pour un seul et ses sous-domaines ; un terme propre à un site l'emporte sur le même terme pour tous les sites. Pour changer une traduction, ajoutez de nouveau le terme.
+
+Lambë reconnaît un terme sans tenir compte des majuscules, au singulier comme au pluriel en « s », et n'envoie au modèle que ceux que contient le texte à traduire. Quand vous changez le glossaire, une page déjà traduite se met à jour : seuls les passages qui contiennent le terme sont redemandés, le reste vient du cache. Les sous-titres YouTube le suivent aussi, mais pour une vidéo déjà ouverte, rechargez la page. C'est le modèle qui l'applique, il peut donc encore manquer un terme de temps en temps.
+
 ### Une sélection
 
 Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ne sont jamais lus.
@@ -92,7 +98,7 @@ Quand une traduction a échoué, le panneau s'ouvre sur la cause et la marche à
 | Section | Ce que vous réglez |
 | --- | --- |
 | Fournisseur | Ollama ou compatible OpenAI, URL de base, mode ([Rapide ou Qualité](#rapide-ou-qualité)) ou tout autre modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
-| Traduction | La langue cible, par défaut celle du navigateur, et la [vue bilingue](#la-vue-bilingue), désactivée par défaut |
+| Traduction | La langue cible, par défaut celle du navigateur, et la [vue bilingue](#la-vue-bilingue), désactivée par défaut, et le [glossaire](#le-glossaire) |
 | Sites | La pastille sur tous les sites, et des règles par site : traduction automatique, pastille masquée |
 | YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Consignes | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |

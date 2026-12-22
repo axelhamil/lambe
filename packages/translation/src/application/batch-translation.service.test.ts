@@ -7,6 +7,7 @@ import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
 import type { CachePolicy } from "../domain/cache/cache-policy";
 import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { GlossaryEntry } from "../domain/glossary/glossary";
 import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
@@ -48,7 +49,7 @@ const brief: PageBrief = {
 
 const inputBudget = maxInputTokens(
   CONTEXT_TOKENS,
-  translateGemmaPrompt.overheadTokens({ source, target, brief, guidelines: "" }),
+  translateGemmaPrompt.overheadTokens({ source, target, brief, guidelines: "", glossary: [] }),
 );
 
 const complete = (text: string): ChatReply => ({ text, isCut: false });
@@ -102,7 +103,12 @@ const sentences = (count: number): string =>
   Array.from({ length: count }, (_, index) => `Sentence ${index + 1} talks about forks.`).join(" ");
 
 function setup(
-  options: { cached?: Map<string, string>; maxSegmentsPerBatch?: number; guidelines?: string } = {},
+  options: {
+    cached?: Map<string, string>;
+    maxSegmentsPerBatch?: number;
+    guidelines?: string;
+    glossary?: GlossaryEntry[];
+  } = {},
 ) {
   const provider = {
     id: "ollama",
@@ -135,6 +141,7 @@ function setup(
     contextTokens: CONTEXT_TOKENS,
     maxSegmentsPerBatch: options.maxSegmentsPerBatch ?? 8,
     guidelines: options.guidelines ?? "",
+    glossary: options.glossary ?? [],
   });
 
   const written = (): Map<string, string> =>
@@ -1124,6 +1131,49 @@ describe("BatchTranslationService", () => {
     expect(formalKey).toContain(`${PROMPT_VERSION}+`);
     expect(formalKey).not.toBe(keyOf(RUN));
     expect(casualKey).not.toBe(formalKey);
+  });
+
+  test("marks_the_model_invents_never_reach_the_page_even_from_a_repair", async () => {
+    const { provider, service } = setup();
+    provider.chat
+      .mockResolvedValueOnce(
+        Result.ok(complete(seg("Une demande de tirage cr&eacute;&eacute;e <&g4>ici."))),
+      )
+      .mockResolvedValueOnce(Result.ok(complete(seg("<x1/>demande de tirage"))));
+
+    const result = await service.translate(
+      request([{ id: "a", markup: "A <g1>pull request</g1> created here." }]),
+    );
+
+    expect(result.getValue()).toMatchObject([
+      { markup: "Une <g1>demande de tirage</g1> créée ici." },
+    ]);
+  });
+
+  test("a_glossary_term_asks_again_only_the_segments_that_hold_it", async () => {
+    const { provider, service, batchesSent } = setup({
+      cached: new Map([
+        [keyOf("Two forks."), "Deux fourches."],
+        [keyOf(RUN), "Lancez <x1/>."],
+      ]),
+      glossary: [
+        { term: "fork", translation: "bifurcation", site: "" },
+        { term: "branch", translation: "", site: "" },
+      ],
+    });
+    const asked = request([
+      { id: "a", markup: "Two forks." },
+      { id: "b", markup: RUN },
+    ]);
+
+    await service.translate(asked);
+    await service.translate(asked);
+
+    const prompt = provider.chat.mock.calls[0]?.[0].at(-1)?.content ?? "";
+
+    expect(batchesSent()).toEqual([seg("Two forks.")]);
+    expect(prompt).toContain('"fork" is translated as "bifurcation"');
+    expect(prompt).not.toContain('"branch"');
   });
 
   test("placeholder_copied_instead_of_the_numbers_is_read_in_order_in_one_call", async () => {

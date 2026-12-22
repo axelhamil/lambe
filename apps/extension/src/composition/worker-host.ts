@@ -112,6 +112,7 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
       contextTokens: config.contextTokens,
       maxSegmentsPerBatch: config.maxSegmentsPerBatch,
       guidelines: config.guidelines.unwrapOr(DEFAULT_GUIDELINES),
+      glossary: config.glossary,
     });
 
     return {
@@ -131,6 +132,7 @@ function fingerprintOf(settings: Settings, apiKey: Option<string>): string {
   return JSON.stringify([
     settings.provider,
     settings.prompt,
+    settings.glossary,
     settings.debug,
     apiKey.toUndefined() ?? null,
   ]);

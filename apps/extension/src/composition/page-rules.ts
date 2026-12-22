@@ -1,3 +1,4 @@
+import { glossaryFor, glossaryIdOf } from "@lambe/translation/domain/glossary/glossary";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";
@@ -23,6 +24,7 @@ export interface PageRules {
   siteRule: SiteRule;
   model: ModelChoice;
   languages: LanguageCode[];
+  glossaryId: string;
 }
 
 const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
@@ -47,6 +49,7 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
     siteRule: rule,
     model: { kind: settings.provider.kind, model: settings.provider.model },
     languages: menuLanguages(target.value, settings.recentTargets),
+    glossaryId: glossaryIdOf(glossaryFor(settings.glossary, URL.parse(origin)?.host ?? "")),
   };
 }
 

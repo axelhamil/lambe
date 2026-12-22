@@ -20,6 +20,12 @@ import { splitNodes } from "../domain/batch/split";
 import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
 import type { CachePolicy } from "../domain/cache/cache-policy";
+import {
+  entriesIn,
+  type GlossaryEntry,
+  glossaryFor,
+  glossaryIdOf,
+} from "../domain/glossary/glossary";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { withoutAddedStop } from "../domain/markup/added-stop";
 import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/markup/edge-shell";
@@ -32,6 +38,7 @@ import {
 } from "../domain/markup/markup";
 import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
+import { withKnownTags, withoutStrayMarks } from "../domain/markup/stray-marks";
 import { missingGroups } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
@@ -85,6 +92,7 @@ export interface BatchTranslationDeps {
   contextTokens: number;
   maxSegmentsPerBatch: number;
   guidelines: string;
+  glossary: GlossaryEntry[];
 }
 
 interface SegmentGroup {
@@ -128,6 +136,7 @@ interface RunScope {
   signal: AbortSignal | undefined;
   wantsDrafts: boolean;
   overheadTokens: number;
+  glossary: GlossaryEntry[];
 }
 
 type AttemptStage = "batch" | "part" | "unit" | "repair";
@@ -162,9 +171,9 @@ function cachedMarkup({ markup: source }: SegmentGroup, cached: string): string 
 function read(piece: Piece, response: string | undefined): PieceReading {
   if (response === undefined) return Result.fail("RESPONSE_MISSING_SEGMENT");
 
-  return readAnswer(piece.nodes, parseTolerant(response)).mapError(
-    (error): SegmentFailureCode => error.code,
-  );
+  const written = withoutStrayMarks(piece.nodes, parseTolerant(response));
+
+  return readAnswer(piece.nodes, written).mapError((error): SegmentFailureCode => error.code);
 }
 
 function shownResult(reading: PieceReading): PieceResult {
@@ -621,14 +630,15 @@ export class BatchTranslationService {
     request: BatchRequest,
     options: BatchTranslateOptions = {},
   ): Promise<Result<SegmentOutcome[], ProviderError>> {
-    const groups = await this.groupsOf(request);
+    const glossary = glossaryFor(this.deps.glossary, request.brief.host);
+    const groups = await this.groupsOf(request, glossary);
     const cached = await this.readCache(groups, request.cachePolicy);
     const run = new BatchRun(
       this.deps.cache,
       options.onOutcome ?? ignore,
       options.onDraft ?? ignore,
     );
-    const overheadTokens = this.overheadTokens(request);
+    const overheadTokens = this.overheadTokens(request, glossary);
     const budget = maxInputTokens(this.deps.contextTokens, overheadTokens);
     const pieceBudget = budget - this.wrapperTokens();
     const pieces: Piece[] = [];
@@ -658,6 +668,7 @@ export class BatchTranslationService {
       signal: options.signal,
       wantsDrafts: options.onDraft !== undefined && request.brief.kind === "page",
       overheadTokens,
+      glossary,
     });
 
     await run.flushed();
@@ -667,14 +678,14 @@ export class BatchTranslationService {
     return Result.ok(run.outcomes(groups, request.segments));
   }
 
-  private groupsOf(request: BatchRequest): Promise<SegmentGroup[]> {
+  private groupsOf(request: BatchRequest, glossary: GlossaryEntry[]): Promise<SegmentGroup[]> {
     const alike = Map.groupBy(request.segments, identityOf);
 
     return Promise.all(
       [...alike.values()].flatMap((segments) => {
         const [first] = segments;
 
-        return first === undefined ? [] : [this.groupOf(first, segments, request)];
+        return first === undefined ? [] : [this.groupOf(first, segments, request, glossary)];
       }),
     );
   }
@@ -683,9 +694,10 @@ export class BatchTranslationService {
     first: SegmentRequest,
     segments: SegmentRequest[],
     request: BatchRequest,
+    glossary: GlossaryEntry[],
   ): Promise<SegmentGroup> {
     return {
-      key: await this.keyOf(first, request),
+      key: await this.keyOf(first, request, glossary),
       markup: first.markup,
       shortening: first.shortening,
       ids: segments.map(({ id }) => id),
@@ -695,6 +707,7 @@ export class BatchTranslationService {
   private async keyOf(
     { markup, shortening }: SegmentRequest,
     request: BatchRequest,
+    glossary: GlossaryEntry[],
   ): Promise<string> {
     const guidelinesId = await this.guidelinesId;
 
@@ -708,6 +721,7 @@ export class BatchTranslationService {
         model: this.deps.provider.model,
         promptVersion: promptVersionOf(request.brief, guidelinesId),
         shortening,
+        glossaryId: glossaryIdOf(entriesIn(glossary, [markup])),
       }),
     );
   }
@@ -721,12 +735,16 @@ export class BatchTranslationService {
     return this.deps.cache.getMany(groups.map(({ key }) => key));
   }
 
-  private overheadTokens(request: BatchRequest): number {
+  private overheadTokens(request: BatchRequest, glossary: GlossaryEntry[]): number {
     const overhead = this.deps.prompt.overheadTokens({
       source: request.source,
       target: request.target,
       brief: request.brief,
       guidelines: this.deps.guidelines,
+      glossary: entriesIn(
+        glossary,
+        request.segments.map(({ markup }) => markup),
+      ),
     });
 
     const drafts = request.segments.reduce(
@@ -821,7 +839,7 @@ export class BatchTranslationService {
         const question = asked.get(piece);
 
         if (question !== undefined && reading.isSuccess)
-          answers.set(question, reading.getValue().written);
+          answers.set(question, withKnownTags(question.nodes, reading.getValue().written));
       }
     }
 
@@ -913,7 +931,7 @@ export class BatchTranslationService {
 
   private async ask(
     { pieces, stage, form, outputTokens }: Attempt,
-    { request, run, signal, wantsDrafts }: RunScope,
+    { request, run, signal, wantsDrafts, glossary }: RunScope,
   ): Promise<Result<Answer, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
 
@@ -929,6 +947,10 @@ export class BatchTranslationService {
       segments,
       form,
       guidelines: this.deps.guidelines,
+      glossary: entriesIn(
+        glossary,
+        pieces.map(({ markup }) => markup),
+      ),
     });
     const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run);
     const showDrafts = wantsDrafts && stage === "batch" ? streamedDrafts(pieces, run) : ignore;

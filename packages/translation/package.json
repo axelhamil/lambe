@@ -32,6 +32,7 @@
     "./domain/caption/value-objects/channel-id.vo": "./src/domain/caption/value-objects/channel-id.vo.ts",
     "./domain/caption/value-objects/video-id.vo": "./src/domain/caption/value-objects/video-id.vo.ts",
     "./domain/caption/watched-video": "./src/domain/caption/watched-video.ts",
+    "./domain/glossary/glossary": "./src/domain/glossary/glossary.ts",
     "./domain/language/language-name": "./src/domain/language/language-name.ts",
     "./domain/language/value-objects/language-code.vo": "./src/domain/language/value-objects/language-code.vo.ts",
     "./domain/prompt/guidelines": "./src/domain/prompt/guidelines.ts",
