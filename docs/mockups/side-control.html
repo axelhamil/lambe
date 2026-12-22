@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-variant="dot" data-state="translated" data-view="both" data-palette="ithildin" data-side="right">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lambë side control mockup</title>
+<style>
+:root {
+  --page: #ffffff;
+  --text: #20242c;
+  --soft: #626b7a;
+  --rule: #dfe3ea;
+  --bench: #eef1f6;
+}
+[data-theme="dark"] {
+  --page: #14171d;
+  --text: #dde2ea;
+  --soft: #97a0b0;
+  --rule: #2b313c;
+  --bench: #1c212a;
+}
+[data-palette="ithildin"] { --lit: #4a6fc4; --plate: #1d2740; --glyph: #cfe0ff; --alarm: #c8453b; }
+[data-palette="ithildin"][data-theme="dark"] { --lit: #a9c4ff; --plate: #cfdeff; --glyph: #1a2440; --alarm: #ff8f87; }
+[data-palette="mint"] { --lit: #1f9a78; --plate: #123229; --glyph: #7ee0c3; --alarm: #c8453b; }
+[data-palette="mint"][data-theme="dark"] { --lit: #7ee0c3; --plate: #7ee0c3; --glyph: #0b241d; --alarm: #ff8f87; }
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--page); font: 17px/1.65 Charter, "Bitstream Charter", Georgia, serif; }
+.bench { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 20px; background: var(--bench); border-bottom: 1px solid var(--rule); font: 13px/1.4 system-ui, sans-serif; }
+.bench label { display: flex; align-items: center; gap: 6px; }
+.bench select { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }
+main { max-width: 640px; margin: 0 auto; padding: 40px 28px 50vh; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; text-wrap: balance; }
+.note { color: var(--soft); font: 14px/1.5 system-ui, sans-serif; }
+code { font: 0.86em ui-monospace, monospace; }
+
+.out { display: none; }
+[data-state="translated"] .out { display: block; }
+[data-state="translated"][data-view="one"] .src { display: none; }
+[data-state="translated"][data-view="both"] :is(h1, p) .src { display: block; color: var(--soft); font-size: .84em; line-height: 1.5; margin-bottom: 4px; }
+.player { position: relative; margin: 36px 0 0; aspect-ratio: 16 / 9; border-radius: 10px; background: linear-gradient(#33445f, #6d7f96 58%, #26313f 58%, #141b25); }
+.captions { position: absolute; inset: auto 0 6%; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: Roboto, Arial, sans-serif; line-height: 1.35; text-align: center; }
+.line { padding: 2px 8px; color: #fff; background: rgb(8 8 8 / .75); font-size: 21px; }
+.control { all: unset; position: fixed; right: 0; top: var(--top, 42vh); z-index: 9; box-sizing: border-box; cursor: grab; color: var(--glyph); touch-action: none; }
+[data-side="left"] .control { right: auto; left: 0; }
+.control.dragging { cursor: grabbing; }
+.control svg { display: block; width: 14px; height: 14px; fill: currentColor; }
+.control:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+[data-state="error"] .control { --lit: var(--alarm); }
+
+[data-variant="tab"] .control { display: grid; place-items: center; width: 24px; height: 36px; border-radius: 12px 0 0 12px; background: #34c79e; color: #08261e; opacity: .78; box-shadow: -1px 1px 4px rgb(8 38 30 / .22); }
+[data-variant="tab"][data-side="left"] .control { border-radius: 0 12px 12px 0; }
+[data-variant="tab"] .control svg { width: 16px; height: 16px; }
+[data-variant="tab"] .control:hover { width: 32px; opacity: 1; }
+[data-variant="tab"][data-state="translated"] .control { background: #161b22; color: #7ee0c3; opacity: 1; }
+
+[data-variant="thread"] .control { width: 20px; height: 48px; transition: width .18s cubic-bezier(.2,.8,.3,1); }
+[data-variant="thread"] .control::before { content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 5px; border-radius: 5px 0 0 5px; background: linear-gradient(to top, var(--lit) var(--done, 0%), color-mix(in srgb, var(--lit) 50%, var(--page)) var(--done, 0%)); transition: width .18s cubic-bezier(.2,.8,.3,1), top .18s, bottom .18s, border-radius .18s, background-color .18s; }
+[data-variant="thread"][data-state="translated"] .control,
+[data-variant="thread"][data-state="error"] .control { --done: 100%; }
+[data-variant="thread"] .control svg { position: absolute; right: 7px; top: 17px; opacity: 0; transition: opacity .12s; }
+[data-variant="thread"] .control:is(:hover, :focus-visible, .dragging, .near) { width: 28px; }
+[data-variant="thread"] .control:is(:hover, :focus-visible, .dragging, .near)::before { width: 28px; top: 8px; bottom: 8px; border-radius: 8px 0 0 8px; background: var(--plate); }
+[data-variant="thread"] .control:is(:hover, :focus-visible, .dragging, .near) svg { opacity: 1; }
+[data-variant="thread"][data-side="left"] .control::before { right: auto; left: 0; border-radius: 0 5px 5px 0; }
+[data-variant="thread"][data-side="left"] .control:is(:hover, :focus-visible, .dragging, .near)::before { border-radius: 0 8px 8px 0; }
+[data-variant="thread"][data-side="left"] .control svg { right: auto; left: 7px; }
+
+[data-variant="dot"] .control { right: 14px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--plate); opacity: .4; transition: opacity .18s, transform .18s; }
+[data-variant="dot"][data-side="left"] .control { right: auto; left: 14px; }
+[data-variant="dot"] .control svg { width: 12px; height: 12px; }
+[data-variant="dot"] .control:is(:hover, :focus-visible) { opacity: 1; transform: scale(1.2); }
+[data-variant="dot"][data-state="translated"] .control,
+[data-variant="dot"][data-state="error"] .control { opacity: .85; box-shadow: 0 0 0 2px var(--page), 0 0 0 3.5px var(--lit); }
+[data-variant="dot"][data-state="translating"] .control { opacity: 1; box-shadow: 0 0 0 2px var(--page); }
+[data-variant="dot"][data-state="translating"] .control::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--lit) var(--done, 0%), transparent 0); mask: radial-gradient(circle, transparent 13px, #000 13.5px); }
+
+[data-variant="none"] .control { display: none; }
+@media (prefers-reduced-motion: reduce) { .control, .control * , .control::before { transition: none !important; } }
+</style>
+</head>
+<body>
+<form class="bench" aria-label="Mockup settings">
+  <label>Control
+    <select name="variant">
+      <option value="tab">Today: 24 x 36 px tab</option>
+      <option value="thread">A. Thread on the edge</option>
+      <option value="dot" selected>B. Small dot</option>
+      <option value="none">C. Nothing on the page</option>
+    </select>
+  </label>
+  <label>State
+    <select name="state">
+      <option value="original">Original</option>
+      <option value="translating">Translating</option>
+      <option value="translated" selected>Translated</option>
+      <option value="error">Error</option>
+    </select>
+  </label>
+  <label>Languages
+    <select name="view">
+      <option value="both" selected>Both</option>
+      <option value="one">Translation only</option>
+    </select>
+  </label>
+  <label>Color
+    <select name="palette">
+      <option value="ithildin">Ithildin</option>
+      <option value="mint">Mint, as today</option>
+    </select>
+  </label>
+  <label>Page
+    <select name="theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
+</form>
+<main>
+  <h1><span class="src" lang="en">How the lamp room worked before the light was electric</span><span class="out" lang="fr">La chambre de la lampe avant l'électricité</span></h1>
+  <p class="note" id="about"></p>
+  <p class="note">Drag the control up or down, or across the page to change side. With the keyboard, focus it and use the arrow keys.</p>
+  <p><span class="src" lang="en">Every keeper started the evening the same way. The curtains came down, the brass was wiped, and the wick was trimmed until it burned flat across the top. A crooked wick smoked, and smoke on the lens cost an hour of polishing.</span><span class="out" lang="fr">Chaque gardien commençait la soirée de la même façon. On baissait les rideaux, on essuyait le laiton et on taillait la mèche jusqu'à ce que sa flamme soit bien droite. Une mèche de travers fumait, et la fumée sur la lentille coûtait une heure de polissage.</span></p>
+  <p><span class="src" lang="en">The lens did most of the work. It bent the light of a small flame into a beam that ships could read from twenty miles away, and it turned on a clockwork that someone had to wind through the night.</span><span class="out" lang="fr">La lentille faisait l'essentiel du travail. Elle concentrait la lumière d'une petite flamme en un faisceau visible à trente kilomètres par les navires, et tournait sur un mécanisme que quelqu'un devait remonter toute la nuit.</span></p>
+  <p><span class="src" lang="en">Run <code>lamp --wind 4h</code> and the drum lifts its weight again. The command never changes, whatever language the page is in.</span><span class="out" lang="fr">Lancez <code>lamp --wind 4h</code> et le tambour remonte son poids. La commande ne change jamais, quelle que soit la langue de la page.</span></p>
+  <p><span class="src" lang="en">Logbooks from the period are mostly weather. Now and then there is a line about a ship, a visitor, or a bird that flew into the glass.</span><span class="out" lang="fr">Les journaux de bord de l'époque parlent surtout de la météo. De temps en temps, une ligne évoque un navire, un visiteur ou un oiseau qui a heurté la vitre.</span></p>
+  <figure class="player">
+    <div class="captions">
+      <span class="line" lang="fr">La lentille faisait l'essentiel du travail.</span>
+    </div>
+  </figure>
+</main>
+<button class="control" type="button" aria-label="Translate this page">
+  <svg viewBox="1.7 15.6 30 30" aria-hidden="true"><path d="M 29.87,17.19 C 29.76,17.51 29.48,17.86 29.03,18.25 C 28.59,18.61 28.12,18.96 27.63,19.30 C 27.05,19.69 26.41,20.07 25.71,20.46 L 15.24,20.46 C 15.20,20.48 15.01,20.61 14.67,20.84 C 14.33,21.05 13.91,21.37 13.42,21.80 C 12.93,22.21 12.41,22.72 11.85,23.34 C 11.32,23.96 10.82,24.68 10.35,25.51 C 9.88,26.32 9.48,27.25 9.16,28.30 C 8.86,29.32 8.71,30.45 8.71,31.69 C 8.71,33.57 9.07,35.17 9.77,36.49 C 10.47,37.83 11.32,38.93 12.30,39.78 C 13.30,40.64 14.31,41.26 15.34,41.64 C 16.38,42.05 17.25,42.25 17.93,42.25 C 18.63,42.25 19.32,42.12 19.98,41.86 C 20.66,41.63 21.27,41.31 21.80,40.90 C 22.34,40.52 22.76,40.07 23.08,39.56 C 23.40,39.07 23.56,38.56 23.56,38.02 C 23.56,37.58 23.46,37.10 23.24,36.58 C 23.05,36.07 22.83,35.65 22.57,35.30 L 24.97,34.15 C 25.18,34.39 25.38,34.62 25.55,34.86 C 25.70,35.05 25.82,35.25 25.93,35.46 C 26.06,35.68 26.12,35.86 26.12,36.01 C 26.12,36.63 25.94,37.25 25.58,37.86 C 25.22,38.50 24.74,39.11 24.14,39.69 C 23.54,40.29 22.85,40.84 22.06,41.35 C 21.27,41.86 20.45,42.31 19.59,42.70 C 18.76,43.08 17.92,43.38 17.07,43.59 C 16.23,43.83 15.46,43.94 14.73,43.94 C 13.92,43.94 13.01,43.78 12.01,43.46 C 11.01,43.17 10.06,42.64 9.16,41.90 C 8.29,41.15 7.55,40.14 6.95,38.86 C 6.36,37.60 6.06,36.02 6.06,34.12 C 6.06,33.05 6.18,32.05 6.41,31.11 C 6.67,30.15 6.99,29.26 7.37,28.42 C 7.78,27.57 8.23,26.79 8.75,26.09 C 9.26,25.36 9.78,24.70 10.31,24.10 C 11.57,22.74 13.00,21.52 14.60,20.46 L 8.30,20.46 C 7.21,20.46 6.24,20.50 5.39,20.58 C 4.53,20.65 3.93,20.73 3.56,20.84 C 3.67,20.54 3.95,20.20 4.39,19.82 C 4.84,19.43 5.31,19.07 5.80,18.73 C 6.38,18.34 7.02,17.96 7.72,17.58 L 25.13,17.58 C 26.22,17.58 27.19,17.54 28.04,17.48 C 28.90,17.40 29.50,17.30 29.87,17.19"/></svg>
+</button>
+<script>
+const root = document.documentElement;
+const form = document.querySelector("form");
+const control = document.querySelector(".control");
+const about = {
+  tab: "The current tab, always filled, always at 78 % opacity.",
+  thread: "5 px wide at rest, in color. It opens to 28 px and shows the glyph when the pointer comes close, and for 3 seconds when the page loads. It fills from bottom to top while the page is translated.",
+  dot: "22 px near the edge, 40 % opacity at rest. A ring shows the progress.",
+  none: "No control on the page. The toolbar icon, Alt+L and the context menu do the work.",
+};
+let timer;
+
+function apply() {
+  clearInterval(timer);
+
+  for (const name of ["variant", "state", "view", "palette", "theme"]) root.dataset[name] = form.elements[name].value;
+
+  document.querySelector("#about").textContent = about[root.dataset.variant];
+  control.style.removeProperty("--done");
+
+  if (root.dataset.state !== "translating") return;
+
+  let done = 0;
+
+  timer = setInterval(() => {
+    done += 4;
+    control.style.setProperty("--done", `${done}%`);
+
+    if (done < 100) return;
+
+    form.elements.state.value = "translated";
+    apply();
+  }, 90);
+}
+
+form.addEventListener("change", apply);
+
+const NEAR = 120;
+const GREETING_MS = 3000;
+const DRAG_THRESHOLD = 4;
+const EDGE_GAP = 8;
+const KEY_STEP = 24;
+const STORAGE_KEY = "lambe-mockup-place";
+let drag;
+let moved = false;
+
+function place(top, side) {
+  const max = window.innerHeight - control.offsetHeight - EDGE_GAP;
+
+  control.style.setProperty("--top", `${Math.max(EDGE_GAP, Math.min(max, top))}px`);
+  root.dataset.side = side;
+}
+
+function remember() {
+  const box = control.getBoundingClientRect();
+  const room = window.innerHeight - box.height;
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ratio: box.top / room, side: root.dataset.side }));
+}
+
+function restore() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+
+  if (saved === null) return;
+
+  place(saved.ratio * (window.innerHeight - control.offsetHeight), saved.side);
+}
+
+control.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+
+  moved = false;
+  drag = { x: event.clientX, y: event.clientY, top: control.getBoundingClientRect().top };
+  control.setPointerCapture(event.pointerId);
+});
+control.addEventListener("pointermove", (event) => {
+  if (drag === undefined) return;
+
+  if (!moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
+
+  moved = true;
+  control.classList.add("dragging");
+  place(drag.top + event.clientY - drag.y, event.clientX < root.clientWidth / 2 ? "left" : "right");
+});
+
+function endDrag() {
+  if (drag !== undefined && moved) remember();
+
+  drag = undefined;
+  control.classList.remove("dragging");
+}
+
+control.addEventListener("pointerup", endDrag);
+control.addEventListener("pointercancel", endDrag);
+control.addEventListener("keydown", (event) => {
+  const { top } = control.getBoundingClientRect();
+  const side = root.dataset.side;
+  const moves = {
+    ArrowUp: [top - KEY_STEP, side],
+    ArrowDown: [top + KEY_STEP, side],
+    ArrowLeft: [top, "left"],
+    ArrowRight: [top, "right"],
+  };
+  const move = moves[event.key];
+
+  if (move === undefined) return;
+
+  event.preventDefault();
+  place(...move);
+  remember();
+});
+window.addEventListener("resize", restore);
+
+let greeting = true;
+
+function follow(event) {
+  if (greeting) return;
+
+  const box = control.getBoundingClientRect();
+  const dx = Math.max(box.left - event.clientX, 0, event.clientX - box.right);
+  const dy = Math.max(box.top - event.clientY, 0, event.clientY - box.bottom);
+
+  control.classList.toggle("near", Math.hypot(dx, dy) < NEAR);
+}
+
+document.addEventListener("pointermove", follow);
+control.classList.add("near");
+setTimeout(() => {
+  greeting = false;
+  control.classList.remove("near");
+}, GREETING_MS);
+
+control.addEventListener("click", (event) => {
+  if (moved && event.detail !== 0) return;
+
+  form.elements.state.value = root.dataset.state === "translated" ? "original" : "translating";
+  apply();
+});
+apply();
+restore();
+</script>
+</body>
+</html>
