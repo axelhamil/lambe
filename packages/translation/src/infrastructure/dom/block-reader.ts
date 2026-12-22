@@ -407,13 +407,13 @@ export class BlockReader {
         continue;
       }
 
-      yield this.readRun(run);
+      yield this.readRun(container, run);
       run = [];
 
       if (deep) yield* this.visitBlock(child);
     }
 
-    yield this.readRun(run);
+    yield this.readRun(container, run);
   }
 
   private isBlockLike(el: Element): boolean {
@@ -438,8 +438,8 @@ export class BlockReader {
     yield* this.visit(el, true);
   }
 
-  private readRun(run: ChildNode[]): ReadStep {
-    const scope = trimBlankEdges(run);
+  private readRun(container: ParentNode, run: ChildNode[]): ReadStep {
+    const scope = trimBlankEdges(run.filter((node) => node.parentNode === container));
     const [first] = scope;
 
     if (!first?.isConnected) return NOTHING;
