@@ -96,6 +96,7 @@ interface BlockWatcherDeps {
   onRead: (reads: ReadBlock[]) => void;
   onDetached: (ids: BlockId[]) => void;
   isRewritten: (id: BlockId, text: Text) => boolean;
+  isAttached: (read: ReadBlock) => boolean;
   onRecords: (records: MutationRecord[]) => void;
   onOpened: (root: ShadowRoot) => void;
 }
@@ -506,7 +507,7 @@ export class BlockWatcher {
     this.removals = false;
     this.forget(
       [...this.tracked.values()]
-        .filter(({ read }) => read && !read.scope[0]?.isConnected)
+        .filter(({ read }) => read && !this.deps.isAttached(read))
         .map(({ id }) => id),
     );
   }
