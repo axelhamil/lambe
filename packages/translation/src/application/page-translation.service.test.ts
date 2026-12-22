@@ -1445,6 +1445,70 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  const draftedPage = async () => {
+    const controlled = controlledTranslator();
+    const page = setup({ blocks: [ALPHA, BETA], translate: controlled.translate });
+
+    await page.service.toggle();
+    const sent = controlled.nextCall();
+    page.near("alpha", 0);
+    page.near("beta", 1);
+    await sent;
+
+    const send = (id: string, markup: string) =>
+      controlled.calls[0]?.options.onDraft?.({ id, status: "written", markup });
+
+    return { ...page, controlled, send };
+  };
+
+  test("draft_shows_on_the_screen_then_the_outcome_takes_its_place", async () => {
+    const { service, committed, controlled, send } = await draftedPage();
+    const alpha = streamedFrench("0", "Forks share code with upstream.");
+
+    send("0", "fr Forks share code");
+    const drafted = committed("alpha");
+    const progress = service.state();
+    controlled.calls[0]?.finish(Result.ok([alpha]));
+    await flush();
+
+    expect(drafted).toMatchObject({ nodes: [text("fr Forks share code")] });
+    expect(progress).toEqual({ kind: "translating" });
+    expect(committed("alpha")).toMatchObject({
+      nodes: [text("fr Forks share code with upstream.")],
+    });
+  });
+
+  test("draft_of_a_block_out_of_the_screen_is_left_out", async () => {
+    const { committed, controlled, send, far, near } = await draftedPage();
+
+    near("alpha", 1);
+    send("0", "fr Forks");
+    far("alpha");
+
+    expect(controlled.calls[0]?.request.segments).toHaveLength(1);
+    expect(committed("alpha")).toBeUndefined();
+  });
+
+  test("draft_withdrawn_failed_or_cancelled_gives_the_original_back", async () => {
+    const withdrawn = await draftedPage();
+    withdrawn.send("0", "fr Forks");
+    withdrawn.controlled.calls[0]?.options.onDraft?.({ id: "0", status: "withdrawn" });
+
+    const failed = await draftedPage();
+    failed.send("0", "fr Forks");
+    failed.controlled.calls[0]?.finish(Result.fail(forbidden));
+    await flush();
+
+    const cancelled = await draftedPage();
+    cancelled.send("0", "fr Forks");
+    await cancelled.service.toggle();
+    cancelled.controlled.calls[0]?.finish(Result.fail(requestCancelled()));
+    await flush();
+
+    for (const { committed } of [withdrawn, failed, cancelled])
+      expect(committed("alpha")).toBeUndefined();
+  });
+
   test("streamed_translation_that_ends_failed_gives_way_to_the_original", async () => {
     const controlled = controlledTranslator();
     const { service, near, committed } = setup({

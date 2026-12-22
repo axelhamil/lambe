@@ -35,6 +35,10 @@ export class InMemoryPageSurface implements PageSurface {
     return Result.ok();
   }
 
+  public draft(translation: BlockTranslation): void {
+    this.commit(translation);
+  }
+
   public revert(id: BlockId): void {
     this.translations.delete(id.value);
   }

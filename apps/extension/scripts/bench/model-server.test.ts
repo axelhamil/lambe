@@ -14,10 +14,12 @@ const prompt = (markups: string[]): string =>
   )}`;
 
 describe("bench fake model", () => {
-  test("marks every text run and leaves tags and numbering intact", () => {
-    const segments = promptSegments(prompt(["Read the <g1>manual </g1><x2/> first", "42"]));
+  test("marks every word and leaves tags and numbering intact", () => {
+    const segments = promptSegments(prompt(["Read the <g1>manual </g1><x2/> first", "A &amp; B"]));
 
-    expect(fakeReply(segments)).toBe("[1] Read the¤ <g1>manual¤ </g1><x2/> first¤\n[2] 42");
+    expect(fakeReply(segments)).toBe(
+      "[1] Read¤ the¤ <g1>manual¤ </g1><x2/> first¤\n[2] A¤ &amp; B¤",
+    );
   });
 
   test("counts the segments under 12 characters without their tags", () => {

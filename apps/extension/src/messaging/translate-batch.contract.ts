@@ -2,6 +2,7 @@ import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type {
   BatchRequest,
+  SegmentDraft,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
@@ -102,6 +103,11 @@ const segmentOutcomeSchema = z.discriminatedUnion("status", [
   }),
 ]) satisfies z.ZodType<SegmentOutcome>;
 
+const segmentDraftSchema = z.discriminatedUnion("status", [
+  z.object({ id: z.string(), status: z.literal("written"), markup: z.string() }),
+  z.object({ id: z.string(), status: z.literal("withdrawn") }),
+]) satisfies z.ZodType<SegmentDraft>;
+
 export const translateBatchResponseSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), outcomes: z.array(segmentOutcomeSchema) }),
   z.object({ ok: z.literal(false), error: providerErrorSchema }),
@@ -116,6 +122,11 @@ export const workerMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("outcome"),
     requestId: requestIdSchema,
     outcome: segmentOutcomeSchema,
+  }),
+  z.object({
+    type: z.literal("draft"),
+    requestId: requestIdSchema,
+    draft: segmentDraftSchema,
   }),
   z.object({
     type: z.literal("done"),

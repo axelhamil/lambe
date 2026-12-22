@@ -65,6 +65,7 @@ describe("respondToTranslateBatch", () => {
           if (signal === undefined) return;
 
           signals.push(signal);
+          options?.onDraft?.({ id: "0", status: "withdrawn" });
           options?.onOutcome?.({ id: "0", status: "translated", markup: "Bon", fromCache: false });
           signal.addEventListener("abort", () => resolve(Result.fail(requestCancelled())));
         }),
@@ -87,7 +88,9 @@ describe("respondToTranslateBatch", () => {
     expect(signals.map((signal) => signal.aborted)).toEqual([true, true]);
     expect(posted()).toEqual([
       { type: "capacity", concurrency: 2 },
+      { type: "draft", requestId: "1", draft: { id: "0", status: "withdrawn" } },
       { type: "outcome", requestId: "1", outcome: expect.objectContaining({ markup: "Bon" }) },
+      { type: "draft", requestId: "2", draft: { id: "0", status: "withdrawn" } },
       { type: "outcome", requestId: "2", outcome: expect.objectContaining({ markup: "Bon" }) },
       {
         type: "done",

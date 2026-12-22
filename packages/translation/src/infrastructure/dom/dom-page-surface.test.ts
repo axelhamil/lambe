@@ -503,6 +503,109 @@ describe("DomPageSurface revert", () => {
 });
 
 describe("DomPageSurface on Wikipedia-like markup", () => {
+  const draftSurface = (body: string, reducedMotion = false) => {
+    const doc = new DOMParser().parseFromString(`<body>${body}</body>`, "text/html");
+    const frames: (() => void)[] = [];
+    const still = Object.assign(Object.create(window), {
+      matchMedia: () => ({ matches: reducedMotion }),
+    });
+    const surface = new DomPageSurface({
+      doc,
+      window: still,
+      ids: idSource(),
+      observers: { ...silentPorts(), nextFrame: (callback) => frames.push(callback) },
+    });
+    const [block] = surface.scan();
+
+    if (block === undefined) throw new Error("The page has no block.");
+
+    const translation = (text: string): BlockTranslation => ({
+      blockId: block.id,
+      kind: "structured",
+      nodes: [{ kind: "text", text }],
+    });
+    const nextFrame = (): void => {
+      for (const frame of frames.splice(0)) frame();
+    };
+
+    return {
+      surface,
+      translation,
+      nextFrame,
+      waiting: () => frames.length,
+      shown: () => doc.body.textContent,
+      style: () => doc.querySelector("p")?.getAttribute("style"),
+      id: block.id,
+    };
+  };
+
+  test("drafts_are_written_once_per_frame_and_restore_the_exact_original", () => {
+    const { surface, translation, nextFrame, waiting, shown } = draftSurface("<p>Hello you</p>");
+
+    surface.draft(translation("Bon you"));
+    surface.draft(translation("Bonjour you"));
+    const frames = waiting();
+    const before = shown();
+    nextFrame();
+    const drafted = shown();
+    surface.draft(translation("Bonjour vous"));
+    surface.show("original");
+    nextFrame();
+
+    expect([frames, before, drafted, shown()]).toEqual([
+      1,
+      "Hello you",
+      "Bonjour you",
+      "Hello you",
+    ]);
+  });
+
+  test("a_draft_holds_the_height_of_its_block_and_leaves_no_trace_of_it", () => {
+    const body = '<p style="color:red;height:40px">Hello you</p>';
+    const endings: ((page: ReturnType<typeof draftSurface>) => void)[] = [
+      ({ surface, translation }) => surface.commit(translation("Bonjour")),
+      ({ surface, id }) => surface.revert(id),
+      ({ surface }) => surface.show("original"),
+    ];
+
+    for (const end of endings) {
+      const page = draftSurface(body);
+
+      page.surface.draft(page.translation("Bon you"));
+      page.nextFrame();
+      const during = page.style();
+      end(page);
+
+      expect(during).toContain("min-height: 40px");
+      expect(page.style()).toBe("color:red;height:40px");
+    }
+  });
+
+  test("a_draft_never_comes_back_over_what_replaced_it", () => {
+    const { surface, translation, nextFrame, shown, id } = draftSurface("<p>Hello you</p>");
+
+    surface.draft(translation("Bon you"));
+    surface.commit(translation("Bonjour"));
+    nextFrame();
+    const committed = shown();
+    surface.draft(translation("Bon you"));
+    surface.revert(id);
+    nextFrame();
+
+    expect([committed, shown()]).toEqual(["Bonjour", "Hello you"]);
+  });
+
+  test("drafts_stay_out_of_announced_regions_and_of_pages_with_reduced_motion", () => {
+    const announced = draftSurface('<div role="log"><p>Hello you</p></div>');
+    const reduced = draftSurface("<p>Hello you</p>", true);
+
+    for (const { surface, translation, nextFrame, shown } of [announced, reduced]) {
+      surface.draft(translation("Bon you"));
+      nextFrame();
+      expect(shown()).toBe("Hello you");
+    }
+  });
+
   test("segments_are_lighter_and_the_round_trip_keeps_links_in_place", () => {
     const { doc, surface, blocks } = bodySurface(`${WIKI_COORDINATES}${WIKI_PARAGRAPH}`);
     const roots = [doc.getElementById("coords"), doc.getElementById("intro")];

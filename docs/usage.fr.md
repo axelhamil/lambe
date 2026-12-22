@@ -35,6 +35,8 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
 
+Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les autres. Un long paragraphe sans lien ni mise en forme se remplit pendant que le modèle l'écrit : la traduction remplace l'original depuis le début, mot après mot. Si la requête s'arrête en route, l'original revient. Si votre système demande de réduire les animations, et dans les parties d'une page qu'un lecteur d'écran annonce de lui-même, les passages ne s'affichent qu'entiers.
+
 ### Ce qui passe en premier
 
 Le texte principal à l'écran est traduit d'abord et seul, puis celui de l'écran suivant, puis les autres passages, et les menus en dernier. Lambë trouve seul le texte principal de n'importe quelle page, et connaît mieux quelques sites :

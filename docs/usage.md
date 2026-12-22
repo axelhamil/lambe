@@ -35,6 +35,8 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
 
+Each passage shows as soon as the model has finished its line, without waiting for the others. A long paragraph with no link or formatting fills in while the model writes it: the translation replaces the original from the start, word by word. If the request stops half way, the original comes back. With reduced motion set in your system, and in the parts of a page that a screen reader announces on its own, passages only show whole.
+
 ### What goes first
 
 The main text on the screen is translated first and alone, then the main text of the next screen, then the other passages, and the menus last. Lambë finds the main text by itself on any page, and knows a few sites better:

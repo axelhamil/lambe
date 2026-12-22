@@ -3,6 +3,7 @@ import { Result } from "@lambe/kernel/result";
 import type {
   BatchRequest,
   BatchTranslateOptions,
+  SegmentDraft,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
@@ -30,6 +31,7 @@ interface Pending {
   port: RuntimePort;
   resolve: (result: BatchResult) => void;
   onOutcome: (outcome: SegmentOutcome) => void;
+  onDraft: (draft: SegmentDraft) => void;
   release: () => void;
 }
 
@@ -44,7 +46,7 @@ const unreachable = (cause: unknown): ProviderError =>
     `The extension worker is not reachable: ${reasonOf(cause)}`,
   );
 
-const ignoreOutcome = (): void => undefined;
+const ignore = (): void => undefined;
 
 export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
   private port: RuntimePort | undefined;
@@ -88,7 +90,8 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
       this.pending.set(requestId, {
         port,
         resolve,
-        onOutcome: options.onOutcome ?? ignoreOutcome,
+        onOutcome: options.onOutcome ?? ignore,
+        onDraft: options.onDraft ?? ignore,
         release: () => signal?.removeEventListener("abort", onAbort),
       });
 
@@ -178,6 +181,12 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
 
     if (parsed.data.type === "outcome") {
       this.pending.get(requestId)?.onOutcome(parsed.data.outcome);
+
+      return;
+    }
+
+    if (parsed.data.type === "draft") {
+      this.pending.get(requestId)?.onDraft(parsed.data.draft);
 
       return;
     }
