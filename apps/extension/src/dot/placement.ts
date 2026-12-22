@@ -22,11 +22,11 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function viewport(): Box {
-  const layout = document.scrollingElement ?? document.documentElement;
+  const layout = document.scrollingElement;
 
   return {
-    width: layout.clientWidth || window.innerWidth,
-    height: layout.clientHeight || window.innerHeight,
+    width: layout?.clientWidth || window.innerWidth,
+    height: layout?.clientHeight || window.innerHeight,
   };
 }
 

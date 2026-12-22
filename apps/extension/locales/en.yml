@@ -256,6 +256,8 @@ options:
     listEmpty: "Add one above, or use the dot menu on the site itself."
     autoTranslate: "Auto translate"
     hideBubble: "Dot hidden"
+    hiddenElsewhere: "The dot is hidden, except on the sites in your list that still show it. Elsewhere, $1 and the Lambë button in the toolbar still translate the page."
+    hiddenElsewhereWithoutShortcut: "The dot is hidden, except on the sites in your list that still show it. Elsewhere, the Lambë button in the toolbar still translates the page."
     remove: "Remove $1"
     removeTip: "Forgets this site and its rules."
     pendingTitle: "Translate $1 automatically?"

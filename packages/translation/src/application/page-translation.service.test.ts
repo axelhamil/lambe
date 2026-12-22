@@ -78,6 +78,10 @@ const french = translatedWith((markup, request) =>
   request.cachePolicy === "refresh" ? `fresh ${markup}` : `fr ${markup}`,
 );
 
+const refusingForks = translatedWith((markup) =>
+  markup.startsWith("Forks") ? undefined : `fr ${markup}`,
+);
+
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
 const broken = providerError("PROVIDER_BAD_RESPONSE", "Ollama answered with HTTP 500.");
@@ -124,6 +128,10 @@ function setup(
     for (const listener of surface.listeners) listener.onBlocks(blocks);
   };
 
+  const detach = (...ids: string[]): void => {
+    for (const listener of surface.listeners) listener.onDetached(ids.map(blockId));
+  };
+
   const requests = (): BatchRequest[] =>
     translator.translate.mock.calls.map(([request]) => request);
 
@@ -140,6 +148,7 @@ function setup(
     near,
     far,
     discover,
+    detach,
     requests,
     sentMarkup,
     committed,
@@ -1504,9 +1513,7 @@ describe("PageTranslationService", () => {
   test("a_block_whose_reply_is_refused_is_counted_and_sent_again_on_retry", async () => {
     const { service, near, translator, committed } = setup({
       blocks: [ALPHA, BETA],
-      translate: translatedWith((markup) =>
-        markup.startsWith("Forks") ? undefined : `fr ${markup}`,
-      ),
+      translate: refusingForks,
     });
 
     await service.toggle();
@@ -1520,6 +1527,108 @@ describe("PageTranslationService", () => {
     expect(before).toEqual({ kind: "translated", untranslated: 1 });
     expect(service.state()).toEqual({ kind: "translated" });
     expect(committed("beta")).toBeDefined();
+  });
+
+  test("a_refused_block_removed_from_the_page_is_no_longer_counted", async () => {
+    const { service, near, detach } = setup({
+      blocks: [ALPHA, BETA],
+      translate: refusingForks,
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await service.whenIdle();
+    const before = service.state();
+    detach("alpha");
+    await service.whenIdle();
+
+    expect(before).toEqual({ kind: "translated", untranslated: 1 });
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_refused_block_redrawn_under_another_id_is_counted_once", async () => {
+    const { service, near, detach, discover } = setup({
+      blocks: [ALPHA, BETA],
+      translate: refusingForks,
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await service.whenIdle();
+    detach("alpha");
+    discover({ ...ALPHA, id: blockId("alpha-redrawn") });
+    near("alpha-redrawn", 0);
+    await service.whenIdle();
+
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+  });
+
+  test("a_block_set_aside_then_removed_is_no_longer_counted", async () => {
+    const { service, near, detach } = setup({
+      blocks: [ALPHA, BETA],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+      translate: async (request) =>
+        request.segments.some(({ markup }) => markup.startsWith("Forks"))
+          ? Result.fail(broken)
+          : french(request),
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await service.whenIdle();
+    const before = service.state();
+    detach("alpha");
+    await service.whenIdle();
+
+    expect(before).toEqual({ kind: "translated", untranslated: 1 });
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_page_reached_without_reloading_forgets_the_refused_blocks_of_the_previous_one", async () => {
+    const { service, surface, near, detach, discover } = setup({
+      blocks: [ALPHA],
+      translate: refusingForks,
+    });
+
+    await service.toggle();
+    near("alpha", 0);
+    await service.whenIdle();
+    surface.brief = { ...brief, url: "https://github.com/next", title: "Next page" };
+    detach("alpha");
+    discover(BETA);
+    near("beta", 0);
+    await service.whenIdle();
+
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_block_removed_while_its_request_runs_is_not_counted_as_done", async () => {
+    const controlled = controlledTranslator();
+    const { service, near, detach } = setup({
+      blocks: [ALPHA, BETA],
+      translate: controlled.translate,
+    });
+    const seen: unknown[] = [];
+    service.subscribe((state) => {
+      if (state.kind === "translating" && state.progress) seen.push(state.progress);
+    });
+    await service.toggle();
+    const sent = controlled.nextCall();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await sent;
+
+    detach("alpha");
+    controlled.calls[0]?.finish(
+      Result.ok([
+        streamedFrench("0", "Forks share code with upstream."),
+        streamedFrench("1", "A fork keeps its own history."),
+      ]),
+    );
+    await service.whenIdle();
+
+    expect(seen).toEqual([{ done: 1, total: 1 }]);
+    expect(service.state()).toEqual({ kind: "translated" });
   });
 
   test("retry_sends_only_the_blocks_left_in_the_original", async () => {

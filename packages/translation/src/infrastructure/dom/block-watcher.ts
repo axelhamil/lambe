@@ -218,10 +218,12 @@ export class BlockWatcher {
       this.tracked.delete(key);
       this.untarget(tracked.target, key);
       detached.push(tracked.id);
-      this.deps.listener.onProximity(tracked.id, Option.none());
     }
 
-    if (detached.length > 0) this.deps.onDetached(detached);
+    if (detached.length === 0) return;
+
+    this.deps.listener.onDetached(detached);
+    this.deps.onDetached(detached);
   }
 
   private untarget(target: Element, key: string): void {

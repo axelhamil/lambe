@@ -265,6 +265,10 @@ export class PageTranslationService extends ViewStateSource {
         this.updateProximity(id.value, rank);
         this.schedule();
       },
+      onDetached: (ids) => {
+        for (const id of ids) this.leave(id);
+        this.schedule();
+      },
     });
     this.schedule();
   }
@@ -379,6 +383,13 @@ export class PageTranslationService extends ViewStateSource {
     this.reported.delete(key);
     this.reopen(key);
     this.refreshing.delete(key);
+  }
+
+  private leave(id: BlockId): void {
+    this.queue.drop(id);
+    this.forget(id.value);
+    this.pump.forgive(id.value);
+    this.cancelIfFar(id.value);
   }
 
   private updateProximity(key: string, rank: Option<ProximityRank>): void {
@@ -530,16 +541,20 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private apply(plan: BatchPlan): void {
-    for (const block of plan.settled) {
-      this.settled.add(block.id.value);
-      this.refreshing.delete(block.id.value);
+    for (const { id } of this.stillOnPage(plan.settled)) {
+      this.settled.add(id.value);
+      this.refreshing.delete(id.value);
     }
 
-    for (const block of plan.refused) this.refused.add(block.id.value);
+    for (const { id } of this.stillOnPage(plan.refused)) this.refused.add(id.value);
 
     for (const translation of plan.translations) this.commit(translation);
 
     this.views.advance(this.progress());
+  }
+
+  private stillOnPage(blocks: Block[]): Block[] {
+    return blocks.filter(({ id }) => this.blocks.has(id.value));
   }
 
   private commit(translation: BlockTranslation): void {

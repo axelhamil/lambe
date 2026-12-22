@@ -36,6 +36,7 @@ import {
 } from "../domain/prompt/prompt-adapter";
 import { promptVersionOf } from "../domain/prompt/prompt-version";
 import { type ProviderError, requestCancelled } from "../domain/provider/provider-error";
+import { CutStreak } from "./cut-streak";
 import type { Hasher } from "./ports/hasher";
 import type { TranslationCache } from "./ports/translation-cache";
 import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
@@ -94,6 +95,11 @@ type PieceResult = Result<string, SegmentFailureCode>;
 
 type PieceResults = Map<Piece, PieceResult>;
 
+interface Answer {
+  results: PieceResults;
+  isCut: boolean;
+}
+
 type GroupResult = Result<{ markup: string; fromCache: boolean }, SegmentFailureCode>;
 
 interface PiecePlan {
@@ -134,8 +140,7 @@ function validate(piece: Piece, response: string | undefined): PieceResult {
 }
 
 function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceResults {
-  if (isCut && pieces.length === 1)
-    return new Map(pieces.map((piece) => [piece, Result.fail("SEGMENT_TOO_LONG")]));
+  if (isCut && pieces.length === 1) return tooLong(pieces);
 
   const sources = pieces.map(({ markup }) => markup);
   const decoded = isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
@@ -181,16 +186,16 @@ function usualOutputTokens(pieces: Piece[]): number {
   return maxOutputTokens(estimateTokens(encodedPieces(pieces)));
 }
 
-function wasCutAlone({ pieces }: Attempt, results: PieceResults): boolean {
-  return pieces.every((piece) => {
-    const result = results.get(piece);
+function wasCutAlone({ pieces }: Attempt, { isCut }: Answer): boolean {
+  return isCut && pieces.length === 1 && pieces[0]?.shortening === undefined;
+}
 
-    return (
-      piece.shortening === undefined &&
-      result?.isFailure === true &&
-      result.getError() === "SEGMENT_TOO_LONG"
-    );
-  });
+function deliversSome({ results }: Answer): boolean {
+  return [...results.values()].some((result) => result.isSuccess);
+}
+
+function tooLong(pieces: Piece[]): PieceResults {
+  return new Map(pieces.map((piece) => [piece, Result.fail("SEGMENT_TOO_LONG")]));
 }
 
 function smallerParts({ pieces, stage }: Attempt, failed: Piece[]): Piece[][] {
@@ -432,6 +437,7 @@ const ignoreOutcome = (): void => undefined;
 
 export class BatchTranslationService {
   private readonly guidelinesId: Promise<string>;
+  private readonly cuts = new CutStreak();
 
   public constructor(private readonly deps: BatchTranslationDeps) {
     this.guidelinesId = guidelinesIdOf(deps.guidelines, deps.hasher);
@@ -612,18 +618,26 @@ export class BatchTranslationService {
     if (pending.length === 0) return Result.ok();
 
     const attempt: Attempt = { ...planned, pieces: pending };
-    const results = await this.ask(attempt, scope);
+    const answered = await this.ask(attempt, scope);
 
-    if (results.isFailure) return Result.fail(results.getError());
+    if (answered.isFailure) return Result.fail(answered.getError());
 
-    const longer = this.longerAttempt(attempt, results.getValue(), scope);
+    const answer = answered.getValue();
+    const longer = this.longerAttempt(attempt, answer, scope);
 
-    if (longer.isSome()) return this.translateTogether(longer.unwrap(), scope);
+    if (longer.isSome()) return this.tryLonger(longer.unwrap(), scope);
 
-    const retries = retriesOf(attempt, results.getValue(), scope.run);
+    if (wasCutAlone(attempt, answer)) this.cuts.cutAlone();
 
-    for (const retry of retries) {
-      const retried = await this.translateTogether(retry, scope);
+    return this.translateParts(retriesOf(attempt, this.settledResults(answer), scope.run), scope);
+  }
+
+  private async translateParts(
+    parts: Attempt[],
+    scope: RunScope,
+  ): Promise<Result<void, ProviderError>> {
+    for (const part of parts) {
+      const retried = await this.translateTogether(part, scope);
 
       if (retried.isFailure) return retried;
     }
@@ -633,25 +647,47 @@ export class BatchTranslationService {
 
   private longerAttempt(
     attempt: Attempt,
-    results: PieceResults,
+    answer: Answer,
     { overheadTokens }: RunScope,
   ): Option<Attempt> {
+    if (!wasCutAlone(attempt, answer) || !this.cuts.allowsLargerTry()) return Option.none();
+
     const outputTokens = largestOutputTokens(
       this.deps.contextTokens,
       overheadTokens,
       encodedPieces(attempt.pieces),
     );
 
-    if (!wasCutAlone(attempt, results) || outputTokens <= attempt.outputTokens)
-      return Option.none();
+    if (outputTokens <= attempt.outputTokens) return Option.none();
 
     return Option.some({ ...attempt, stage: "unit", form: "bare", outputTokens });
+  }
+
+  private async tryLonger(attempt: Attempt, scope: RunScope): Promise<Result<void, ProviderError>> {
+    const answered = await this.ask(attempt, scope);
+
+    if (answered.isFailure && answered.getError().code !== "PROVIDER_BAD_RESPONSE")
+      return Result.fail(answered.getError());
+
+    const answer = answered.unwrapOr({ results: tooLong(attempt.pieces), isCut: true });
+
+    if (answer.isCut) this.cuts.cutAlone();
+
+    for (const [piece, result] of answer.results) scope.run.record(piece, result);
+
+    return Result.ok();
+  }
+
+  private settledResults({ results, isCut }: Answer): PieceResults {
+    if (!isCut || this.cuts.allowsSmallerParts()) return results;
+
+    return tooLong([...results.keys()]);
   }
 
   private async ask(
     { pieces, form, outputTokens }: Attempt,
     { request, run, signal }: RunScope,
-  ): Promise<Result<PieceResults, ProviderError>> {
+  ): Promise<Result<Answer, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
 
     const segments = pieces.map(({ markup, shortening }, index) => ({
@@ -674,6 +710,12 @@ export class BatchTranslationService {
       onText: streamedSegments(pieces, run),
     });
 
-    return response.map((reply) => resultsOf(pieces, reply));
+    const answered = response.map(
+      (reply): Answer => ({ results: resultsOf(pieces, reply), isCut: reply.isCut }),
+    );
+
+    if (answered.isSuccess && deliversSome(answered.getValue())) this.cuts.delivered();
+
+    return answered;
   }
 }

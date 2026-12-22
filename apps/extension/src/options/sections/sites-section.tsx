@@ -1,7 +1,9 @@
 import { GlobeIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
+import { currentShortcut } from "../../activation/shortcut";
 import { t } from "../../i18n/t";
+import type { Settings } from "../../settings/settings";
 import { siteRuleOf } from "../../settings/site-rule";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -19,6 +21,7 @@ import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission
 import { type Follow, hiddenToast, SiteItem, type SitesModel } from "./site-item";
 import {
   bubbleEverywhereState,
+  dotStaysOnListedSites,
   originOf,
   pendingOriginOf,
   siteHost,
@@ -33,6 +36,16 @@ export interface PendingSiteProps {
   model: SitesModel;
   follow: Follow;
   onDismiss(): void;
+}
+
+async function hiddenEverywhereToast(settings: Settings): Promise<string> {
+  if (!dotStaysOnListedSites(settings)) return hiddenToast();
+
+  const shortcut = await currentShortcut(chrome.commands);
+
+  return shortcut === ""
+    ? t("options.sites.hiddenElsewhereWithoutShortcut")
+    : t("options.sites.hiddenElsewhere", shortcut);
 }
 
 function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
@@ -117,7 +130,7 @@ export function SitesSection() {
           description={t("options.sites.everywhereHint")}
           checked={everywhere.on}
           onCheckedChange={(on) =>
-            follow(model.setBubbleEverywhere(on), on ? undefined : hiddenToast())
+            follow(model.setBubbleEverywhere(on), on ? undefined : hiddenEverywhereToast(settings))
           }
         >
           {granted.isSome() && everywhere.permissionMissing && (

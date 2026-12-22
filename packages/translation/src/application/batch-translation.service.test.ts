@@ -80,6 +80,21 @@ const echo =
 
 const french = (markup: string): string => `fr: ${markup}`;
 
+const cutOn =
+  (word: string) =>
+  async (messages: ChatMessage[]): Promise<Result<ChatReply, ProviderError>> =>
+    sentBatch(messages).includes(word) ? Result.ok(cut("")) : echo(french)(messages);
+
+const refusingLargerLimit =
+  (answer: (messages: ChatMessage[]) => Promise<Result<ChatReply, ProviderError>>) =>
+  async (
+    messages: ChatMessage[],
+    { maxOutputTokens = 0 }: ChatOptions,
+  ): Promise<Result<ChatReply, ProviderError>> =>
+    maxOutputTokens > CONTEXT_TOKENS / 2
+      ? Result.fail(providerError("PROVIDER_BAD_RESPONSE", "The provider answered with HTTP 400."))
+      : answer(messages);
+
 const seg = (markup: string): string => `[1] ${markup}`;
 
 const sentences = (count: number): string =>
@@ -1133,6 +1148,76 @@ describe("BatchTranslationService", () => {
       ["One", "Two", "Three"].map((id) => ({ id, status: "failed", code: "SEGMENT_TOO_LONG" })),
     );
     expect(written().size).toBe(0);
+  });
+
+  test("server_refusing_the_larger_limit_leaves_only_that_segment_failed", async () => {
+    const { provider, service, written } = setup();
+    provider.chat.mockImplementation(refusingLargerLimit(cutOn("Two")));
+
+    const result = await service.translate(
+      request(["One", "Two", "Three"].map((markup) => ({ id: markup, markup }))),
+    );
+
+    expect(result.getValue()).toEqual([
+      { id: "One", status: "translated", markup: "fr: One", fromCache: false },
+      { id: "Two", status: "failed", code: "SEGMENT_TOO_LONG" },
+      { id: "Three", status: "translated", markup: "fr: Three", fromCache: false },
+    ]);
+    expect([...written().values()]).toEqual(["fr: One", "fr: Three"]);
+  });
+
+  test("unreachable_server_during_the_larger_try_fails_the_whole_call", async () => {
+    const { provider, service } = setup();
+    const unreachable = providerError("PROVIDER_UNREACHABLE", "Down.");
+    provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Bon")));
+    provider.chat.mockResolvedValueOnce(Result.fail(unreachable));
+
+    const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
+
+    expect(result.getError()).toEqual(unreachable);
+  });
+
+  test("model_that_cuts_everything_gets_three_larger_tries_then_one_request_per_batch", async () => {
+    const { provider, service, written, batchesSent } = setup();
+    const markups = Array.from({ length: 24 }, (_, index) => `Passage ${index + 1}`);
+    provider.chat.mockResolvedValue(Result.ok(cut("")));
+
+    const result = await service.translate(
+      request(markups.map((markup) => ({ id: markup, markup }))),
+    );
+
+    const larger = batchesSent().filter((sent) => !NUMBER.test(sent));
+    const asked = provider.chat.mock.calls.map(([messages, { maxOutputTokens }]) =>
+      JSON.stringify([messages, maxOutputTokens]),
+    );
+
+    expect(larger).toEqual(["Passage 1", "Passage 2", "Passage 3"]);
+    expect(asked).toHaveLength(16);
+    expect(new Set(asked).size).toBe(16);
+    expect(
+      result
+        .getValue()
+        .every((outcome) => outcome.status === "failed" && outcome.code === "SEGMENT_TOO_LONG"),
+    ).toBe(true);
+    expect(written().size).toBe(0);
+  });
+
+  test("one_delivered_segment_gives_the_larger_tries_back", async () => {
+    const { provider, service, batchesSent } = setup();
+    const long = (names: string[]): SegmentRequest[] =>
+      names.map((name) => ({ id: name, markup: `Long ${name}` }));
+    provider.chat.mockImplementation(cutOn("Long"));
+
+    await service.translate(request(long(["A", "B", "C", "D"])));
+    await service.translate(request([{ id: "short", markup: "Short" }]));
+    await service.translate(request(long(["E"])));
+
+    expect(batchesSent().filter((sent) => !NUMBER.test(sent))).toEqual([
+      "Long A",
+      "Long B",
+      "Long C",
+      "Long E",
+    ]);
   });
 
   test("cut_segment_is_not_asked_again_when_the_context_leaves_no_larger_limit", async () => {
