@@ -1,9 +1,11 @@
+import { toast } from "sonner";
 import { chromeHostAccess } from "../access/host-access";
 import { isConsented } from "../activation/consent-gate";
 import { t } from "../i18n/t";
 import { Button } from "./components/ui/button";
 import { DotFace } from "./dot-face";
 import { onboardingModel, onboardingOrigins } from "./onboarding-model";
+import { problemNotice } from "./sections/settings-access";
 import { useSettings } from "./use-settings";
 
 export function Onboarding() {
@@ -11,8 +13,11 @@ export function Onboarding() {
 
   if (isConsented(loaded.settings)) return null;
 
-  const consent = (): void => {
-    void onboardingModel({ access: chromeHostAccess, update }).consent(loaded.settings, Date.now());
+  const consent = async (): Promise<void> => {
+    const model = onboardingModel({ access: chromeHostAccess, update });
+    const saved = await model.consent(loaded.settings, Date.now());
+
+    if (saved.isFailure) toast.error(problemNotice(saved.getError()));
   };
 
   return (
@@ -28,7 +33,7 @@ export function Onboarding() {
               <strong>{t("onboarding.accessTitle")}</strong> {t("onboarding.access")}
             </p>
           )}
-          <Button size="lg" onClick={consent}>
+          <Button size="lg" onClick={() => void consent()}>
             {t("onboarding.consent")}
           </Button>
           <small>{t("onboarding.later")}</small>
