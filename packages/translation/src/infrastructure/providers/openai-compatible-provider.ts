@@ -10,6 +10,7 @@ import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
 import { type ProviderError, providerError } from "../../domain/provider/provider-error";
 import {
   type ChatResult,
+  CUT_BY_LENGTH,
   type FetchFn,
   fetchJson,
   jsonOf,
@@ -33,7 +34,12 @@ const counter = z.number().nonnegative().default(0);
 const streamEventSchema = z.union([
   z.object({ error: z.union([z.string(), z.object({ message: z.string() })]) }),
   z.object({
-    choices: z.array(z.object({ delta: z.object({ content: z.string().nullish() }).default({}) })),
+    choices: z.array(
+      z.object({
+        delta: z.object({ content: z.string().nullish() }).default({}),
+        finish_reason: z.string().nullish().catch(null),
+      }),
+    ),
     usage: z.object({ prompt_tokens: counter, completion_tokens: counter }).nullish(),
   }),
 ]);
@@ -64,6 +70,7 @@ function parseEvent(payload: string): Result<StreamEvent, ProviderError> {
 class SseAccumulator implements LineDecoder {
   private content = "";
   private finished = false;
+  private isCut = false;
   private promptTokens = 0;
   private outputTokens = 0;
 
@@ -90,7 +97,10 @@ class SseAccumulator implements LineDecoder {
         );
       }
 
-      for (const choice of event.choices) this.append(choice.delta.content ?? "");
+      for (const choice of event.choices) {
+        this.append(choice.delta.content ?? "");
+        this.isCut ||= choice.finish_reason === CUT_BY_LENGTH;
+      }
 
       if (event.usage) {
         this.promptTokens = event.usage.prompt_tokens;
@@ -112,13 +122,13 @@ class SseAccumulator implements LineDecoder {
       );
     }
 
-    if (this.content === "") {
+    if (this.content === "" && !this.isCut) {
       return Result.fail(
         providerError("PROVIDER_BAD_RESPONSE", "The provider answered without any content."),
       );
     }
 
-    return Result.ok(this.content);
+    return Result.ok({ text: this.content, isCut: this.isCut });
   }
 
   private append(delta: string): void {

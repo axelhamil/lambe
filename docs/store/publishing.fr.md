@@ -8,7 +8,7 @@ L'API ne met à jour qu'un élément qui existe déjà : la première version pa
 
 1. Téléchargez le fichier `*-chrome-store.zip` d'une release GitHub, ou générez-le avec `pnpm zip`.
 2. Dans le tableau de bord, cliquez sur **New item** (nouvel élément) et envoyez le zip.
-3. Remplissez les onglets **Store listing** et **Privacy** à partir de [`listing.fr.md`](listing.fr.md) et [`listing.en.md`](listing.en.md), avec la vignette de `assets/`.
+3. Remplissez les onglets **Store listing** et **Privacy** à partir de [`listing.fr.md`](listing.fr.md) et [`listing.en.md`](listing.en.md), avec la vignette et les captures de `assets/`.
 4. Soumettez pour examen.
 
 ## 2. Identifiant de l'extension et de l'éditeur

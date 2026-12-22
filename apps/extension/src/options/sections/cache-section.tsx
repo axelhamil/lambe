@@ -8,39 +8,37 @@ import {
 } from "../../adapters/chrome/storage-translation-cache";
 import { t } from "../../i18n/t";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Card, CardContent, CardDescription, CardFooter } from "../components/ui/card";
-import { Item, ItemContent, ItemDescription } from "../components/ui/item";
 import { Skeleton } from "../components/ui/skeleton";
 import { ConfirmAction } from "../confirm-action";
-import { HelpTip } from "../help-tip";
+import { SettingRow } from "../setting-row";
+import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
 import { cacheModel, formatBytes, formatCount } from "./cache-model";
 
 export interface CacheFiguresProps {
-  size: CacheSize;
+  size: CacheSize | undefined;
 }
 
 function CacheFigures({ size }: CacheFiguresProps) {
   const { uiLanguage: locale } = useSettings();
 
   return (
-    <span className="grid grid-cols-2 gap-list">
-      <Item variant="muted">
-        <ItemContent>
-          <ItemDescription>{t("options.cache.entries")}</ItemDescription>
+    <>
+      <SettingRow label={t("options.cache.entries")} hint={t("options.cache.entriesHint")}>
+        {size ? (
           <data value={size.entries}>{formatCount(size.entries, locale)}</data>
-        </ItemContent>
-      </Item>
-      <Item variant="muted">
-        <ItemContent>
-          <span className="flex items-center gap-tight">
-            <ItemDescription>{t("options.cache.bytes")}</ItemDescription>
-            <HelpTip topic={t("options.cache.bytes")} text={t("options.cache.bytesTip")} />
-          </span>
+        ) : (
+          <Skeleton className="h-8 w-20" />
+        )}
+      </SettingRow>
+      <SettingRow label={t("options.cache.bytes")} hint={t("options.cache.bytesHint")}>
+        {size ? (
           <data value={size.bytes}>{formatBytes(size.bytes, locale)}</data>
-        </ItemContent>
-      </Item>
-    </span>
+        ) : (
+          <Skeleton className="h-8 w-20" />
+        )}
+      </SettingRow>
+    </>
   );
 }
 
@@ -74,26 +72,20 @@ export function CacheSection() {
   const empty = size?.map(({ entries }) => entries === 0).unwrapOr(true) ?? true;
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-block">
-        {size === undefined && <Skeleton className="h-24 w-full" />}
-        {size
-          ?.map((value) => <CacheFigures key="figures" size={value} />)
-          .unwrapOr(<CacheUnavailable />)}
-        <CardDescription>
-          {empty ? t("options.cache.empty") : t("options.cache.scope")}
-        </CardDescription>
-      </CardContent>
-      <CardFooter>
+    <SettingsGroup title={t("options.cache.deviceTitle")}>
+      {size?.isNone() ? <CacheUnavailable /> : <CacheFigures size={size?.toUndefined()} />}
+      <SettingRow
+        label={t("options.cache.clearLabel")}
+        hint={t(size?.isSome() && empty ? "options.cache.empty" : "options.cache.scope")}
+      >
         <ConfirmAction
           label={t("options.cache.clear")}
-          tip={t("options.cache.clearTip")}
           title={t("options.cache.confirmTitle")}
           description={t("options.cache.confirmBody")}
           disabled={empty}
           onConfirm={() => void clear()}
         />
-      </CardFooter>
-    </Card>
+      </SettingRow>
+    </SettingsGroup>
   );
 }

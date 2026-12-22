@@ -23,6 +23,7 @@
     "check:duplication": "jscpd ./packages ./apps",
     "check:boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
     "captions:report": "bun packages/translation/scripts/caption-report.ts",
+    "quality:report": "bun packages/translation/scripts/quality-report.ts",
     "zip": "pnpm --filter @lambe/extension zip",
     "bench": "pnpm --filter @lambe/extension bench",
     "verify": "pnpm check && pnpm type-check && pnpm test && pnpm check:unused && pnpm check:duplication && pnpm check:boundaries",
@@ -33,13 +34,13 @@
     "node": ">=24.22.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.2",
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
-    "dependency-cruiser": "18.7.0",
+    "@biomejs/biome": "2.6.11",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "dependency-cruiser": "18.9.1",
     "husky": "9.1.7",
-    "jscpd": "5.4.2",
-    "knip": "6.42.1",
-    "typescript": "7.0.2"
+    "jscpd": "5.4.4",
+    "knip": "6.57.0",
+    "typescript": "7.1.2"
   }
 }

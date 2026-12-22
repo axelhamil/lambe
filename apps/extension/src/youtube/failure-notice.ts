@@ -1,11 +1,11 @@
 import type { ViewState } from "@lambe/translation/application/view-state";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { crossIcon } from "../brand/cross-icon";
 import { type FailureAction, type FailureAdvice, failureAdvice } from "../i18n/failure-advice";
 import type { UiText } from "../i18n/ui-text";
 import { FAILURE_NOTICE_TAG } from "./controls-lift";
 import noticeCss from "./failure-notice.css?raw";
 import { keepFromPlayer } from "./keep-from-player";
-import { svgElement } from "./svg-element";
 
 export interface FailureNoticeEvents {
   onRetry(): void;
@@ -15,16 +15,6 @@ export interface FailureNoticeEvents {
 export interface FailureNotice {
   render(state: ViewState): void;
   destroy(): void;
-}
-
-const CROSS_PATH = "M4 4l8 8M12 4l-8 8";
-
-function createCross(doc: Document): SVGElement {
-  const icon = svgElement(doc, "svg", { viewBox: "0 0 16 16", "aria-hidden": "true" });
-
-  icon.append(svgElement(doc, "path", { d: CROSS_PATH }));
-
-  return icon;
 }
 
 function createButton(
@@ -72,7 +62,7 @@ export function mountFailureNotice(
     if (player === null) return;
 
     const sentence = doc.createElement("p");
-    const close = createButton(doc, "close", createCross(doc), hide);
+    const close = createButton(doc, "close", crossIcon(doc), hide);
     const actions = action
       .map(({ kind, label }) => [createButton(doc, "action", label, run[kind])])
       .unwrapOr([]);

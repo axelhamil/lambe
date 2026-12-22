@@ -36,13 +36,13 @@ export function App() {
       <AppSidebar current={section} />
       <SidebarInset>
         <header className="flex items-center gap-inline p-inline md:hidden">
-          <SidebarTrigger aria-label={t("options.shell.openMenu")} />
+          <SidebarTrigger className="size-11" aria-label={t("options.shell.openMenu")} />
           <LambeGlyph className="size-6" />
           {t("ext.name")}
         </header>
-        <div className="flex w-full max-w-content flex-col gap-block self-center px-gutter py-block md:px-page md:py-page">
-          <SettingsProblem />
-          <Onboarding />
+        <SettingsProblem />
+        <Onboarding />
+        <div className="flex w-full max-w-content flex-col gap-section px-gutter py-block md:p-page">
           <hgroup className="flex flex-col gap-tight">
             <h1>{t(SECTION_NAME[section])}</h1>
             <p>{t(SECTION_SUMMARY[section])}</p>

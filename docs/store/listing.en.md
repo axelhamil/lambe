@@ -19,8 +19,8 @@ Lambë uses the model you choose. Out of the box it talks to Ollama on your own 
 What it does:
 
 - Translates the visible part of the page first, then what you scroll to.
-- Toggles between the translation and the original with a click on the side tab, the toolbar icon or Alt+L, with no new request.
-- Double click on the side tab translates again and refreshes the cache.
+- Toggles between the translation and the original with a click on the dot, the toolbar icon or Alt+L, with no new request.
+- Double click on the dot translates again and refreshes the cache.
 - Translates YouTube captions in the player, a few sentences ahead of the playhead, styled like the native captions.
 - Keeps translations on your device so pages you revisit open at once.
 
@@ -28,8 +28,8 @@ Settings:
 
 - Provider: Ollama or an OpenAI-compatible server, model picker and a connection test.
 - Translation: the language you read in.
-- Sites: show the side tab on every site, or translate some sites automatically and hide the side tab on others.
-- YouTube: turn translated captions on or off.
+- Sites: show the dot on every site, or translate some sites automatically and hide the dot on others.
+- YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
 - Shortcut: see and change the Alt+L binding.
@@ -67,7 +67,7 @@ When the user clicks the toolbar icon or presses Alt+L, gives temporary access t
 
 ### `scripting`
 
-Injects the translation script into the current tab after that click, and registers it on the sites the user explicitly allowed (side tab on every site, automatic translation of a site, YouTube captions).
+Injects the translation script into the current tab after that click, and registers it on the sites the user explicitly allowed (dot on every site, automatic translation of a site, YouTube captions).
 
 ### `http://localhost/*`
 
@@ -79,7 +79,7 @@ Same as localhost, for users whose Ollama address is written as 127.0.0.1.
 
 ### `https://*/*`
 
-Optional, requested at click time only. Granted origins are the sites the user chooses in the settings (side tab everywhere, a site translated automatically, YouTube) and the address of a remote OpenAI-compatible provider the user enters. Nothing is requested at install.
+Optional, requested at click time only. Granted origins are the sites the user chooses in the settings (dot everywhere, a site translated automatically, YouTube) and the address of a remote OpenAI-compatible provider the user enters. Nothing is requested at install.
 
 ### `http://*/*`
 
@@ -116,4 +116,11 @@ Manual step: make the repository public so this URL resolves, then paste it in t
 
 - Store icon: `apps/extension/public/icon/128.png` (128x128).
 - Small promo tile: `docs/store/assets/promo-440x280.png` (440x280), rendered by `bun apps/extension/scripts/render-promo.ts`.
-- Screenshots: 1280x800, to capture from a real session (options page, a translated page, YouTube captions).
+- Screenshots, 1280x800, in `docs/store/assets/`:
+  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English.
+  2. `screenshot-2-1280x800.png`: "The page in your language, the code untouched." A translated article, with the dot on the right.
+  3. `screenshot-3-1280x800.png`: "Pick a language, always translate a site, or hide the dot." The menu of the dot.
+  4. `screenshot-4-1280x800.png`: "Your model, on your computer." The Provider settings, connected.
+  5. `screenshot-5-1280x800.png`: "Decide site by site." The Sites settings, with the states of the dot.
+
+The screenshots are a demonstration: the built extension runs in a browser on a local article and a local page that imitates the player, both made for this, and a local stand-in for Ollama returns translations written in advance. They do not show the output of a real model or a page of youtube.com.

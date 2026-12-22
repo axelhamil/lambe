@@ -95,12 +95,24 @@ describe("OllamaProvider", () => {
     });
   });
 
+  test("reply_stopped_by_the_length_limit_is_marked_as_cut_even_when_empty", async () => {
+    const stoppedAt = (content: string) =>
+      providerWith(
+        fetchReturning(() =>
+          ndjson({ message: { role: "assistant", content }, done: true, done_reason: "length" }),
+        ),
+      ).chat(messages, { contextTokens: 2048 });
+
+    expect((await stoppedAt("Bonj")).getValue()).toEqual({ text: "Bonj", isCut: true });
+    expect((await stoppedAt("")).getValue()).toEqual({ text: "", isCut: true });
+  });
+
   test("returns_message_content", async () => {
     const fetch = fetchReturning(() => reply("Bonjour"));
 
     const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
 
-    expect(result.getValue()).toBe("Bonjour");
+    expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
   });
 
   test("a_broken_timing_counter_does_not_lose_the_reply", async () => {
@@ -118,7 +130,7 @@ describe("OllamaProvider", () => {
 
     const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
 
-    expect(result.getValue()).toBe("Oui");
+    expect(result.getValue()).toEqual({ text: "Oui", isCut: false });
   });
 
   test("maps_403_to_PROVIDER_FORBIDDEN_ORIGIN_with_the_origin", async () => {
@@ -206,7 +218,7 @@ describe("OllamaProvider", () => {
       contextTokens: 2048,
     });
 
-    expect(result.getValue()).toBe("Bonjour");
+    expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
   });
 
   test("maps_an_error_line_to_PROVIDER_BAD_RESPONSE", async () => {
@@ -237,7 +249,7 @@ describe("OllamaProvider", () => {
       20,
     ).chat(messages, { contextTokens: 2048 });
 
-    expect(slow.getValue()).toBe("Un deux trois quatre cinq");
+    expect(slow.getValue()).toEqual({ text: "Un deux trois quatre cinq", isCut: false });
     expect(stalled.getError().code).toBe("PROVIDER_TIMEOUT");
   });
 
@@ -290,7 +302,7 @@ describe("OllamaProvider", () => {
 
     const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
 
-    expect(result.getValue()).toBe("Bonjour");
+    expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
   });
 
   test("maps_empty_content_to_PROVIDER_BAD_RESPONSE", async () => {
@@ -324,7 +336,7 @@ describe("OllamaProvider", () => {
     controller.abort();
     const cancelled = await pending;
 
-    expect(streamed.getValue()).toBe("Bonjour");
+    expect(streamed.getValue()).toEqual({ text: "Bonjour", isCut: false });
     expect(onText.mock.calls.map(([delta]) => delta)).toEqual(["Bon", "jour"]);
     expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     expect(cancelled.getError().code).toBe("REQUEST_CANCELLED");

@@ -1,54 +1,35 @@
-import { GlobeIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { GlobeIcon, PlusIcon } from "lucide-react";
+import { type FormEvent, useMemo, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
+import { currentShortcut } from "../../activation/shortcut";
 import { t } from "../../i18n/t";
+import type { Settings } from "../../settings/settings";
 import { siteRuleOf } from "../../settings/site-rule";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "../components/ui/empty";
-import { Field, FieldDescription, FieldError } from "../components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemFooter,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "../components/ui/item";
-import { Label } from "../components/ui/label";
-import { Switch } from "../components/ui/switch";
-import { HelpTip, TipLabel, Tipped } from "../help-tip";
 import { hashOf } from "../section-model";
+import { hintIdOf, SettingRow } from "../setting-row";
+import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
 import { useGrantedOrigins } from "../use-granted-origins";
 import { useHash } from "../use-hash";
 import { useSettings } from "../use-settings";
+import { DotLegend } from "./dot-legend";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
+import { type Follow, hiddenToast, SiteItem, type SitesModel } from "./site-item";
 import {
   bubbleEverywhereState,
+  dotStaysOnListedSites,
   originOf,
   pendingOriginOf,
-  type SiteRow,
   siteHost,
-  siteLabel,
   siteRows,
   sitesModel,
 } from "./sites-model";
 
 const ADD_ID = "add-site";
-
-type SitesModel = ReturnType<typeof sitesModel>;
-
-type Follow = ReturnType<typeof useChangeFeedback>["follow"];
 
 export interface PendingSiteProps {
   origin: string;
@@ -57,19 +38,14 @@ export interface PendingSiteProps {
   onDismiss(): void;
 }
 
-export interface RuleSwitchProps {
-  id: string;
-  label: string;
-  tip: string;
-  checked: boolean;
-  onCheckedChange(on: boolean): void;
-}
+async function hiddenEverywhereToast(settings: Settings): Promise<string> {
+  if (!dotStaysOnListedSites(settings)) return hiddenToast();
 
-export interface SiteItemProps {
-  row: SiteRow;
-  missing: boolean;
-  model: SitesModel;
-  follow: Follow;
+  const shortcut = await currentShortcut(chrome.commands);
+
+  return shortcut === ""
+    ? t("options.sites.hiddenElsewhereWithoutShortcut")
+    : t("options.sites.hiddenElsewhere", shortcut);
 }
 
 function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
@@ -100,81 +76,6 @@ function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
         </span>
       </AlertDescription>
     </Alert>
-  );
-}
-
-function RuleSwitch({ id, label, tip, checked, onCheckedChange }: RuleSwitchProps) {
-  return (
-    <span className="flex items-center gap-inline">
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label htmlFor={id}>{label}</Label>
-      <HelpTip topic={label} text={tip} />
-    </span>
-  );
-}
-
-function SiteItem({ row, missing, model, follow }: SiteItemProps) {
-  const { rule } = row;
-  const host = siteHost(rule.origin);
-  const id = useId();
-  const remove = t("options.sites.remove", host);
-
-  return (
-    <Item variant="outline" role="listitem">
-      <ItemMedia variant="icon">
-        <GlobeIcon />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>{siteLabel(rule.origin)}</ItemTitle>
-      </ItemContent>
-      <ItemActions>
-        <Tipped tip={t("options.sites.removeTip")}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={remove}
-            onClick={() => follow(model.removeRule(rule.origin), t("options.sites.removed", host))}
-          >
-            <Trash2Icon />
-          </Button>
-        </Tipped>
-      </ItemActions>
-      <ItemFooter className="flex-wrap justify-start gap-x-block gap-y-list">
-        <RuleSwitch
-          id={`${id}-auto`}
-          label={t("options.sites.autoTranslate")}
-          tip={t("options.sites.autoTranslateTip")}
-          checked={rule.autoTranslate}
-          onCheckedChange={(on) => follow(model.setRule({ ...rule, autoTranslate: on }))}
-        />
-        <RuleSwitch
-          id={`${id}-hide`}
-          label={t("options.sites.hideBubble")}
-          tip={t("options.sites.hideBubbleTip")}
-          checked={rule.hideBubble}
-          onCheckedChange={(on) => follow(model.setRule({ ...rule, hideBubble: on }))}
-        />
-      </ItemFooter>
-      {missing && (
-        <ItemFooter>
-          <PermissionMissing onRegrant={() => follow(model.setRule(rule))} />
-        </ItemFooter>
-      )}
-    </Item>
-  );
-}
-
-function NoSites() {
-  return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <GlobeIcon />
-        </EmptyMedia>
-        <EmptyTitle>{t("options.sites.emptyTitle")}</EmptyTitle>
-        <EmptyDescription>{t("options.sites.listEmpty")}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
   );
 }
 
@@ -222,82 +123,68 @@ export function SitesSection() {
         />
       )}
       <ChangeNotice notice={notice} />
-      <Card>
-        <CardContent>
-          <SwitchField
-            id="bubble-everywhere"
-            label={t("options.sites.everywhereLabel")}
-            description={t("options.sites.everywhereHint")}
-            tip={t("options.sites.everywhereTip")}
-            checked={everywhere.on}
-            onCheckedChange={(on) => follow(model.setBubbleEverywhere(on))}
-          >
-            {granted.isSome() && everywhere.permissionMissing && (
-              <PermissionMissing onRegrant={() => follow(model.setBubbleEverywhere(true))} />
-            )}
-          </SwitchField>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t("options.sites.listTitle")}</h2>
-          </CardTitle>
-          <CardDescription>{t("options.sites.listHint")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-block">
-          <form onSubmit={addSite} noValidate>
-            <Field data-invalid={invalid}>
-              <TipLabel
-                htmlFor={ADD_ID}
-                label={t("options.sites.addLabel")}
-                tip={t("options.sites.addTip")}
-              />
-              <span className="flex gap-inline">
-                <Input
-                  id={ADD_ID}
-                  value={draft}
-                  inputMode="url"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={t("options.sites.addPlaceholder")}
-                  aria-invalid={invalid}
-                  aria-describedby={`${ADD_ID}-description`}
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <Button type="submit" variant="outline">
-                  <PlusIcon />
-                  {t("options.sites.addButton")}
-                </Button>
-              </span>
-              {invalid ? (
-                <FieldError id={`${ADD_ID}-description`}>
-                  {t("options.sites.addInvalid")}
-                </FieldError>
-              ) : (
-                <FieldDescription id={`${ADD_ID}-description`}>
-                  {t("options.sites.addHint")}
-                </FieldDescription>
-              )}
-            </Field>
-          </form>
-          {rows.length === 0 ? (
-            <NoSites />
-          ) : (
-            <ItemGroup className="gap-list">
-              {rows.map((row) => (
-                <SiteItem
-                  key={row.rule.origin}
-                  row={row}
-                  missing={granted.isSome() && row.permissionMissing}
-                  model={model}
-                  follow={follow}
-                />
-              ))}
-            </ItemGroup>
+      <SettingsGroup title={t("options.sites.dotTitle")}>
+        <SwitchField
+          id="dot-everywhere"
+          label={t("options.sites.everywhereLabel")}
+          description={t("options.sites.everywhereHint")}
+          checked={everywhere.on}
+          onCheckedChange={(on) =>
+            follow(model.setBubbleEverywhere(on), on ? undefined : hiddenEverywhereToast(settings))
+          }
+        >
+          {granted.isSome() && everywhere.permissionMissing && (
+            <PermissionMissing onRegrant={() => follow(model.setBubbleEverywhere(true))} />
           )}
-        </CardContent>
-      </Card>
+        </SwitchField>
+        <DotLegend />
+      </SettingsGroup>
+      <SettingsGroup title={t("options.sites.listTitle")} hint={t("options.sites.listHint")}>
+        <form onSubmit={addSite} noValidate>
+          <Field data-invalid={invalid}>
+            <FieldLabel htmlFor={ADD_ID}>{t("options.sites.addLabel")}</FieldLabel>
+            <span className="flex gap-inline">
+              <Input
+                id={ADD_ID}
+                value={draft}
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t("options.sites.addPlaceholder")}
+                aria-invalid={invalid}
+                aria-describedby={hintIdOf(ADD_ID)}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              <Button type="submit" variant="outline">
+                <PlusIcon />
+                {t("options.sites.addButton")}
+              </Button>
+            </span>
+            {invalid ? (
+              <FieldError id={hintIdOf(ADD_ID)}>{t("options.sites.addInvalid")}</FieldError>
+            ) : (
+              <FieldDescription id={hintIdOf(ADD_ID)}>
+                {t("options.sites.addHint")}
+              </FieldDescription>
+            )}
+          </Field>
+        </form>
+        {rows.length === 0 ? (
+          <SettingRow label={t("options.sites.emptyTitle")} hint={t("options.sites.listEmpty")} />
+        ) : (
+          <ul data-slot="sites">
+            {rows.map((row) => (
+              <SiteItem
+                key={row.rule.origin}
+                row={row}
+                missing={granted.isSome() && row.permissionMissing}
+                model={model}
+                follow={follow}
+              />
+            ))}
+          </ul>
+        )}
+      </SettingsGroup>
     </>
   );
 }

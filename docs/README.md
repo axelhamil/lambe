@@ -9,6 +9,7 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 ## Guides
 
 - [Run a local AI for Lambë](local-ai.md) ([Faire tourner une IA locale pour Lambë](local-ai.fr.md)): the hardware, Ollama, the model and the setup, for a newcomer, no coding needed.
+- [Using Lambë](usage.md) ([Utiliser Lambë](usage.fr.md)): every gesture, key and setting, the providers, the memory of the model and the permissions.
 
 ## Reference
 
@@ -19,10 +20,11 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 
 - [Listing (English)](store/listing.en.md) and [fiche (français)](store/listing.fr.md): the text, single purpose, permission justifications and data disclosures pasted in the developer dashboard.
 - [Publishing](store/publishing.md) ([Publier](store/publishing.fr.md)): the one time store setup, the secrets, retrying a publish, and the store id for Ollama.
-- `store/assets/`: the promo tile and the 1280x800 screenshots.
+- `store/assets/`: the promo tile and the 1280x800 screenshots, also shown in the README.
 
-## Maintenance
+## Development and maintenance
 
+- [Development](development.md): commands, layout, fixtures, extension id and store build.
 - [Releases](maintenance/releases.md): branches, the release flow from `develop` to the Chrome Web Store, what each commit releases, the workflows and the repository settings.
 
 ## Design and plans
@@ -32,5 +34,5 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 - [State of the art](research/2026-12-22-state-of-the-art.md): the other extensions, local translation speed, and the audit of the engine.
 - [First roadmap](superpowers/plans/2026-10-18-roadmap.md): the plans in the order they ship, and their status.
 - Plans: [1, page translation](superpowers/plans/2026-10-18-plan-1-page-translation.md), [2, settings and store](superpowers/plans/2026-10-23-plan-2-settings-and-store.md), [3, YouTube captions](superpowers/plans/2026-10-23-plan-3-youtube-captions.md).
-- [Side control mockup](mockups/side-control.html): the candidates to replace the side tab, open it in a browser.
-- [Bubble mockup](mockups/bubble-lambe.fragment.html): the plan 1 bubble, since replaced by the side tab.
+- [Side control mockup](mockups/side-control.html): the candidates that led to the dot, open it in a browser.
+- [Bubble mockup](mockups/bubble-lambe.fragment.html): the plan 1 bubble, since replaced by the dot.

@@ -1,0 +1,86 @@
+# Using Lambë
+
+[Français](usage.fr.md)
+
+Every gesture, key and setting, and what happens behind them. To install Lambë, start with the [README](../README.md#install).
+
+## YouTube captions
+
+YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
+
+While a line waits for its translation, the original line shows in its place. When something stops the translation, a message at the top of the player says what to do, with a button to try again or open the settings.
+
+Right click the button, or use the arrow beside it, to set the text size and the background of the captions. The choice shows at once, is remembered and applies to every open tab.
+
+The same panel can start the translated captions on their own, off by default: **Always**, or only for **This channel**. They start once the video plays and any ad is over, and only when its original captions are in another language than yours. Turn them off on a video and they stay off for that video; the next one follows your choice. The YouTube settings list the channels, where you can remove them.
+
+Drag the captions anywhere in the player: the place is remembered as a share of the player, so it holds in the default view, theater mode and fullscreen, and they still move out of the way of the controls. Double click them to put them back. The same panel moves them with the arrow keys and has a **Reset** button once they have moved.
+
+While the translated captions are on, three keys move by whole sentence, on a watch page or in fullscreen: `P` for the previous one, `R` to replay the last one spoken, `N` for the next. The video keeps playing, or stays paused. YouTube's own `Shift+P` and `Shift+N` still change the video.
+
+## Pages
+
+- Toolbar icon or `Alt+L`: translate the current page, then switch between the translation and the original.
+- Click the dot: translate the visible part of the page, then what you scroll to.
+- Click again: back to the original, from memory, no request. Once more: translated again, no request.
+- Double click: translate again, bypassing the cache and overwriting it.
+
+A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its menu can try them again.
+
+## The dot
+
+- Drag it to any height on the left or right edge. The place is remembered and shared by every page.
+- With the keyboard: `Tab` to it, `Enter` to translate, the up and down arrows to move it, the left and right arrows to change edge.
+- Right click it, or press the context menu key on it: try the missing passages again, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
+- When it shows an exclamation mark or a crossed out glyph, a click opens a note with the cause and what to do. A second click closes it.
+- It hides while a video is in fullscreen.
+- Once hidden on a site, the toolbar icon and the shortcut still translate there. Bring it back in **Sites**.
+
+## Settings
+
+| Section | What you set |
+| --- | --- |
+| Provider | Ollama or OpenAI-compatible, base URL, model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
+| Translation | The target language, by default the browser language |
+| Sites | Show the dot on every site, and per site rules: translate automatically, hide the dot |
+| YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
+| Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |
+| Cache | Size of the translations kept on the device, and a clear button |
+| Shortcut | The current binding of the toggle command (default `Alt+L`) and a link to change it |
+| Privacy and about | What is sent and where, consent, version, the privacy policy |
+
+Settings live in `chrome.storage.local` under `lambe:settings`; the API key is kept apart under `lambe:secrets` and never logged. If stored settings are invalid or come from a newer version, Lambë runs on defaults, leaves them untouched and shows an alert to reset or fix them.
+
+## Providers
+
+- **Ollama** (default): `http://localhost:11434`, models listed from `/api/tags`. See [step 3 of the local AI guide](local-ai.md#3-let-lambë-talk-to-ollama).
+- **OpenAI-compatible**: any server that speaks `POST /v1/chat/completions` with streaming and `GET /v1/models` (LM Studio, vLLM, llama.cpp server, hosted APIs). Enter the base URL with or without `/v1` and the API key if the server needs one. Saving a base URL that is not on `localhost` asks Chrome for access to that origin only.
+
+Provider requests leave from the background worker or the settings page, never from a content script.
+
+### Optional: parallel requests
+
+Nothing beyond `OLLAMA_ORIGINS` is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the `[Service]` block that holds `OLLAMA_ORIGINS`, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
+
+On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s and the first one 0.52 s (median of 3 runs), for 10.3 GB of graphics memory.
+
+### Model memory
+
+Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.
+
+Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
+
+Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
+
+## Permissions
+
+Lambë asks for the least it needs and requests the rest when you turn on a feature. What it stores, where data goes and how to delete it are in the [privacy policy](privacy-policy.md).
+
+| Permission | Why |
+| --- | --- |
+| `storage`, `unlimitedStorage` | Settings, the optional API key and the translation cache, on the device only |
+| `activeTab`, `scripting` | Inject the page script into the current tab when you click the toolbar icon or press `Alt+L` |
+| `http://localhost/*`, `http://127.0.0.1/*` | Reach Ollama on your computer, on any port |
+| `https://*/*`, `http://*/*` (optional) | Requested at click time for what you choose: the dot on every site, a site translated automatically, YouTube captions, a remote provider |
+
+The manifest declares no content script. The dot on every site, automatic translation of a site and YouTube captions register their scripts at runtime once you grant the origin. Revoking an origin in `chrome://extensions` removes its scripts and turns the setting off.

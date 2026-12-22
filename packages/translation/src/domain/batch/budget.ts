@@ -13,6 +13,18 @@ export function maxOutputTokens(inputTokens: number): number {
   return inputTokens * 2 + OUTPUT_SLACK_TOKENS;
 }
 
+function worstCaseTokens(text: string): number {
+  return text.length;
+}
+
+export function largestOutputTokens(
+  contextTokens: number,
+  overheadTokens: number,
+  input: string,
+): number {
+  return contextTokens - overheadTokens - worstCaseTokens(input);
+}
+
 export function maxInputTokens(contextTokens: number, overheadTokens: number): number {
   return Math.floor(((contextTokens - overheadTokens) * 10) / 23);
 }

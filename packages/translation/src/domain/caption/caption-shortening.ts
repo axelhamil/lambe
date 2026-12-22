@@ -29,7 +29,7 @@ function numbersOf(words: string[], { numbers }: FactWords): Set<string> {
   );
 }
 
-function hasNegation(text: string, { negations, restriction }: FactWords): boolean {
+export function hasNegation(text: string, { negations, restriction }: FactWords): boolean {
   const affirmed = restriction === undefined ? text : text.replace(restriction, " ");
 
   return wordsOf(affirmed).some((word) => negations.has(word));

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { act } from "react";
+import { renderError } from "../i18n/render-error";
 import { t } from "../i18n/t";
 import { OPTIONAL_HOSTS } from "../permissions";
+import { SETTINGS_KEY } from "../settings/settings-store";
 import { App } from "./app";
 import { buttonNamed, renderWithSettings } from "./testing/render";
 
@@ -56,5 +58,30 @@ describe("onboarding", () => {
     expect(request).toHaveBeenCalledWith({ origins: OPTIONAL_HOSTS });
     expect(consentAt).toBeGreaterThanOrEqual(before);
     expect(welcomeShown(rendered.container)).toBe(false);
+  });
+
+  test("consent_that_cannot_be_saved_says_why", async () => {
+    Object.defineProperty(chrome, "permissions", {
+      configurable: true,
+      value: { request: mock(async () => true) },
+    });
+    const rendered = await renderWithSettings(<App />, {
+      [SETTINGS_KEY]: { version: "broken" },
+    });
+    cleanup = async () => {
+      Reflect.deleteProperty(chrome, "permissions");
+      await rendered.unmount();
+    };
+
+    await act(async () => {
+      buttonNamed(rendered.container, t("onboarding.consent"))?.click();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(document.querySelector("[data-sonner-toast]")?.textContent).toContain(
+      renderError({ code: "SETTINGS_INVALID" }),
+    );
   });
 });

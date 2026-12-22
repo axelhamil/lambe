@@ -15,25 +15,27 @@ export function SettingsProblem() {
   const problem = loaded.problem.unwrap();
 
   return (
-    <Alert variant="destructive">
-      <CircleAlertIcon />
-      <AlertTitle>{t("options.shell.problemTitle")}</AlertTitle>
-      <AlertDescription className="flex flex-col gap-list">
-        <p>{problemNotice(problem)}</p>
-        <ul className="flex flex-col gap-tight">
-          {problem.issues.map((issue) => (
-            <li key={issue}>{issue}</li>
-          ))}
-        </ul>
-        <span className="flex flex-wrap gap-inline">
-          <Button size="sm" onClick={() => void reset()}>
-            {t("options.shell.resetDefaults")}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setKeeping(true)}>
-            {t("options.shell.keepAndFix")}
-          </Button>
-        </span>
-      </AlertDescription>
-    </Alert>
+    <div className="w-full max-w-content px-gutter py-block md:px-page">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertTitle>{t("options.shell.problemTitle")}</AlertTitle>
+        <AlertDescription className="flex flex-col gap-list">
+          <p>{problemNotice(problem)}</p>
+          <ul className="flex flex-col gap-tight">
+            {problem.issues.map((issue) => (
+              <li key={issue}>
+                <code>{issue}</code>
+              </li>
+            ))}
+          </ul>
+          <span className="flex flex-wrap gap-inline">
+            <Button onClick={() => void reset()}>{t("options.shell.resetDefaults")}</Button>
+            <Button variant="outline" onClick={() => setKeeping(true)}>
+              {t("options.shell.keepAndFix")}
+            </Button>
+          </span>
+        </AlertDescription>
+      </Alert>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
 import type {
   ChatOptions,
+  ChatReply,
   TranslationProvider,
 } from "../../application/ports/translation-provider";
 import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
@@ -11,7 +12,7 @@ import {
   AdaptiveConcurrencyProvider,
 } from "./adaptive-concurrency-provider";
 
-type ChatResult = Result<string, ProviderError>;
+type ChatResult = Result<ChatReply, ProviderError>;
 
 interface Stream {
   content: string;
@@ -36,7 +37,7 @@ function controllableServer() {
         streams.push({
           content,
           emit: (delta) => chatOptions.onText?.(delta),
-          finish: () => resolve(Result.ok(content)),
+          finish: () => resolve(Result.ok({ text: content, isCut: false })),
           fail: (error) => resolve(Result.fail(error)),
         });
       }),
@@ -150,7 +151,7 @@ describe("AdaptiveConcurrencyProvider", () => {
     const chat = mock(async (messages: ChatMessage[]): Promise<ChatResult> => {
       if (messages[0]?.content === "boom") throw new Error("boom");
 
-      return Result.ok("ok");
+      return Result.ok({ text: "ok", isCut: false });
     });
     const provider = adaptive({ id: "ollama", model: "translategemma:12b", chat });
 
@@ -159,7 +160,7 @@ describe("AdaptiveConcurrencyProvider", () => {
     );
 
     expect(rejected?.getError().code).toBe("PROVIDER_UNREACHABLE");
-    expect(rest.map((result) => result.getValue())).toEqual(["ok", "ok"]);
+    expect(rest.map((result) => result.getValue().text)).toEqual(["ok", "ok"]);
   });
 
   test("rejects_an_upper_bound_that_is_not_a_positive_integer", () => {
