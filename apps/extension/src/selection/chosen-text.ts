@@ -2,6 +2,7 @@ export interface SelectedText {
   text: string;
   box(): DOMRect | undefined;
   isTyped?: boolean;
+  around?(): string;
   replace?(translation: string): Promise<boolean>;
 }
 

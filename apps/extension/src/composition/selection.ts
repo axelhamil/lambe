@@ -117,10 +117,10 @@ export function selectionTranslator(
   };
 
   const directionOf = async (
-    { text, isTyped }: ChosenText,
+    { text, isTyped, around }: ChosenText,
     place: WritingPlace,
   ): Promise<Partial<WritingDirection> & Pick<WritingDirection, "to">> =>
-    isTyped ? writingDirectionOf(text, place, deps.detector) : { to: place.reading };
+    isTyped ? writingDirectionOf(text, { ...place, around }, deps.detector) : { to: place.reading };
 
   return async (sent) => {
     card?.close();

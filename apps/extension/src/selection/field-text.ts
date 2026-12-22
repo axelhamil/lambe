@@ -28,5 +28,5 @@ export function fieldText(field: TextField, start: number, end: number): Selecte
     return isSameText(field.value, expected);
   };
 
-  return { text, box, isTyped: true, replace };
+  return { text, box, isTyped: true, around: () => value, replace };
 }

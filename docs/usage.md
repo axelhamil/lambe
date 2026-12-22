@@ -62,7 +62,7 @@ Select words, a sentence or several paragraphs, then right click and choose **Tr
 
 With the cursor in a text field and nothing selected, `Alt+Shift+L` translates the whole field and puts the translation in place of your text. `Ctrl+Z` brings your text back. A small card shows that it is working; `Esc` cancels. Nothing you type is read or sent before you press the shortcut.
 
-- **Language**: the one of the page. If your text is already in it, or if the site is only shown in your language around foreign text, Lambë goes by the text of the page, then by your target language. A text too short to recognize is taken as written in your target language. The same rule applies to a selection inside a field.
+- **Language**: the one of the page. If your text is already in it, or if the site is only shown in your language around foreign text, Lambë goes by the text of the page, then by your target language. A text too short to recognize is taken as written in your target language. The same rule applies to a selection inside a field, and a word too short to recognize there takes the language of the text around it.
 - **Kept as they are**: line breaks, list and quote marks, code between backticks, links, addresses, `@mentions` and `:emoji:` codes.
 - **Never written over**: if you go on typing, or if the translation is longer than the field allows, your text stays and the card offers the translation to copy. If you move to another field, the card waits for you to press **Replace**.
 - **Editors with formatting**: when the text holds links, mentions, lists, bold or other formatting that a replacement would lose, the card only offers to copy.

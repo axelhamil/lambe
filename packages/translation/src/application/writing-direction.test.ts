@@ -20,7 +20,7 @@ const detector = {
 
 const direction = async (
   text: string,
-  page: { declared?: string; title?: string; seen?: string },
+  page: { declared?: string; title?: string; seen?: string; around?: string },
 ) => {
   const { from, to } = await writingDirectionOf(
     text,
@@ -35,6 +35,7 @@ const direction = async (
         sourceLanguage: Option.fromNullable(page.declared).map(language),
       },
       seen: () => page.seen ?? "",
+      around: () => page.around ?? "",
       reading: language("fr"),
     },
     detector,
@@ -55,6 +56,11 @@ describe("which way typed text is translated", () => {
   test("a_site_shown_in_the_reading_language_around_foreign_text_follows_that_text", async () => {
     expect(await direction(FRENCH, { declared: "fr", title: ENGLISH })).toBe("fr>en");
     expect(await direction(FRENCH, { declared: "fr", seen: ENGLISH })).toBe("fr>en");
+  });
+
+  test("a_word_too_short_to_recognize_takes_the_language_of_the_text_it_was_selected_in", async () => {
+    expect(await direction("bow", { declared: "en", around: ENGLISH })).toBe("en>fr");
+    expect(await direction("arc", { declared: "en", around: FRENCH })).toBe("fr>en");
   });
 
   test("a_text_too_short_to_recognize_is_taken_as_the_reading_language", async () => {
