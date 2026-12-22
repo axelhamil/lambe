@@ -27,6 +27,14 @@ export function siteRuleOf(sites: SiteRule[], origin: string): SiteRule {
   );
 }
 
+export function changeSiteRule(
+  sites: SiteRule[],
+  origin: string,
+  change: Partial<SiteRule>,
+): SiteRule[] {
+  return withSiteRule(sites, { ...siteRuleOf(sites, origin), ...change });
+}
+
 export function withSiteRule(sites: SiteRule[], rule: SiteRule): SiteRule[] {
   const others = sites.filter((existing) => existing.origin !== rule.origin);
 

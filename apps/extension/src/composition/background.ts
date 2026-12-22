@@ -4,28 +4,14 @@ import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
 import { chromeScriptRegistrar } from "../access/script-registrar";
 import { extensionOriginOf } from "../access/web-origin";
-import {
-  activateTab,
-  showUnavailable,
-  type TabRequest,
-  type TabScripting,
-} from "../activation/activate-tab";
+import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
 import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
 import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
-import { autoTranslateMessageSchema } from "../messaging/auto-translate.contract";
-import { installedModelsMessageSchema } from "../messaging/installed-models.contract";
-import { loadPanelsMessageSchema } from "../messaging/load-panels.contract";
-import {
-  type OpenOptionsMessage,
-  openOptionsMessageSchema,
-  optionsPathOf,
-} from "../messaging/open-options.contract";
-import { shortcutMessageSchema } from "../messaging/shortcut.contract";
-import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
+import type { TabMessage } from "../messaging/tab-messages";
 import {
   TRANSLATE_PORT_NAME,
   type TranslateBatchResponse,
@@ -35,13 +21,18 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "../messaging/translate-batch.handler";
-import { translateSelectionMessage } from "../messaging/translate-selection.contract";
-import { warmUpMessageSchema } from "../messaging/warm-up.contract";
+import {
+  type OpenOptionsMessage,
+  optionsPathOf,
+  type WorkerMessage,
+  workerMessageSchema,
+} from "../messaging/worker-messages";
 import { ModelKeeper } from "../model-memory/model-keeper";
 import { PANELS_SCRIPT } from "../permissions";
 import { SecretsStore } from "../settings/secrets-store";
+import { type SettingsChange, withChange } from "../settings/settings-change";
 import { SettingsStore } from "../settings/settings-store";
-import { type PanelRequests, panelRequests } from "./panel-requests";
+import { panelRequests } from "./panel-requests";
 import { memoryOf, providerFor } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
@@ -86,7 +77,7 @@ const tabScripting: TabScripting = {
   },
 };
 
-async function activate(tabId: number | undefined, request?: TabRequest): Promise<void> {
+async function activate(tabId: number | undefined, request?: TabMessage): Promise<void> {
   if (tabId === undefined) return;
 
   const deps = {
@@ -109,7 +100,7 @@ async function activate(tabId: number | undefined, request?: TabRequest): Promis
   }
 }
 
-async function activateActiveTab(request: TabRequest): Promise<void> {
+async function activateActiveTab(request: TabMessage): Promise<void> {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
@@ -129,32 +120,6 @@ async function openOptions(message: OpenOptionsMessage): Promise<void> {
   await chrome.tabs.create({ url: chrome.runtime.getURL(optionsPathOf(message)) });
 }
 
-function serveOpenOptions(): void {
-  chrome.runtime.onMessage.addListener((payload) => {
-    const message = openOptionsMessageSchema.safeParse(payload);
-
-    if (!message.success) return false;
-
-    void openOptions(message.data).catch((cause: unknown) => {
-      console.error("Lambë could not open its settings.", cause);
-    });
-
-    return false;
-  });
-}
-
-function serveShortcut(): void {
-  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
-    if (!shortcutMessageSchema.safeParse(payload).success) return false;
-
-    void currentShortcut(chrome.commands)
-      .catch(() => "")
-      .then(reply);
-
-    return true;
-  });
-}
-
 async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): Promise<void> {
   if (tab?.id === undefined || documentId === undefined) return;
 
@@ -164,63 +129,53 @@ async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): 
   });
 }
 
-function servePanels(): void {
-  chrome.runtime.onMessage.addListener((payload, sender, reply) => {
-    if (!loadPanelsMessageSchema.safeParse(payload).success) return false;
+async function saveSetting(settings: SettingsStore, change: SettingsChange): Promise<boolean> {
+  const saved = await settings.update((current) => withChange(current, change));
 
-    void injectPanels(sender)
-      .catch((cause: unknown) => console.error("Lambë could not load its panels.", cause))
-      .then(() => reply());
+  if (saved.isFailure) console.warn("Lambë could not save a setting.", saved.getError().code);
 
-    return true;
-  });
+  return saved.isSuccess;
 }
 
-function requestsOf(env: WorkerEnv): PanelRequests {
-  return panelRequests({
-    settings: settingsStore(),
+function serveMessages(env: WorkerEnv, host: WorkerHost): void {
+  const settings = settingsStore();
+  const requests = panelRequests({
+    settings,
     access: chromeHostAccess,
     catalogOf: (provider) => providerFor(provider, { ...env, apiKey: Option.none() }),
     openOptions,
   });
-}
 
-function serveQuickPanel(requests: PanelRequests): void {
-  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
-    if (!installedModelsMessageSchema.safeParse(payload).success) return false;
+  const answer = async (
+    message: WorkerMessage,
+    sender: chrome.runtime.MessageSender,
+  ): Promise<unknown> => {
+    switch (message.type) {
+      case "lambe/open-options":
+        return openOptions(message);
+      case "lambe/auto-translate":
+        return requests.autoTranslate(message.origin);
+      case "lambe/installed-models":
+        return requests.installedModels();
+      case "lambe/load-panels":
+        return injectPanels(sender);
+      case "lambe/save-setting":
+        return saveSetting(settings, message.change);
+      case "lambe/shortcut":
+        return currentShortcut(chrome.commands);
+      case "lambe/warm-up":
+        return host.warmUp();
+    }
+  };
 
-    void requests
-      .installedModels()
-      .catch((cause: unknown) => {
-        console.error("Lambë could not list the models.", cause);
-
-        return {};
-      })
-      .then(reply);
-
-    return true;
-  });
-  chrome.runtime.onMessage.addListener((payload) => {
-    const message = autoTranslateMessageSchema.safeParse(payload);
+  chrome.runtime.onMessage.addListener((payload, sender, reply) => {
+    const message = workerMessageSchema.safeParse(payload);
 
     if (!message.success) return false;
 
-    void requests.autoTranslate(message.data.origin).catch((cause: unknown) => {
-      console.error("Lambë could not translate this site on its own.", cause);
-    });
-
-    return false;
-  });
-}
-
-function serveWarmUp(host: WorkerHost): void {
-  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
-    if (!warmUpMessageSchema.safeParse(payload).success) return false;
-
-    void host
-      .warmUp()
-      .catch((cause: unknown) => console.error("Lambë could not load the model early.", cause))
-      .then(() => reply());
+    void answer(message.data, sender)
+      .catch((cause: unknown) => console.error(`Lambë failed on ${message.data.type}.`, cause))
+      .then(reply);
 
     return true;
   });
@@ -238,13 +193,16 @@ function serveSelectionMenu(): void {
   chrome.contextMenus.onClicked.addListener(({ menuItemId, selectionText }, tab) => {
     if (menuItemId !== SELECTION_MENU_ID) return;
 
-    void activate(tab?.id, translateSelectionMessage(selectionText));
+    void activate(tab?.id, {
+      type: "lambe/translate-selection",
+      text: selectionText,
+    });
   });
 }
 
-const COMMAND_REQUESTS: Record<string, TabRequest> = {
-  [TOGGLE_COMMAND]: TOGGLE_MESSAGE,
-  [SELECTION_COMMAND]: translateSelectionMessage(),
+const COMMAND_REQUESTS: Record<string, TabMessage> = {
+  [TOGGLE_COMMAND]: { type: "lambe/toggle" },
+  [SELECTION_COMMAND]: { type: "lambe/translate-selection" },
 };
 
 function syncScriptRegistrations(): void {
@@ -264,16 +222,12 @@ function syncScriptRegistrations(): void {
 
 export function startBackground(): void {
   syncScriptRegistrations();
-  serveOpenOptions();
-  serveShortcut();
-  servePanels();
   serveSelectionMenu();
 
   const env = workerEnv();
   const host = workerHost(env);
 
-  serveWarmUp(host);
-  serveQuickPanel(requestsOf(env));
+  serveMessages(env, host);
 
   const answer = async (
     payload: unknown,

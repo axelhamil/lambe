@@ -74,7 +74,21 @@ export class SettingsStore {
     return resolved.loaded;
   }
 
-  public async save(next: Settings): Promise<Result<void, SettingsProblem>> {
+  public save(next: Settings): Promise<Result<void, SettingsProblem>> {
+    return navigator.locks.request(SETTINGS_KEY, () => this.write(next));
+  }
+
+  public update(change: (current: Settings) => Settings): Promise<Result<void, SettingsProblem>> {
+    return navigator.locks.request(SETTINGS_KEY, async () => {
+      const { settings, problem } = await this.load();
+
+      if (problem.isSome()) return Result.fail(problem.unwrap());
+
+      return this.write(change(settings));
+    });
+  }
+
+  private async write(next: Settings): Promise<Result<void, SettingsProblem>> {
     const parsed = settingsSchema.safeParse(next);
 
     if (!parsed.success) return Result.fail(invalid(parsed.error));
@@ -82,16 +96,6 @@ export class SettingsStore {
     await this.area.set({ [SETTINGS_KEY]: parsed.data });
 
     return Result.ok();
-  }
-
-  public async update(
-    change: (current: Settings) => Settings,
-  ): Promise<Result<void, SettingsProblem>> {
-    const { settings, problem } = await this.load();
-
-    if (problem.isSome()) return Result.fail(problem.unwrap());
-
-    return this.save(change(settings));
   }
 
   public subscribe(listener: (loaded: LoadedSettings) => void): () => void {

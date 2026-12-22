@@ -2,7 +2,7 @@ import { Option } from "@lambe/kernel/option";
 import { sitePatternOf, webOriginOf } from "../../access/web-origin";
 import { OPTIONAL_HOSTS } from "../../permissions";
 import type { Settings } from "../../settings/settings";
-import { type SiteRule, siteRuleOf, withSiteRule } from "../../settings/site-rule";
+import { changeSiteRule, type SiteRule, withSiteRule } from "../../settings/site-rule";
 import { hashParam } from "../section-model";
 import {
   type Change,
@@ -85,10 +85,7 @@ export function sitesModel(deps: PermissionDeps) {
   const addSite = (origin: string): Promise<Change> =>
     grantThenSave(deps, patternsOf(origin), (current) => ({
       ...current,
-      sites: withSiteRule(current.sites, {
-        ...siteRuleOf(current.sites, origin),
-        autoTranslate: true,
-      }),
+      sites: changeSiteRule(current.sites, origin, { autoTranslate: true }),
     }));
 
   const setBubbleEverywhere = (on: boolean): Promise<Change> => {

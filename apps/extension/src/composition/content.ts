@@ -17,22 +17,13 @@ import { mountPageControl, type PageControl, type PageControlDeps } from "../dot
 import { pageGroundAt } from "../dot/page-ground";
 import type { QuickPanelActions } from "../dot/quick-panel-state";
 import { catalogUiText } from "../i18n/ui-text";
-import type { AutoTranslateMessage } from "../messaging/auto-translate.contract";
+import { askInstalledModels, askShortcut, saveSetting, tellWorker } from "../messaging/ask-worker";
 import { connectWorker } from "../messaging/connect-worker";
-import {
-  INSTALLED_MODELS_MESSAGE,
-  installedModelsReplySchema,
-} from "../messaging/installed-models.contract";
-import type { OpenOptionsMessage } from "../messaging/open-options.contract";
-import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
-import { toggleMessageSchema } from "../messaging/toggle.contract";
-import { translateSelectionMessageSchema } from "../messaging/translate-selection.contract";
-import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
+import { tabMessageSchema } from "../messaging/tab-messages";
 import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
 import passageMarksCss from "../passage/passage-marks.css?raw";
 import { copyText } from "../selection/copy-text";
-import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
@@ -40,7 +31,6 @@ import { pageLanguageOf } from "./page-language";
 import { pageProse } from "./page-prose";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
-import { siteActions } from "./site-actions";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -132,18 +122,6 @@ async function pageControl(
   return ui.mounted.control;
 }
 
-async function askShortcut(): Promise<string> {
-  const reply: unknown = await chrome.runtime.sendMessage(SHORTCUT_MESSAGE);
-
-  return shortcutReplySchema.catch("").parse(reply);
-}
-
-async function askInstalledModels(): Promise<string[] | undefined> {
-  const reply: unknown = await chrome.runtime.sendMessage(INSTALLED_MODELS_MESSAGE);
-
-  return installedModelsReplySchema.catch({}).parse(reply).models;
-}
-
 export function startContent(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
@@ -213,31 +191,13 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not translate the page to this language.",
     );
   };
-  const sendToWorker = (message: OpenOptionsMessage | AutoTranslateMessage): void => {
-    void chrome.runtime.sendMessage(message).catch((cause: unknown) => {
-      console.error("Lambë could not reach its worker.", cause);
-    });
-  };
   const openSettings = (): void => {
     window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
-    sendToWorker({ type: "lambe/open-options" });
-  };
-  const savePlace = (dotPlace: DotPlace): void => {
-    void store
-      .update((current) => ({ ...current, dotPlace }))
-      .then((saved) => {
-        if (saved.isFailure) console.warn("Lambë could not keep the place.", saved.getError().code);
-      })
-      .catch((cause: unknown) => console.error("Lambë could not keep the place.", cause));
-  };
-  const loadModelEarly = (): void => {
-    void chrome.runtime.sendMessage(WARM_UP_MESSAGE).catch((cause: unknown) => {
-      console.warn("Lambë could not load the model early.", cause);
-    });
+    tellWorker({ type: "lambe/open-options" });
   };
   const withConsent = (action: () => void): void => {
     asked = true;
-    void runWithConsent(store, action, () => sendToWorker({ type: "lambe/open-options" })).catch(
+    void runWithConsent(store, action, () => tellWorker({ type: "lambe/open-options" })).catch(
       (cause: unknown) => console.error("Lambë could not read its settings.", cause),
     );
   };
@@ -265,29 +225,35 @@ export function startContent(ctx: ContentScriptContext): void {
       };
     },
     targetOr: (target) => pageTarget.unwrapOr(target),
-    openSettings: () => sendToWorker({ type: "lambe/open-options" }),
+    openSettings: () => tellWorker({ type: "lambe/open-options" }),
   });
   const follow: AppAction = async (content) => {
     const { page, surface } = content;
+    const { origin } = location;
     let pageLanguage = Option.none<LanguageCode>();
     let latest: Option<PageRules> = Option.none();
     let hiding = false;
-    const site = siteActions({
-      origin: location.origin,
-      settings: store,
-      translateWith: (language) => withConsent(() => translateWith(language)),
-      sendToWorker,
-    });
     const modes = createModeSwitch({
       installedModels: askInstalledModels,
       currentModel: () => latest.unwrap().model.model,
-      save: site.useModel,
+      save: (model) => saveSetting({ kind: "model", model }),
       changed: () => control.refresh(),
     });
     const actions: QuickPanelActions = {
-      ...site,
       toggleView: () => withConsent(toggle),
-      chooseView: (view) => withConsent(() => void site.useView(view).then(showTranslation)),
+      chooseView: (view) =>
+        withConsent(
+          () => void saveSetting({ kind: "page-view", pageView: view }).then(showTranslation),
+        ),
+      translateTo(language) {
+        withConsent(() => translateWith(language));
+        void saveSetting({ kind: "recent-target", language: language.value });
+      },
+      chooseLanguage: () => tellWorker({ type: "lambe/open-options", section: "translation" }),
+      autoTranslateSite(on) {
+        if (on) tellWorker({ type: "lambe/auto-translate", origin });
+        else void saveSetting({ kind: "site-rule", origin, rule: { autoTranslate: false } });
+      },
       chooseMode: (mode) =>
         void modes
           .choose(mode)
@@ -295,7 +261,7 @@ export function startContent(ctx: ContentScriptContext): void {
       copy: copyText,
       hideOnSite() {
         hiding = true;
-        site.hideOnSite();
+        void saveSetting({ kind: "site-rule", origin, rule: { hideBubble: true } });
       },
       retry: retryAsked,
       translateMenus: () => withConsent(translateMenus),
@@ -330,9 +296,9 @@ export function startContent(ctx: ContentScriptContext): void {
           modes.forgetMissing();
           run(readPageLanguage, "Lambë could not read the language of the page.");
         },
-        onReach: loadModelEarly,
+        onReach: () => tellWorker({ type: "lambe/warm-up" }),
         onRetranslate: () => withConsent(retranslate),
-        onPlace: savePlace,
+        onPlace: (dotPlace) => void saveSetting({ kind: "dot-place", dotPlace }),
         groundAt: pageGroundAt,
         text: catalogUiText,
       },
@@ -376,18 +342,21 @@ export function startContent(ctx: ContentScriptContext): void {
     };
 
     refresh = () => latest.map(apply);
-    ctx.onInvalidated(await followPageRules(store, location.origin, apply));
+    ctx.onInvalidated(await followPageRules(store, origin, apply));
   };
 
   chrome.runtime.onMessage.addListener((message) => {
-    const selection = translateSelectionMessageSchema.safeParse(message);
+    const request = tabMessageSchema.safeParse(message);
 
-    if (selection.success)
-      void translateSelection(selection.data.text).catch((cause: unknown) =>
+    if (!request.success) return false;
+
+    if (request.data.type === "lambe/translate-selection") {
+      void translateSelection(request.data.text).catch((cause: unknown) =>
         console.error("Lambë could not translate the selection.", cause),
       );
 
-    if (!toggleMessageSchema.safeParse(message).success) return false;
+      return false;
+    }
 
     asked = true;
     toggle();
