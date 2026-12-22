@@ -5,6 +5,7 @@ import { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { PageBrief } from "../page/page-brief";
 import { instructionPrompt } from "./instruction-prompt";
 import type { PromptInput } from "./prompt-adapter";
+import { translateGemmaPrompt } from "./translategemma-prompt";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -125,4 +126,41 @@ describe("instructionPrompt", () => {
       instructionPrompt.build(captions),
     );
   });
+
+  test.each([instructionPrompt, translateGemmaPrompt])(
+    "drafts_and_length_limits_reach_every_model_family_for_captions_only",
+    (prompt) => {
+      const captionBrief: CaptionBrief = {
+        kind: "captions",
+        host: "www.youtube.com",
+        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        title: "How forks work",
+        channel: "Git Weekly",
+        description: "",
+        generated: false,
+        preceding: [],
+      };
+      const segments = [
+        { n: 1, markup: "Here it is.", shortening: { maxLength: 12, draft: "Voici donc." } },
+        {
+          n: 2,
+          markup: "Good morning everyone.",
+          shortening: { maxLength: 20, draft: "Bonjour à vous tous." },
+        },
+      ];
+      const contentOf = (changes: Partial<PromptInput>): string =>
+        prompt
+          .build({ ...input, brief: captionBrief, segments, ...changes })
+          .map(({ content }) => content)
+          .join("\n");
+
+      expect(contentOf({})).toContain(
+        "Maximum length: line 1: 12 characters, line 2: 20 characters.",
+      );
+      expect(contentOf({})).toContain(
+        "too long to be read in time:\n[1] Voici donc.\n[2] Bonjour à vous tous.\n",
+      );
+      expect(contentOf({ brief })).not.toContain("Maximum length");
+    },
+  );
 });

@@ -1,6 +1,12 @@
+export interface Shortening {
+  draft: string;
+  maxLength: number;
+}
+
 export interface BatchSegment {
   n: number;
   markup: string;
+  shortening?: Shortening;
 }
 
 interface NumberedLines {

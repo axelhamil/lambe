@@ -9,6 +9,7 @@ import {
 } from "./caption-limits";
 import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "./caption-marks";
 import type { TimedText } from "./caption-track";
+import { charsPerSecond, MAX_CHARS_PER_SECOND } from "./reading-speed";
 
 export interface SentenceCuts {
   total: number;
@@ -24,8 +25,6 @@ export interface CaptionQuality {
   shortGaps: number;
   overlaps: number;
 }
-
-const MAX_CHARS_PER_SECOND = 17;
 
 function wordsOf(text: string): string[] {
   return text.split(/[^\S\u00a0\u202f]+/).filter((word) => word !== "");
@@ -66,10 +65,6 @@ function sentenceCuts(captions: TimedText[]): Option<SentenceCuts> {
   close(lastSpoken);
 
   return punctuated ? Option.some({ total, cut }) : Option.none();
-}
-
-function charsPerSecond({ text, startMs, endMs }: TimedText): number {
-  return (wordsOf(text).join(" ").length * 1000) / (endMs - startMs);
 }
 
 function medianOf(values: number[]): number {

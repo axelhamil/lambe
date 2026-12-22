@@ -1,4 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
+import type { Shortening } from "../batch/batch-format";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 
 const SEPARATOR = "\u001f";
@@ -11,9 +12,13 @@ export interface CacheKeyParts {
   providerId: string;
   model: string;
   promptVersion: string;
+  shortening?: Shortening;
 }
 
 export function cacheKey(parts: CacheKeyParts): string {
+  const { shortening } = parts;
+  const shorter = shortening ? [`${shortening.maxLength}`, shortening.draft] : [];
+
   return [
     parts.sourceMarkup,
     parts.source.map((language) => language.value).unwrapOr(""),
@@ -22,5 +27,6 @@ export function cacheKey(parts: CacheKeyParts): string {
     parts.providerId,
     parts.model,
     parts.promptVersion,
+    ...shorter,
   ].join(SEPARATOR);
 }

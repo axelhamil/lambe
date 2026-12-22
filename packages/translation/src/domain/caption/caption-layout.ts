@@ -188,6 +188,13 @@ export function spreadOriginal(sentence: CaptionSentence, source: LanguageCode):
   return spread(sentence, sentence.text, source, false);
 }
 
+export function textOfLines(lines: CaptionLine[]): string {
+  return lines
+    .map(({ text }) => text)
+    .join(" ")
+    .replaceAll("\n", " ");
+}
+
 export function captionLines(
   originals: CaptionLine[][],
   translations: ReadonlyMap<number, TranslatedLines>,
