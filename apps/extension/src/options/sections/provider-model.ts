@@ -7,6 +7,7 @@ import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
 import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import type { HostAccess } from "../../access/host-access";
+import { isGranted } from "../../access/registrations";
 import { extensionOriginOf, remotePatternOf, webOriginOf, webUrlOf } from "../../access/web-origin";
 import { providerFor } from "../../composition/provider-factory";
 import type { SecretsStore } from "../../settings/secrets-store";
@@ -140,8 +141,15 @@ export function providerModel(deps: ProviderModelDeps) {
     if (provider.memory === undefined) return false;
 
     const { contextTokens } = modelProfileOf(provider.model);
+    const loadedBefore = await provider.memory.loadedModel();
+    const oneByOne = await new ReplyQueueService({ provider, contextTokens }).answersOneByOne(
+      signal,
+    );
+    const loadedByThisCheck = loadedBefore.isSuccess && loadedBefore.getValue().isNone();
 
-    return new ReplyQueueService({ provider, contextTokens }).answersOneByOne(signal);
+    if (loadedByThisCheck) await provider.memory.keepLoadedFor(0, contextTokens);
+
+    return oneByOne;
   };
 
   const testConnection = async (draft: ProviderDraft): Promise<ConnectionView> => {
@@ -167,6 +175,15 @@ export function providerModel(deps: ProviderModelDeps) {
             : [],
       }),
     });
+  };
+
+  const lookUp = async (draft: ProviderDraft): Promise<Option<ConnectionView>> => {
+    const granted = await deps.hostAccess.granted();
+    const reachable = remotePatternOf(draft.baseUrl)
+      .map((pattern) => isGranted(granted, pattern))
+      .unwrapOr(true);
+
+    return reachable ? Option.some(await testConnection(draft)) : Option.none();
   };
 
   const save = async (draft: ProviderDraft): Promise<SaveResult> => {
@@ -201,5 +218,5 @@ export function providerModel(deps: ProviderModelDeps) {
     return Result.ok();
   };
 
-  return { testConnection, answersOneByOne, save };
+  return { testConnection, lookUp, answersOneByOne, save };
 }

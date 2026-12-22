@@ -69,7 +69,7 @@ A request that fails for a passing reason is tried again, and the page goes on. 
 
 | Section | What you set |
 | --- | --- |
-| Provider | Ollama or OpenAI-compatible, base URL, model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
+| Provider | Ollama or OpenAI-compatible, base URL, mode ([Fast or Quality](#fast-or-quality)) or any other model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
 | Translation | The target language, by default the browser language |
 | Sites | Show the dot on every site, and per site rules: translate automatically, hide the dot |
 | YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
@@ -87,11 +87,32 @@ Settings live in `chrome.storage.local` under `lambe:settings`; the API key is k
 
 Provider requests leave from the background worker or the settings page, never from a content script.
 
+### Fast or Quality
+
+With Ollama, the **Provider** settings offer 2 modes. Quality is the default. Choose one, then **Save provider**; if its model is not installed, the screen gives the `ollama pull` command to copy.
+
+| Measured on an RTX 5070 Ti, 4 slots, English to French | Fast, `translategemma:4b` | Quality, `translategemma:12b` |
+| --- | --- | --- |
+| Last main text on the screen, mean of 7 pages | 1.1 s (1.1 to 1.2) | 2.0 s (1.8 to 2.2) |
+| Full screen, mean of 7 pages | 3.4 s (3.4 to 3.4) | 6.2 s (5.9 to 6.7) |
+| Technical terms as expected | 47 to 48 of 66 | 62 of 66 |
+| Numbers kept | 41 of 49 | 49 of 49 |
+| Links, bold text and code lost | 28 of 108 | 1 of 108 |
+| Passages to translate again in pieces | 10 of 72 | 0 of 72 |
+| Memory, as `ollama ps` reports it | 4.8 GB | 11 GB |
+| Download | 3.3 GB | 8.1 GB |
+
+3 runs each; between brackets, the lowest and highest run. The quality lines come from a fixed set of 72 passages. A passage that has to be translated again in pieces counts as having lost everything; on a page, Lambë then puts its links back, but the sentence reads less well.
+
+The modes are only a shortcut to these 2 models. Any other model or server you choose stays in use: neither mode is then selected. Each model has its own translations in the cache, so changing mode never shows you the text of the other one, and changing back finds the first ones again.
+
 ### Optional: parallel requests
 
 Nothing beyond `OLLAMA_ORIGINS` is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the `[Service]` block that holds `OLLAMA_ORIGINS`, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
 
 On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s and the first one 0.52 s (median of 3 runs), for 10.3 GB of graphics memory.
+
+More slots did not help on that card. On 7 pages, 3 runs each, the last main text on the screen came after 2.0 s on average with 4 slots (1.8 to 2.2 s from one run to the next), 2.0 s with 6 (1.9 to 2.2 s) and 2.2 s with 8 (2.0 to 2.4 s), while the model grew from 11 to 12 and 13 GB. Keep 4.
 
 ### Model memory
 
@@ -99,7 +120,7 @@ Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), 
 
 Hovering the dot or focusing it from the keyboard loads the model early, for about 1 minute, so the first translation does not wait for it. Scrolling or clicking again does not stop a load that has begun. Nothing is loaded before you agree to the data disclosure, on a page already translated, for an Ollama cloud model or for another kind of server.
 
-Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
+Changing the mode or the model in the settings unloads the old one at once, or as soon as its last request ends, so that 2 models never stay in memory. A model that the connection test had to load is unloaded when the test ends. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, or right after it if you change the model, instead of after the time it asked for.
 
 Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
 

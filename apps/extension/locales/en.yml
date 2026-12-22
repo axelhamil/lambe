@@ -212,6 +212,15 @@ options:
     command: "Command to copy"
     copied: "Copied"
     modelTitle: "Model"
+    modeLabel: "Mode"
+    mode:
+      fast: "Fast"
+      quality: "Quality"
+    modeDescription:
+      fast: "translategemma:4b, 3.3\u00a0GB to download. Fills the screen almost twice as fast, but picks more wrong words and loses more links and bold text."
+      quality: "translategemma:12b, 8.1\u00a0GB to download. The more accurate of the two, used by default."
+    modeNone: "You use another model, $1, and Lambë keeps it. Choosing a mode replaces it."
+    modeMissing: "$1 is not installed. Run this command on the computer that runs Ollama, then test the connection again."
     modelLabel: "Model that translates"
     modelHint: "Test the connection to choose from the list. Smaller models answer faster, larger ones translate better. Default: $1."
     modelPlaceholder: "Choose a model"

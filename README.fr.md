@@ -102,7 +102,7 @@ Pour mettre à jour, remplacez le contenu du dossier par celui du nouveau zip, p
    ollama pull translategemma:12b
    ```
 
-   Avec 8 Go de mémoire, prenez `translategemma:4b` (3,3 Go) et choisissez-le dans **Fournisseur**.
+   Avec 8 Go de mémoire, prenez `translategemma:4b` (3,3 Go) et choisissez le mode **Rapide** dans **Fournisseur** : presque 2 fois plus rapide, [moins juste](docs/usage.fr.md#rapide-ou-qualité).
 
 2. Autorisez Lambë dans Ollama, qui refuse les extensions qu'il ne connaît pas. Sous Linux, lancez `sudo systemctl edit ollama` et ajoutez :
 
