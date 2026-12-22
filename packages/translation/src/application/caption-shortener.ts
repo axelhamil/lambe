@@ -24,6 +24,7 @@ export interface ShorteningWork {
   isUpcoming(sentence: CaptionSentence): boolean;
   requestFor(sentences: CaptionSentence[], segments: SegmentRequest[]): Option<BatchRequest>;
   replace(sentence: CaptionSentence, lines: CaptionLine[]): void;
+  finished(): void;
 }
 
 export interface CaptionShortenerDeps {
@@ -88,6 +89,12 @@ export class CaptionShortener {
     this.idle = this.run(controller);
   }
 
+  public hasWork(): boolean {
+    if (this.suspended) return false;
+
+    return this.running !== undefined || this.nextBatch().length > 0;
+  }
+
   public resume(): void {
     this.suspended = false;
   }
@@ -107,7 +114,10 @@ export class CaptionShortener {
     while (batch.length > 0 && (await this.shorten(batch, controller.signal)))
       batch = this.nextBatch();
 
-    if (this.running === controller) this.running = undefined;
+    if (this.running !== controller) return;
+
+    this.running = undefined;
+    this.work.finished();
   }
 
   private nextBatch(): ShownSentence[] {

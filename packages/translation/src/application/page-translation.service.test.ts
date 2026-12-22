@@ -528,6 +528,37 @@ describe("PageTranslationService", () => {
     });
   });
 
+  test("a_paragraph_translated_piece_by_piece_loses_no_space_when_its_marks_move", async () => {
+    const cairns = block(
+      "cairns",
+      text("In the "),
+      group(1, text("modern era")),
+      text(", cairns are landmarks and "),
+      group(2, text("trail markers")),
+      text(". They vary."),
+    );
+    const answers = new Map([
+      ["In the", "Dans la"],
+      ["modern era", "période moderne,"],
+      [", cairns are landmarks and", "les cairns sont des repères et"],
+      ["trail markers", "des balises de sentiers."],
+      [". They vary.", "Ils varient."],
+    ]);
+    const { service, near, committed } = setup({
+      blocks: [cairns],
+      translate: translatedWith((markup) => answers.get(markup)),
+    });
+
+    await service.toggle();
+    near("cairns", 0);
+    await service.whenIdle();
+    const translation = committed("cairns");
+
+    expect(translation?.kind === "text-slots" && translation.texts.join("")).toBe(
+      "Dans la période moderne, les cairns sont des repères et des balises de sentiers. Ils varient.",
+    );
+  });
+
   test("single_text_next_to_a_link_without_text_falls_back_to_the_bare_text", async () => {
     const guide = block("guide", text("Read the guide "), group(1, { kind: "atom", key: 2 }));
     const { service, near, sentMarkup, committed } = setup({

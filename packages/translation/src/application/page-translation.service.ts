@@ -10,6 +10,7 @@ import type { LanguageCode } from "../domain/language/value-objects/language-cod
 import { peelEdges } from "../domain/markup/edge-shell";
 import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
+import { fitSlots } from "../domain/markup/slot-edges";
 import type { PageBrief } from "../domain/page/page-brief";
 import type { ProviderError } from "../domain/provider/provider-error";
 import {
@@ -77,13 +78,6 @@ function plainText(outcome: SegmentOutcome | undefined): Option<string> {
   if (outcome?.status !== "translated") return Option.none();
 
   return plainTextOf(outcome.markup);
-}
-
-function keepEdges(original: string, translated: string): string {
-  const leading = /^\s*/.exec(original)?.[0] ?? "";
-  const trailing = /\s*$/.exec(original)?.[0] ?? "";
-
-  return `${leading}${translated.trim()}${trailing}`;
 }
 
 function isBlank(text: string): boolean {
@@ -759,14 +753,17 @@ export class PageTranslationService extends ViewStateSource {
         const texts = (slots[blockIndex] ?? []).map((slot, slotIndex) => {
           if (isBlank(slot)) return Option.some(slot);
 
-          return plainText(outcomes.get(`${blockIndex}.${slotIndex}`)).map((translated) =>
-            keepEdges(slot, translated),
-          );
+          return plainText(outcomes.get(`${blockIndex}.${slotIndex}`));
         });
 
         if (texts.some((translated) => translated.isNone())) return [];
 
-        return [{ blockId: block.id, kind: "text-slots", texts: texts.map((t) => t.unwrap()) }];
+        const fitted = fitSlots(
+          slots[blockIndex] ?? [],
+          texts.map((translated) => translated.unwrap()),
+        );
+
+        return [{ blockId: block.id, kind: "text-slots", texts: fitted }];
       }),
     );
   }

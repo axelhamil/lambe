@@ -87,6 +87,20 @@ describe("site text rules", () => {
     expect(texts.some(({ role }) => role === "main")).toBe(true);
   });
 
+  test("the_labels_sponsor_button_and_commit_count_of_github_are_never_text_to_translate", async () => {
+    const pages = [
+      placedTexts(await load("github-repo"), "https://github.com/acme/widget"),
+      placedTexts(await load("github-issues"), "https://github.com/acme/widget/issues"),
+      placedTexts(await load("github-issue"), "https://github.com/acme/widget/issues/128"),
+    ];
+    const fixed = pages
+      .flat()
+      .filter(({ text }) => /^(?:Sponsor|1,204 Commits|needs triage|bug|Task)/.test(text.trim()));
+
+    expect(fixed.length).toBeGreaterThanOrEqual(5);
+    expect(fixed.filter(({ role }) => role !== "never")).toEqual([]);
+  });
+
   test.each(["https://github.com.example/acme/widget", "https://docs.github.com/en/get-started"])(
     "a_rule_stays_on_its_own_site: %s",
     async (url) => {

@@ -108,6 +108,7 @@ youtube:
     download: "Download"
     downloadAs: "Download the captions as $1"
     missing: "Sentences still in their original language: $1. The file would keep them that way."
+    changing: "Some sentences are still being shortened to stay readable: the file may change until the end."
     finishFirst: "Translate them first"
     wait: "Wait for the end"
     anyway: "Download anyway"

@@ -295,6 +295,27 @@ describe("transcript panel", () => {
     expect(question()).toBeNull();
   });
 
+  test("a_download_waits_while_translated_sentences_are_still_changing", () => {
+    const changing = transcriptOf(LINES.slice(0, 2), { finishing: true });
+
+    panel.render(TRANSLATED, Option.some(changing));
+    act(".choice button");
+    const question = shadow().querySelector(".question:not([hidden])");
+
+    expect(footer()).toBe("<youtube.transcript.finishing 2 2>");
+    expect(events.download).not.toHaveBeenCalled();
+    expect(question?.querySelector("p")?.textContent).toBe("<youtube.transcript.changing>");
+    expect(question?.querySelector(".action")?.textContent).toBe("<youtube.transcript.wait>");
+
+    panel.render(TRANSLATED, Option.some(transcriptOf(LINES.slice(0, 2))));
+
+    expect(shadow().querySelector(".question:not([hidden])")).toBeNull();
+
+    act(".choice button");
+
+    expect(events.download.mock.calls).toEqual([["srt"]]);
+  });
+
   test("after_a_failure_the_export_offers_to_translate_the_rest_again", () => {
     const error = providerError("PROVIDER_UNREACHABLE", "", { baseUrl: "http://server" });
 

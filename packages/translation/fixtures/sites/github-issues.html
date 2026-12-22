@@ -36,9 +36,12 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 </header>
 <div>
 <h1 data-testid="header-title" data-expect="first">Issues</h1>
-<div role="form" aria-label="Search issues" data-expect="last"><button type="button">Newest first</button></div>
+<div role="form" aria-label="Search issues">
+<div data-expect="never"><div tabindex="-1" class="styled-input-container"><div aria-hidden="true" class="styled-input-content"><span data-type="filter-expression"><span data-type="filter">is</span><span class="delimiter">:</span><span><span data-type="filter-value">issue</span></span></span><span class="delimiter space-delimiter"> </span><span>board crash</span></div><div><div aria-hidden="true"><span>is:issue board crash</span><span></span></div><input id="issues-index-filter-input" role="combobox" aria-expanded="false" autocomplete="off" value="is:issue board crash"></div></div></div>
+<div data-expect="last"><button type="button">Newest first</button></div>
+</div>
 <ul role="list" data-testid="list-view">
-<li><h3 data-expect="first"><a data-testid="issue-listitem-title-link" href="/acme/widget/issues/128"><span>The board loses the focus after a redraw</span></a></h3><div class="labelsList" data-expect="never"><a href="?q=label">needs triage</a></div></li>
+<li><h3 data-expect="first"><a data-testid="issue-listitem-title-link" href="/acme/widget/issues/128"><span>The board loses the focus after a redraw</span></a></h3><div data-expect="never"><span class="trailingBadgesContainer"><button type="button" class="filterLink" aria-label="Filter by label needs triage"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">needs triage</span></span></span></button></span></div><div data-expect="never"><span class="d-inline-block"><div class="issueTypeTokenContainer"><a href="/acme/widget/issues?q=type%3ATask"><span class="prc-Token-TokenBase prc-Token-Token"><span class="prc-Token-TokenTextContainer"><span>Task</span></span></span></a></div></span></div><div data-expect="never">#128 · <a data-component="Link" data-muted="true" href="/octo-reader">octo-reader</a> <span>opened </span><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></div></li>
 <li><h3 data-expect="first"><a data-testid="issue-listitem-title-link" href="/acme/widget/issues/126"><span>A hidden board still asks for new values</span></a></h3><div data-expect="never"><button type="button" data-hovercard-type="user">sample-helper</button></div></li>
 </ul>
 </div>
