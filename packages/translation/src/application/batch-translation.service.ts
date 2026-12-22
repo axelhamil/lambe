@@ -420,6 +420,7 @@ class BatchRun {
   private readonly settled = new Map<SegmentGroup, GroupResult>();
   private readonly writes: Promise<void>[] = [];
   private readonly repairs: Repair<Piece>[] = [];
+  private readonly uncached = new Set<SegmentGroup>();
 
   public constructor(
     private readonly cache: TranslationCache,
@@ -431,6 +432,10 @@ class BatchRun {
     this.plans.set(group, plan);
   }
 
+  public leaveUncached(group: SegmentGroup): void {
+    this.uncached.add(group);
+  }
+
   public isSettled(group: SegmentGroup): boolean {
     return this.settled.has(group);
   }
@@ -440,7 +445,7 @@ class BatchRun {
 
     this.settled.set(group, result);
 
-    if (result.isSuccess && !result.getValue().fromCache) {
+    if (result.isSuccess && !result.getValue().fromCache && !this.uncached.has(group)) {
       this.writes.push(this.cache.setMany(new Map([[group.key, result.getValue().markup]])));
     }
 
@@ -632,7 +637,7 @@ export class BatchTranslationService {
     request: BatchRequest,
     options: BatchTranslateOptions = {},
   ): Promise<Result<SegmentOutcome[], ProviderError>> {
-    const glossary = glossaryFor(this.deps.glossary, request.brief.host);
+    const glossary = glossaryFor(this.deps.glossary, request.brief.host, request.target);
     const groups = await this.groupsOf(request, glossary);
     const cached = await this.readCache(groups, request.cachePolicy);
     const run = new BatchRun(
@@ -943,6 +948,15 @@ export class BatchTranslationService {
       markup,
       shortening,
     }));
+    const terms = entriesIn(
+      glossary,
+      pieces.map(({ markup }) => markup),
+    );
+
+    for (const { group, markup } of pieces)
+      if (entriesIn(glossary, [markup]).some((entry) => !terms.includes(entry)))
+        run.leaveUncached(group);
+
     const messages = this.deps.prompt.build({
       source: request.source,
       target: request.target,
@@ -950,10 +964,7 @@ export class BatchTranslationService {
       segments,
       form,
       guidelines: this.deps.guidelines,
-      glossary: entriesIn(
-        glossary,
-        pieces.map(({ markup }) => markup),
-      ),
+      glossary: terms,
       surroundings: stage === "repair" ? undefined : request.surroundings,
     });
     const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run);

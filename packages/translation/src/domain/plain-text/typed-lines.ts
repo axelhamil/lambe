@@ -10,7 +10,7 @@ export interface TypedLine {
   kept: string[];
 }
 
-const LINE_BREAKS = /(^\s+|\s*\n\s*|\s+$)/;
+export const LINE_BREAKS = /(^\s+|(?<!\s)\s*\n\s*|(?<!\s)\s+$)/;
 
 const LINE_START = /^(?:(?:>|[-*+]|\d+[.)]|#{1,6}|\[[ xX]\])\s+)+/;
 
@@ -21,7 +21,7 @@ const KEPT = new RegExp(
     "`+[^`]+`+",
     String.raw`(?:https?:\/\/|www\.)(?:[^\s<>()[\]]|\([^\s<>()]*\))+(?<![.,;:!?'"])`,
     String.raw`(?<=\]\()[^\s()]+`,
-    String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`,
+    String.raw`(?<![\w.+-])[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+`,
     String.raw`(?<!\w)@[\w-]+(?:[./][\w-]+)*`,
     String.raw`(?<![\w:]):[a-z][\w+-]*:(?!\w)`,
   ].join("|"),

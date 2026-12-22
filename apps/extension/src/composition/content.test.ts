@@ -98,6 +98,8 @@ const startContentWith = async (
   });
   startContent(ctx);
   await settled();
+
+  return connect;
 };
 
 const click = async (target: Element | null | undefined): Promise<void> => {
@@ -280,6 +282,36 @@ describe("page content", () => {
     await settled();
   };
 
+  test("a_reply_typed_on_a_translated_page_goes_to_the_language_the_site_wrote", async () => {
+    document.body.innerHTML = "<p>Forks share code with the project they come from.</p>";
+    await startContentWith({}, ({ segments }) => ({
+      ok: true,
+      outcomes: segments.map(({ id, markup }) => ({
+        id,
+        status: "translated",
+        markup: markup.startsWith("Forks") ? "Merci de lire ces fourches partagées." : "Thank you.",
+        fromCache: false,
+      })),
+    }));
+    Object.assign(chrome.i18n, {
+      detectLanguage: async (text: string) => ({
+        isReliable: true,
+        languages: [{ language: text.includes("Merci") ? "fr" : "en", percentage: 100 }],
+      }),
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const field = typeInField("Merci à toute l'équipe.");
+    document.documentElement.lang = "fr";
+
+    deliver(translateSelectionMessage());
+    await written();
+    const reply = field.value;
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect(reply).toBe("Thank you.");
+  });
+
   test("a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked", async () => {
     let answers = 0;
 
@@ -319,29 +351,32 @@ describe("page content", () => {
   test("a_glossary_change_translates_the_shown_page_again_only_when_it_concerns_the_site", async () => {
     let requests = 0;
 
-    await startContentWith({}, (request) => {
+    const connected = await startContentWith({}, (request) => {
       requests += 1;
 
       return inCapitals(request);
     });
     const store = new SettingsStore(chrome.storage.local, "en");
-    const addTerm = async (site: string): Promise<number> => {
+    const connections = (): number => connected.mock.calls.length;
+    const addTerm = async (site: string, term = "fork"): Promise<number> => {
       await store.update((current) => ({
         ...current,
-        glossary: [...current.glossary, { term: "fork", translation: "", site }],
+        glossary: [...current.glossary, { term, translation: "", target: "", site }],
       }));
       await settled();
 
       return requests;
     };
 
+    await addTerm("news.example");
+    const untouched = connections();
     await openPanel();
     await pressInPanel(t("panel.viewTranslation"));
     const elsewhere = await addTerm("other.example");
-    const here = await addTerm("news.example");
+    const here = await addTerm("", "code");
     await pressInPanel(t("panel.viewOriginal"));
 
-    expect({ elsewhere, here }).toEqual({ elsewhere: 1, here: 2 });
+    expect({ untouched, elsewhere, here }).toEqual({ untouched: 0, elsewhere: 1, here: 2 });
   });
 
   test("the_view_is_kept_for_the_next_pages_and_changing_it_asks_the_model_nothing", async () => {

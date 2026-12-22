@@ -14,6 +14,7 @@ const wordsSchema = z.string().trim().max(GLOSSARY_TEXT_LIMIT);
 const entrySchema = z.object({
   term: wordsSchema.min(1),
   translation: wordsSchema,
+  target: z.string(),
   site: z.string(),
 }) satisfies z.ZodType<GlossaryEntry>;
 
@@ -29,15 +30,22 @@ export function glossarySiteOf(input: string): Option<string> {
   );
 }
 
-const isSame = (left: GlossaryEntry, right: GlossaryEntry): boolean =>
+const isSameTerm = (left: GlossaryEntry, right: GlossaryEntry): boolean =>
   left.site === right.site && left.term.toLowerCase() === right.term.toLowerCase();
 
+const replaces = (entry: GlossaryEntry, existing: GlossaryEntry): boolean =>
+  isSameTerm(entry, existing) &&
+  (entry.target === existing.target || entry.target === "" || existing.target === "");
+
 export function withoutTerm(glossary: GlossaryEntry[], entry: GlossaryEntry): GlossaryEntry[] {
-  return glossary.filter((existing) => !isSame(existing, entry));
+  return glossary.filter((existing) => !replaces(entry, existing));
 }
 
 export function withTerm(glossary: GlossaryEntry[], entry: GlossaryEntry): GlossaryEntry[] {
   return [...withoutTerm(glossary, entry), entry].sort(
-    (left, right) => left.term.localeCompare(right.term) || left.site.localeCompare(right.site),
+    (left, right) =>
+      left.term.localeCompare(right.term) ||
+      left.site.localeCompare(right.site) ||
+      left.target.localeCompare(right.target),
   );
 }

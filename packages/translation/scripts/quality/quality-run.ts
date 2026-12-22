@@ -155,7 +155,7 @@ export async function runQualitySet(
     contextTokens: profile.contextTokens,
     maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
     guidelines: DEFAULT_GUIDELINES,
-    glossary: set.glossary,
+    glossary: set.glossary.map((entry) => ({ ...entry, target: set.target.value })),
   });
   const segments: ReportedSegment[] = [];
   const startedAt = now();

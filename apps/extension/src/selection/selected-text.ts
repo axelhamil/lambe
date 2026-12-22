@@ -36,7 +36,9 @@ function readPage(selection: Selection | null): SelectionRead {
     return insertInEditor(editor, translation);
   };
 
-  return { kind: "text", selected: { text, box, isTyped: true, replace } };
+  const around = (): string => editor.textContent;
+
+  return { kind: "text", selected: { text, box, isTyped: true, around, replace } };
 }
 
 export function readSelection(): SelectionRead {

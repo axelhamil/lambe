@@ -1,6 +1,7 @@
 import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
 import { PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { languageLabel } from "../../i18n/language-label";
 import { t } from "../../i18n/t";
 import {
   GLOSSARY_TEXT_LIMIT,
@@ -19,7 +20,7 @@ import { useSettings } from "../use-settings";
 
 const SITE_ID = "glossary-site";
 
-const EMPTY: GlossaryEntry = { term: "", translation: "", site: "" };
+const EMPTY = { term: "", translation: "", site: "" };
 
 export interface GlossaryFieldProps {
   id: string;
@@ -31,6 +32,7 @@ export interface GlossaryFieldProps {
 
 export interface GlossaryItemProps {
   entry: GlossaryEntry;
+  uiLanguage: string;
   onRemove(): void;
 }
 
@@ -50,8 +52,8 @@ function GlossaryField({ id, label, value, placeholder, onChange }: GlossaryFiel
   );
 }
 
-function GlossaryItem({ entry, onRemove }: GlossaryItemProps) {
-  const { term, translation, site } = entry;
+function GlossaryItem({ entry, uiLanguage, onRemove }: GlossaryItemProps) {
+  const { term, translation, target, site } = entry;
 
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 @md/field-group:grid-cols-3">
@@ -60,6 +62,9 @@ function GlossaryItem({ entry, onRemove }: GlossaryItemProps) {
       </span>
       <span className="col-start-1 wrap-anywhere text-muted-foreground @md/field-group:col-start-2">
         {translation === "" ? t("options.translation.glossary.kept") : <bdi>{translation}</bdi>}
+        {target !== "" && (
+          <span className="block text-xs">{languageLabel(target, uiLanguage)}</span>
+        )}
       </span>
       <span className="col-start-1 wrap-anywhere text-muted-foreground @md/field-group:col-start-3 @md/field-group:row-start-1 @md/field-group:pr-10">
         {site || t("options.translation.glossary.everySite")}
@@ -76,10 +81,10 @@ function GlossaryItem({ entry, onRemove }: GlossaryItemProps) {
 }
 
 export function GlossaryGroup() {
-  const { loaded, update } = useSettings();
+  const { loaded, update, uiLanguage } = useSettings();
   const [draft, setDraft] = useState(EMPTY);
   const [invalid, setInvalid] = useState(false);
-  const { glossary } = loaded.settings;
+  const { glossary, target } = loaded.settings;
   const term = draft.term.trim();
 
   const add = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -91,7 +96,13 @@ export function GlossaryGroup() {
 
     if (site.isNone() || term === "") return;
 
-    const entry = { term, translation: draft.translation.trim(), site: site.unwrap() };
+    const translation = draft.translation.trim();
+    const entry = {
+      term,
+      translation,
+      target: translation === "" ? "" : target,
+      site: site.unwrap(),
+    };
     const saved = await update((current) => ({
       ...current,
       glossary: withTerm(current.glossary, entry),
@@ -165,8 +176,9 @@ export function GlossaryGroup() {
         <ul className="divide-y">
           {glossary.map((entry) => (
             <GlossaryItem
-              key={`${entry.site} ${entry.term}`}
+              key={`${entry.site} ${entry.target} ${entry.term}`}
               entry={entry}
+              uiLanguage={uiLanguage}
               onRemove={() => void remove(entry)}
             />
           ))}

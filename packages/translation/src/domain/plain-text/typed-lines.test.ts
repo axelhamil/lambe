@@ -31,6 +31,17 @@ describe("typed text", () => {
     );
   });
 
+  test.each([
+    ["one endless word", "a".repeat(100_000)],
+    ["endless blanks", `a${" ".repeat(50_000)}b`],
+  ])("does_not_freeze_the_page: %s", (_, text) => {
+    const startedAt = performance.now();
+    const [line] = typedLinesOf(text);
+
+    expect(line?.words).toBe(text);
+    expect(performance.now() - startedAt).toBeLessThan(300);
+  });
+
   test("keeps_line_breaks_quotes_lists_and_code_blocks", () => {
     const text = "> hello\n\n- one\n  - [ ] two\n\n```js\nconst a = one;\n```\n1. three\n";
 

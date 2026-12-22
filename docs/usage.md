@@ -54,7 +54,7 @@ Large images, videos and embedded content are not repeated in the copy of the or
 
 <img src="store/assets/screenshot-5-1280x800.png" alt="The Translation settings: the bilingual view turned on, and a glossary of 4 terms, 3 for one site and 1 kept as is on every site" width="100%">
 
-Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
+Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. A translation holds for the target language you have when you add it, shown in the list, so a term can have one per language; a term kept as it is holds for all of them. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
 
 Lambë finds a term whatever its capitals, in the singular or in a plural in "s", and sends the model only the terms that the text to translate holds. When you change the glossary, a page already translated updates: only the passages that hold the term are asked again, the rest comes from the cache. YouTube captions follow it too, but for a video already open, reload the page. The model applies it, so it can still miss a term now and then.
 
@@ -66,7 +66,7 @@ Select words, a sentence or several paragraphs, then right click and choose **Tr
 
 With the cursor in a text field and nothing selected, `Alt+Shift+L` translates the whole field and puts the translation in place of your text. `Ctrl+Z` brings your text back. A small card shows that it is working; `Esc` cancels. Nothing you type is read or sent before you press the shortcut.
 
-- **Language**: the one of the page. If your text is already in it, or if the site is only shown in your language around foreign text, Lambë goes by the text of the page, then by your target language. A text too short to recognize is taken as written in your target language. The same rule applies to a selection inside a field.
+- **Language**: the one of the page. If your text is already in it, or if the site is only shown in your language around foreign text, Lambë goes by the text of the page, then by your target language. A text too short to recognize is taken as written in your target language. The same rule applies to a selection inside a field, and a word too short to recognize there takes the language of the text around it.
 - **Kept as they are**: line breaks, list and quote marks, code between backticks, links, addresses, `@mentions` and `:emoji:` codes.
 - **Never written over**: if you go on typing, or if the translation is longer than the field allows, your text stays and the card offers the translation to copy. If you move to another field, the card waits for you to press **Replace**.
 - **Editors with formatting**: when the text holds links, mentions, lists, bold or other formatting that a replacement would lose, the card only offers to copy.

@@ -54,7 +54,7 @@ Les grandes images, les vidéos et les contenus intégrés ne sont pas répété
 
 <img src="store/assets/screenshot-5-1280x800.png" alt="Les réglages Traduction : la vue bilingue activée, et un glossaire de 4 termes, 3 pour un site et 1 gardé tel quel partout" width="100%">
 
-Vide par défaut. Dans les réglages **Traduction**, ajoutez un terme et la traduction voulue, ou laissez-la vide pour le garder tel quel. Il vaut pour tous les sites, ou pour un seul et ses sous-domaines ; un terme propre à un site l'emporte sur le même terme pour tous les sites. Pour changer une traduction, ajoutez de nouveau le terme.
+Vide par défaut. Dans les réglages **Traduction**, ajoutez un terme et la traduction voulue, ou laissez-la vide pour le garder tel quel. Une traduction vaut pour la langue cible choisie au moment de l'ajout, indiquée dans la liste : un terme peut donc en avoir une par langue, et un terme gardé tel quel vaut pour toutes. Il vaut pour tous les sites, ou pour un seul et ses sous-domaines ; un terme propre à un site l'emporte sur le même terme pour tous les sites. Pour changer une traduction, ajoutez de nouveau le terme.
 
 Lambë reconnaît un terme sans tenir compte des majuscules, au singulier comme au pluriel en « s », et n'envoie au modèle que ceux que contient le texte à traduire. Quand vous changez le glossaire, une page déjà traduite se met à jour : seuls les passages qui contiennent le terme sont redemandés, le reste vient du cache. Les sous-titres YouTube le suivent aussi, mais pour une vidéo déjà ouverte, rechargez la page. C'est le modèle qui l'applique, il peut donc encore manquer un terme de temps en temps.
 
@@ -66,7 +66,7 @@ Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic
 
 Le curseur dans un champ de texte et sans rien sélectionner, `Alt+Maj+L` traduit tout le champ et met la traduction à la place de votre texte. `Ctrl+Z` rend votre texte. Une petite carte montre que le travail est en cours ; `Échap` annule. Rien de ce que vous écrivez n'est lu ni envoyé avant l'appui sur le raccourci.
 
-- **Langue** : celle de la page. Si votre texte est déjà dans cette langue, ou si le site est seulement affiché dans votre langue autour de textes étrangers, Lambë suit le texte de la page, puis votre langue cible. Un texte trop court pour être reconnu est considéré comme écrit dans votre langue cible. La même règle vaut pour une sélection dans un champ.
+- **Langue** : celle de la page. Si votre texte est déjà dans cette langue, ou si le site est seulement affiché dans votre langue autour de textes étrangers, Lambë suit le texte de la page, puis votre langue cible. Un texte trop court pour être reconnu est considéré comme écrit dans votre langue cible. La même règle vaut pour une sélection dans un champ, et un mot trop court pour être reconnu y prend la langue du texte qui l'entoure.
 - **Gardés tels quels** : les sauts de ligne, les marques de liste et de citation, le code entre accents graves, les liens, les adresses, les `@mentions` et les codes `:emoji:`.
 - **Jamais écrasé** : si vous continuez d'écrire, ou si la traduction dépasse la longueur permise par le champ, votre texte reste et la carte propose de copier la traduction. Si vous passez à un autre champ, la carte attend que vous appuyiez sur **Remplacer**.
 - **Éditeurs avec mise en forme** : quand le texte contient des liens, des mentions, des listes, du gras ou une autre mise en forme qu'un remplacement ferait perdre, la carte propose seulement de copier.

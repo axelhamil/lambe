@@ -37,6 +37,7 @@ import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
+import { pageProse } from "./page-prose";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
 import { siteActions } from "./site-actions";
@@ -255,7 +256,14 @@ export function startContent(ctx: ContentScriptContext): void {
   const translateSelection = selectionTranslator(ctx, {
     store,
     detector: pageDetector,
-    readBrief: async () => (await app).surface.readBrief(),
+    readPage: async () => {
+      const { surface } = await app;
+
+      return {
+        brief: surface.readBrief(),
+        seen: () => pageProse((node) => surface.siteTextOf(node)),
+      };
+    },
     targetOr: (target) => pageTarget.unwrapOr(target),
     openSettings: () => sendToWorker({ type: "lambe/open-options" }),
   });
@@ -336,22 +344,24 @@ export function startContent(ctx: ContentScriptContext): void {
         .catch((cause: unknown) => console.error("Lambë could not read its shortcut.", cause));
     };
     const apply = (rules: PageRules): void => {
+      const target = pageTarget.unwrapOr(rules.target);
       const glossaryChanged = latest
-        .filter(({ glossaryId }) => glossaryId !== rules.glossaryId)
+        .filter((previous) => previous.glossaryIdIn(target) !== rules.glossaryIdIn(target))
         .isSome();
 
       latest = Option.some(rules);
-      page.retarget(pageTarget.unwrapOr(rules.target));
+      page.retarget(target);
       page.pair(rules.pageView === "bilingual");
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
 
       if (modes.settle(rules.model.model) || glossaryChanged)
-        run(
-          translating(async ({ page }) => page.outdate()),
-          "Lambë could not translate the page with the new settings.",
-        );
+        run(async ({ page, translator }) => {
+          if (isShowingTranslation(page.state())) translator.warmUp();
+
+          page.outdate();
+        }, "Lambë could not translate the page with the new settings.");
 
       control.refresh();
 

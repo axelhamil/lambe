@@ -1167,6 +1167,28 @@ describe("BatchTranslationService", () => {
     expect(moved.getValue()[0]).toMatchObject({ status: "translated", fromCache: true });
   });
 
+  test("a_segment_whose_term_did_not_fit_in_the_request_is_not_cached", async () => {
+    const glossary = Array.from({ length: 30 }, (_, index) => ({
+      term: `word${index + 10}`,
+      translation: "",
+      target: "",
+      site: "",
+    }));
+    const { service } = setup({ glossary });
+    const segments = [0, 15].map((start) => ({
+      id: `${start}`,
+      markup: glossary
+        .slice(start, start + 15)
+        .map(({ term }) => term)
+        .join(" and "),
+    }));
+
+    await service.translate(request(segments));
+    const again = await service.translate(request(segments));
+
+    expect(again.getValue()).toMatchObject([{ fromCache: true }, { fromCache: false }]);
+  });
+
   test("a_glossary_term_asks_again_only_the_segments_that_hold_it", async () => {
     const { provider, service, batchesSent } = setup({
       cached: new Map([
@@ -1174,8 +1196,8 @@ describe("BatchTranslationService", () => {
         [keyOf(RUN), "Lancez <x1/>."],
       ]),
       glossary: [
-        { term: "fork", translation: "bifurcation", site: "" },
-        { term: "branch", translation: "", site: "" },
+        { term: "fork", translation: "bifurcation", target: "fr", site: "" },
+        { term: "branch", translation: "", target: "", site: "" },
       ],
     });
     const asked = request([

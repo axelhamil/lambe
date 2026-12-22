@@ -1,10 +1,12 @@
 import { textSlots } from "../block/block-translation";
+import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import { parseMarkup } from "../markup/markup";
 import { folded, wholeWords } from "../markup/term-match";
 
 export interface GlossaryEntry {
   term: string;
   translation: string;
+  target: string;
   site: string;
 }
 
@@ -20,10 +22,25 @@ function appliesTo({ site }: GlossaryEntry, host: string): boolean {
   return site === "" || name === site || name.endsWith(`.${site}`);
 }
 
-export function glossaryFor(entries: GlossaryEntry[], host: string): GlossaryEntry[] {
+const isWithin = (language: string, wider: string): boolean =>
+  language === wider || language.startsWith(`${wider}-`);
+
+function isSpokenIn({ translation, target }: GlossaryEntry, language: string): boolean {
+  const own = target.toLowerCase();
+
+  return translation === "" || isWithin(language, own) || isWithin(own, language);
+}
+
+export function glossaryFor(
+  entries: GlossaryEntry[],
+  host: string,
+  target: LanguageCode,
+): GlossaryEntry[] {
+  const language = target.value.toLowerCase();
+  const isExact = (entry: GlossaryEntry): number => Number(entry.target.toLowerCase() === language);
   const closest = entries
-    .filter((entry) => appliesTo(entry, host))
-    .sort((left, right) => left.site.length - right.site.length);
+    .filter((entry) => appliesTo(entry, host) && isSpokenIn(entry, language))
+    .sort((left, right) => left.site.length - right.site.length || isExact(left) - isExact(right));
 
   return [...new Map(closest.map((entry) => [identityOf(entry), entry])).values()].sort(
     (left, right) =>

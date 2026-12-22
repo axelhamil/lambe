@@ -23,7 +23,7 @@ This text is sent only to the provider you configured, to get the translation ba
 
 Lambë stores, in the extension storage of your browser (`chrome.storage.local`, never synced to your Google account):
 
-- Settings: provider kind, address and model, target language and recent languages, site rules, YouTube switch, caption style, glossary terms and their sites, the YouTube channels whose translated captions start on their own (channel id and name), prompt guidelines, debug switch and the date you gave your consent.
+- Settings: provider kind, address and model, target language and recent languages, site rules, YouTube switch, caption style, glossary terms with their languages and sites, the YouTube channels whose translated captions start on their own (channel id and name), prompt guidelines, debug switch and the date you gave your consent.
 - Translation cache: past translations, keyed by a hash of the source text, so pages and captions you revisit are shown at once.
 - Optional API key: the key of an OpenAI-compatible provider, if you enter one. It is sent only to that provider, in the `Authorization` header, and never written to a log or an error message.
 
@@ -72,7 +72,7 @@ Ce texte est envoyé uniquement au fournisseur que vous avez configuré, pour re
 
 Lambë stocke, dans l'espace de stockage de l'extension de votre navigateur (`chrome.storage.local`, jamais synchronisé avec votre compte Google) :
 
-- Réglages : type, adresse et modèle du fournisseur, langue cible et langues récentes, règles par site, interrupteur YouTube, style des sous-titres, termes du glossaire et leurs sites, chaînes YouTube dont les sous-titres traduits démarrent automatiquement (identifiant et nom de la chaîne), consignes du prompt, interrupteur de débogage et date de votre consentement.
+- Réglages : type, adresse et modèle du fournisseur, langue cible et langues récentes, règles par site, interrupteur YouTube, style des sous-titres, termes du glossaire avec leurs langues et leurs sites, chaînes YouTube dont les sous-titres traduits démarrent automatiquement (identifiant et nom de la chaîne), consignes du prompt, interrupteur de débogage et date de votre consentement.
 - Cache des traductions : les traductions déjà faites, indexées par une empreinte du texte source, pour afficher aussitôt les pages et les sous-titres que vous revoyez.
 - Clé d'API facultative : la clé d'un fournisseur compatible OpenAI, si vous en saisissez une. Elle est envoyée uniquement à ce fournisseur, dans l'en-tête `Authorization`, et n'apparaît jamais dans un journal ni dans un message d'erreur.
 

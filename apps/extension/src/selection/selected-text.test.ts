@@ -58,6 +58,24 @@ describe("reading what is selected", () => {
     });
   });
 
+  test("a_word_selected_while_writing_comes_with_the_text_around_it", () => {
+    const around = () => {
+      const found = readSelection();
+
+      return found.kind === "text" ? found.selected.around?.() : undefined;
+    };
+
+    field("textarea", "Hello there");
+    const inField = around();
+    document.body.innerHTML = "<div contenteditable=true><p>The <b>bow</b> and arrow</p></div>";
+    select(document.querySelector("b") ?? document.body);
+
+    expect({ inField, inEditor: around() }).toEqual({
+      inField: "Hello there",
+      inEditor: "The bow and arrow",
+    });
+  });
+
   test("a_password_is_never_read_even_when_the_site_shows_it", () => {
     field("input", "hunter22", { type: "password" });
     const hidden = read();
