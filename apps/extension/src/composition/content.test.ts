@@ -95,6 +95,8 @@ const startContentWith = async (
   });
   startContent(ctx);
   await settled();
+
+  return connect;
 };
 
 const click = async (target: Element | null | undefined): Promise<void> => {
@@ -346,29 +348,32 @@ describe("page content", () => {
   test("a_glossary_change_translates_the_shown_page_again_only_when_it_concerns_the_site", async () => {
     let requests = 0;
 
-    await startContentWith({}, (request) => {
+    const connected = await startContentWith({}, (request) => {
       requests += 1;
 
       return inCapitals(request);
     });
     const store = new SettingsStore(chrome.storage.local, "en");
-    const addTerm = async (site: string): Promise<number> => {
+    const connections = (): number => connected.mock.calls.length;
+    const addTerm = async (site: string, term = "fork"): Promise<number> => {
       await store.update((current) => ({
         ...current,
-        glossary: [...current.glossary, { term: "fork", translation: "", target: "", site }],
+        glossary: [...current.glossary, { term, translation: "", target: "", site }],
       }));
       await settled();
 
       return requests;
     };
 
+    await addTerm("news.example");
+    const untouched = connections();
     await openPanel();
     await pressInPanel(t("panel.viewTranslation"));
     const elsewhere = await addTerm("other.example");
-    const here = await addTerm("news.example");
+    const here = await addTerm("", "code");
     await pressInPanel(t("panel.viewOriginal"));
 
-    expect({ elsewhere, here }).toEqual({ elsewhere: 1, here: 2 });
+    expect({ untouched, elsewhere, here }).toEqual({ untouched: 0, elsewhere: 1, here: 2 });
   });
 
   test("the_view_is_kept_for_the_next_pages_and_changing_it_asks_the_model_nothing", async () => {

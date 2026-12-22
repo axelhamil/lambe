@@ -357,10 +357,11 @@ export function startContent(ctx: ContentScriptContext): void {
       control.show(dotVisible(rules, touched));
 
       if (modes.settle(rules.model.model) || glossaryChanged)
-        run(
-          translating(async ({ page }) => page.outdate()),
-          "Lambë could not translate the page with the new settings.",
-        );
+        run(async ({ page, translator }) => {
+          if (isShowingTranslation(page.state())) translator.warmUp();
+
+          page.outdate();
+        }, "Lambë could not translate the page with the new settings.");
 
       control.refresh();
 
