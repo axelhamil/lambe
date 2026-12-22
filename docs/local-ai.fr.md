@@ -78,7 +78,7 @@ ollama list
 
 ## 3. Autoriser Lambë à parler à Ollama
 
-Ollama refuse les requêtes des extensions qu'il ne connaît pas. Le réglage `OLLAMA_ORIGINS` lui dit d'accepter Lambë. L'identifiant ci-dessous est celui de la version compilée depuis ce dépôt ; avec la version du Chrome Web Store, utilisez l'identifiant affiché dans `chrome://extensions` ou par le test de connexion des réglages (il donne les commandes exactes avec le bon identifiant).
+Ollama refuse les requêtes des extensions qu'il ne connaît pas. Le réglage `OLLAMA_ORIGINS` lui dit d'accepter Lambë. L'identifiant ci-dessous est celui du zip publié et d'une version compilée depuis ce dépôt ; le test de connexion des réglages donne les commandes exactes.
 
 **Windows** (dans PowerShell) :
 

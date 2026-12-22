@@ -78,7 +78,7 @@ ollama list
 
 ## 3. Let Lambë talk to Ollama
 
-Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the build from this repository; with the Chrome Web Store version, use the id shown in `chrome://extensions` or in the connection test of the settings (it gives you the exact commands with the right id).
+Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the released zip and of a build from this repository; the connection test of the settings gives you the exact commands.
 
 **Windows** (in PowerShell):
 
