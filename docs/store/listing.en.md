@@ -32,7 +32,7 @@ Settings:
 - YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
-- Shortcut: see and change the Alt+L binding.
+- Shortcut: see and change the keys that translate the page and the selection.
 - Privacy: read what leaves your browser and withdraw your consent.
 
 Privacy first: Lambë asks for your consent before it sends any text. Page text and captions go only to the provider you configure. Nothing goes to the developer, there are no analytics and no remote code. Lambë asks for access to a site only when you turn on a feature that needs it.
@@ -63,11 +63,15 @@ Keeps the translation cache on the device so pages and captions the user revisit
 
 ### `activeTab`
 
-When the user clicks the toolbar icon or presses Alt+L, gives temporary access to the current tab only, so Lambë can translate that page without a permanent host permission.
+When the user clicks the toolbar icon, presses a shortcut of Lambë or chooses its line in the right click menu, gives temporary access to the current tab only, so Lambë can translate that page or the selected text without a permanent host permission.
 
 ### `scripting`
 
-Injects the translation script into the current tab after that click, and registers it on the sites the user explicitly allowed (dot on every site, automatic translation of a site, YouTube captions).
+Injects the translation script into the current tab after that gesture, and registers it on the sites the user explicitly allowed (dot on every site, automatic translation of a site, YouTube captions).
+
+### `contextMenus`
+
+Adds one line to the right click menu when text is selected, to translate that selection in a small card.
 
 ### `http://localhost/*`
 
@@ -93,7 +97,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate, the text they select and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.

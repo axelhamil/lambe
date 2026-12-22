@@ -32,7 +32,7 @@ Réglages :
 - YouTube : activer ou couper les sous-titres traduits, les démarrer automatiquement, régler leur taille et leur fond.
 - Prompt : modifier les consignes que suit le modèle.
 - Cache : voir sa taille et le vider.
-- Raccourci : voir et changer la touche Alt+L.
+- Raccourci : voir et changer les touches qui traduisent la page et la sélection.
 - Confidentialité : savoir ce qui sort du navigateur et retirer votre consentement.
 
 La confidentialité d'abord : Lambë demande votre consentement avant d'envoyer le moindre texte. Le texte des pages et les sous-titres partent uniquement vers le fournisseur que vous configurez. Rien ne part vers le développeur, aucune statistique d'usage, aucun code distant. Lambë ne demande l'accès à un site qu'au moment où vous activez une fonction qui en a besoin.
@@ -63,11 +63,15 @@ Garde le cache des traductions sur l'appareil pour que les pages et les sous-tit
 
 ### `activeTab`
 
-Quand l'utilisateur clique sur l'icône de la barre d'outils ou appuie sur Alt+L, donne un accès temporaire à l'onglet courant uniquement, pour que Lambë traduise cette page sans autorisation permanente sur le site.
+Quand l'utilisateur clique sur l'icône de la barre d'outils, utilise un raccourci de Lambë ou choisit sa ligne dans le menu du clic droit, donne un accès temporaire à l'onglet courant uniquement, pour que Lambë traduise cette page ou le texte sélectionné sans autorisation permanente sur le site.
 
 ### `scripting`
 
-Injecte le script de traduction dans l'onglet courant après ce clic, et l'enregistre sur les sites que l'utilisateur a explicitement autorisés (pastille sur tous les sites, traduction automatique d'un site, sous-titres YouTube).
+Injecte le script de traduction dans l'onglet courant après ce geste, et l'enregistre sur les sites que l'utilisateur a explicitement autorisés (pastille sur tous les sites, traduction automatique d'un site, sous-titres YouTube).
+
+### `contextMenus`
+
+Ajoute une ligne au menu du clic droit quand du texte est sélectionné, pour traduire cette sélection dans une petite carte.
 
 ### `http://localhost/*`
 
@@ -93,7 +97,7 @@ Non, je n'utilise pas de code distant. Tous les scripts sont dans le paquet.
 
 Types de données à cocher dans le tableau de bord :
 
-- Contenu de site web : le texte des pages que l'utilisateur demande de traduire et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le titre, la description et les intertitres de la page ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
+- Contenu de site web : le texte des pages que l'utilisateur demande de traduire, celui qu'il sélectionne et demande de traduire, et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le titre, la description et les intertitres de la page ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
 - Informations d'authentification : la clé d'API facultative d'un fournisseur compatible OpenAI. Stockée sur l'appareil et envoyée uniquement à ce fournisseur, dans l'en-tête `Authorization`.
 
 Aucun autre type n'est collecté. Les réglages et le cache des traductions restent sur l'appareil. Rien n'est envoyé au développeur : aucune statistique d'usage, aucune publicité, aucun pistage. Avant la première traduction, un écran d'accueil explique ce qui est envoyé et où, puis demande le consentement ; l'utilisateur peut le retirer à tout moment dans les réglages.

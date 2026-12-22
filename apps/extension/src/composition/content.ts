@@ -23,6 +23,7 @@ import { connectWorker } from "../messaging/connect-worker";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
+import { translateSelectionMessageSchema } from "../messaging/translate-selection.contract";
 import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
 import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
@@ -32,6 +33,7 @@ import { SettingsStore } from "../settings/settings-store";
 import { menuActions } from "./menu-actions";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
+import { selectionTranslator } from "./selection";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -42,6 +44,8 @@ function blockIds(): () => BlockId {
     return BlockId.create(`lambe-${next}`).getValue();
   };
 }
+
+const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text));
 
 interface ContentApp {
   page: PageTranslationService;
@@ -57,7 +61,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     surface,
     translator,
     capacity: translator,
-    detector: new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text)),
+    detector: pageDetector,
     target: config.target,
     maxConcurrency: config.provider.concurrency,
     maxSegmentsPerRequest: config.maxSegmentsPerRequest,
@@ -232,6 +236,13 @@ export function startContent(ctx: ContentScriptContext): void {
       page.togglePassage(passage);
     }, "Lambë could not translate the passage.");
   const hold = watchPassageHold((point) => withConsent(() => translatePassage(point)), ctx.signal);
+  const translateSelection = selectionTranslator(ctx, {
+    store,
+    detector: pageDetector,
+    readBrief: async () => (await app).surface.readBrief(),
+    targetOr: (target) => pageTarget.unwrapOr(target),
+    openSettings: () => sendToWorker({ type: "lambe/open-options" }),
+  });
   const follow: AppAction = async (content) => {
     const { page } = content;
     let latest: Option<PageRules> = Option.none();
@@ -304,6 +315,13 @@ export function startContent(ctx: ContentScriptContext): void {
   };
 
   chrome.runtime.onMessage.addListener((message) => {
+    const selection = translateSelectionMessageSchema.safeParse(message);
+
+    if (selection.success)
+      void translateSelection(selection.data.text).catch((cause: unknown) =>
+        console.error("Lambë could not translate the selection.", cause),
+      );
+
     if (!toggleMessageSchema.safeParse(message).success) return false;
 
     asked = true;

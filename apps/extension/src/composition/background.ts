@@ -3,8 +3,14 @@ import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
 import { chromeScriptRegistrar } from "../access/script-registrar";
 import { extensionOriginOf } from "../access/web-origin";
-import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
-import { currentShortcut, TOGGLE_COMMAND } from "../activation/shortcut";
+import {
+  activateTab,
+  showUnavailable,
+  type TabRequest,
+  type TabScripting,
+} from "../activation/activate-tab";
+import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
+import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
 import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
@@ -15,6 +21,7 @@ import {
   optionsPathOf,
 } from "../messaging/open-options.contract";
 import { shortcutMessageSchema } from "../messaging/shortcut.contract";
+import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
 import {
   TRANSLATE_PORT_NAME,
   type TranslateBatchResponse,
@@ -24,6 +31,7 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "../messaging/translate-batch.handler";
+import { translateSelectionMessage } from "../messaging/translate-selection.contract";
 import { warmUpMessageSchema } from "../messaging/warm-up.contract";
 import { ModelKeeper } from "../model-memory/model-keeper";
 import { SecretsStore } from "../settings/secrets-store";
@@ -72,7 +80,7 @@ const tabScripting: TabScripting = {
   },
 };
 
-async function activate(tabId: number | undefined): Promise<void> {
+async function activate(tabId: number | undefined, request?: TabRequest): Promise<void> {
   if (tabId === undefined) return;
 
   const deps = {
@@ -82,7 +90,7 @@ async function activate(tabId: number | undefined): Promise<void> {
   };
 
   try {
-    const outcome = await activateTab(deps, tabId);
+    const outcome = await activateTab(deps, tabId, request);
 
     if (outcome !== "unavailable") return;
 
@@ -95,11 +103,11 @@ async function activate(tabId: number | undefined): Promise<void> {
   }
 }
 
-async function activateActiveTab(): Promise<void> {
+async function activateActiveTab(request: TabRequest): Promise<void> {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
-    await activate(tab?.id);
+    await activate(tab?.id, request);
   } catch (cause) {
     console.error("Lambë could not find the active tab.", cause);
   }
@@ -154,6 +162,27 @@ function serveWarmUp(host: WorkerHost): void {
   });
 }
 
+function serveSelectionMenu(): void {
+  const install = (): void => {
+    void installSelectionMenu(chrome.contextMenus, t("ext.menuSelection")).catch((cause: unknown) =>
+      console.error("Lambë could not add its menu.", cause),
+    );
+  };
+
+  chrome.runtime.onInstalled.addListener(install);
+  chrome.runtime.onStartup.addListener(install);
+  chrome.contextMenus.onClicked.addListener(({ menuItemId, selectionText }, tab) => {
+    if (menuItemId !== SELECTION_MENU_ID) return;
+
+    void activate(tab?.id, translateSelectionMessage(selectionText));
+  });
+}
+
+const COMMAND_REQUESTS: Record<string, TabRequest> = {
+  [TOGGLE_COMMAND]: TOGGLE_MESSAGE,
+  [SELECTION_COMMAND]: translateSelectionMessage(),
+};
+
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
   const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
@@ -173,6 +202,7 @@ export function startBackground(): void {
   syncScriptRegistrations();
   serveOpenOptions();
   serveShortcut();
+  serveSelectionMenu();
 
   const env = workerEnv();
   const host = workerHost(env);
@@ -217,8 +247,10 @@ export function startBackground(): void {
   });
 
   chrome.commands.onCommand.addListener((command, tab) => {
-    if (command !== TOGGLE_COMMAND) return;
+    const request = COMMAND_REQUESTS[command];
 
-    void (tab?.id === undefined ? activateActiveTab() : activate(tab.id));
+    if (request === undefined) return;
+
+    void (tab?.id === undefined ? activateActiveTab(request) : activate(tab.id, request));
   });
 }

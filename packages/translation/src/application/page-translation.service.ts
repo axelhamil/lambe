@@ -33,6 +33,7 @@ import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface, SurfaceView } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 import { RequestPump, type RequestScope, settle } from "./request-pump";
+import { sourceLanguageOf } from "./source-language";
 import {
   type TranslationProgress,
   translatedView,
@@ -431,16 +432,8 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private sourceLanguage(brief: PageBrief): Promise<Result<Option<LanguageCode>, ProviderError>> {
-    const sample = [brief.title, brief.headings[0] ?? ""].join(" ").trim();
-
-    if (brief.sourceLanguage.isSome() || sample === "") {
-      return Promise.resolve(Result.ok(brief.sourceLanguage));
-    }
-
     return settle(
-      Promise.resolve()
-        .then(() => this.deps.detector.detect(sample))
-        .then((detected) => Result.ok(detected)),
+      sourceLanguageOf(brief, this.deps.detector).then((language) => Result.ok(language)),
     );
   }
 

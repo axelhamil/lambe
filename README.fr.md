@@ -44,6 +44,8 @@ Appuyez sur `Alt+L`, ou cliquez sur l'icône de la barre d'outils ou sur la past
 
 Pour traduire un seul paragraphe, choisissez une touche dans les réglages, puis maintenez-la sur le texte. Désactivé par défaut.
 
+Pour traduire une sélection, faites un clic droit dessus ou appuyez sur `Alt+Maj+L` : une petite carte montre la traduction, à copier ou à mettre à la place du texte dans un champ.
+
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="Un article sur les marées traduit du français vers l'anglais, son bloc de code inchangé, avec la pastille cerclée sur le bord droit" width="100%">
 
 Ce que vous venez lire passe d'abord. Sur GitHub, le README, les descriptions et les commentaires sont traduits, et la navigation du dépôt est laissée telle quelle. Sur Wikipédia, l'article passe avant les menus. Stack Overflow, Reddit, Hacker News, MDN et npm ont aussi leurs règles, et partout ailleurs le texte principal passe en premier.

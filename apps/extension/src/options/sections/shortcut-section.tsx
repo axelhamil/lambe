@@ -31,9 +31,11 @@ function ShortcutKeys({ shortcut }: ShortcutKeysProps) {
 export function ShortcutSection() {
   const model = useMemo(() => shortcutModel({ commands: chrome.commands, tabs: chrome.tabs }), []);
   const [shortcut, setShortcut] = useState<string | undefined>(undefined);
+  const [selection, setSelection] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     void model.current().then(setShortcut);
+    void model.selection().then(setSelection);
   }, [model]);
 
   return (
@@ -41,6 +43,12 @@ export function ShortcutSection() {
       <SettingsGroup title={t("options.shortcut.everywhereTitle")}>
         <SettingRow label={t("options.shortcut.action")} hint={t("options.shortcut.actionHint")}>
           <ShortcutKeys shortcut={shortcut} />
+        </SettingRow>
+        <SettingRow
+          label={t("options.shortcut.selection")}
+          hint={t("options.shortcut.selectionHint")}
+        >
+          <ShortcutKeys shortcut={selection} />
         </SettingRow>
         <SettingRow
           label={t("options.shortcut.changeLabel")}

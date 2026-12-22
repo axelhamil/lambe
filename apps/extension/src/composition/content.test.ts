@@ -4,6 +4,7 @@ import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { z } from "zod";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
+import { translateSelectionMessage } from "../messaging/translate-selection.contract";
 import { HOLD_MS } from "../passage/passage-hold";
 import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY } from "../settings/settings-store";
@@ -15,6 +16,8 @@ const ORIGIN = "https://news.example";
 const extensionApis = { ...chrome };
 
 let ctx: ContentScriptContext;
+
+let deliver: (message: unknown) => boolean = () => false;
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
 
@@ -77,7 +80,12 @@ const startContentWith = async (
       ...extensionApis.runtime,
       connect,
       sendMessage: mock(async () => {}),
-      onMessage: { addListener: () => {}, removeListener: () => {} },
+      onMessage: {
+        addListener: (listener: (message: unknown) => boolean) => {
+          deliver = listener;
+        },
+        removeListener: () => {},
+      },
     },
   });
   startContent(ctx);
@@ -167,5 +175,19 @@ describe("page content", () => {
       alone: ["FORKS SHARE CODE.", "Branches live inside."],
       back: ["Forks share code.", "Branches live inside."],
     });
+  });
+
+  test("a_selection_asked_from_the_menu_is_translated_in_a_card_and_leaves_the_page_alone", async () => {
+    document.body.innerHTML = "<p>Forks share code.</p>";
+    await startContentWith({}, inCapitals);
+    document.getSelection()?.selectAllChildren(document.body);
+    deliver(translateSelectionMessage());
+    await settled();
+    await settled();
+
+    const card = document.querySelector("lambe-card")?.shadowRoot;
+
+    expect(card?.querySelector(".card-text")?.textContent).toBe("FORKS SHARE CODE.");
+    expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
   });
 });

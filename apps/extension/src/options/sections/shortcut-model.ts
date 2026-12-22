@@ -1,4 +1,4 @@
-import { type CommandList, currentShortcut } from "../../activation/shortcut";
+import { type CommandList, currentShortcut, SELECTION_COMMAND } from "../../activation/shortcut";
 
 const SHORTCUTS_PAGE = "chrome://extensions/shortcuts";
 
@@ -14,6 +14,7 @@ export function shortcutKeys(shortcut: string): string[] {
 export function shortcutModel({ commands, tabs }: ShortcutModelDeps) {
   return {
     current: (): Promise<string> => currentShortcut(commands),
+    selection: (): Promise<string> => currentShortcut(commands, SELECTION_COMMAND),
     openShortcutSettings: async (): Promise<void> => {
       await tabs.create({ url: SHORTCUTS_PAGE });
     },

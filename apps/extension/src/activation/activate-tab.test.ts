@@ -1,11 +1,12 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
+import { translateSelectionMessage } from "../messaging/translate-selection.contract";
 import { PAGE_SCRIPT } from "../permissions";
 import { defaultSettings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { activateTab, type TabScripting } from "./activate-tab";
+import { activateTab, type TabRequest, type TabScripting } from "./activate-tab";
 
 const TAB = 7;
 
@@ -47,7 +48,11 @@ function activation(tab: FakeTab, consentAt: Option<number> = Option.some(1)) {
   const openOptions = mock(async () => {});
   const deps = { tabs: fake.tabs, settings: new SettingsStore(storage.area, "en"), openOptions };
 
-  return { ...fake, openOptions, activate: () => activateTab(deps, TAB) };
+  return {
+    ...fake,
+    openOptions,
+    activate: (request?: TabRequest) => activateTab(deps, TAB, request),
+  };
 }
 
 describe("activateTab", () => {
@@ -67,7 +72,7 @@ describe("activateTab", () => {
 
     const outcome = await given.activate();
 
-    expect(outcome).toBe("toggled");
+    expect(outcome).toBe("delivered");
     expect(given.toggles).toEqual([TOGGLE_MESSAGE]);
     expect(given.injections).toEqual([]);
   });
@@ -98,8 +103,17 @@ describe("activateTab", () => {
     await given.activate();
     const second = await given.activate();
 
-    expect(second).toBe("toggled");
+    expect(second).toBe("delivered");
     expect(given.injections).toEqual([[PAGE_SCRIPT]]);
     expect(given.toggles).toEqual([TOGGLE_MESSAGE, TOGGLE_MESSAGE]);
+  });
+
+  test("a_selection_on_a_site_without_access_reaches_the_page_script_just_injected", async () => {
+    const given = activation({ pageScript: false, restricted: false });
+
+    await given.activate(translateSelectionMessage("Hello"));
+
+    expect(given.injections).toEqual([[PAGE_SCRIPT]]);
+    expect(given.toggles).toEqual([{ type: "lambe/translate-selection", text: "Hello" }]);
   });
 });

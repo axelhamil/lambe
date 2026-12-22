@@ -1,4 +1,5 @@
-import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
+import { TOGGLE_MESSAGE, type ToggleMessage } from "../messaging/toggle.contract";
+import type { TranslateSelectionMessage } from "../messaging/translate-selection.contract";
 import { PAGE_SCRIPT } from "../permissions";
 import type { SettingsStore } from "../settings/settings-store";
 import { hasConsent } from "./consent-gate";
@@ -8,7 +9,9 @@ export interface TabScripting {
   injectFiles(tabId: number, files: string[]): Promise<void>;
 }
 
-export type ActivationOutcome = "toggled" | "injected" | "needs-consent" | "unavailable";
+export type TabRequest = ToggleMessage | TranslateSelectionMessage;
+
+export type ActivationOutcome = "delivered" | "injected" | "needs-consent" | "unavailable";
 
 interface ActivationDeps {
   tabs: TabScripting;
@@ -34,9 +37,9 @@ function isMissingReceiver(cause: unknown): boolean {
   return cause instanceof Error && cause.message.includes(MISSING_RECEIVER);
 }
 
-async function toggled(tabs: TabScripting, tabId: number): Promise<boolean> {
+async function delivered(tabs: TabScripting, tabId: number, request: TabRequest): Promise<boolean> {
   try {
-    await tabs.sendMessage(tabId, TOGGLE_MESSAGE);
+    await tabs.sendMessage(tabId, request);
 
     return true;
   } catch (cause) {
@@ -46,10 +49,14 @@ async function toggled(tabs: TabScripting, tabId: number): Promise<boolean> {
   }
 }
 
-async function injectThenToggle(tabs: TabScripting, tabId: number): Promise<ActivationOutcome> {
+async function injectThenDeliver(
+  tabs: TabScripting,
+  tabId: number,
+  request: TabRequest,
+): Promise<ActivationOutcome> {
   try {
     await tabs.injectFiles(tabId, [PAGE_SCRIPT]);
-    await tabs.sendMessage(tabId, TOGGLE_MESSAGE);
+    await tabs.sendMessage(tabId, request);
 
     return "injected";
   } catch {
@@ -57,7 +64,11 @@ async function injectThenToggle(tabs: TabScripting, tabId: number): Promise<Acti
   }
 }
 
-export async function activateTab(deps: ActivationDeps, tabId: number): Promise<ActivationOutcome> {
+export async function activateTab(
+  deps: ActivationDeps,
+  tabId: number,
+  request: TabRequest = TOGGLE_MESSAGE,
+): Promise<ActivationOutcome> {
   if (!(await hasConsent(deps.settings))) {
     await deps.openOptions();
 
@@ -65,12 +76,12 @@ export async function activateTab(deps: ActivationDeps, tabId: number): Promise<
   }
 
   try {
-    if (await toggled(deps.tabs, tabId)) return "toggled";
+    if (await delivered(deps.tabs, tabId, request)) return "delivered";
   } catch {
     return "unavailable";
   }
 
-  return injectThenToggle(deps.tabs, tabId);
+  return injectThenDeliver(deps.tabs, tabId, request);
 }
 
 export async function showUnavailable(

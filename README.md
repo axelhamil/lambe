@@ -44,6 +44,8 @@ Press `Alt+L`, or click the toolbar icon or the dot. The visible part is transla
 
 To translate one paragraph alone, choose a key in the settings, then hold it over the text. Off by default.
 
+To translate a selection, right click it or press `Alt+Shift+L`: a small card shows the translation, to copy or to put in place of the text in a field.
+
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides translated from French into English, its code block unchanged, with the dot ringed on the right edge" width="100%">
 
 What you came to read goes first. On GitHub, the README, the descriptions and the comments are translated and the repository navigation is left alone. On Wikipedia, the article comes before the menus. Stack Overflow, Reddit, Hacker News, MDN and npm have their own rules too, and any other site gets its main text first.
