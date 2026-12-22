@@ -1,7 +1,7 @@
 {
   "name": "lambe",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "description": "Translate web pages and YouTube captions in place with the model you choose, local first.",
   "license": "MIT",

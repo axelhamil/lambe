@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.1.4](https://github.com/axelhamil/lambe/compare/v0.1.3...v0.1.4) (2026-12-22)
+
+
+### Features
+
+* **translation:** show the original above its translation on demand ([ec5728e](https://github.com/axelhamil/lambe/commit/ec5728e6dce404a88cbcf20c422a7bd13aa07415))
+* **translation:** repair a lost link without redoing its paragraph ([70c37be](https://github.com/axelhamil/lambe/commit/70c37be65139b53eb7d885817423352dace905fe))
+* **extension:** translate what you type with one shortcut ([ffb3fa4](https://github.com/axelhamil/lambe/commit/ffb3fa45c8b34e5b80e7328486cedf08279b9a88))
+* **translation:** give short texts their context and own language ([19d7505](https://github.com/axelhamil/lambe/commit/19d75053d9cf3f595bb36c7a0413fc98afe75b19))
+* **translation:** keep or force the terms you choose with a glossary ([9a3d813](https://github.com/axelhamil/lambe/commit/9a3d81327f700855317b12b63c20e2c972f8dc06))
+
+
+### Bug fixes
+
+* **extension:** answer in the language of a page shown translated ([703561d](https://github.com/axelhamil/lambe/commit/703561ddd98356b73b2f69a9a92ecaf85ba75ffe))
+* **extension:** keep out more password and payment fields ([88546c3](https://github.com/axelhamil/lambe/commit/88546c36ef4aa7c7d7589dc5234d5951f560c874))
+* **extension:** leave untranslated tabs alone when settings change ([e572978](https://github.com/axelhamil/lambe/commit/e572978cdfd5e04beeb6aef6e3e1f0e4a6749736))
+* **extension:** translate a single word selected in an editor again ([fc8b456](https://github.com/axelhamil/lambe/commit/fc8b45680b24f17ffcfd7cf8b00544f212898f17))
+* **translation:** keep a glossary translation to its own language ([a1086be](https://github.com/axelhamil/lambe/commit/a1086bea3feb2d051dad096f7fb297b23e2e5b9f))
+* **translation:** keep a passage short of its terms out of the cache ([268189c](https://github.com/axelhamil/lambe/commit/268189cb918750113ad275d7a9f2b0bf75bc5969))
+* **translation:** keep the context of a section out of the menus ([115aacf](https://github.com/axelhamil/lambe/commit/115aacf02586c79de39826adde7e2f9e65cf1a9d))
+* **translation:** keep the surrounding text out of what is shown ([75df725](https://github.com/axelhamil/lambe/commit/75df7256e335b79d65a11314d6430f9d94e2ff6c))
+* **translation:** stop an endless word from freezing the page ([160b48c](https://github.com/axelhamil/lambe/commit/160b48c4208808ea79619a38daf1febff0eec147))
+
+
+### Documentation
+
+* list every feature with the test that proves it ([6f2a1fc](https://github.com/axelhamil/lambe/commit/6f2a1fc4076781beb0394fa5f17f5964be23acec))
+* name the released zip in the local ai guide ([db7f0b2](https://github.com/axelhamil/lambe/commit/db7f0b207810ca160f47920edb50fd880aea4a2b))
+* **roadmap:** record the real test of the accurate release ([43b45a5](https://github.com/axelhamil/lambe/commit/43b45a5da6effb7ad6cf5875082ad2dfacee395c))
+* shorten the readmes and show the bilingual view and glossary ([381b823](https://github.com/axelhamil/lambe/commit/381b823d244b8d276b2191975ce0bfcf691ba193))
+* show the language of each glossary term in the screenshot ([0db83ea](https://github.com/axelhamil/lambe/commit/0db83ea3d3c3865512e8eea392657e5ff3fbaeaa))
+
 ## [0.1.3](https://github.com/axelhamil/lambe/compare/v0.1.2...v0.1.3) (2026-12-22)
 
 
