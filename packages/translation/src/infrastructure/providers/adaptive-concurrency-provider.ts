@@ -3,6 +3,7 @@ import { Result } from "@lambe/kernel/result";
 import type { ProviderCapacity } from "../../application/ports/provider-capacity";
 import type {
   ChatOptions,
+  ChatReply,
   GenerationStats,
   TranslationProvider,
 } from "../../application/ports/translation-provider";
@@ -49,7 +50,7 @@ export class AdaptiveConcurrencyProvider implements TranslationProvider, Provide
   public async chat(
     messages: ChatMessage[],
     options: ChatOptions,
-  ): Promise<Result<string, ProviderError>> {
+  ): Promise<Result<ChatReply, ProviderError>> {
     await this.acquire();
 
     const call = Symbol("chat");

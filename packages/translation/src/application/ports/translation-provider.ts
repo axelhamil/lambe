@@ -20,9 +20,14 @@ export interface ChatOptions {
   signal?: AbortSignal;
 }
 
+export interface ChatReply {
+  text: string;
+  isCut: boolean;
+}
+
 export interface TranslationProvider {
   readonly id: string;
   readonly model: string;
   readonly memory?: ModelMemory;
-  chat(messages: ChatMessage[], options: ChatOptions): Promise<Result<string, ProviderError>>;
+  chat(messages: ChatMessage[], options: ChatOptions): Promise<Result<ChatReply, ProviderError>>;
 }

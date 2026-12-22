@@ -403,7 +403,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     remember(this.memory, signature, settled);
 
-    const sameLanguage = track.language.sharesPrimarySubtagWith(this.target);
+    const sameLanguage = this.isInTargetLanguage(track);
 
     for (const sentence of sentences) {
       if (sameLanguage || sentence.sound) settled.set(sentence.index, Option.none());
@@ -510,7 +510,20 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private untranslatedCount(session: Session): number {
-    return session.sentences.filter((sentence) => this.isLeftOriginal(session, sentence)).length;
+    if (this.isInTargetLanguage(session.track)) return 0;
+
+    return session.sentences.filter(
+      (sentence) =>
+        this.isLeftOriginal(session, sentence) || this.wasNotTranslated(session, sentence),
+    ).length;
+  }
+
+  private wasNotTranslated({ settled }: Session, { index, sound }: CaptionSentence): boolean {
+    return !sound && settled.get(index)?.isNone() === true;
+  }
+
+  private isInTargetLanguage({ language }: CaptionTrack): boolean {
+    return language.sharesPrimarySubtagWith(this.target);
   }
 
   private show(session: Session): void {

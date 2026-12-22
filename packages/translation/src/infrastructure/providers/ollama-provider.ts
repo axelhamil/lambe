@@ -16,6 +16,7 @@ import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
 import { type ProviderError, providerError } from "../../domain/provider/provider-error";
 import {
   type ChatResult,
+  CUT_BY_LENGTH,
   type FetchFn,
   fetchJson,
   jsonOf,
@@ -41,6 +42,7 @@ const chatChunkSchema = z.union([
   z.object({
     message: z.object({ content: z.string() }),
     done: z.boolean(),
+    done_reason: z.string().nullish().catch(null),
     load_duration: counter,
     prompt_eval_count: counter,
     prompt_eval_duration: counter,
@@ -104,6 +106,7 @@ function parseChunk(line: string): Result<ChatChunk, ProviderError> {
 class ChunkAccumulator implements LineDecoder {
   private content = "";
   private finished = false;
+  private isCut = false;
 
   public constructor(private readonly listeners: StreamListeners) {}
 
@@ -121,6 +124,7 @@ class ChunkAccumulator implements LineDecoder {
 
       this.content += delta;
       this.finished = chunk.done;
+      this.isCut = chunk.done_reason === CUT_BY_LENGTH;
 
       if (delta !== "") this.listeners.onText(delta);
 
@@ -141,13 +145,13 @@ class ChunkAccumulator implements LineDecoder {
       );
     }
 
-    if (this.content === "") {
+    if (this.content === "" && !this.isCut) {
       return Result.fail(
         providerError("PROVIDER_BAD_RESPONSE", "Ollama answered without message.content."),
       );
     }
 
-    return Result.ok(this.content);
+    return Result.ok({ text: this.content, isCut: this.isCut });
   }
 }
 

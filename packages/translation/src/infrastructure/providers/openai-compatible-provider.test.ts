@@ -99,7 +99,7 @@ describe("OpenAiCompatibleProvider", () => {
     const result = await providerWith(fetch).chat(messages, { contextTokens: 2048, onText });
     const [url, init] = fetch.mock.calls[0] ?? [];
 
-    expect(result.getValue()).toBe("Bonjour");
+    expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
     expect(onText.mock.calls.map(([text]) => text)).toEqual(["Bon", "jour"]);
     expect(String(url)).toBe("https://api.example.com/v1/chat/completions");
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -109,6 +109,23 @@ describe("OpenAiCompatibleProvider", () => {
       stream_options: { include_usage: true },
       temperature: 0,
     });
+  });
+
+  test("reply_stopped_by_the_length_limit_is_marked_as_cut_even_when_empty", async () => {
+    const stoppedAt = (content: string) =>
+      providerWith(
+        fetchReturning(() =>
+          sseResponse(
+            delta(content),
+            { choices: [{ delta: {}, finish_reason: "length" }] },
+            { choices: [], usage: { prompt_tokens: 9, completion_tokens: 4 } },
+            "[DONE]",
+          ),
+        ),
+      ).chat(messages, { contextTokens: 2048 });
+
+    expect((await stoppedAt("Bonj")).getValue()).toEqual({ text: "Bonj", isCut: true });
+    expect((await stoppedAt("")).getValue()).toEqual({ text: "", isCut: true });
   });
 
   test("sends_bearer_key_only_when_configured", async () => {
