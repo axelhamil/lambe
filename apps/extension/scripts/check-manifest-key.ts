@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "../src/permissions";
 
 const MANIFEST_PATH = resolve(import.meta.dir, "../.output/chrome-mv3/manifest.json");
@@ -14,12 +14,12 @@ const EXPECTED_PERMISSIONS = [
 
 const manifestSchema = z.object({
   name: z.string(),
-  default_locale: z.string().optional(),
-  key: z.string().optional(),
-  permissions: z.array(z.string()).default([]),
-  host_permissions: z.array(z.string()).default([]),
-  optional_host_permissions: z.array(z.string()).default([]),
-  content_scripts: z.array(z.unknown()).default([]),
+  default_locale: z.optional(z.string()),
+  key: z.optional(z.string()),
+  permissions: z._default(z.array(z.string()), []),
+  host_permissions: z._default(z.array(z.string()), []),
+  optional_host_permissions: z._default(z.array(z.string()), []),
+  content_scripts: z._default(z.array(z.unknown()), []),
 });
 
 const storeBuild = process.env.LAMBE_STORE === "1";

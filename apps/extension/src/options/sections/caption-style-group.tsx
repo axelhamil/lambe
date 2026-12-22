@@ -1,3 +1,4 @@
+import { z } from "zod/mini";
 import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../../i18n/caption-style-labels";
 import { t } from "../../i18n/t";
 import {
@@ -5,24 +6,27 @@ import {
   CAPTION_SIZES,
   captionStyleSchema,
 } from "../../settings/caption-style";
-import { toastSaved } from "../saved-toast";
+import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { StepSelect } from "../step-select";
 import { useSettings } from "../use-settings";
 import { CaptionPreview } from "./caption-preview";
 
 export function CaptionStyleGroup() {
-  const { loaded, update } = useSettings();
+  const { loaded } = useSettings();
+  const save = useSavedChange();
   const { captionStyle } = loaded.settings;
 
-  const change = (next: Record<string, string>): void => {
-    void update((current) => ({
-      ...current,
-      captionStyle: captionStyleSchema
-        .catch(current.captionStyle)
-        .parse({ ...current.captionStyle, ...next }),
-    })).then((saved) => toastSaved(saved, t("options.youtube.styleSaved")));
-  };
+  const change = (next: Record<string, string>): void =>
+    save(
+      (current) => ({
+        ...current,
+        captionStyle: z
+          .catch(captionStyleSchema, current.captionStyle)
+          .parse({ ...current.captionStyle, ...next }),
+      }),
+      t("options.youtube.styleSaved"),
+    );
 
   return (
     <SettingsGroup title={t("options.youtube.styleTitle")} hint={t("options.youtube.styleHint")}>

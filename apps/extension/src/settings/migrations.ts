@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import {
   providerSettingsSchema,
   SETTINGS_VERSION,
@@ -13,8 +13,8 @@ const LEGACY_VERSION = 0;
 const legacyEnvelopeSchema = z.object({ legacy: z.unknown() });
 
 const legacyOverrideSchema = z.object({
-  target: settingsSchema.shape.target.optional(),
-  provider: providerSettingsSchema.partial().optional(),
+  target: z.optional(settingsSchema.shape.target),
+  provider: z.optional(z.partial(providerSettingsSchema)),
 });
 
 const fromLegacyOverride: Migration = (raw, defaults) => {

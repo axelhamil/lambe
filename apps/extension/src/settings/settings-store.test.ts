@@ -78,6 +78,21 @@ describe("SettingsStore", () => {
     expect(storage.stored(SETTINGS_KEY)).toEqual(loaded.settings);
   });
 
+  test("two_settings_written_at_the_same_moment_are_both_kept", async () => {
+    const { store, storage } = storeOver();
+    const elsewhere = new SettingsStore(storage.area, "fr-FR");
+
+    await Promise.all([
+      store.update((current) => ({ ...current, prompt: "Stay formal." })),
+      elsewhere.update((current) => ({ ...current, youtube: false })),
+    ]);
+
+    expect((await store.load()).settings).toMatchObject({
+      prompt: "Stay formal.",
+      youtube: false,
+    });
+  });
+
   test("save_refuses_settings_that_fail_validation", async () => {
     const { store, storage } = storeOver();
     const defaults = defaultSettings("en");

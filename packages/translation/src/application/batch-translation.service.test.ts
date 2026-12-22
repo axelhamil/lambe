@@ -340,6 +340,38 @@ describe("BatchTranslationService", () => {
     ).toEqual(["Lisez la doc.", "Lisez <g1>la doc</g1>."]);
   });
 
+  test("a_paragraph_sent_alone_is_shown_before_its_links_are_repaired", async () => {
+    const { provider, service } = setup();
+    const onOutcome = emitted();
+    provider.chat.mockImplementationOnce(streaming(["[1] Lisez ", "la doc."]));
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("la doc"))));
+
+    await service.translate(request([{ id: "a", markup: "Read <g1>the docs</g1>." }]), {
+      onOutcome,
+    });
+
+    expect(
+      onOutcome.mock.calls.flatMap(([outcome]) =>
+        outcome.status === "translated" ? [outcome.markup] : [],
+      ),
+    ).toEqual(["Lisez la doc.", "Lisez <g1>la doc</g1>."]);
+  });
+
+  test.each([
+    ["J.-C.", "Récoltées avant J.-C. Les <g1>Grecs</g1> suivent."],
+    ["a.C.", "Raccolte nel 800 a.C. I <g1>greci</g1> seguono."],
+  ])("a_sentence_ending_with_the_era_%s_is_not_taken_for_a_missing_one", async (_, answer) => {
+    const { provider, service } = setup();
+    provider.chat.mockResolvedValueOnce(Result.ok(complete(seg(answer))));
+
+    const result = await service.translate(
+      request([{ id: "a", markup: "Gathered in 800 BC. The <g1>Greeks</g1> follow." }]),
+    );
+
+    expect(result.getValue()).toMatchObject([{ markup: answer }]);
+    expect(provider.chat).toHaveBeenCalledTimes(1);
+  });
+
   test("dropped_footnote_atom_is_reinserted_and_the_segment_accepted_without_a_retry", async () => {
     const { provider, service, written } = setup();
     const source = "Los Angeles is the largest city.<x4/> It is in California.";

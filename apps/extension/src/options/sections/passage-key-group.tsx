@@ -1,7 +1,8 @@
+import { z } from "zod/mini";
 import type { MessageKey } from "../../i18n/t";
 import { t } from "../../i18n/t";
 import { PASSAGE_KEYS, type PassageKey, passageKeySchema } from "../../settings/passage-key";
-import { toastSaved } from "../saved-toast";
+import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { StepSelect } from "../step-select";
 import { useSettings } from "../use-settings";
@@ -14,14 +15,17 @@ const KEY_LABEL: Record<PassageKey, MessageKey> = {
 };
 
 export function PassageKeyGroup() {
-  const { loaded, update } = useSettings();
+  const { loaded } = useSettings();
+  const save = useSavedChange();
 
-  const choose = (key: string): void => {
-    void update((current) => ({
-      ...current,
-      passageKey: passageKeySchema.catch(current.passageKey).parse(key),
-    })).then((saved) => toastSaved(saved, t("options.shortcut.passageSaved")));
-  };
+  const choose = (key: string): void =>
+    save(
+      (current) => ({
+        ...current,
+        passageKey: z.catch(passageKeySchema, current.passageKey).parse(key),
+      }),
+      t("options.shortcut.passageSaved"),
+    );
 
   return (
     <SettingsGroup title={t("options.shortcut.passageTitle")}>

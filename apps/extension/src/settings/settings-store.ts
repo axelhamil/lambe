@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { legacyEnvelope, migrate } from "./migrations";
 import { defaultSettings, SETTINGS_VERSION, type Settings, settingsSchema } from "./settings";
 
@@ -36,15 +36,15 @@ interface Resolved {
   migrated: boolean;
 }
 
-const versionSchema = z.object({ version: z.int().nonnegative() });
+const versionSchema = z.object({ version: z.int().check(z.nonnegative()) });
 
-function issuesOf(error: z.ZodError): string[] {
+function issuesOf(error: z.core.$ZodError): string[] {
   return error.issues.map(
     (issue) => `${issue.path.map(String).join(".") || "settings"}: ${issue.message}`,
   );
 }
 
-function invalid(error: z.ZodError): SettingsProblem {
+function invalid(error: z.core.$ZodError): SettingsProblem {
   return { code: "SETTINGS_INVALID", issues: issuesOf(error) };
 }
 
@@ -74,7 +74,21 @@ export class SettingsStore {
     return resolved.loaded;
   }
 
-  public async save(next: Settings): Promise<Result<void, SettingsProblem>> {
+  public save(next: Settings): Promise<Result<void, SettingsProblem>> {
+    return navigator.locks.request(SETTINGS_KEY, () => this.write(next));
+  }
+
+  public update(change: (current: Settings) => Settings): Promise<Result<void, SettingsProblem>> {
+    return navigator.locks.request(SETTINGS_KEY, async () => {
+      const { settings, problem } = await this.load();
+
+      if (problem.isSome()) return Result.fail(problem.unwrap());
+
+      return this.write(change(settings));
+    });
+  }
+
+  private async write(next: Settings): Promise<Result<void, SettingsProblem>> {
     const parsed = settingsSchema.safeParse(next);
 
     if (!parsed.success) return Result.fail(invalid(parsed.error));
@@ -82,16 +96,6 @@ export class SettingsStore {
     await this.area.set({ [SETTINGS_KEY]: parsed.data });
 
     return Result.ok();
-  }
-
-  public async update(
-    change: (current: Settings) => Settings,
-  ): Promise<Result<void, SettingsProblem>> {
-    const { settings, problem } = await this.load();
-
-    if (problem.isSome()) return Result.fail(problem.unwrap());
-
-    return this.save(change(settings));
   }
 
   public subscribe(listener: (loaded: LoadedSettings) => void): () => void {

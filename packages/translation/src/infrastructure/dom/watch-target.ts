@@ -9,7 +9,7 @@ const isBlankText = (node: Node): boolean =>
 
 function firstShown(nodes: Iterable<Node>): Node | undefined {
   for (const node of nodes) {
-    if (isBlankText(node)) continue;
+    if (!node.isConnected || isBlankText(node)) continue;
 
     if (!(node instanceof Element)) return node;
 

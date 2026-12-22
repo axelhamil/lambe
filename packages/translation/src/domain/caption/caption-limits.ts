@@ -2,8 +2,6 @@ import type { LanguageCode } from "../language/value-objects/language-code.vo";
 
 export const LINE_COLUMNS = 42;
 
-export const MAX_LINES = 2;
-
 export const MIN_DURATION_MS = Math.ceil((5 / 6) * 1000);
 
 export const MAX_DURATION_MS = 7000;

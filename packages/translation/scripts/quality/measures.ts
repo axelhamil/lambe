@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { InlineNode } from "../../src/domain/block/inline-node";
 import { hasNegation } from "../../src/domain/caption/caption-shortening";
 import { factWordsFor } from "../../src/domain/caption/fact-words";
@@ -8,7 +8,7 @@ import { withoutEmptyGroups } from "../../src/domain/markup/empty-groups";
 import { parseMarkup, parseTolerant, toMarkup } from "../../src/domain/markup/markup";
 import { type Expectation, plainTextOf, type QualitySegment } from "./quality-set";
 
-const count = z.number().int().nonnegative();
+const count = z.number().check(z.int(), z.nonnegative());
 
 const checkSchema = z.object({ total: count, missed: z.array(z.string()) });
 

@@ -17,7 +17,7 @@ interface FloatPlace {
 
 const EDGE_GAP = 8;
 
-function clamp(value: number, min: number, max: number): number {
+export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(Math.max(min, max), value));
 }
 

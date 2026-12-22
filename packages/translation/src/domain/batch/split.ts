@@ -17,13 +17,18 @@ const SENTENCE_GAP = /(?:\s|[。！？])$/u;
 
 const SHORT_FORM_END = /(?<!\p{L})(?:\p{Lu}|Jr|Sr|St|Dr|Mr|Mrs|Ms|Prof|No|vs|ca|cf|c|r)\.\s+$/u;
 
+const ERA_END = /(?:J\.-|(?<!\p{L})[ad]\.)C\.\s+$/u;
+
+const endsWithShortForm = (text: string): boolean =>
+  SHORT_FORM_END.test(text) && !ERA_END.test(text);
+
 function textSentences(text: string): string[] {
   const sentences: string[] = [];
 
   for (const { segment } of sentenceSegmenter.segment(text)) {
     const previous = sentences.at(-1);
 
-    if (previous === undefined || !SHORT_FORM_END.test(previous)) sentences.push(segment);
+    if (previous === undefined || !endsWithShortForm(previous)) sentences.push(segment);
     else sentences[sentences.length - 1] = previous + segment;
   }
 
@@ -55,7 +60,7 @@ function hardSplit(word: string, fits: (text: string) => boolean): string[] {
   return pack(Array.from(word), fits, (left, right) => left + right);
 }
 
-function splitTextBy(text: string, fits: (text: string) => boolean): string[] {
+function splitText(text: string, fits: (text: string) => boolean): string[] {
   const units = textSentences(text).flatMap((sentence) => {
     if (fits(sentence)) return [sentence];
 
@@ -65,10 +70,6 @@ function splitTextBy(text: string, fits: (text: string) => boolean): string[] {
   });
 
   return pack(units, fits, (left, right) => left + right);
-}
-
-export function splitText(text: string, maxTokens: number): string[] {
-  return splitTextBy(text, (piece) => estimateTokens(piece) <= maxTokens);
 }
 
 function projectionOf(node: InlineNode): string {
@@ -172,7 +173,7 @@ export function splitNodes(
     if (chunk.length !== 1 || only?.kind !== "text")
       return Result.fail({ code: "SEGMENT_TOO_LONG" });
 
-    const pieces = splitTextBy(only.text, (text) => fits([{ kind: "text", text }]));
+    const pieces = splitText(only.text, (text) => fits([{ kind: "text", text }]));
     units.push(...pieces.map((text): InlineNode[] => [{ kind: "text", text }]));
   }
 

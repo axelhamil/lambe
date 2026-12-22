@@ -1,18 +1,14 @@
 import { Result } from "@lambe/kernel/result";
 import { ValueObject } from "@lambe/kernel/value-object";
-import { z } from "zod";
+import { z } from "zod/mini";
 
-const languageCodeSchema = z
-  .string()
-  .transform((code) => code.replace(/^[^-]*/, (primary) => primary.toLowerCase()))
-  .pipe(
-    z
-      .string()
-      .regex(
-        /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/,
-        "Language code must be a BCP 47 tag such as fr or pt-BR.",
-      ),
-  );
+const languageCodeSchema = z.string().check(
+  z.overwrite((code) => code.replace(/^[^-]*/, (primary) => primary.toLowerCase())),
+  z.regex(
+    /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/,
+    "Language code must be a BCP 47 tag such as fr or pt-BR.",
+  ),
+);
 
 export class LanguageCode extends ValueObject<string> {
   protected validate(value: string): Result<string, string> {

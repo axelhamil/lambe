@@ -1,7 +1,7 @@
 import type { UiText } from "../i18n/ui-text";
-import { createPanel, PAGE_HOST_CSS } from "../panels/panel";
-import { cycleTabStops } from "../ui/tab-stops";
-import type { GroundAt } from "./page-ground";
+import { createPagePanel, onPressOutside } from "../panels/panel";
+import { keepTabInside } from "../ui/tab-stops";
+import { type GroundAt, isDarkUnder } from "./page-ground";
 import type { QuickPanelActions, QuickPanelState } from "./quick-panel-state";
 
 export interface QuickPanelDeps {
@@ -21,11 +21,8 @@ export interface QuickPanel {
 
 const PANEL_TAG = "lambe-panel";
 
-const KEPT_FROM_PAGE = ["keydown", "keyup", "keypress", "pointerdown", "mousedown", "click"];
-
 export function mountQuickPanel({ actions, text, groundAt, dot }: QuickPanelDeps): QuickPanel {
-  const host = document.createElement(PANEL_TAG);
-  const panel = createPanel(host, PAGE_HOST_CSS);
+  const { host, panel } = createPagePanel(PANEL_TAG);
   const listeners = new AbortController();
   const { signal } = listeners;
   let dark = false;
@@ -63,39 +60,19 @@ export function mountQuickPanel({ actions, text, groundAt, dot }: QuickPanelDeps
     );
   };
 
-  const onKeydown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || (event.key !== "Escape" && event.key !== "Tab")) return;
-
-    event.preventDefault();
-
-    if (event.key === "Escape") close(true);
-    else if (host.shadowRoot !== null) cycleTabStops(host.shadowRoot, event.shiftKey);
-  };
-
-  host.addEventListener("keydown", onKeydown);
+  keepTabInside(host, () => close(true));
   host.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     event.stopPropagation();
   });
 
-  for (const type of KEPT_FROM_PAGE)
-    host.addEventListener(type, (event) => event.stopPropagation());
-
-  document.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (!event.composedPath().includes(host)) close(false);
-    },
-    { capture: true, signal },
-  );
+  onPressOutside(host, () => close(false), signal);
   window.addEventListener("resize", () => close(false), { signal });
 
   return {
     host,
     open(state) {
-      const { x, y, width, height } = dot.anchor();
-
-      dark = groundAt(x + width / 2, y + height / 2).dark;
+      dark = isDarkUnder(dot.anchor(), groundAt);
       document.documentElement.append(host);
       render(state);
     },

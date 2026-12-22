@@ -1,7 +1,7 @@
 import type { GroundAt } from "../dot/page-ground";
 import { viewport } from "../dot/placement";
 import type { UiText } from "../i18n/ui-text";
-import { createPanel, PAGE_HOST_CSS } from "../panels/panel";
+import { createPagePanel, onPressOutside } from "../panels/panel";
 import { type Anchor, cardPlace } from "./card-place";
 import type { CardLanguage, CardView } from "./card-view";
 
@@ -41,8 +41,6 @@ const CARD_TAG = "lambe-card";
 
 const CARD_WIDTH = 384;
 
-const KEPT_FROM_PAGE = ["pointerdown", "mousedown", "click", "keydown", "keyup", "keypress"];
-
 function middleOfView(): Anchor {
   const { width, height } = viewport();
 
@@ -57,8 +55,7 @@ function isOnDark(anchor: Anchor, groundAt: GroundAt): boolean {
 }
 
 export function mountSelectionCard(deps: SelectionCardDeps): SelectionCard {
-  const host = document.createElement(CARD_TAG);
-  const panel = createPanel(host, PAGE_HOST_CSS);
+  const { host, panel } = createPagePanel(CARD_TAG);
   const listeners = new AbortController();
   const { signal } = listeners;
   let opened: OpenCard | undefined;
@@ -118,16 +115,7 @@ export function mountSelectionCard(deps: SelectionCardDeps): SelectionCard {
     },
     { capture: true, signal },
   );
-  window.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (!event.composedPath().includes(host)) close();
-    },
-    { capture: true, signal },
-  );
-
-  for (const type of KEPT_FROM_PAGE)
-    host.addEventListener(type, (event) => event.stopPropagation());
+  onPressOutside(host, close, signal);
 
   return {
     open(selection) {

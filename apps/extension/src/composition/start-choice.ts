@@ -3,15 +3,10 @@ import type { CaptionAutostartService } from "@lambe/translation/application/cap
 import type { WatchedVideoSource } from "@lambe/translation/application/ports/watched-video-source";
 import type { VideoChannel } from "@lambe/translation/domain/caption/watched-video";
 import { toRuntimeConfig } from "../config/runtime-config";
-import {
-  autostartRuleOf,
-  type CaptionStart,
-  DEFAULT_CAPTION_START,
-  startsOnChannel,
-  withChannel,
-  withoutChannel,
-} from "../settings/caption-start";
+import { saveSetting } from "../messaging/ask-worker";
+import { autostartRuleOf, DEFAULT_CAPTION_START, startsOnChannel } from "../settings/caption-start";
 import type { Settings } from "../settings/settings";
+import type { SettingsChange } from "../settings/settings-change";
 import type { SettingsStore } from "../settings/settings-store";
 import type { CaptionPanel } from "../youtube/caption-panel";
 
@@ -52,34 +47,27 @@ export function createStartChoice({
     show();
   };
 
-  const save = async (
-    on: boolean,
-    change: (current: CaptionStart) => CaptionStart,
-  ): Promise<void> => {
-    const saved = await store.update((current) => ({
-      ...current,
-      captionStart: change(current.captionStart),
-    }));
+  const save = async (change: Extract<SettingsChange, { on: boolean }>): Promise<void> => {
+    const isSaved = await saveSetting(change);
     const { settings } = await store.load();
 
     follow(settings);
 
-    if (saved.isFailure) console.error("Lambë could not save the start.", saved.getError());
-    else if (on) autostart.startNow();
+    if (isSaved && change.on) autostart.startNow();
   };
 
   return {
     follow,
     show,
-    setAlways: (on) => save(on, (current) => ({ ...current, always: on })),
+    setAlways: (on) => save({ kind: "start-always", on }),
     async setChannel(on) {
       const channel = openChannel().toUndefined();
 
       if (channel === undefined) return;
 
-      await save(on, (current) =>
-        on ? withChannel(current, channel) : withoutChannel(current, channel.id.value),
-      );
+      const { id, name } = channel;
+
+      await save({ kind: "start-channel", channel: { id: id.value, name }, on });
     },
   };
 }

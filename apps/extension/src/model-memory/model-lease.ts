@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 export const modelLeaseSchema = z.object({
   target: z.object({

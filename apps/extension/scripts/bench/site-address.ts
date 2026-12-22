@@ -1,7 +1,7 @@
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { Cdp } from "./cdp";
 
 const manifestSchema = z.looseObject({ host_permissions: z.array(z.string()) });

@@ -1,14 +1,15 @@
 import { Option } from "@lambe/kernel/option";
 import type { AutostartRule } from "@lambe/translation/application/caption-autostart.service";
 import { ChannelId } from "@lambe/translation/domain/caption/value-objects/channel-id.vo";
-import type { VideoChannel } from "@lambe/translation/domain/caption/watched-video";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { z } from "zod";
+import { z } from "zod/mini";
 
-const startChannelSchema = z.object({
-  id: z.string().refine((value) => ChannelId.create(value).isSuccess, {
-    message: "Channel id must be the 24 character YouTube id.",
-  }),
+export const startChannelSchema = z.object({
+  id: z.string().check(
+    z.refine((value) => ChannelId.create(value).isSuccess, {
+      message: "Channel id must be the 24 character YouTube id.",
+    }),
+  ),
   name: z.string(),
 });
 
@@ -27,11 +28,8 @@ export function startsOnChannel(start: CaptionStart, id: ChannelId): boolean {
   return start.channels.some((channel) => channel.id === id.value);
 }
 
-export function withChannel(start: CaptionStart, { id, name }: VideoChannel): CaptionStart {
-  return {
-    ...start,
-    channels: [...withoutChannel(start, id.value).channels, { id: id.value, name }],
-  };
+export function withChannel(start: CaptionStart, channel: StartChannel): CaptionStart {
+  return { ...start, channels: [...withoutChannel(start, channel.id).channels, channel] };
 }
 
 export function withoutChannel(start: CaptionStart, id: string): CaptionStart {

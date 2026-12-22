@@ -1,12 +1,14 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { webOriginOf } from "../access/web-origin";
 
-const originSchema = z.string().refine(
-  (value) =>
-    webOriginOf(value)
-      .filter((origin) => origin === value)
-      .isSome(),
-  "Site origin must look like https://example.com.",
+const originSchema = z.string().check(
+  z.refine(
+    (value) =>
+      webOriginOf(value)
+        .filter((origin) => origin === value)
+        .isSome(),
+    "Site origin must look like https://example.com.",
+  ),
 );
 
 export const siteRuleSchema = z.object({
@@ -25,6 +27,14 @@ export function siteRuleOf(sites: SiteRule[], origin: string): SiteRule {
       hideBubble: false,
     }
   );
+}
+
+export function changeSiteRule(
+  sites: SiteRule[],
+  origin: string,
+  change: Partial<SiteRule>,
+): SiteRule[] {
+  return withSiteRule(sites, { ...siteRuleOf(sites, origin), ...change });
 }
 
 export function withSiteRule(sites: SiteRule[], rule: SiteRule): SiteRule[] {

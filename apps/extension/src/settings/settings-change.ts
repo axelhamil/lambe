@@ -1,0 +1,63 @@
+import { z } from "zod/mini";
+import { startChannelSchema, withChannel, withoutChannel } from "./caption-start";
+import { captionStyleSchema } from "./caption-style";
+import { dotPlaceSchema } from "./dot-place";
+import { pageViewSchema } from "./page-view";
+import { withRecentTarget } from "./recent-targets";
+import type { Settings } from "./settings";
+import { changeSiteRule, siteRuleSchema } from "./site-rule";
+
+const { origin, autoTranslate, hideBubble } = siteRuleSchema.shape;
+
+const { size, background, place } = captionStyleSchema.shape;
+
+export const settingsChangeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("dot-place"), dotPlace: dotPlaceSchema }),
+  z.object({ kind: z.literal("page-view"), pageView: pageViewSchema }),
+  z.object({ kind: z.literal("model"), model: z.string() }),
+  z.object({ kind: z.literal("recent-target"), language: z.string() }),
+  z.object({
+    kind: z.literal("site-rule"),
+    origin,
+    rule: z.partial(z.object({ autoTranslate, hideBubble })),
+  }),
+  z.object({
+    kind: z.literal("caption-style"),
+    style: z.partial(z.object({ size, background })),
+  }),
+  z.object({ kind: z.literal("caption-place"), place }),
+  z.object({ kind: z.literal("start-always"), on: z.boolean() }),
+  z.object({ kind: z.literal("start-channel"), channel: startChannelSchema, on: z.boolean() }),
+]);
+
+export type SettingsChange = z.infer<typeof settingsChangeSchema>;
+
+export function withChange(settings: Settings, change: SettingsChange): Settings {
+  const { provider, recentTargets, sites, captionStyle, captionStart } = settings;
+
+  switch (change.kind) {
+    case "dot-place":
+      return { ...settings, dotPlace: change.dotPlace };
+    case "page-view":
+      return { ...settings, pageView: change.pageView };
+    case "model":
+      return { ...settings, provider: { ...provider, model: change.model } };
+    case "recent-target":
+      return { ...settings, recentTargets: withRecentTarget(recentTargets, change.language) };
+    case "site-rule":
+      return { ...settings, sites: changeSiteRule(sites, change.origin, change.rule) };
+    case "caption-style":
+      return { ...settings, captionStyle: { ...captionStyle, ...change.style } };
+    case "caption-place":
+      return { ...settings, captionStyle: { ...captionStyle, place: change.place } };
+    case "start-always":
+      return { ...settings, captionStart: { ...captionStart, always: change.on } };
+    case "start-channel":
+      return {
+        ...settings,
+        captionStart: change.on
+          ? withChannel(captionStart, change.channel)
+          : withoutChannel(captionStart, change.channel.id),
+      };
+  }
+}

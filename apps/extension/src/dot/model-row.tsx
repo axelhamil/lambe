@@ -1,3 +1,4 @@
+import { MODE_LABEL } from "../i18n/mode-labels";
 import type { UiText } from "../i18n/ui-text";
 import {
   MODE_MODEL,
@@ -20,11 +21,6 @@ export interface ModelRowProps {
   onChoose(mode: TranslationMode): void;
   copy(text: string): Promise<boolean>;
 }
-
-const MODE_LABEL = {
-  fast: "options.provider.mode.fast",
-  quality: "options.provider.mode.quality",
-} as const;
 
 export function ModelRow({ model, mode, remakesPage, text, onChoose, copy }: ModelRowProps) {
   if (model.kind !== "ollama")

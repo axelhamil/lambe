@@ -1,10 +1,10 @@
-import { LOAD_PANELS_MESSAGE } from "../messaging/load-panels.contract";
+import { askWorker } from "../messaging/ask-worker";
 import type { PanelKit } from "./panel-kit";
 
 let loading: Promise<PanelKit> | undefined;
 
 async function requestPanels(): Promise<PanelKit> {
-  await chrome.runtime.sendMessage(LOAD_PANELS_MESSAGE);
+  await askWorker({ type: "lambe/load-panels" });
 
   if (globalThis.lambePanels === undefined) throw new Error("The panels did not load.");
 

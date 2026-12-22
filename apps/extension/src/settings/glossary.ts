@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { webUrlOf } from "../access/web-origin";
 
 export const GLOSSARY_TEXT_LIMIT = 80;
@@ -9,14 +9,14 @@ const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 const WWW = /^www\./;
 
-const wordsSchema = z.string().trim().max(GLOSSARY_TEXT_LIMIT);
+const wordsSchema = z.string().check(z.trim(), z.maxLength(GLOSSARY_TEXT_LIMIT));
 
 const entrySchema = z.object({
-  term: wordsSchema.min(1),
+  term: wordsSchema.check(z.minLength(1)),
   translation: wordsSchema,
   target: z.string(),
   site: z.string(),
-}) satisfies z.ZodType<GlossaryEntry>;
+}) satisfies z.ZodMiniType<GlossaryEntry>;
 
 export const glossarySchema = z.array(entrySchema);
 

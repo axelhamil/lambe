@@ -1,5 +1,5 @@
 import type { TranslationCache } from "@lambe/translation/application/ports/translation-cache";
-import { z } from "zod";
+import { z } from "zod/mini";
 
 export interface StorageAreaLike {
   get(keys: string[]): Promise<Record<string, unknown>>;

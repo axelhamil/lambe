@@ -806,4 +806,32 @@ describe("BlockWatcher on a page that changes its own text", () => {
 
     expect([before, after]).toEqual([["short"], ["long"]]);
   });
+
+  test("a_block_whose_translation_loses_its_first_link_is_still_seen_on_screen", async () => {
+    const { doc, surface, initial, stop, pass, near, viewport } = translatedPage(
+      '<p id="whole"><a id="first">Olive oil</a> is an oil</p>',
+    );
+    const watched = (): string[] => [...(near()?.observed ?? [])].map(({ id }) => id);
+    const before = watched();
+    const [block] = initial;
+    const link = doc.getElementById("first");
+
+    if (block)
+      surface.commit({
+        blockId: block.id,
+        kind: "structured",
+        nodes: [{ kind: "text", text: "L'huile d'olive est une huile" }],
+      });
+
+    if (link) {
+      const gone = { ...entry(link, false), boundingClientRect: { width: 0, height: 0 } };
+      near()?.emit([gone]);
+      viewport()?.emit([gone]);
+    }
+    await pass(0);
+    const after = watched();
+    stop();
+
+    expect([before, after]).toEqual([["first"], ["whole"]]);
+  });
 });

@@ -1,5 +1,5 @@
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { CaptionTrack, TimedText } from "../../domain/caption/caption-track";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
@@ -28,9 +28,9 @@ const json3Schema = z.object({
   events: z.array(
     z.object({
       tStartMs: z.number(),
-      dDurationMs: z.number().optional(),
-      aAppend: z.number().optional(),
-      segs: z.array(z.object({ utf8: z.string(), tOffsetMs: z.number().optional() })).optional(),
+      dDurationMs: z.optional(z.number()),
+      aAppend: z.optional(z.number()),
+      segs: z.optional(z.array(z.object({ utf8: z.string(), tOffsetMs: z.optional(z.number()) }))),
     }),
   ),
 });

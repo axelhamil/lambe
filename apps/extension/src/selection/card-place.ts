@@ -1,3 +1,5 @@
+import { clamp } from "../dot/placement";
+
 export interface Anchor {
   left: number;
   top: number;
@@ -21,10 +23,6 @@ const EDGE = 8;
 const GAP = 8;
 
 const LEAST_ROOM = 240;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(Math.max(min, max), value));
-}
 
 export function cardPlace(anchor: Anchor, width: number, view: View): CardPlace {
   const below = view.height - anchor.bottom;

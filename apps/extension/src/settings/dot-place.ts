@@ -1,8 +1,8 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 export const dotPlaceSchema = z.object({
   side: z.enum(["left", "right"]),
-  height: z.number().min(0).max(1),
+  height: z.number().check(z.gte(0), z.lte(1)),
 });
 
 export type DotPlace = z.output<typeof dotPlaceSchema>;

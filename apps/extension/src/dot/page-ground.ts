@@ -97,3 +97,7 @@ export function followGround(
 
   return sense;
 }
+
+export function isDarkUnder({ x, y, width, height }: DOMRect, groundAt: GroundAt): boolean {
+  return groundAt(x + width / 2, y + height / 2).dark;
+}

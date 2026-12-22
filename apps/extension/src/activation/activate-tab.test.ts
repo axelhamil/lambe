@@ -1,12 +1,11 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { TOGGLE_MESSAGE } from "../messaging/toggle.contract";
-import { translateSelectionMessage } from "../messaging/translate-selection.contract";
+import type { TabMessage } from "../messaging/tab-messages";
 import { PAGE_SCRIPT } from "../permissions";
 import { defaultSettings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { activateTab, type TabRequest, type TabScripting } from "./activate-tab";
+import { activateTab, type TabScripting } from "./activate-tab";
 
 const TAB = 7;
 
@@ -51,9 +50,11 @@ function activation(tab: FakeTab, consentAt: Option<number> = Option.some(1)) {
   return {
     ...fake,
     openOptions,
-    activate: (request?: TabRequest) => activateTab(deps, TAB, request),
+    activate: (request?: TabMessage) => activateTab(deps, TAB, request),
   };
 }
+
+const TOGGLE: TabMessage = { type: "lambe/toggle" };
 
 describe("activateTab", () => {
   test("click_before_consent_opens_the_options_page", async () => {
@@ -73,7 +74,7 @@ describe("activateTab", () => {
     const outcome = await given.activate();
 
     expect(outcome).toBe("delivered");
-    expect(given.toggles).toEqual([TOGGLE_MESSAGE]);
+    expect(given.toggles).toEqual([TOGGLE]);
     expect(given.injections).toEqual([]);
   });
 
@@ -84,7 +85,7 @@ describe("activateTab", () => {
 
     expect(outcome).toBe("injected");
     expect(given.injections).toEqual([[PAGE_SCRIPT]]);
-    expect(given.toggles).toEqual([TOGGLE_MESSAGE]);
+    expect(given.toggles).toEqual([TOGGLE]);
   });
 
   test("restricted_page_reports_instead_of_throwing", async () => {
@@ -105,13 +106,13 @@ describe("activateTab", () => {
 
     expect(second).toBe("delivered");
     expect(given.injections).toEqual([[PAGE_SCRIPT]]);
-    expect(given.toggles).toEqual([TOGGLE_MESSAGE, TOGGLE_MESSAGE]);
+    expect(given.toggles).toEqual([TOGGLE, TOGGLE]);
   });
 
   test("a_selection_on_a_site_without_access_reaches_the_page_script_just_injected", async () => {
     const given = activation({ pageScript: false, restricted: false });
 
-    await given.activate(translateSelectionMessage("Hello"));
+    await given.activate({ type: "lambe/translate-selection", text: "Hello" });
 
     expect(given.injections).toEqual([[PAGE_SCRIPT]]);
     expect(given.toggles).toEqual([{ type: "lambe/translate-selection", text: "Hello" }]);

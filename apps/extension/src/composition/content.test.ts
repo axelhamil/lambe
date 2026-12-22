@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
-import { translateSelectionMessage } from "../messaging/translate-selection.contract";
+import { answerAsWorker } from "../messaging/testing/fake-worker";
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { HOLD_MS } from "../passage/passage-hold";
 import { defaultSettings, type Settings } from "../settings/settings";
@@ -87,7 +87,7 @@ const startContentWith = async (
     runtime: {
       ...extensionApis.runtime,
       connect,
-      sendMessage: mock(async () => {}),
+      sendMessage: mock(answerAsWorker),
       onMessage: {
         addListener: (listener: (message: unknown) => boolean) => {
           deliver = listener;
@@ -194,7 +194,7 @@ describe("page content", () => {
     document.body.innerHTML = "<p>Forks share code.</p>";
     await startContentWith({}, inCapitals);
     document.getSelection()?.selectAllChildren(document.body);
-    deliver(translateSelectionMessage());
+    deliver({ type: "lambe/translate-selection" });
     await settled();
     await settled();
 
@@ -229,7 +229,7 @@ describe("page content", () => {
     await startContentWith({}, inCapitals);
     const field = typeInField("Merci à tous.\nÀ demain.");
 
-    deliver(translateSelectionMessage());
+    deliver({ type: "lambe/translate-selection" });
     await written();
 
     expect(field.value).toBe("MERCI À TOUS.\nÀ DEMAIN.");
@@ -241,7 +241,7 @@ describe("page content", () => {
     await startContentWith({}, inCapitals);
     const field = typeInField("Merci à tous.");
 
-    deliver(translateSelectionMessage());
+    deliver({ type: "lambe/translate-selection" });
     field.value = "Merci à tous, et bravo.";
     await written();
     const card = document.querySelector("lambe-card")?.shadowRoot;
@@ -249,7 +249,7 @@ describe("page content", () => {
     const changed = field.value;
 
     field.focus();
-    deliver(translateSelectionMessage());
+    deliver({ type: "lambe/translate-selection" });
     await Promise.resolve();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await written();
@@ -304,7 +304,7 @@ describe("page content", () => {
     const field = typeInField("Merci à toute l'équipe.");
     document.documentElement.lang = "fr";
 
-    deliver(translateSelectionMessage());
+    deliver({ type: "lambe/translate-selection" });
     await written();
     const reply = field.value;
     await pressInPanel(t("panel.viewOriginal"));
@@ -462,5 +462,19 @@ describe("page content", () => {
     expect(document.querySelector("lambe-panel")).toBeNull();
 
     await click(shadow().querySelector("button"));
+  });
+
+  test("a_site_translated_on_its_own_stops_from_the_panel_and_keeps_its_other_rule", async () => {
+    const site = { origin: ORIGIN, autoTranslate: true, hideBubble: true };
+
+    await startContentWith({ sites: [site] }, inCapitals);
+    await openPanel();
+    await click(document.querySelector("lambe-panel")?.shadowRoot?.querySelector("[role=switch]"));
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect(settings.sites).toEqual([{ ...site, autoTranslate: false }]);
+
+    await pressInPanel(t("panel.viewOriginal"));
   });
 });
