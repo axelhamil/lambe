@@ -111,7 +111,7 @@ export function mountTranscriptPanel(
   const showsAd = (): boolean =>
     playerStage(doc)?.player.classList.contains(YOUTUBE_SELECTORS.adShowingClass) === true;
 
-  const showFiles = (): void => {
+  const showFiles = ({ kind }: ViewState): void => {
     if (shown === undefined) {
       files.render(undefined);
 
@@ -120,7 +120,10 @@ export function mountTranscriptPanel(
 
     const { missed, pending } = transcriptProgress(shown.lines);
 
-    files.render({ missing: missed + pending, finishing: shown.finishing });
+    files.render({
+      missing: missed + pending,
+      finishing: shown.finishing && kind !== "error",
+    });
   };
 
   const showResults = (): void => {
@@ -245,7 +248,7 @@ export function mountTranscriptPanel(
 
       empty.render(next === undefined ? emptyView(state, events, text) : undefined);
       footer.render(next === undefined ? undefined : footerView(state, next, events, text));
-      showFiles();
+      showFiles(state);
       footer.element.hidden = next === undefined || files.isAsking();
 
       if (focused?.closest("[hidden]") || focused?.isConnected === false)

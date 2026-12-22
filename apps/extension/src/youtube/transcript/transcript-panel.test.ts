@@ -295,6 +295,18 @@ describe("transcript panel", () => {
     expect(question()).toBeNull();
   });
 
+  test("after_a_failure_the_export_offers_to_translate_the_rest_again", () => {
+    const error = providerError("PROVIDER_UNREACHABLE", "", { baseUrl: "http://server" });
+
+    panel.render({ kind: "error", error }, Option.some(transcriptOf(LINES, { finishing: true })));
+    act(".choice button");
+    const label = shadow().querySelector(".question .action")?.textContent;
+    act(".question .action");
+
+    expect(label).toBe("<youtube.transcript.finishFirst>");
+    expect(events.translateAll).toHaveBeenCalledTimes(1);
+  });
+
   test("without_sentences_it_says_what_to_do", () => {
     const message = (): string | null | undefined =>
       shadow().querySelector(".empty:not([hidden]) p")?.textContent;
