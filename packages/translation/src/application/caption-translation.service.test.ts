@@ -296,6 +296,53 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("streamed_translations_give_way_to_the_final_outcome", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
+    controlled.call(1).options.onOutcome?.(streamed("2", "shifted"));
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    const corrected = texts();
+    controlled
+      .call(1)
+      .finish(
+        Result.ok([
+          streamed("1", "Sentence 1."),
+          { id: "2", status: "failed", code: "RESPONSE_MISSING_SEGMENT" },
+        ]),
+      );
+    await service.whenIdle();
+
+    expect(corrected).toEqual(["fr Sentence 0.", "fr Sentence 1.", "fr shifted"]);
+    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
+  });
+
+  test("streamed_translation_of_a_request_that_fails_is_taken_back", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
+    controlled.call(1).finish(Result.fail(forbidden));
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0.", "Sentence 1.", "Sentence 2."]);
+  });
+
   test("pending_and_failed_sentences_show_their_original", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts, flags } = setup({ translate: controlled.translate });

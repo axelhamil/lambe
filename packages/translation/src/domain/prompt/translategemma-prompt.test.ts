@@ -26,6 +26,7 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
     { n: 1, markup: "Open a <g1>pull request</g1>." },
     { n: 2, markup: "Run <x1/> first." },
   ],
+  form: "numbered",
   guidelines: "",
   ...overrides,
 });
@@ -69,8 +70,24 @@ describe("translateGemmaPrompt", () => {
     const content = contentOf(input());
 
     expect(content).toContain(
-      "Keep the [N] number at the start of every line and every <xN/> and <gN>...</gN> tag exactly as given",
+      "at the start of every line and every <xN/> and <gN>...</gN> tag exactly as given",
     );
+  });
+
+  test("states_the_line_count_and_never_writes_a_number_placeholder", () => {
+    for (const prompt of [input(), input({ brief: captionBrief })]) {
+      expect(contentOf(prompt)).toMatch(/return exactly 2 lines/i);
+      expect(contentOf(prompt)).not.toContain("[N]");
+    }
+  });
+
+  test("bare_form_sends_the_text_alone_without_any_numbering", () => {
+    const content = contentOf(
+      input({ form: "bare", segments: [{ n: 1, markup: "Run <x1/> first." }] }),
+    );
+
+    expect(content).toEndWith("into French:\n\n\nRun <x1/> first.");
+    expect(content).not.toContain("number");
   });
 
   test("unknown_source_uses_generic_wording", () => {
@@ -121,7 +138,7 @@ describe("translateGemmaPrompt", () => {
     expect(content).not.toContain("Context: the text comes from");
     expect(content).not.toContain("Leave terms of art");
     expect(content).not.toContain("<xN/>");
-    expect(content).toContain("Keep the [N] number at the start of every line");
+    expect(content).toContain("Return exactly 2 lines");
   });
 
   test("custom_guidelines_replace_the_default_block", () => {
@@ -130,7 +147,7 @@ describe("translateGemmaPrompt", () => {
     expect(content).toContain(CUSTOM);
     expect(content).not.toContain("Leave terms of art");
     expect(content).toContain(
-      "Keep the [N] number at the start of every line and every <xN/> and <gN>...</gN> tag exactly as given",
+      "at the start of every line and every <xN/> and <gN>...</gN> tag exactly as given",
     );
   });
 

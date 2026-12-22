@@ -78,6 +78,10 @@ function isBlank(text: string): boolean {
   return text.trim() === "";
 }
 
+function hasSeveralTexts(block: Block): boolean {
+  return textSlots(block.nodes).filter((slot) => !isBlank(slot)).length > 1;
+}
+
 function briefSignature(brief: PageBrief): string {
   return JSON.stringify([brief.url, brief.title]);
 }
@@ -441,10 +445,12 @@ export class PageTranslationService extends ViewStateSource {
 
     if (session === undefined) return Result.ok();
 
-    const plan = await settle(this.translateBatch(batch, session, scope));
+    const previewed = new Map<string, Block>();
+    const plan = await settle(this.translateBatch(batch, session, scope, previewed));
     const stale = !this.pump.isCurrent(scope) || scope.signal.aborted;
 
     if (!stale && plan.isSuccess) this.apply(plan.getValue());
+    else for (const block of previewed.values()) this.deps.surface.revert(block.id);
 
     for (const block of batch) this.enqueue(block.id.value);
 
@@ -457,17 +463,33 @@ export class PageTranslationService extends ViewStateSource {
       this.refreshing.delete(block.id.value);
     }
 
-    for (const translation of plan.translations) {
-      const committed = this.deps.surface.commit(translation);
+    for (const translation of plan.translations) this.commit(translation);
+  }
 
-      if (committed.isFailure) this.forget(translation.blockId.value);
+  private commit(translation: BlockTranslation): void {
+    const committed = this.deps.surface.commit(translation);
+
+    if (committed.isFailure) this.forget(translation.blockId.value);
+  }
+
+  private preview(block: Block, outcome: SegmentOutcome, previewed: Map<string, Block>): void {
+    const nodes = structuredNodes(outcome);
+
+    if (nodes.isSome()) {
+      previewed.set(outcome.id, block);
+      this.commit({ blockId: block.id, kind: "structured", nodes: nodes.unwrap() });
+
+      return;
     }
+
+    if (previewed.delete(outcome.id)) this.deps.surface.revert(block.id);
   }
 
   private async translateBatch(
     batch: Block[],
     session: Session,
     scope: RequestScope,
+    previewed: Map<string, Block>,
   ): Promise<Result<BatchPlan, ProviderError>> {
     const skips = await Promise.all(batch.map((block) => this.isInTargetLanguage(block)));
     const sendable = batch.filter((_, index) => skips[index] !== true);
@@ -475,7 +497,6 @@ export class PageTranslationService extends ViewStateSource {
     if (sendable.length === 0) return Result.ok({ translations: [], settled: batch });
 
     const policy = this.policyFor(batch);
-    const committed = new Set<string>();
     const structured = await this.request(
       sendable.map((block, index) => ({ id: `${index}`, markup: toMarkup(block.nodes) })),
       session,
@@ -484,16 +505,12 @@ export class PageTranslationService extends ViewStateSource {
         signal: scope.signal,
         onOutcome: (outcome) => {
           const block = sendable[Number(outcome.id)];
-          const nodes = structuredNodes(outcome);
 
-          if (!this.pump.isCurrent(scope) || block === undefined || nodes.isNone()) return;
+          if (!this.pump.isCurrent(scope) || block === undefined) return;
 
-          committed.add(outcome.id);
-          this.pump.release(scope);
-          this.apply({
-            translations: [{ blockId: block.id, kind: "structured", nodes: nodes.unwrap() }],
-            settled: [block],
-          });
+          if (outcome.status === "translated") this.pump.release(scope);
+
+          this.preview(block, outcome, previewed);
         },
       },
     );
@@ -504,7 +521,7 @@ export class PageTranslationService extends ViewStateSource {
     const fallback: Block[] = [];
 
     sendable.forEach((block, index) => {
-      if (committed.has(`${index}`)) return;
+      if (previewed.has(`${index}`)) return;
 
       const nodes = structuredNodes(structured.getValue().get(`${index}`));
 
@@ -519,7 +536,12 @@ export class PageTranslationService extends ViewStateSource {
 
     const near = fallback.filter((block) => this.ranks.has(block.id.value));
     const far = new Set(fallback.filter((block) => !near.includes(block)));
-    const slotted = await this.translateSlots(near, session, policy, scope.signal);
+    const slotted = await this.translateSlots(
+      near.filter(hasSeveralTexts),
+      session,
+      policy,
+      scope.signal,
+    );
 
     return slotted.map((slotTranslations) => ({
       translations: [...translations, ...slotTranslations],

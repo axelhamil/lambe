@@ -22,7 +22,7 @@ import {
 } from "../domain/markup/markup";
 import { missingGroups, settleAgainstSource } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
-import type { ContentBrief, PromptAdapter } from "../domain/prompt/prompt-adapter";
+import type { BatchForm, ContentBrief, PromptAdapter } from "../domain/prompt/prompt-adapter";
 import { promptVersionOf } from "../domain/prompt/prompt-version";
 import { type ProviderError, requestCancelled } from "../domain/provider/provider-error";
 import type { Hasher } from "./ports/hasher";
@@ -87,6 +87,20 @@ interface PiecePlan {
   pieces: Piece[];
 }
 
+interface RunScope {
+  request: BatchRequest;
+  run: BatchRun;
+  signal: AbortSignal | undefined;
+}
+
+type AttemptStage = "batch" | "part" | "unit";
+
+interface Attempt {
+  pieces: Piece[];
+  stage: AttemptStage;
+  form: BatchForm;
+}
+
 function rewrap(shell: EdgeShell, markup: string): PieceResult {
   if (shell.length === 0) return Result.ok(markup);
 
@@ -107,6 +121,44 @@ const PLACEHOLDER = /<(?:x\d+\/|g\d+)>/;
 
 function worthRetrying(piece: Piece, code: SegmentFailureCode): boolean {
   return code === "RESPONSE_MISSING_SEGMENT" || !PLACEHOLDER.test(piece.markup);
+}
+
+function halvesOf(pieces: Piece[]): Piece[][] {
+  const middle = Math.ceil(pieces.length / 2);
+
+  return [pieces.slice(0, middle), pieces.slice(middle)];
+}
+
+function unitsOf(pieces: Piece[]): Piece[][] {
+  return pieces.map((piece) => [piece]);
+}
+
+function smallerParts({ pieces, stage }: Attempt, failed: Piece[]): Piece[][] {
+  if (stage === "part") return unitsOf(failed);
+
+  return failed.length === pieces.length ? halvesOf(failed) : [failed];
+}
+
+function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Attempt[] {
+  const { pieces, stage } = attempt;
+  const together: Piece[] = [];
+  const alone: Piece[] = [];
+
+  for (const [piece, result] of results) {
+    const code = result.isFailure && stage !== "unit" ? result.getError() : undefined;
+
+    if (code !== undefined && worthRetrying(piece, code)) together.push(piece);
+    else if (code === "PLACEHOLDER_LOST" && pieces.length > 1) alone.push(piece);
+    else run.record(piece, result);
+  }
+
+  return [...smallerParts(attempt, together), ...unitsOf(alone)]
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      pieces: part,
+      stage: part.length === 1 ? "unit" : "part",
+      form: pieces.length === 1 ? "bare" : "numbered",
+    }));
 }
 
 const EDGE_SPACE_END = /[ \t\n\f\r]$/;
@@ -293,6 +345,7 @@ class BatchRun {
 
 function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => void {
   const seen = new Set<number>();
+  const sources = pieces.map((piece) => piece.markup);
   let streamed = "";
 
   return (delta) => {
@@ -300,7 +353,7 @@ function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => vo
 
     if (!delta.includes("]")) return;
 
-    for (const [n, markup] of decodeStreamedBatch(streamed)) {
+    for (const [n, markup] of decodeStreamedBatch(streamed, sources)) {
       const piece = pieces[n - 1];
 
       if (seen.has(n) || piece === undefined) continue;
@@ -353,7 +406,11 @@ export class BatchTranslationService {
       pieces.push(...plan.getValue().pieces);
     }
 
-    const translated = await this.translatePieces(pieces, budget, request, run, options.signal);
+    const translated = await this.translatePieces(pieces, budget, {
+      request,
+      run,
+      signal: options.signal,
+    });
 
     await run.flushed();
 
@@ -441,71 +498,51 @@ export class BatchTranslationService {
   private async translatePieces(
     pieces: Piece[],
     budget: number,
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+    scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
     const numbered = pieces.map((piece, index) => ({ n: index + 1, markup: piece.markup }));
     const batches = planBatches(numbered, budget, this.deps.maxSegmentsPerBatch);
 
     for (const batch of batches) {
       const members = batch.flatMap(({ n }) => pieces[n - 1] ?? []);
-      const attempt = await this.attempt(members, request, run, signal);
+      const translated = await this.translateTogether(
+        { pieces: members, stage: "batch", form: "numbered" },
+        scope,
+      );
 
-      if (attempt.isFailure) return Result.fail(attempt.getError());
-
-      const together: Piece[] = [];
-      const alone: Piece[] = [];
-
-      for (const [piece, result] of attempt.getValue()) {
-        if (result.isSuccess) {
-          run.record(piece, result);
-          continue;
-        }
-
-        const code = result.getError();
-
-        if (worthRetrying(piece, code)) together.push(piece);
-        else if (code === "PLACEHOLDER_LOST" && members.length > 1) alone.push(piece);
-        else run.record(piece, result);
-      }
-
-      const retries = [together, ...alone.map((piece) => [piece])];
-
-      for (const retry of retries) {
-        const retried = await this.retry(retry, request, run, signal);
-
-        if (retried.isFailure) return retried;
-      }
+      if (translated.isFailure) return translated;
     }
 
     return Result.ok();
   }
 
-  private async retry(
-    pieces: Piece[],
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+  private async translateTogether(
+    { pieces, stage, form }: Attempt,
+    scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
-    const pending = pieces.filter((piece) => !run.isSettled(piece.group));
+    const pending = pieces.filter((piece) => !scope.run.isSettled(piece.group));
 
     if (pending.length === 0) return Result.ok();
 
-    const retry = await this.attempt(pending, request, run, signal);
+    const results = await this.ask(pending, form, scope);
 
-    if (retry.isFailure) return Result.fail(retry.getError());
+    if (results.isFailure) return Result.fail(results.getError());
 
-    for (const [piece, result] of retry.getValue()) run.record(piece, result);
+    const retries = retriesOf({ pieces: pending, stage, form }, results.getValue(), scope.run);
+
+    for (const retry of retries) {
+      const retried = await this.translateTogether(retry, scope);
+
+      if (retried.isFailure) return retried;
+    }
 
     return Result.ok();
   }
 
-  private async attempt(
+  private async ask(
     pieces: Piece[],
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+    form: BatchForm,
+    { request, run, signal }: RunScope,
   ): Promise<Result<PieceResults, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
 
@@ -515,6 +552,7 @@ export class BatchTranslationService {
       target: request.target,
       brief: request.brief,
       segments,
+      form,
       guidelines: this.deps.guidelines,
     });
     const response = await this.deps.provider.chat(messages, {
@@ -525,7 +563,10 @@ export class BatchTranslationService {
     });
 
     return response.map((text) => {
-      const decoded = decodeBatch(text);
+      const decoded = decodeBatch(
+        text,
+        pieces.map((piece) => piece.markup),
+      );
 
       return new Map(
         pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]),

@@ -1097,7 +1097,50 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
-  test("cancelled_request_does_not_set_error_state_and_commits_nothing_after_cancel", async () => {
+  test("streamed_translation_that_ends_failed_gives_way_to_the_original", async () => {
+    const controlled = controlledTranslator();
+    const { service, near, committed } = setup({
+      blocks: [ALPHA],
+      translate: controlled.translate,
+    });
+    const failed: SegmentOutcome = { id: "0", status: "failed", code: "RESPONSE_MISSING_SEGMENT" };
+    await service.toggle();
+    const sent = controlled.nextCall();
+    near("alpha", 0);
+    await sent;
+
+    controlled.calls[0]?.options.onOutcome?.(streamedFrench("0", "shifted"));
+    controlled.calls[0]?.options.onOutcome?.(failed);
+    controlled.calls[0]?.finish(Result.ok([failed]));
+    await service.whenIdle();
+
+    expect(committed("alpha")).toBeUndefined();
+    expect(controlled.calls).toHaveLength(1);
+  });
+
+  test("streamed_translation_of_a_request_that_fails_is_taken_back_and_sent_again", async () => {
+    const controlled = controlledTranslator();
+    const { service, near, committed } = setup({
+      blocks: [ALPHA],
+      translate: controlled.translate,
+    });
+    await service.toggle();
+    const sent = controlled.nextCall();
+    near("alpha", 0);
+    await sent;
+    controlled.calls[0]?.options.onOutcome?.(streamedFrench("0", "shifted"));
+    controlled.calls[0]?.finish(Result.fail(forbidden));
+    await service.whenIdle();
+    const afterFailure = committed("alpha");
+    const resent = controlled.nextCall();
+    await service.toggle();
+    await resent;
+
+    expect(afterFailure).toBeUndefined();
+    expect(sentBlocks(controlled.calls)[1]).toEqual(["Forks share code with upstream."]);
+  });
+
+  test("cancelled_request_does_not_set_error_state_and_leaves_no_unconfirmed_translation", async () => {
     const control = controlledTranslator();
     const { service, near, committed } = setup({
       blocks: [ALPHA, BETA],
@@ -1117,7 +1160,7 @@ describe("PageTranslationService", () => {
     await service.whenIdle();
 
     expect(service.state()).toEqual({ kind: "original" });
-    expect(committed("alpha")).toBeDefined();
+    expect(committed("alpha")).toBeUndefined();
     expect(committed("beta")).toBeUndefined();
   });
 
