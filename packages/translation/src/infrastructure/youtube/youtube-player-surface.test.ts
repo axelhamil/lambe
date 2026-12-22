@@ -183,6 +183,22 @@ describe("YoutubePlayerSurface", () => {
     expect(surface.playheadMs().isNone()).toBe(true);
   });
 
+  test("seeking_keeps_the_video_paused_and_never_moves_an_ad", () => {
+    const { surface, element } = watchPage();
+    const video = element(YOUTUBE_SELECTORS.video);
+
+    surface.seekTo(12345);
+
+    expect(surface.playheadMs().toUndefined()).toBe(12345);
+    expect(video instanceof HTMLVideoElement && video.paused).toBe(true);
+
+    element(YOUTUBE_SELECTORS.player).classList.add("ad-showing");
+    surface.seekTo(500);
+    element(YOUTUBE_SELECTORS.player).classList.remove("ad-showing");
+
+    expect(surface.playheadMs().toUndefined()).toBe(12345);
+  });
+
   test("seeked_is_flagged", () => {
     const { surface, element } = watchPage();
     const { listener, recorded } = recorder();

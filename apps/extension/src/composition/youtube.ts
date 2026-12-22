@@ -13,6 +13,7 @@ import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-ove
 import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
 import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";
 import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
+import { listenSentenceKeys } from "../youtube/sentence-keys";
 import { followSettings } from "./follow-settings";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 
@@ -58,6 +59,8 @@ async function buildApp(
     notice.render(state);
   });
 
+  const unlisten = listenSentenceKeys(document, (jump) => captions.jump(jump));
+
   const unfollow = await followSettings(store, (settings) => {
     captions.retarget(toRuntimeConfig(settings).target);
     overlay.restyle(settings.captionStyle);
@@ -78,6 +81,7 @@ async function buildApp(
     },
     release() {
       unfollow();
+      unlisten();
       unsubscribe();
       detach();
       captions.dispose();

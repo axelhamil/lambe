@@ -47,15 +47,13 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   playheadMs(): Option<number> {
-    const player = this.player();
+    return this.video().map((video) => Math.round(video.currentTime * 1000));
+  }
 
-    if (player === null || this.adShowing()) return Option.none();
+  seekTo(ms: number): void {
+    const video = this.video().toUndefined();
 
-    const video = player.querySelector(YOUTUBE_SELECTORS.video);
-
-    if (!(video instanceof HTMLMediaElement)) return Option.none();
-
-    return Option.some(Math.round(video.currentTime * 1000));
+    if (video !== undefined) video.currentTime = ms / 1000;
   }
 
   readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {
@@ -241,6 +239,14 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   private player(): Element | null {
     return this.deps.doc.querySelector(YOUTUBE_SELECTORS.player);
+  }
+
+  private video(): Option<HTMLMediaElement> {
+    const video = this.player()?.querySelector(YOUTUBE_SELECTORS.video);
+
+    if (!(video instanceof HTMLMediaElement) || this.adShowing()) return Option.none();
+
+    return Option.some(video);
   }
 
   private subtitlesButton(): HTMLElement | null {

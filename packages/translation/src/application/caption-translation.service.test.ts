@@ -377,6 +377,21 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("jumps_move_the_video_only_while_the_translation_is_on", async () => {
+    const { surface, service, load } = setup({ playhead: 7000 });
+
+    service.jump("next");
+    await service.toggle();
+    service.jump("next");
+    load(manualTrack(4));
+    service.jump("next");
+    service.jump("previous");
+    await service.toggle();
+    service.jump("replay");
+
+    expect(surface.seeks).toEqual([10000, 5000]);
+  });
+
   test("seek_forward_aborts_far_requests_and_starts_at_the_new_playhead", async () => {
     const controlled = controlledTranslator();
     const { service, load, seek, flags } = setup({

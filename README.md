@@ -158,6 +158,8 @@ Right click the button, or use the arrow beside it, to set the text size and the
 
 Drag the captions anywhere in the player: the place is remembered as a share of the player, so it holds in the default view, theater mode and fullscreen, and they still move out of the way of the controls. Double click them to put them back. The same panel moves them with the arrow keys and has a **Reset** button once they have moved.
 
+While the translated captions are on, three keys move by whole sentence, on a watch page or in fullscreen: `P` for the previous one, `R` to replay the last one spoken, `N` for the next. The video keeps playing, or stays paused. YouTube's own `Shift+P` and `Shift+N` still change the video.
+
 ## Privacy and permissions
 
 Lambë asks for the least it needs and requests the rest when you turn on a feature. What it stores, where data goes and how to delete it are in the [privacy policy](docs/privacy-policy.md).

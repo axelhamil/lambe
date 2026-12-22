@@ -12,6 +12,7 @@ import panelCss from "./caption-panel.css?raw";
 import type { Direction } from "./caption-place";
 import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
+import { createSentenceHint } from "./sentence-keys";
 import { svgElement } from "./svg-element";
 
 export interface CaptionPanelEvents {
@@ -207,7 +208,7 @@ export function mountCaptionPanel(
 
   style.textContent = panelCss;
   settings.className = "settings";
-  settings.append(size.row, background.row, mover.row);
+  settings.append(size.row, background.row, mover.row, createSentenceHint(doc, text));
   root.append(style, settings);
   host.setAttribute("role", "dialog");
   host.setAttribute("aria-label", text.translate("youtube.style"));

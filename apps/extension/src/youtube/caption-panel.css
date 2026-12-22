@@ -16,6 +16,11 @@
   --lambe-step-gap: 2px;
   --lambe-arrow-size: 18px;
   --lambe-step-hover: rgb(255 255 255 / 12%);
+  --lambe-hint-ink: rgb(255 255 255 / 70%);
+  --lambe-hint-gap: 5px;
+  --lambe-hint-pad: 5px 9px 5px 0;
+  --lambe-key-size: 20px;
+  --lambe-key-radius: 4px;
   --lambe-step-glide: 0.12s ease;
   --lambe-panel-fade: 0.1s ease-out;
 
@@ -67,6 +72,31 @@
 .steps {
   display: flex;
   gap: var(--lambe-step-gap);
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lambe-hint-gap) calc(2 * var(--lambe-hint-gap));
+  padding: var(--lambe-hint-pad);
+  color: var(--lambe-hint-ink);
+}
+
+.keys > span {
+  display: flex;
+  align-items: center;
+  gap: var(--lambe-hint-gap);
+}
+
+kbd {
+  display: grid;
+  place-items: center;
+  width: var(--lambe-key-size);
+  height: var(--lambe-key-size);
+  color: var(--lambe-panel-ink);
+  font: inherit;
+  background: var(--lambe-step-hover);
+  border-radius: var(--lambe-key-radius);
 }
 
 .step {
