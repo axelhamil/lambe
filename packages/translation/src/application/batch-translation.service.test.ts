@@ -457,6 +457,20 @@ describe("BatchTranslationService", () => {
     expect(batchesSent().length).toBeGreaterThan(1);
   });
 
+  test("sentences_written_without_spaces_are_separated_once_translated_in_pieces", async () => {
+    const { provider, service, batchesSent } = setup();
+    provider.chat.mockImplementation(echo(() => "It rains."));
+
+    const result = await service.translate(
+      request([{ id: "a", markup: "川の水が一晩中ずっと増え続けた。".repeat(300) }]),
+    );
+    const [outcome] = result.getValue();
+    const markup = outcome?.status === "translated" ? outcome.markup : "";
+
+    expect(batchesSent().length).toBeGreaterThan(1);
+    expect(markup.split(" It").length).toBe(markup.split("It").length - 1);
+  });
+
   test("a_full_stop_added_by_the_model_is_removed_from_new_and_from_cached_texts", async () => {
     const { provider, service, written } = setup({
       cached: new Map([[keyOf("History"), "Histoire."]]),
@@ -475,6 +489,24 @@ describe("BatchTranslationService", () => {
       { id: "b", status: "translated", markup: "<g1>Licence</g1>", fromCache: false },
     ]);
     expect(written().get(keyOf("<g1>License</g1>"))).toBe("<g1>Licence</g1>");
+  });
+
+  test("a_no_break_space_at_the_edge_of_a_text_survives_the_model", async () => {
+    const { provider, service } = setup();
+    provider.chat.mockImplementation(echo((markup) => markup.replaceAll("\u00a0", " ")));
+    const title = "<g1>An error</g1><g2>\u00a0#1288</g2>";
+    const alone = "\u00a0Unread\u00a0";
+
+    const result = await service.translate(
+      request([
+        { id: "a", markup: title },
+        { id: "b", markup: alone },
+      ]),
+    );
+
+    expect(
+      result.getValue().map((outcome) => outcome.status === "translated" && outcome.markup),
+    ).toEqual([title, alone]);
   });
 
   test("unsplittable_segment_is_failed_SEGMENT_TOO_LONG_without_provider_call", async () => {

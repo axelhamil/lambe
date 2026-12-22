@@ -13,11 +13,11 @@ interface Peeled {
   core: InlineNode[];
 }
 
-const BLANK = /^[ \t\n\f\r]*$/;
+const BLANK = /^\s*$/u;
 
-const LEADING_SPACE = /^[ \t\n\f\r]+/;
+const LEADING_SPACE = /^\s+/u;
 
-const TRAILING_SPACE = /[ \t\n\f\r]+$/;
+const TRAILING_SPACE = /\s+$/u;
 
 function isEdge(node: InlineNode | undefined): boolean {
   return node?.kind === "atom" || (node?.kind === "text" && BLANK.test(node.text));
@@ -70,8 +70,6 @@ function splitSpaces(core: InlineNode[]): { layer: ShellLayer; core: InlineNode[
 }
 
 function closeShell(shell: EdgeShell, core: InlineNode[]): Peeled {
-  if (shell.length === 0) return { shell, core };
-
   const split = splitSpaces(core);
   const { before, after } = split.layer;
 

@@ -27,6 +27,7 @@ import {
   parseTolerant,
   toMarkup,
 } from "../domain/markup/markup";
+import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { missingGroups, settleAgainstSource } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
@@ -133,7 +134,7 @@ function rewrap(shell: EdgeShell, markup: string): PieceResult {
 }
 
 function closeToSource(source: InlineNode[], translated: InlineNode[]): InlineNode[] {
-  return withoutAddedStop(source, translated);
+  return keepNoBreakEdges(source, withoutAddedStop(source, translated));
 }
 
 function cachedMarkup({ markup: source }: SegmentGroup, cached: string): string {
@@ -240,9 +241,13 @@ function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Atte
     }));
 }
 
-const EDGE_SPACE_END = /[ \t\n\f\r]$/;
+const EDGE_SPACE_END = /\s$/u;
 
-const EDGE_SPACE_START = /^[ \t\n\f\r]/;
+const EDGE_SPACE_START = /^\s/u;
+
+const UNSPACED_SENTENCE_END = /[。！？]$/u;
+
+const UNSPACED_SCRIPT = /[\u3000-\u9fff\uff00-\uffef]/u;
 
 function separatorBetween(previous: InlineNode[] | undefined, next: InlineNode[]): string {
   if (previous === undefined) return "";
@@ -255,17 +260,28 @@ function separatorBetween(previous: InlineNode[] | undefined, next: InlineNode[]
   return spaceBefore || spaceAfter ? " " : "";
 }
 
+function separatorAfter(previous: Piece | undefined, before: string, after: string): string {
+  if (previous === undefined || !UNSPACED_SENTENCE_END.test(previous.markup)) return "";
+
+  const isUnspaced = [before.at(-1), after.at(0)].some((edge) => UNSPACED_SCRIPT.test(edge ?? ""));
+
+  return isUnspaced ? "" : " ";
+}
+
 function joinPieces(pieces: Piece[], results: PieceResults): PieceResult {
   let translated = "";
 
-  for (const piece of pieces) {
+  for (const [index, piece] of pieces.entries()) {
     const result = results.get(piece);
 
     if (result === undefined) return Result.fail("RESPONSE_MISSING_SEGMENT");
 
     if (result.isFailure) return Result.fail(result.getError());
 
-    translated += piece.separator + result.getValue();
+    const text = result.getValue().trim();
+    const separator = piece.separator || separatorAfter(pieces[index - 1], translated, text);
+
+    translated += separator + text;
   }
 
   return Result.ok(translated);
