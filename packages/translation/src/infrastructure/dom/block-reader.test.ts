@@ -535,3 +535,27 @@ describe("text typed by the reader", () => {
     expect(textsOf(readerFor(doc).read(doc))).toEqual(["Email address", "Our prices"]);
   });
 });
+
+describe("sentences around a date the site keeps up to date", () => {
+  test("they_stay_in_one_language_and_the_rest_of_the_page_is_read", () => {
+    const doc = htmlDocument(
+      '<div><span>opened </span><a href="#1"><relative-time>on Aug 15, 2012</relative-time></a></div><p>The view fails.</p>',
+    );
+
+    expect(readerFor(doc).read(doc).map(textOf)).toEqual(["The view fails."]);
+  });
+
+  test("a_sentence_already_read_is_given_back_when_a_date_joins_it", () => {
+    const doc = htmlDocument('<div id="line"><span>opened by the team</span></div>');
+    const reader = readerFor(doc);
+    const line = doc.querySelector("#line");
+    const [read] = reader.read(doc);
+
+    line?.insertAdjacentHTML("beforeend", "<relative-time>yesterday</relative-time>");
+    const steps = line ? [...reader.walkOwnText(line)] : [];
+
+    expect(steps.flatMap((step) => (step.kind === "changed" ? step.ids : []))).toEqual(
+      read ? [read.block.id] : [],
+    );
+  });
+});

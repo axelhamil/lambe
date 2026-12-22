@@ -100,6 +100,8 @@ const CODE_CONTAINER_SELECTOR = "pre, code";
 const COMMENT_SELECTOR =
   '.pl-c, .hljs-comment, .token.comment, .cm-comment, .tok-comment, [class~="comment"]';
 
+const LIVE_DATE_SELECTOR = "relative-time";
+
 const ASCII_WHITESPACE_RUN = /[\t\n\f\r ]+/g;
 
 const ASCII_BLANK = /^[\t\n\f\r ]*$/;
@@ -218,6 +220,10 @@ function chainOf(outer: Element, inner: Element): Element[] {
 const isPlainWrapper = (el: Element): boolean =>
   WRAPPER_TAGS.has(el.localName) &&
   !el.getAttributeNames().some((name) => HELD_ATTRIBUTE.test(name));
+
+const holdsLiveDate = (node: Node): boolean =>
+  node instanceof Element &&
+  (node.matches(LIVE_DATE_SELECTOR) || node.querySelector(LIVE_DATE_SELECTOR) !== null);
 
 export function textsUnder(node: Node): Text[] {
   if (node instanceof Text) return [node];
@@ -449,6 +455,8 @@ export class BlockReader {
 
     if (letterCount(nodes) === 0) return NOTHING;
 
+    if (scope.some(holdsLiveDate)) return this.giveBack(first.parentElement, builder.textNodes);
+
     return this.take(first.parentElement, builder.textNodes, () => ({
       block: { id: this.ids(), nodes, role: this.roles.roleOf(builder.textNodes) },
       scope,
@@ -461,14 +469,26 @@ export class BlockReader {
     }));
   }
 
-  private take(container: Element | null, texts: Text[], build: () => ReadBlock): ReadStep {
-    const owners = new Map(
+  private ownersOf(texts: Text[]): Map<string, BlockId> {
+    return new Map(
       texts.flatMap((text) => {
         const owner = this.owners.get(text);
 
         return owner ? [[owner.value, owner]] : [];
       }),
     );
+  }
+
+  private giveBack(container: Element | null, texts: Text[]): ReadStep {
+    const owners = this.ownersOf(texts);
+
+    if (!container || owners.size === 0) return NOTHING;
+
+    return { kind: "changed", ids: [...owners.values()], container };
+  }
+
+  private take(container: Element | null, texts: Text[], build: () => ReadBlock): ReadStep {
+    const owners = this.ownersOf(texts);
 
     if (owners.size === 0) {
       const read = build();
