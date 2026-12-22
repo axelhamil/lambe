@@ -5,7 +5,7 @@ import type { LanguageCode } from "../domain/language/value-objects/language-cod
 import { toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
 import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
-import { restoreKept, typedLinesOf } from "../domain/plain-text/typed-lines";
+import { LINE_BREAKS, restoreKept, typedLinesOf } from "../domain/plain-text/typed-lines";
 import { type ProviderError, providerError } from "../domain/provider/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "./batch-translation.service";
 import type { Pause } from "./pause";
@@ -41,8 +41,6 @@ interface Paragraph {
   markup: string;
   kept: string[];
 }
-
-const LINE_BREAKS = /(^\s+|\s*\n\s*|\s+$)/;
 
 function linesOf(text: string): Omit<Paragraph, "id">[] {
   const parts = text.split(LINE_BREAKS);
