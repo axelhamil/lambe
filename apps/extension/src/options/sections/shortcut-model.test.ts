@@ -4,6 +4,7 @@ import { shortcutModel } from "./shortcut-model";
 const commandsWith = (shortcut: string | undefined) => ({
   getAll: async () => [
     { name: "_execute_action", shortcut: "Ctrl+Shift+Y" },
+    { name: "translate-selection", shortcut: "Alt+Shift+L" },
     { name: "toggle-translation", shortcut },
   ],
 });

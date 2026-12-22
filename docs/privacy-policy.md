@@ -11,6 +11,7 @@ Lambë is a Chrome extension that translates the web page or YouTube video you a
 ### Data processed
 
 - Page text: the text of the pages you ask Lambë to translate, either with a click or because you turned on automatic translation for that site. Code blocks, form fields and text marked not to translate are left out.
+- Selected text: the words you select, only when you choose Lambë in the right click menu or press its shortcut, form fields included. Password fields are never read.
 - YouTube captions: the captions of the videos you translate, on YouTube or in a YouTube player embedded in another site, with a click or because you turned on their automatic start, read from the player.
 - Context sent with that text, so the model picks the right terms: the site name, the page title, its meta description and headings; for YouTube, the site name, the names and words of the video title, channel and description that its captions also say, the 2 caption sentences before the ones to translate, and up to 4 sentences of the video already translated, with their translation. The title, channel and description of a video are not sent as they are.
 - Translations to shorten: when a translated caption is too long to read in time, Lambë sends it back to the provider with its original sentence to get a shorter one.
@@ -34,7 +35,7 @@ Lambë stores, in the extension storage of your browser (`chrome.storage.local`,
 
 ### Permissions
 
-Lambë reads a site only after you click the toolbar icon or press the shortcut on it (temporary access to that tab), or after you grant access to that site for a feature you turned on. For YouTube captions, those sites are `www.youtube.com` and `www.youtube-nocookie.com`, the address of some embedded players: Lambë reads the player there, not the page around it. You can revoke site access at any time in `chrome://extensions`.
+Lambë reads a site only after you click the toolbar icon, press a shortcut or choose its line in the right click menu on it (temporary access to that tab), or after you grant access to that site for a feature you turned on. For YouTube captions, those sites are `www.youtube.com` and `www.youtube-nocookie.com`, the address of some embedded players: Lambë reads the player there, not the page around it. You can revoke site access at any time in `chrome://extensions`.
 
 ### Deletion
 
@@ -58,6 +59,7 @@ Lambë est une extension Chrome qui traduit la page web ou la vidéo YouTube que
 ### Données traitées
 
 - Texte des pages : le texte des pages que vous demandez à Lambë de traduire, d'un clic ou parce que vous avez activé la traduction automatique de ce site. Les blocs de code, les champs de formulaire et le texte marqué à ne pas traduire sont exclus.
+- Texte sélectionné : les mots que vous sélectionnez, seulement quand vous choisissez Lambë dans le menu du clic droit ou utilisez son raccourci, y compris dans un champ de formulaire. Les champs de mot de passe ne sont jamais lus.
 - Sous-titres YouTube : les sous-titres des vidéos que vous traduisez, sur YouTube ou dans un lecteur YouTube intégré à un autre site, d'un clic ou parce que vous avez activé leur démarrage automatique, lus dans le lecteur.
 - Contexte joint à ce texte, pour que le modèle choisisse les bons termes : le nom du site, le titre de la page, sa description et ses intertitres ; pour YouTube, le nom du site, les noms et les mots du titre, de la chaîne et de la description de la vidéo que ses sous-titres disent aussi, les 2 phrases de sous-titres qui précèdent celles à traduire, et jusqu'à 4 phrases de la vidéo déjà traduites, avec leur traduction. Le titre, la chaîne et la description d'une vidéo ne sont pas envoyés tels quels.
 - Traductions à raccourcir : quand un sous-titre traduit est trop long pour être lu à temps, Lambë le renvoie au fournisseur avec sa phrase d'origine pour en obtenir un plus court.
@@ -81,7 +83,7 @@ Lambë stocke, dans l'espace de stockage de l'extension de votre navigateur (`ch
 
 ### Autorisations
 
-Lambë ne lit un site qu'après un clic sur son icône ou l'appui sur le raccourci sur ce site (accès temporaire à cet onglet), ou après que vous avez autorisé ce site pour une fonction que vous avez activée. Pour les sous-titres YouTube, ces sites sont `www.youtube.com` et `www.youtube-nocookie.com`, l'adresse de certains lecteurs intégrés : Lambë y lit le lecteur, pas la page qui l'entoure. Vous pouvez retirer l'accès à un site à tout moment dans `chrome://extensions`.
+Lambë ne lit un site qu'après un clic sur son icône, l'appui sur un raccourci ou le choix de sa ligne dans le menu du clic droit sur ce site (accès temporaire à cet onglet), ou après que vous avez autorisé ce site pour une fonction que vous avez activée. Pour les sous-titres YouTube, ces sites sont `www.youtube.com` et `www.youtube-nocookie.com`, l'adresse de certains lecteurs intégrés : Lambë y lit le lecteur, pas la page qui l'entoure. Vous pouvez retirer l'accès à un site à tout moment dans `chrome://extensions`.
 
 ### Suppression
 

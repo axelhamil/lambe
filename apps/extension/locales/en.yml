@@ -3,6 +3,8 @@ ext:
   description: "Translates web pages in place with a local LLM."
   actionTitle: "Translate this page with Lambë"
   commandToggle: "Toggle the translation of the current page"
+  commandSelection: "Translate the selected text"
+  menuSelection: "Translate the selection with Lambë"
   unavailableTitle: "Lambë cannot run on this page"
 
 common:
@@ -112,6 +114,18 @@ youtube:
     wait: "Wait for the end"
     anyway: "Download anyway"
     loading: "Loading the captions…"
+
+card:
+  title: "Translation: $1"
+  translating: "Translating…"
+  copied: "Copied"
+  copyFailed: "The browser refused the copy. Select the text and copy it by hand."
+  replace: "Replace"
+  replaceFailed: "The text of the field has changed. Copy the translation instead."
+  nothing: "Nothing to translate: this text is already in $1, or has no words to translate."
+  private: "Lambë does not read password fields."
+  empty: "Select some text first, then try again."
+  close: "Close the translation"
 
 menu:
   label: "Lambë menu"
@@ -241,10 +255,21 @@ options:
     everywhereTitle: "On every page"
     action: "Translate the page, or go back to the original"
     actionHint: "Default: Alt+L. Chrome leaves it unset when another extension already uses the same keys."
+    selection: "Translate the selected text"
+    selectionHint: "In a small card beside it, also from the right click menu. Default: Alt+Shift+L."
     notSet: "Not set"
     changeLabel: "Pick other keys"
-    changeHint: "Chrome manages shortcuts on its own page, chrome://extensions/shortcuts. You can also remove this one there."
-    change: "Change the shortcut"
+    changeHint: "Chrome manages shortcuts on its own page, chrome://extensions/shortcuts. You can also remove these there."
+    change: "Change the shortcuts"
+    passageTitle: "One paragraph at a time"
+    passageLabel: "Key to hold over a paragraph"
+    passageHint: "Point at a paragraph and hold the key for half a second: it alone is translated. Hold it again to get its original back. Works where the dot shows, and in a tab where you have already used Lambë. Off by default."
+    passageKey:
+      "off": "Off"
+      control: "Ctrl"
+      shift: "Shift"
+      alt: "Alt (Option on a Mac)"
+    passageSaved: "Key for one paragraph saved."
   privacy:
     dataTitle: "What leaves your browser"
     consentTitle: "Your consent"

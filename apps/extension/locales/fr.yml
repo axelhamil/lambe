@@ -3,6 +3,8 @@ ext:
   description: "Traduit les pages web sur place avec un LLM local."
   actionTitle: "Traduire cette page avec Lambë"
   commandToggle: "Activer ou désactiver la traduction de la page"
+  commandSelection: "Traduire le texte sélectionné"
+  menuSelection: "Traduire la sélection avec Lambë"
   unavailableTitle: "Lambë ne peut pas fonctionner sur cette page"
 
 common:
@@ -112,6 +114,18 @@ youtube:
     wait: "Attendre la fin"
     anyway: "Télécharger quand même"
     loading: "Chargement des sous-titres…"
+
+card:
+  title: "Traduction\u00a0: $1"
+  translating: "Traduction en cours…"
+  copied: "Copié"
+  copyFailed: "Le navigateur a refusé la copie. Sélectionnez le texte et copiez-le à la main."
+  replace: "Remplacer"
+  replaceFailed: "Le texte du champ a changé. Copiez plutôt la traduction."
+  nothing: "Rien à traduire\u00a0: ce texte est déjà en $1, ou ne contient aucun mot à traduire."
+  private: "Lambë ne lit pas les champs de mot de passe."
+  empty: "Sélectionnez d'abord du texte, puis réessayez."
+  close: "Fermer la traduction"
 
 menu:
   label: "Menu de Lambë"
@@ -241,10 +255,21 @@ options:
     everywhereTitle: "Sur toutes les pages"
     action: "Traduire la page, ou revenir à l'original"
     actionHint: "Par défaut\u00a0: Alt+L. Chrome le laisse vide quand une autre extension utilise déjà ces touches."
+    selection: "Traduire le texte sélectionné"
+    selectionHint: "Dans une petite carte à côté, aussi par le menu du clic droit. Par défaut\u00a0: Alt+Maj+L."
     notSet: "Aucun raccourci"
     changeLabel: "Choisir d'autres touches"
-    changeHint: "Chrome gère les raccourcis sur sa propre page, chrome://extensions/shortcuts. Vous pouvez aussi y retirer celui-ci."
-    change: "Modifier le raccourci"
+    changeHint: "Chrome gère les raccourcis sur sa propre page, chrome://extensions/shortcuts. Vous pouvez aussi les y retirer."
+    change: "Modifier les raccourcis"
+    passageTitle: "Un paragraphe à la fois"
+    passageLabel: "Touche à maintenir sur un paragraphe"
+    passageHint: "Pointez un paragraphe et maintenez la touche une demi-seconde\u00a0: lui seul est traduit. Maintenez-la de nouveau pour retrouver son original. Marche là où la pastille s'affiche, et dans un onglet où vous avez déjà utilisé Lambë. Désactivé par défaut."
+    passageKey:
+      "off": "Aucune"
+      control: "Ctrl"
+      shift: "Maj"
+      alt: "Alt (Option sur Mac)"
+    passageSaved: "Touche pour un paragraphe enregistrée."
   privacy:
     dataTitle: "Ce qui quitte votre navigateur"
     consentTitle: "Votre accord"

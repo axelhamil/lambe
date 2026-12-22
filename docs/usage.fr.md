@@ -34,8 +34,13 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 - Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler. Un texte que la page change ensuite est retraduit dès qu'il se stabilise ; un texte qui change sans arrêt, comme une horloge, reste dans la langue d'origine.
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
+- Un seul paragraphe : choisissez une touche dans **Raccourci** (`Ctrl`, `Maj` ou `Alt` ; désactivé par défaut), pointez un paragraphe et maintenez la touche une demi-seconde. Maintenez-la de nouveau pour retrouver l'original ou, sur une page traduite, pour revoir un seul original. Une pression brève, un raccourci qui utilise la touche et la saisie ne font rien.
 
 Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les autres. Un long paragraphe sans lien ni mise en forme se remplit pendant que le modèle l'écrit : la traduction remplace l'original depuis le début, mot après mot. Si la requête s'arrête en route, l'original revient. Si votre système demande de réduire les animations, et dans les parties d'une page qu'un lecteur d'écran annonce de lui-même, les passages ne s'affichent qu'entiers.
+
+### Une sélection
+
+Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ne sont jamais lus.
 
 ### Ce qui passe en premier
 
@@ -68,7 +73,7 @@ Une requête qui échoue pour une raison passagère est retentée, et la page co
 | YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Consignes | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |
 | Cache | La taille des traductions gardées sur l'appareil, et un bouton pour le vider |
-| Raccourci | La touche actuelle de la commande de bascule (`Alt+L` par défaut) et un lien pour la changer |
+| Raccourci | Les touches qui traduisent la page (`Alt+L` par défaut) et la sélection (`Alt+Maj+L` par défaut), un lien pour les changer, et la touche à maintenir sur un paragraphe |
 | Confidentialité et à propos | Ce qui est envoyé et où, le consentement, la version, les règles de confidentialité |
 
 Les réglages sont dans `chrome.storage.local` sous `lambe:settings` ; la clé d'API est rangée à part sous `lambe:secrets` et n'apparaît jamais dans les journaux. Si les réglages enregistrés sont invalides ou viennent d'une version plus récente, Lambë tourne avec les valeurs par défaut, n'y touche pas et affiche une alerte pour les réinitialiser ou les corriger.
@@ -103,7 +108,8 @@ Lambë demande le strict nécessaire et réclame le reste au moment où vous act
 | Autorisation | Pourquoi |
 | --- | --- |
 | `storage`, `unlimitedStorage` | Les réglages, la clé d'API facultative et le cache des traductions, sur l'appareil uniquement |
-| `activeTab`, `scripting` | Injecter le script de page dans l'onglet courant quand vous cliquez sur l'icône ou appuyez sur `Alt+L` |
+| `activeTab`, `scripting` | Injecter le script de page dans l'onglet courant quand vous cliquez sur l'icône, utilisez un raccourci de Lambë ou choisissez sa ligne dans le menu du clic droit |
+| `contextMenus` | Ajouter cette ligne au menu du clic droit quand du texte est sélectionné |
 | `http://localhost/*`, `http://127.0.0.1/*` | Joindre Ollama sur votre ordinateur, sur n'importe quel port |
 | `https://*/*`, `http://*/*` (facultatives) | Demandées au moment du clic pour ce que vous choisissez : la pastille partout, un site traduit automatiquement, les sous-titres YouTube, un fournisseur distant |
 

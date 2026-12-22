@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
+import { z } from "zod";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
-import { defaultSettings } from "../settings/settings";
+import { translateSelectionMessage } from "../messaging/translate-selection.contract";
+import { HOLD_MS } from "../passage/passage-hold";
+import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { startContent } from "./content";
@@ -13,6 +16,8 @@ const ORIGIN = "https://news.example";
 const extensionApis = { ...chrome };
 
 let ctx: ContentScriptContext;
+
+let deliver: (message: unknown) => boolean = () => false;
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
 
@@ -26,27 +31,43 @@ function shadow(): ShadowRoot {
 
 const noteShown = (): boolean => shadow().querySelector<HTMLElement>(".note")?.hidden === false;
 
-const startOnAutoTranslatedSite = async () => {
+const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") };
+
+const requestSchema = z.object({
+  requestId: z.string(),
+  payload: z.object({ segments: z.array(z.object({ id: z.string(), markup: z.string() })) }),
+});
+
+type SentRequest = z.infer<typeof requestSchema>["payload"];
+
+const inCapitals = ({ segments }: SentRequest) => ({
+  ok: true,
+  outcomes: segments.map(({ id, markup }) => ({
+    id,
+    status: "translated",
+    markup: markup.toUpperCase(),
+    fromCache: false,
+  })),
+});
+
+const startContentWith = async (
+  settings: Partial<Settings>,
+  answer: (request: SentRequest) => unknown,
+) => {
   const { area } = fakeStorageArea({
-    [SETTINGS_KEY]: {
-      ...defaultSettings("fr"),
-      consentAt: 1,
-      sites: [{ origin: ORIGIN, autoTranslate: true, hideBubble: false }],
-    },
+    [SETTINGS_KEY]: { ...defaultSettings("fr"), consentAt: 1, ...settings },
   });
   const connect = mock(() => {
     const port = fakeRuntimePort();
 
     port.port.postMessage.mockImplementation((message) => {
-      if (typeof message !== "object" || message === null || !("requestId" in message)) return;
+      const sent = requestSchema.safeParse(message);
 
-      queueMicrotask(() =>
-        port.deliver({
-          type: "done",
-          requestId: message.requestId,
-          response: { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") },
-        }),
-      );
+      if (!sent.success) return;
+
+      const { requestId, payload } = sent.data;
+
+      queueMicrotask(() => port.deliver({ type: "done", requestId, response: answer(payload) }));
     });
 
     return port.port;
@@ -59,7 +80,12 @@ const startOnAutoTranslatedSite = async () => {
       ...extensionApis.runtime,
       connect,
       sendMessage: mock(async () => {}),
-      onMessage: { addListener: () => {}, removeListener: () => {} },
+      onMessage: {
+        addListener: (listener: (message: unknown) => boolean) => {
+          deliver = listener;
+        },
+        removeListener: () => {},
+      },
     },
   });
   startContent(ctx);
@@ -107,7 +133,10 @@ afterEach(async () => {
 
 describe("page content", () => {
   test("a_retry_that_fails_on_an_auto_translated_page_shows_the_error_again", async () => {
-    await startOnAutoTranslatedSite();
+    await startContentWith(
+      { sites: [{ origin: ORIGIN, autoTranslate: true, hideBubble: false }] },
+      () => refused,
+    );
     const quiet = !noteShown();
 
     await click(shadow().querySelector("button"));
@@ -122,5 +151,43 @@ describe("page content", () => {
       opened: true,
       again: true,
     });
+  });
+
+  test("holding_the_chosen_key_translates_the_pointed_passage_alone_and_again_restores_it", async () => {
+    document.body.innerHTML = "<p>Forks share code.</p><p>Branches live inside.</p>";
+    Object.assign(document, { elementFromPoint: () => document.querySelector("p") });
+    await startContentWith({ passageKey: "shift" }, inCapitals);
+
+    const texts = () => [...document.querySelectorAll("p")].map((p) => p.textContent);
+    const hold = async (): Promise<void> => {
+      window.dispatchEvent(new MouseEvent("pointermove", { clientX: 0, clientY: 0 }));
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
+      document.body.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift", bubbles: true }));
+      await settled();
+    };
+
+    await hold();
+    const alone = texts();
+    await hold();
+
+    expect({ alone, back: texts() }).toEqual({
+      alone: ["FORKS SHARE CODE.", "Branches live inside."],
+      back: ["Forks share code.", "Branches live inside."],
+    });
+  });
+
+  test("a_selection_asked_from_the_menu_is_translated_in_a_card_and_leaves_the_page_alone", async () => {
+    document.body.innerHTML = "<p>Forks share code.</p>";
+    await startContentWith({}, inCapitals);
+    document.getSelection()?.selectAllChildren(document.body);
+    deliver(translateSelectionMessage());
+    await settled();
+    await settled();
+
+    const card = document.querySelector("lambe-card")?.shadowRoot;
+
+    expect(card?.querySelector(".card-text")?.textContent).toBe("FORKS SHARE CODE.");
+    expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
   });
 });

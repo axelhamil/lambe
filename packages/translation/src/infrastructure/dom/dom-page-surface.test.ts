@@ -640,3 +640,54 @@ describe("DomPageSurface on Wikipedia-like markup", () => {
     expect(doc.body.innerHTML).toBe(original);
   });
 });
+
+describe("one passage of the page", () => {
+  const underPointer = (doc: Document, selector: string): void => {
+    Object.assign(doc, { elementFromPoint: () => doc.querySelector(selector) });
+  };
+  const at = { x: 0, y: 0 };
+
+  test("the_passage_under_the_pointer_is_found_from_a_link_inside_it", () => {
+    const { doc, surface, blocks } = bodySurface(
+      "<p>First words.</p><p>Second <a href='/x'><b>linked words</b></a> here.</p>",
+    );
+
+    underPointer(doc, "b");
+
+    expect(
+      surface
+        .passageAt(at)
+        .map(({ value }) => value)
+        .toUndefined(),
+    ).toBe(blocks[1]?.id.value);
+  });
+
+  test("a_blank_part_of_the_page_holds_no_passage", () => {
+    const { doc, surface } = bodySurface("<main><p>First words.</p><p>Second words.</p></main>");
+
+    underPointer(doc, "main");
+
+    expect(surface.passageAt(at).isNone()).toBe(true);
+  });
+
+  test("one_passage_switches_view_and_leaves_the_others_alone", () => {
+    const { doc, surface, blocks } = bodySurface("<p>First.</p><p>Second.</p>");
+
+    for (const { id, nodes } of blocks)
+      surface.commit({ blockId: id, kind: "structured", nodes: rewrite(nodes, false) });
+
+    const texts = (): (string | null)[] => [...doc.querySelectorAll("p")].map((p) => p.textContent);
+    const [first] = blocks;
+
+    if (first === undefined) throw new Error("The page has no passage.");
+
+    surface.showPassage(first.id, "original");
+    const original = texts();
+    surface.showPassage(first.id, "translated");
+
+    expect({ original, translated: texts() }).toEqual({
+      original: ["First.", "TSecond. +"],
+      translated: ["TFirst. +", "TSecond. +"],
+    });
+  });
+});

@@ -34,8 +34,13 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 - Click the dot: translate the visible part of the page, then what you scroll to. Text that the page changes later is translated again once it has settled; text that never stops changing, such as a clock, stays in the original.
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
+- One paragraph alone: choose a key in **Shortcut** (`Ctrl`, `Shift` or `Alt`; off by default), point at a paragraph and hold the key for half a second. Hold it again to get the original back, or, on a translated page, to see one original. A short press, a shortcut that uses the key and typing do nothing.
 
 Each passage shows as soon as the model has finished its line, without waiting for the others. A long paragraph with no link or formatting fills in while the model writes it: the translation replaces the original from the start, word by word. If the request stops half way, the original comes back. With reduced motion set in your system, and in the parts of a page that a screen reader announces on its own, passages only show whole.
+
+### A selection
+
+Select words, a sentence or several paragraphs, then right click and choose **Translate the selection with Lambë**, or press `Alt+Shift+L`. A small card opens beside the text with the translation and a button to copy it. In a text field that can be edited, **Replace** writes the translation over the selection, and `Ctrl+Z` undoes it. `Esc` or a click elsewhere closes the card. No button ever pops up on its own when you select text, and password fields are never read.
 
 ### What goes first
 
@@ -68,7 +73,7 @@ A request that fails for a passing reason is tried again, and the page goes on. 
 | YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
 | Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |
 | Cache | Size of the translations kept on the device, and a clear button |
-| Shortcut | The current binding of the toggle command (default `Alt+L`) and a link to change it |
+| Shortcut | The keys that translate the page (default `Alt+L`) and the selection (default `Alt+Shift+L`), a link to change them, and the key to hold over one paragraph |
 | Privacy and about | What is sent and where, consent, version, the privacy policy |
 
 Settings live in `chrome.storage.local` under `lambe:settings`; the API key is kept apart under `lambe:secrets` and never logged. If stored settings are invalid or come from a newer version, Lambë runs on defaults, leaves them untouched and shows an alert to reset or fix them.
@@ -103,7 +108,8 @@ Lambë asks for the least it needs and requests the rest when you turn on a feat
 | Permission | Why |
 | --- | --- |
 | `storage`, `unlimitedStorage` | Settings, the optional API key and the translation cache, on the device only |
-| `activeTab`, `scripting` | Inject the page script into the current tab when you click the toolbar icon or press `Alt+L` |
+| `activeTab`, `scripting` | Inject the page script into the current tab when you click the toolbar icon, press a shortcut of Lambë or choose its line in the right click menu |
+| `contextMenus` | Add that line to the right click menu when text is selected |
 | `http://localhost/*`, `http://127.0.0.1/*` | Reach Ollama on your computer, on any port |
 | `https://*/*`, `http://*/*` (optional) | Requested at click time for what you choose: the dot on every site, a site translated automatically, YouTube captions, a remote provider |
 
