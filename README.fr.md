@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/lambe-icon.svg" alt="Lambë : le tengwa lambe, un trait courbe vert menthe sur un carré sombre aux coins arrondis" width="112">
+  <img src="assets/lambe-icon.svg" alt="Lambë : le tengwa lambe, un trait courbe argent lunaire sur un carré bleu nuit aux coins arrondis" width="112">
 </p>
 
 <h1 align="center">Lambë</h1>
@@ -26,23 +26,23 @@
   <tr>
     <td>Construit avec</td>
     <td>
-      <a href="https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3"><img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1F2937?style=flat-square&logo=googlechrome&logoColor=white"></a>
-      <a href="https://wxt.dev"><img alt="WXT" src="https://img.shields.io/badge/WXT-1F2937?style=flat-square"></a>
-      <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-1F2937?style=flat-square&logo=typescript&logoColor=white"></a>
-      <a href="https://react.dev"><img alt="React" src="https://img.shields.io/badge/React-1F2937?style=flat-square&logo=react&logoColor=white"></a>
-      <a href="https://ollama.com"><img alt="Ollama" src="https://img.shields.io/badge/Ollama-local%20first-1F2937?style=flat-square&logo=ollama&logoColor=white"></a>
-      <a href="https://bun.sh"><img alt="Bun" src="https://img.shields.io/badge/Bun-tests-1F2937?style=flat-square&logo=bun&logoColor=white"></a>
-      <a href="https://pnpm.io"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-workspaces-1F2937?style=flat-square&logo=pnpm&logoColor=white"></a>
+      <a href="https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3"><img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1D2740?style=flat-square&logo=googlechrome&logoColor=white"></a>
+      <a href="https://wxt.dev"><img alt="WXT" src="https://img.shields.io/badge/WXT-1D2740?style=flat-square"></a>
+      <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-1D2740?style=flat-square&logo=typescript&logoColor=white"></a>
+      <a href="https://react.dev"><img alt="React" src="https://img.shields.io/badge/React-1D2740?style=flat-square&logo=react&logoColor=white"></a>
+      <a href="https://ollama.com"><img alt="Ollama" src="https://img.shields.io/badge/Ollama-local%20first-1D2740?style=flat-square&logo=ollama&logoColor=white"></a>
+      <a href="https://bun.sh"><img alt="Bun" src="https://img.shields.io/badge/Bun-tests-1D2740?style=flat-square&logo=bun&logoColor=white"></a>
+      <a href="https://pnpm.io"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-workspaces-1D2740?style=flat-square&logo=pnpm&logoColor=white"></a>
     </td>
   </tr>
   <tr>
     <td>Projet</td>
     <td>
-      <a href="https://github.com/axelhamil/lambe/releases"><img alt="dernière release" src="https://img.shields.io/github/v/release/axelhamil/lambe?include_prereleases&sort=semver&style=flat-square&color=1F7A63&label=release"></a>
-      <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/license-MIT-1F7A63?style=flat-square"></a>
-      <a href="docs/privacy-policy.md#français"><img alt="aucune mesure d'audience" src="https://img.shields.io/badge/analytics-none-1F7A63?style=flat-square"></a>
-      <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-1F7A63?style=flat-square&logo=conventionalcommits&logoColor=white"></a>
-      <a href="https://github.com/googleapis/release-please"><img alt="release-please" src="https://img.shields.io/badge/release--please-1F7A63?style=flat-square"></a>
+      <a href="https://github.com/axelhamil/lambe/releases"><img alt="dernière release" src="https://img.shields.io/github/v/release/axelhamil/lambe?include_prereleases&sort=semver&style=flat-square&color=4A6FC4&label=release"></a>
+      <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/license-MIT-4A6FC4?style=flat-square"></a>
+      <a href="docs/privacy-policy.md#français"><img alt="aucune mesure d'audience" src="https://img.shields.io/badge/analytics-none-4A6FC4?style=flat-square"></a>
+      <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-4A6FC4?style=flat-square&logo=conventionalcommits&logoColor=white"></a>
+      <a href="https://github.com/googleapis/release-please"><img alt="release-please" src="https://img.shields.io/badge/release--please-4A6FC4?style=flat-square"></a>
     </td>
   </tr>
 </table>
@@ -192,6 +192,7 @@ Il vous faut Node 24.22.1 ou plus récent (`.nvmrc`), pnpm 12 (`packageManager`)
 | `pnpm --filter @lambe/extension build` | Compilation de production dans `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | Mode développement WXT |
 | `pnpm --filter @lambe/extension fixtures` | Sert les fixtures et les pages de preuve sur `http://localhost:4173` |
+| `bun apps/extension/scripts/render-icons.ts` | Génère `assets/lambe-icon.svg` et les icônes de l'extension depuis `src/brand/palette.css` et le glyphe, avec Brave headless |
 | `bun apps/extension/scripts/render-promo.ts` | Génère la vignette promotionnelle 440x280 avec Brave headless (`BRAVE_PATH` pour un autre Chromium) |
 
 ```text
