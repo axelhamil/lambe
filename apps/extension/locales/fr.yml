@@ -110,6 +110,7 @@ youtube:
     download: "Télécharger"
     downloadAs: "Télécharger les sous-titres en $1"
     missing: "Phrases encore dans la langue d'origine\u00a0: $1. Le fichier les garderait ainsi."
+    changing: "Certaines phrases sont encore raccourcies pour être lisibles\u00a0: le fichier peut changer d'ici la fin."
     finishFirst: "Les traduire d'abord"
     wait: "Attendre la fin"
     anyway: "Télécharger quand même"

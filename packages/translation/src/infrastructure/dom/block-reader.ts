@@ -6,9 +6,9 @@ import { splitCommentMarker } from "../../domain/markup/comment-marker";
 import { declaredLanguageOf } from "./declared-language";
 import { PageRoles } from "./page-text/page-roles";
 import {
-  EXCLUDED_SELECTOR,
   HARD_EXCLUDED_SELECTOR,
   isExcluded,
+  isInsideExcluded,
   isProtectedInline,
 } from "./protected-nodes";
 
@@ -100,6 +100,8 @@ const CODE_CONTAINER_SELECTOR = "pre, code";
 
 const COMMENT_SELECTOR =
   '.pl-c, .hljs-comment, .token.comment, .cm-comment, .tok-comment, [class~="comment"]';
+
+const LIVE_DATE_SELECTOR = "relative-time";
 
 const ASCII_WHITESPACE_RUN = /[\t\n\f\r ]+/g;
 
@@ -219,6 +221,10 @@ function chainOf(outer: Element, inner: Element): Element[] {
 const isPlainWrapper = (el: Element): boolean =>
   WRAPPER_TAGS.has(el.localName) &&
   !el.getAttributeNames().some((name) => HELD_ATTRIBUTE.test(name));
+
+const holdsLiveDate = (node: Node): boolean =>
+  node instanceof Element &&
+  (node.matches(LIVE_DATE_SELECTOR) || node.querySelector(LIVE_DATE_SELECTOR) !== null);
 
 export function textsUnder(node: Node): Text[] {
   if (node instanceof Text) return [node];
@@ -349,7 +355,7 @@ export class BlockReader {
 
     if (root instanceof Element && root.closest(SKIPPED_SELECTOR)) return;
 
-    if (root instanceof Element && root.closest(EXCLUDED_SELECTOR)) {
+    if (root instanceof Element && isInsideExcluded(root)) {
       yield* this.readComments(root);
 
       return;
@@ -363,7 +369,7 @@ export class BlockReader {
 
     if (container.closest(SKIPPED_SELECTOR)) return;
 
-    if (container.closest(EXCLUDED_SELECTOR)) {
+    if (isInsideExcluded(container)) {
       yield* this.readComments(container);
 
       return;
@@ -450,6 +456,8 @@ export class BlockReader {
 
     if (letterCount(nodes) === 0) return NOTHING;
 
+    if (scope.some(holdsLiveDate)) return this.giveBack(first.parentElement, builder.textNodes);
+
     return this.take(first.parentElement, builder.textNodes, () => ({
       block: {
         id: this.ids(),
@@ -467,14 +475,26 @@ export class BlockReader {
     }));
   }
 
-  private take(container: Element | null, texts: Text[], build: () => ReadBlock): ReadStep {
-    const owners = new Map(
+  private ownersOf(texts: Text[]): Map<string, BlockId> {
+    return new Map(
       texts.flatMap((text) => {
         const owner = this.owners.get(text);
 
         return owner ? [[owner.value, owner]] : [];
       }),
     );
+  }
+
+  private giveBack(container: Element | null, texts: Text[]): ReadStep {
+    const owners = this.ownersOf(texts);
+
+    if (!container || owners.size === 0) return NOTHING;
+
+    return { kind: "changed", ids: [...owners.values()], container };
+  }
+
+  private take(container: Element | null, texts: Text[], build: () => ReadBlock): ReadStep {
+    const owners = this.ownersOf(texts);
 
     if (owners.size === 0) {
       const read = build();

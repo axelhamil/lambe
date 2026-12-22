@@ -37,7 +37,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <div data-component="SplitPageLayout">
 <header data-component="SplitPageLayout.Header" class="bar">
 <div data-expect="never"><div data-testid="repo-name-wrapper" itemprop="name"><strong>widget</strong></div><span data-testid="repo-visibility-label">Public</span></div>
-<ul data-testid="repo-header-actions" data-expect="last"><li><a href="/login">Notifications</a></li><li><a href="/login">Star<span data-component="CounterLabel">1.2k</span></a></li></ul>
+<ul data-testid="repo-header-actions" data-expect="last"><li data-expect="never"><button data-component="Button" type="button" data-testid="sponsor-button" aria-label="Sponsor acme/widget"><span data-component="buttonContent"><span data-component="text">Sponsor</span></span></button></li><li><a href="/login">Notifications</a></li><li><a href="/login">Star<span data-component="CounterLabel">1.2k</span></a></li></ul>
 </header>
 <div class="columns">
 <div>
@@ -47,6 +47,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <li data-expect="last"><button type="button">Go to file</button></li>
 </ul></div>
 <div data-testid="latest-commit" data-expect="never"><a data-testid="avatar-icon-link" href="/octo-reader">octo-reader</a> <span data-testid="latest-commit-html"><a href="/acme/widget/commit/0000009">widget: keep the focus after a redraw</a></span></div>
+<div data-expect="never"><a data-component="LinkButton" href="/acme/widget/commits/main/"><span data-component="buttonContent"><span data-component="text"><span class="fgColor-default">1,204 Commits</span></span></span></a><div><a data-component="LinkButton" aria-label="View commit history for this file." href="/acme/widget/commits/main/"></a><span data-component="Tooltip" role="tooltip" aria-hidden="true">1,204 Commits</span></div></div>
 <div data-testid="directory-content" data-expect="never">
 <table aria-labelledby="folders-and-files">
 <thead><tr><th>Name</th><th>Last commit message</th><th>Last commit date</th></tr></thead>

@@ -1,4 +1,5 @@
 import { isAnchoredPath, isDottedPath, isUrl } from "../../domain/plain-text/address-text";
+import { isFieldMirror, isInFieldMirror } from "./field-mirror";
 
 const EXCLUDED_TAGS = new Set([
   "script",
@@ -101,7 +102,11 @@ function isScreenReaderOnly(el: Element): boolean {
 export function isExcluded(el: Element): boolean {
   if (EXCLUDED_TAGS.has(el.localName)) return true;
 
-  return el.matches(EXCLUDED_ATTRIBUTES_SELECTOR) || isScreenReaderOnly(el);
+  return el.matches(EXCLUDED_ATTRIBUTES_SELECTOR) || isFieldMirror(el) || isScreenReaderOnly(el);
+}
+
+export function isInsideExcluded(el: Element): boolean {
+  return el.closest(EXCLUDED_SELECTOR) !== null || isInFieldMirror(el);
 }
 
 export function isProtectedInline(el: Element): boolean {

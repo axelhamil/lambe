@@ -582,7 +582,7 @@ describe("PageTranslationService", () => {
 
   test("the_repair_piece_by_piece_leaves_out_the_pieces_with_nothing_to_translate", async () => {
     const { service, near, sentMarkup, committed } = setup({
-      blocks: [block("mixed", text("See "), group(1, text("README.md")), text(", then fork."))],
+      blocks: [block("mixed", text("See "), group(1, text("README.md")), text(" then fork."))],
       translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
     });
 
@@ -590,9 +590,9 @@ describe("PageTranslationService", () => {
     near("mixed", 0);
     await service.whenIdle();
 
-    expect(sentMarkup().at(-1)).toEqual(["See", ", then fork."]);
+    expect(sentMarkup().at(-1)).toEqual(["See", "then fork."]);
     expect(committed("mixed")).toMatchObject({
-      texts: ["fr See ", "README.md", "fr , then fork."],
+      texts: ["fr See ", "README.md", " fr then fork."],
     });
   });
 
@@ -615,6 +615,37 @@ describe("PageTranslationService", () => {
       kind: "text-slots",
       texts: ["fr Read ", "fr the docs", " fr before forking."],
     });
+  });
+
+  test("a_paragraph_translated_piece_by_piece_loses_no_space_when_its_marks_move", async () => {
+    const cairns = block(
+      "cairns",
+      text("In the "),
+      group(1, text("modern era")),
+      text(", cairns are landmarks and "),
+      group(2, text("trail markers")),
+      text(". They vary."),
+    );
+    const answers = new Map([
+      ["In the", "Dans la"],
+      ["modern era", "période moderne,"],
+      [", cairns are landmarks and", "les cairns sont des repères et"],
+      ["trail markers", "des balises de sentiers."],
+      [". They vary.", "Ils varient."],
+    ]);
+    const { service, near, committed } = setup({
+      blocks: [cairns],
+      translate: translatedWith((markup) => answers.get(markup)),
+    });
+
+    await service.toggle();
+    near("cairns", 0);
+    await service.whenIdle();
+    const translation = committed("cairns");
+
+    expect(translation?.kind === "text-slots" && translation.texts.join("")).toBe(
+      "Dans la période moderne, les cairns sont des repères et des balises de sentiers. Ils varient.",
+    );
   });
 
   test("single_text_next_to_a_link_without_text_falls_back_to_the_bare_text", async () => {
