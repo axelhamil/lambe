@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { PageRoles } from "./page-roles";
 
 const STORY =
@@ -105,5 +105,41 @@ describe("main text of a page without a rule", () => {
         [...(doc.querySelector("#shell")?.childNodes ?? [])].filter((node) => node instanceof Text),
       ),
     ).toBe("side");
+  });
+
+  test("a_feed_that_grows_article_by_article_does_not_read_the_whole_page_each_time", () => {
+    const doc = documentOf(`<div id="story">${STORY}</div><div id="feed"></div>`);
+    const roles = new PageRoles(doc, () => "https://news.example/story");
+
+    roles.learn(doc);
+    const wholePage = spyOn(doc, "createTreeWalker");
+
+    for (let index = 0; index < 100; index += 1) {
+      const card = doc.createElement("article");
+
+      card.textContent = `Card ${index}`;
+      doc.querySelector("#feed")?.append(card);
+      roles.learn(card);
+    }
+
+    expect(wholePage.mock.calls.length).toBeLessThanOrEqual(8);
+  });
+
+  test("articles_that_arrive_one_by_one_end_up_holding_the_text", () => {
+    const doc = documentOf('<div id="crumb">Updated today</div>');
+    const roles = new PageRoles(doc, () => "https://news.example/story");
+
+    roles.learn(doc);
+
+    for (let index = 0; index < 4; index += 1) {
+      const article = doc.createElement("article");
+
+      article.innerHTML = STORY;
+      doc.body.append(article);
+      roles.learn(article);
+    }
+    const crumb = doc.querySelector("#crumb")?.firstChild;
+
+    expect(crumb instanceof Text && roles.roleOf([crumb])).toBe("side");
   });
 });
