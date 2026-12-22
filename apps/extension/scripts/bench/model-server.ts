@@ -1,4 +1,4 @@
-import { decodeBatch, encodeBatch } from "@lambe/translation/domain/batch/batch-format";
+import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
 import { z } from "zod";
 
 const SHORT_SEGMENT = 12;
@@ -12,6 +12,8 @@ const MARKER = "¤";
 const TAG = /(<\/?[gx]\d+\/?>)/;
 
 const PROMPT_BODY = "\n\n\n";
+
+const NUMBERED_LINE = /^\[\d+\] (.*)$/gm;
 
 export interface FakeTiming {
   latencyMs: number;
@@ -35,7 +37,9 @@ const chatSchema = z.object({ messages: z.array(z.object({ content: z.string() }
 export function promptSegments(prompt: string): string[] {
   const body = prompt.slice(prompt.lastIndexOf(PROMPT_BODY) + PROMPT_BODY.length);
 
-  return [...decodeBatch(body).values()];
+  const numbered = [...body.matchAll(NUMBERED_LINE)].map(([, markup = ""]) => markup);
+
+  return numbered.length > 0 ? numbered : [body];
 }
 
 function marked(run: string): string {
