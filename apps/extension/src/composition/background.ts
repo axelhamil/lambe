@@ -4,6 +4,7 @@ import { reconciler } from "../access/reconcile";
 import { chromeScriptRegistrar } from "../access/script-registrar";
 import { extensionOriginOf } from "../access/web-origin";
 import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
+import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
@@ -21,9 +22,11 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "../messaging/translate-batch.handler";
+import { ModelKeeper } from "../model-memory/model-keeper";
 import { SecretsStore } from "../settings/secrets-store";
 import { SettingsStore } from "../settings/settings-store";
-import { WorkerHost, workerBuilder } from "./worker-host";
+import { memoryOf } from "./provider-factory";
+import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 const TOGGLE_COMMAND = "toggle-translation";
 
@@ -31,17 +34,33 @@ function settingsStore(): SettingsStore {
   return new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
 }
 
-function workerHost(): WorkerHost {
+function workerEnv(): WorkerEnv {
+  const settings = settingsStore();
+  const env = {
+    fetch: globalThis.fetch.bind(globalThis),
+    origin: extensionOriginOf(chrome.runtime.id),
+    now: Date.now,
+    log: createLogger(debugSetting(settings)),
+  };
+  const keeper = new ModelKeeper({
+    leases: new SessionLeaseStore(chrome.storage.session),
+    memoryOf: (target) => memoryOf(target, env),
+    currentTarget: async () => (await settings.load()).settings.provider,
+    pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: env.now,
+    log: env.log,
+  });
+
+  settings.subscribe(() => keeper.review());
+
+  return { ...env, cache: new StorageTranslationCache(chrome.storage.local), keeper };
+}
+
+function workerHost(env: WorkerEnv): WorkerHost {
   return new WorkerHost({
     settings: settingsStore(),
     secrets: new SecretsStore(chrome.storage.local),
-    build: workerBuilder({
-      fetch: globalThis.fetch.bind(globalThis),
-      cache: new StorageTranslationCache(chrome.storage.local),
-      origin: extensionOriginOf(chrome.runtime.id),
-      now: Date.now,
-      log: createLogger(debugSetting(settingsStore())),
-    }),
+    build: workerBuilder(env),
   });
 }
 
@@ -128,7 +147,8 @@ export function startBackground(): void {
   syncScriptRegistrations();
   serveOpenOptions();
 
-  const host = workerHost();
+  const env = workerEnv();
+  const host = workerHost(env);
 
   const answer = async (
     payload: unknown,
@@ -152,6 +172,7 @@ export function startBackground(): void {
       void chrome.runtime.lastError;
     });
     serveTranslatePort(port, answer, host);
+    env.keeper.follow(port);
   });
 
   chrome.runtime.onInstalled.addListener(({ reason }) => {

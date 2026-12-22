@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { Option } from "@lambe/kernel/option";
 import { BatchTranslationService } from "../src/application/batch-translation.service";
 import { CaptionTranslationService } from "../src/application/caption-translation.service";
+import { MODEL_KEEP_ALIVE_MS } from "../src/application/ports/model-memory";
 import { ProviderCheckService } from "../src/application/provider-check.service";
 import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
 import { spreadOriginal } from "../src/domain/caption/caption-layout";
@@ -15,7 +16,7 @@ import { DEFAULT_GUIDELINES } from "../src/domain/prompt/guidelines";
 import { modelProfileOf } from "../src/domain/prompt/model-profile";
 import { sha256Hasher } from "../src/infrastructure/hashing/sha256-hasher";
 import { AdaptiveConcurrencyProvider } from "../src/infrastructure/providers/adaptive-concurrency-provider";
-import { KEEP_ALIVE_MS, OllamaProvider } from "../src/infrastructure/providers/ollama-provider";
+import { OllamaProvider } from "../src/infrastructure/providers/ollama-provider";
 import { parseTimedtext } from "../src/infrastructure/youtube/json3-track";
 
 const OLLAMA_URL = "http://localhost:11434";
@@ -122,7 +123,7 @@ function targetFor(source: LanguageCode): LanguageCode {
 async function translate(model: string, track: CaptionTrack): Promise<Translation> {
   const provider = new AdaptiveConcurrencyProvider(providerOf(model), {
     maxConcurrency: MAX_CONCURRENCY,
-    forgetAfterIdleMs: KEEP_ALIVE_MS,
+    forgetAfterIdleMs: MODEL_KEEP_ALIVE_MS,
     now: Date.now,
     onStats: () => undefined,
   });

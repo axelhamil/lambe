@@ -57,6 +57,8 @@ async function buildApp(
   const unsubscribe = captions.subscribe((state) => {
     button.render(state);
     notice.render(state);
+
+    if (state.kind === "original") translator.close();
   });
 
   const unlisten = listenSentenceKeys(document, (jump) => captions.jump(jump));

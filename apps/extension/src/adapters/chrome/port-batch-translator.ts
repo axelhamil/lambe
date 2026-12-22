@@ -6,6 +6,7 @@ import type {
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import {
   type ProviderError,
@@ -32,6 +33,8 @@ interface Pending {
   release: () => void;
 }
 
+const SHORTEST_WORKER_LIFE_MS = 1000;
+
 const reasonOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
 
@@ -48,8 +51,13 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
   private reportedConcurrency: Option<number> = Option.none();
   private readonly pending = new Map<string, Pending>();
   private nextId = 0;
+  private connectedAt = 0;
+  private lastUsedAt = Number.NEGATIVE_INFINITY;
 
-  public constructor(private readonly connect: ConnectWorker) {}
+  public constructor(
+    private readonly connect: ConnectWorker,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   public translate(
     request: BatchRequest,
@@ -66,6 +74,7 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
     const port = connected.getValue();
 
     this.nextId += 1;
+    this.lastUsedAt = this.now();
 
     const requestId = `${this.nextId}`;
 
@@ -97,6 +106,15 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
     this.connected();
   }
 
+  public close(): void {
+    const { port } = this;
+
+    if (port === undefined) return;
+
+    port.disconnect();
+    this.forget(port);
+  }
+
   private connected(): Result<RuntimePort, ProviderError> {
     if (this.port !== undefined) return Result.ok(this.port);
 
@@ -106,6 +124,7 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
       port.onMessage.addListener((message) => this.receive(message));
       port.onDisconnect.addListener(() => this.disconnected(port));
       this.port = port;
+      this.connectedAt = this.now();
 
       return Result.ok(port);
     } catch (cause) {
@@ -173,6 +192,23 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
   }
 
   private disconnected(port: RuntimePort): void {
+    const lost = this.port === port;
+
+    this.forget(port);
+
+    if (lost && this.mayStillHoldTheModel()) this.connected();
+  }
+
+  private mayStillHoldTheModel(): boolean {
+    const now = this.now();
+
+    return (
+      now - this.connectedAt >= SHORTEST_WORKER_LIFE_MS &&
+      now - this.lastUsedAt < MODEL_KEEP_ALIVE_MS
+    );
+  }
+
+  private forget(port: RuntimePort): void {
     if (this.port === port) this.port = undefined;
 
     for (const [requestId, pending] of this.pending) {
@@ -185,6 +221,7 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
 
     if (pending === undefined) return;
 
+    this.lastUsedAt = this.now();
     this.pending.delete(requestId);
     pending.release();
     pending.resolve(result);

@@ -1,6 +1,7 @@
 import type { Result } from "@lambe/kernel/result";
 import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
 import type { ProviderError } from "../../domain/provider/provider-error";
+import type { ModelMemory } from "./model-memory";
 
 export interface GenerationStats {
   loadMs: number;
@@ -22,5 +23,6 @@ export interface ChatOptions {
 export interface TranslationProvider {
   readonly id: string;
   readonly model: string;
+  readonly memory?: ModelMemory;
   chat(messages: ChatMessage[], options: ChatOptions): Promise<Result<string, ProviderError>>;
 }

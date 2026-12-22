@@ -76,7 +76,7 @@ describe("OllamaProvider", () => {
       model: "translategemma:12b",
       messages,
       stream: true,
-      keep_alive: "10m",
+      keep_alive: "300s",
       options: { temperature: 0, num_ctx: 2048 },
     });
   });
@@ -362,6 +362,54 @@ describe("OllamaProvider", () => {
         },
       ],
     ]);
+  });
+
+  test("reads_the_deadline_of_the_loaded_model_under_its_full_name", async () => {
+    const fetch = fetchReturning(() =>
+      json({
+        models: [
+          { name: "gemma3:4b", expires_at: "2318-01-01T00:00:00Z", context_length: 8192 },
+          {
+            name: "mistral:latest",
+            expires_at: "2026-12-22T14:38:31.837531234+01:00",
+            context_length: 2048,
+          },
+        ],
+      }),
+    );
+    const provider = new OllamaProvider({
+      baseUrl: "http://localhost:11434",
+      model: "mistral",
+      fetch,
+      timeoutMs: 1000,
+      origin: ORIGIN,
+    });
+
+    const loaded = (await provider.loadedModel()).getValue().unwrap();
+
+    expect(String(fetch.mock.calls[0]?.[0])).toBe("http://localhost:11434/api/ps");
+    expect(loaded.expiresAt).toBe(Date.parse("2026-12-22T13:38:31.837Z"));
+    expect(loaded.contextTokens.unwrap()).toBe(2048);
+  });
+
+  test("changes_the_deadline_with_an_empty_chat_and_the_same_num_ctx", async () => {
+    const fetch = fetchReturning(() =>
+      json({ message: { role: "assistant", content: "" }, done: true, done_reason: "load" }),
+    );
+
+    const kept = await providerWith(fetch).keepLoadedFor(60_000, 2048);
+
+    const [url, init] = fetch.mock.calls[0] ?? [];
+
+    expect(kept.isSuccess).toBe(true);
+    expect(String(url)).toBe("http://localhost:11434/api/chat");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: "translategemma:12b",
+      messages: [],
+      stream: false,
+      keep_alive: "60s",
+      options: { num_ctx: 2048 },
+    });
   });
 
   test("does_not_retry_on_403", async () => {

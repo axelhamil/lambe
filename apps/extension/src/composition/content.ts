@@ -61,6 +61,8 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
 
   service.subscribe((state) => {
     if (state.kind === "error") console.warn(`Lambë: ${state.error.message}`);
+
+    if (state.kind === "original") translator.close();
   });
 
   return { page: service, translator };
