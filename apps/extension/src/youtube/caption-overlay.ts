@@ -9,7 +9,7 @@ import {
 import { mountCaptionMover } from "./caption-mover";
 import overlayCss from "./caption-overlay.css?raw";
 import type { Direction } from "./caption-place";
-import { CAPTION_PANEL_TAG, captionsLift } from "./controls-lift";
+import { CAPTION_PANEL_TAG, captionsLift, noticeDrop } from "./controls-lift";
 
 export interface CaptionOverlay extends CaptionDisplay {
   restyle(style: CaptionStyle): void;
@@ -27,6 +27,7 @@ const HOST_TAG = "lambe-captions";
 const PLAY_EVENTS = ["play", "playing"];
 const STILL_EVENTS = ["pause", "seeked"];
 const LIFT_PROPERTY = "--lambe-controls-lift";
+const DROP_PROPERTY = "--lambe-notice-drop";
 const FIT_PROPERTY = "--lambe-caption-fit";
 const WIDEST_SHARE = 0.98;
 
@@ -97,6 +98,7 @@ export function mountCaptionOverlay(
 
     host.setAttribute("data-controls", clear ? "hidden" : "shown");
     host.style.setProperty(LIFT_PROPERTY, `${captionsLift(player)}px`);
+    host.style.setProperty(DROP_PROPERTY, `${noticeDrop(player)}px`);
     host.toggleAttribute("data-ad", player.classList.contains(YOUTUBE_SELECTORS.adShowingClass));
   };
 

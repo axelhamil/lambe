@@ -18,6 +18,7 @@ if (!("chrome" in globalThis)) {
         getUILanguage: () => "en",
       },
       runtime: {
+        id: "lambe",
         getManifest: () => ({ version: "0.0.0" }),
       },
     },

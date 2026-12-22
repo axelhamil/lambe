@@ -6,6 +6,7 @@
   --lambe-panel-radius: 12px;
   --lambe-panel-edge: 12px;
   --lambe-panel-gap: 4px;
+  --lambe-panel-captions-room: 26%;
   --lambe-panel-pad: 8px 8px 8px 14px;
   --lambe-panel-row-gap: 8px 14px;
   --lambe-panel-layer: 2300;
@@ -35,9 +36,10 @@
     100% -
     var(--lambe-controls-lift, 0px) -
     var(--lambe-panel-gap) -
-    var(--lambe-panel-edge)
+    var(--lambe-panel-captions-room)
   );
   overflow: auto;
+  scrollbar-width: thin;
   color: var(--lambe-panel-ink);
   font: var(--lambe-panel-font);
   text-align: left;

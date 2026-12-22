@@ -52,7 +52,7 @@ function click(type: "click" | "dblclick"): void {
   );
 }
 
-const mountMovable = () => {
+const mountMovable = (shown = CAPTION) => {
   const onMove = mock((_place: CaptionPlace | undefined) => {});
   const onPlayer = mock((_event: Event) => {});
   const overlay = mountCaptionOverlay(document, onMove);
@@ -61,7 +61,7 @@ const mountMovable = () => {
   Object.defineProperty(element("lambe-captions"), "getBoundingClientRect", {
     value: () => PLAYER,
   });
-  Object.defineProperty(captionBox(), "getBoundingClientRect", { value: () => CAPTION });
+  Object.defineProperty(captionBox(), "getBoundingClientRect", { value: () => shown });
   player.addEventListener("click", onPlayer);
   player.addEventListener("dblclick", onPlayer);
 
@@ -197,6 +197,17 @@ describe("moving the captions", () => {
     overlay.nudge("up");
 
     expect(shownPlace()).toEqual({ x: 0.5, y: 0.96 });
+
+    overlay.destroy();
+  });
+
+  test("a_step_down_starts_from_where_the_failure_notice_pushed_them", () => {
+    const { overlay } = mountMovable(new DOMRect(500, 130, 200, 60));
+
+    overlay.restyle({ ...DEFAULT_CAPTION_STYLE, place: { x: 0.5, y: 0.04 } });
+    overlay.nudge("down");
+
+    expect(shownPlace()).toEqual({ x: 0.5, y: 0.18 });
 
     overlay.destroy();
   });

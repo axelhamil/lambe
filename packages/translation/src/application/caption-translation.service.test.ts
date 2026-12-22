@@ -978,6 +978,20 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("retry_tells_whether_a_new_try_is_running", async () => {
+    const { service, surface } = setup();
+    surface.captionsAvailable = false;
+    await service.toggle();
+
+    const refused = service.retry();
+    surface.captionsAvailable = true;
+    const running = service.retry();
+    const again = service.retry();
+    service.stop();
+
+    expect([refused, running, again]).toEqual([false, true, false]);
+  });
+
   test("request_brief_carries_generated_flag_and_two_preceding_sentences", async () => {
     const { service, load, requests, sent } = setup({ playhead: 15000, sentencesPerRequest: 2 });
     load(spokenTrack(6));

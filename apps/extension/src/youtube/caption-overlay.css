@@ -13,6 +13,7 @@
   --lambe-caption-gap: 0.15em;
   --lambe-caption-bottom-controls: 64px;
   --lambe-caption-controls-gap: 8px;
+  --lambe-caption-notice-gap: 8px;
   --lambe-caption-layer: 40;
   --lambe-caption-glide: 0.2s ease;
   --lambe-caption-arrival: 0.18s ease-out;
@@ -65,6 +66,14 @@
 .captions {
   --lambe-caption-across: clamp(0px, var(--lambe-caption-x) * 100cqw - 50%, 100cqw - 100%);
   --lambe-caption-below: clamp(0px, (1 - var(--lambe-caption-y)) * 100cqh, 100cqh - 100%);
+  --lambe-caption-clearance: 0px;
+  --lambe-caption-ceiling: max(
+    0px,
+    100cqh -
+    100% -
+    var(--lambe-notice-drop, 0px) -
+    min(var(--lambe-notice-drop, 0px), var(--lambe-caption-notice-gap))
+  );
 
   position: absolute;
   left: 0;
@@ -81,6 +90,15 @@
   line-height: var(--lambe-caption-line-height);
   -webkit-text-stroke: var(--lambe-caption-outline) var(--lambe-caption-outline-ink);
   paint-order: stroke fill;
+  transform: translateY(
+    calc(
+      var(--lambe-caption-below) -
+      max(
+        min(var(--lambe-caption-clearance), 100cqh - 100%),
+        min(var(--lambe-caption-below), var(--lambe-caption-ceiling))
+      )
+    )
+  );
   transition: transform var(--lambe-caption-glide);
 }
 
@@ -99,12 +117,6 @@
   );
 
   cursor: grab;
-  transform: translateY(
-    calc(
-      -1 *
-      max(0px, min(var(--lambe-caption-clearance), 100cqh - 100%) - var(--lambe-caption-below))
-    )
-  );
 }
 
 :host([data-dragging]) .captions {

@@ -72,7 +72,8 @@ export function stepFrom(
 
   if (direction === "right") return placeOf({ ...rest, left: rest.left + across }, player);
 
-  if (direction === "down") return placeOf({ ...rest, top: rest.top + along }, player);
+  if (direction === "down")
+    return placeOf({ ...rest, top: Math.max(rest.top, shown.top) + along }, player);
 
   return placeOf({ ...rest, top: Math.min(rest.top, shown.top) - along }, player);
 }

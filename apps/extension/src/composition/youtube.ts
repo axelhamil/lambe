@@ -72,7 +72,7 @@ async function buildApp(
     button.render(state);
     notice.render(state);
 
-    if (state.kind === "original") translator.close();
+    if (state.kind === "original" || state.kind === "error") translator.close();
   });
 
   const unlisten = listenSentenceKeys(document, (jump) => captions.jump(jump));
@@ -167,8 +167,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
   const retry = (): void => {
     void app
       .then(({ captions, translator }) => {
-        translator.warmUp();
-        captions.retry();
+        if (captions.retry()) translator.warmUp();
       })
       .catch((cause: unknown) => console.error("Lambë could not retry the captions.", cause));
   };
