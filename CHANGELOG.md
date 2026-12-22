@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.1.2](https://github.com/axelhamil/lambe/compare/v0.1.1...v0.1.2) (2026-12-22)
+
+
+### Features
+
+* **extension:** load the model when the pointer reaches the dot ([b85502a](https://github.com/axelhamil/lambe/commit/b85502a87a9a14c73914328d590cbaa59364b1c4))
+* **translation:** translate the main text of a page first ([53fb133](https://github.com/axelhamil/lambe/commit/53fb13371aea2379b67689c08aabefe19ab2407d))
+* **youtube:** download the translated captions as srt or vtt ([6b926bd](https://github.com/axelhamil/lambe/commit/6b926bda54b1ddc354ca705bf213f5da3f431b50))
+* **youtube:** read the translated video in a transcript panel ([3e83bde](https://github.com/axelhamil/lambe/commit/3e83bdee61df0a9fcc9ff5782281e2635fe3aab8))
+* **youtube:** translate shorts and embedded players, refuse live videos ([191f918](https://github.com/axelhamil/lambe/commit/191f9184ad74b3e667c04c9abda1f7bf594d72e3))
+
+
+### Bug fixes
+
+* **extension:** fail after a single delay when ollama stays silent ([e351c7f](https://github.com/axelhamil/lambe/commit/e351c7f73d4ed22f70bbf80dfc003d728682e758))
+* **extension:** offer to finish the transcript after a failed export ([a4ddbda](https://github.com/axelhamil/lambe/commit/a4ddbda980636bd5b7630cd13d6004d2c71d013d))
+* **translation:** drop the full stop the model adds to titles ([f0e2cbc](https://github.com/axelhamil/lambe/commit/f0e2cbcaafb58fc80a57c46f1deefc198fe428eb))
+* **translation:** finish the menus of a page that keeps receiving text ([1ccb6d0](https://github.com/axelhamil/lambe/commit/1ccb6d0837c9b2cfcc4df03e0fbb859bebed4e9a))
+* **translation:** follow text that the page changes after the first read ([dc99388](https://github.com/axelhamil/lambe/commit/dc99388ac7b38aa3bde8243db3f512a97298f96c))
+* **translation:** keep sentences with a live date in one language ([9b0607b](https://github.com/axelhamil/lambe/commit/9b0607bcd558719bb54681c60ead0335b78d8ed7))
+* **translation:** leave the labels and counts of github alone ([d2be80c](https://github.com/axelhamil/lambe/commit/d2be80c04bf9285b02d26c654d19bc45d714cd6d))
+* **translation:** leave the text and the order of the site untouched ([172f2cb](https://github.com/axelhamil/lambe/commit/172f2cb32626eb50a8076f4dc5d22c44747f7eb9))
+* **translation:** lose no space when a paragraph is put together ([8323954](https://github.com/axelhamil/lambe/commit/8323954c64de340c02f720f48bd4fdfd603d4866))
+* **translation:** never translate what the reader types in a field ([b321510](https://github.com/axelhamil/lambe/commit/b32151011059c162facc22de43a50a851280eef9))
+* **translation:** stop reading the whole page for each added article ([4c890d6](https://github.com/axelhamil/lambe/commit/4c890d6e8885ee10691bc71061e5d6d9d9017529))
+* **youtube:** announce the end once no sentence changes any more ([053c737](https://github.com/axelhamil/lambe/commit/053c73724fbc3db3a54cc81edddf8edd3bfde9b8))
+* **youtube:** keep the translated sentences when the reader stops ([051e501](https://github.com/axelhamil/lambe/commit/051e5010bb0ee835cd12eb2371a82977df0deb5c))
+
+
+### Performance
+
+* **translation:** read a burst of new content in short slices ([a9f1721](https://github.com/axelhamil/lambe/commit/a9f17219af3ceb2006775d946b2fd4c26e462db5))
+
+
+### Documentation
+
+* add the transcript and the reading order to the readmes ([5b61d26](https://github.com/axelhamil/lambe/commit/5b61d26bdd337f525ffc30051bf5204976403173))
+* **roadmap:** put the text that matters first, per site ([fed54fb](https://github.com/axelhamil/lambe/commit/fed54fb20c3e1f28d89bddcd317e9391bd2022ca))
+* **roadmap:** record the measures of the block watcher ([75dd7e2](https://github.com/axelhamil/lambe/commit/75dd7e2b31d84bfe73623254bfdf5d3ae3363f65))
+* **roadmap:** record the measures of the third release ([b5ab025](https://github.com/axelhamil/lambe/commit/b5ab02587b4f5e931948d9d72f12d819ab4a3926))
+* **roadmap:** record the real test of the third release ([e71ac0d](https://github.com/axelhamil/lambe/commit/e71ac0d2733ef81d00f32440cb836c3b69eb4533))
+
 ## [0.1.1](https://github.com/axelhamil/lambe/compare/v0.1.0...v0.1.1) (2026-12-22)
 
 
