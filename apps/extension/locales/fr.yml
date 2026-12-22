@@ -32,13 +32,19 @@ failure:
   settings: "Ouvrir les réglages"
   close: "Fermer ce message"
 
-bubble:
+dot:
   translate: "Traduire cette page avec Lambë"
-  original: "Afficher la page d'origine"
-  translating: "Traduction de la page en cours…"
-  retry: "Traduire à nouveau cette page"
-  dragHint: "Faites glisser vers le haut ou le bas pour déplacer. Double-cliquez pour traduire à nouveau."
-  errorTitle: "Lambë n'a pas pu traduire cette page."
+  original: "Page traduite. Afficher l'original"
+  partial: "Page traduite en partie, passages restés dans la langue d'origine : $1. Afficher l'original"
+  translating: "Traduction de la page en cours. Afficher l'original"
+  failed: "La traduction a échoué. Voir quoi faire"
+  unavailable: "Traduction indisponible. Voir quoi faire"
+  hint: "Faites-la glisser le long du bord gauche ou droit, ou utilisez les flèches. Double-cliquez pour traduire à nouveau."
+
+note:
+  hidden: "La pastille est masquée. $1 et le bouton Lambë de la barre d'outils traduisent toujours la page."
+  hiddenWithoutShortcut: "La pastille est masquée. Le bouton Lambë de la barre d'outils traduit toujours la page."
+  untranslated: "Passages restés dans la langue d'origine : $1. Le modèle n'a pas réussi à les traduire."
 
 youtube:
   button: "Sous-titres traduits (Lambë)"
@@ -79,8 +85,9 @@ menu:
   label: "Menu de Lambë"
   translateTo: "Traduire cette page en"
   moreLanguages: "Plus de langues…"
+  retryUntranslated: "Réessayer les passages manquants ($1)"
   autoTranslateSite: "Toujours traduire ce site"
-  hideOnSite: "Masquer la languette sur ce site"
+  hideOnSite: "Masquer la pastille sur ce site"
   settings: "Réglages de Lambë"
 
 options:
@@ -102,7 +109,7 @@ options:
     summary:
       provider: "Le serveur de modèles qui traduit, et la façon dont Lambë s'y connecte."
       translation: "La langue dans laquelle vous lisez et la façon dont les pages sont traduites."
-      sites: "Où la languette apparaît et quels sites se traduisent d'eux-mêmes."
+      sites: "Où la pastille apparaît et quels sites se traduisent d'eux-mêmes."
       youtube: "Les sous-titres traduits des vidéos YouTube."
       prompt: "Les consignes que le modèle suit quand il traduit."
       cache: "Les traductions gardées sur cet appareil, pour que les pages déjà lues s'ouvrent aussitôt."
@@ -224,7 +231,7 @@ options:
     withdrawTitle: "Retirer votre accord ?"
   translation:
     targetLabel: "Traduire les pages en"
-    targetHint: "Les pages et les sous-titres YouTube sont traduits dans cette langue. Le menu de la languette permet toujours de passer une seule page dans une autre."
+    targetHint: "Les pages et les sous-titres YouTube sont traduits dans cette langue. Le menu de la pastille permet toujours de passer une seule page dans une autre."
     pick: "Choisir une langue"
     search: "Rechercher une langue"
     empty: "Aucune langue ne correspond à cette recherche."
@@ -233,17 +240,17 @@ options:
     targetTip: "Par défaut : la langue de votre navigateur, $1."
     saved: "Les pages sont désormais traduites en $1."
   sites:
-    everywhereLabel: "Afficher la languette sur tous les sites"
+    everywhereLabel: "Afficher la pastille sur tous les sites"
     everywhereHint: "Chrome vous demande d'autoriser Lambë à lire et modifier les sites que vous consultez. Sans cela, le bouton de la barre d'outils et le raccourci traduisent toujours l'onglet en cours."
     listTitle: "Vos sites"
-    listHint: "Les sites traduits dès leur ouverture, ou ceux où la languette reste masquée."
-    listEmpty: "Aucun site pour l'instant. Ajoutez-en un ci-dessous, ou passez par le menu de la languette sur le site lui-même."
+    listHint: "Les sites traduits dès leur ouverture, ou ceux où la pastille reste masquée."
+    listEmpty: "Aucun site pour l'instant. Ajoutez-en un ci-dessous, ou passez par le menu de la pastille sur le site lui-même."
     addLabel: "Adresse du site"
     addPlaceholder: "exemple.fr"
     addButton: "Ajouter le site"
     addInvalid: "Saisissez une adresse de site comme exemple.fr ou https://exemple.fr."
     autoTranslate: "Traduire automatiquement"
-    hideBubble: "Masquer la languette"
+    hideBubble: "Masquer la pastille"
     remove: "Retirer $1"
     pendingTitle: "Traduire $1 automatiquement ?"
     pendingBody: "Chrome va vous demander d'autoriser Lambë à lire et modifier ce site. Ses pages seront ensuite traduites dès leur ouverture."
@@ -252,9 +259,9 @@ options:
     permissionMissing: "Autorisation manquante"
     regrant: "Accorder de nouveau"
     denied: "Chrome n'a pas accordé l'autorisation, rien n'a changé."
-    everywhereTip: "Activé : une petite languette sur chaque page la traduit en un clic. Désactivé : le bouton de la barre d'outils et le raccourci marchent toujours."
+    everywhereTip: "Activé : une petite pastille sur chaque page la traduit en un clic. Désactivé : le bouton de la barre d'outils et le raccourci marchent toujours."
     autoTranslateTip: "Les pages de ce site sont traduites dès leur ouverture."
-    hideBubbleTip: "La languette reste cachée sur ce site. Le bouton de la barre d'outils et le raccourci marchent toujours."
+    hideBubbleTip: "La pastille reste cachée sur ce site. Le bouton de la barre d'outils et le raccourci marchent toujours."
     removeTip: "Oublie ce site et ses règles."
     addTip: "Un site ajouté se traduit tout seul dès son ouverture. Chrome vous demande l'accès à ce site."
     addHint: "Un domaine comme example.org, ou une adresse complète."
@@ -262,7 +269,7 @@ options:
     permissionMissingBody: "Chrome ne laisse plus Lambë y accéder, ce réglage reste donc sans effet. Accordez de nouveau l'accès pour le rétablir."
     added: "$1 ajouté."
     removed: "$1 retiré."
-    keptNeeded: "Lambë garde son accès à ces sites, car un autre réglage s'en sert encore : la languette sur tous les sites, un site de votre liste, YouTube ou votre fournisseur de modèle."
+    keptNeeded: "Lambë garde son accès à ces sites, car un autre réglage s'en sert encore : la pastille sur tous les sites, un site de votre liste, YouTube ou votre fournisseur de modèle."
     keptHttp: "Lambë garde son accès aux sites http, car Chrome lui retirerait en même temps l'accès à Ollama sur cet ordinateur."
   youtube:
     enableLabel: "Sous-titres traduits sur YouTube"
@@ -296,4 +303,4 @@ onboarding:
   later: "Vous pouvez d'abord parcourir les réglages. La traduction démarre dès que vous donnez votre accord, et vous pouvez le retirer à tout moment dans Confidentialité et à propos."
   consent: "Accepter et activer la traduction"
   accessTitle: "Chrome va ensuite demander l'accès aux sites que vous consultez"
-  access: "Lambë en a besoin pour placer sa languette sur chaque site et traduire les sous-titres YouTube. Le texte ne part toujours qu'au fournisseur que vous choisissez. Si vous refusez, l'icône de la barre d'outils et Alt+L traduisent toujours l'onglet en cours, et vous pourrez accorder l'accès plus tard depuis Sites ou YouTube."
+  access: "Lambë en a besoin pour placer sa pastille sur chaque site et traduire les sous-titres YouTube. Le texte ne part toujours qu'au fournisseur que vous choisissez. Si vous refusez, l'icône de la barre d'outils et Alt+L traduisent toujours l'onglet en cours, et vous pourrez accorder l'accès plus tard depuis Sites ou YouTube."

@@ -868,7 +868,7 @@ describe("PageTranslationService", () => {
     near("alpha", 0);
     await service.whenIdle();
 
-    expect(service.state()).toEqual({ kind: "translating" });
+    expect(service.state().kind).toBe("translating");
   });
 
   test("toggle_to_original_during_a_request_commits_nothing", async () => {
@@ -1476,6 +1476,52 @@ describe("PageTranslationService", () => {
     expect(committed("beta")).toBeDefined();
     expect(committed("gamma")).toBeDefined();
     expect(committed("alpha")).toBeDefined();
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("progress_counts_the_blocks_translated_among_those_within_reach", async () => {
+    const { service, near } = setup({
+      blocks: [ALPHA, BETA, GAMMA, DELTA],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+    });
+    const seen: unknown[] = [];
+    service.subscribe((state) => {
+      if (state.kind === "translating" && state.progress) seen.push(state.progress);
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta", "gamma"]) near(id, 0);
+    await service.whenIdle();
+
+    expect(seen).toEqual([
+      { done: 1, total: 3 },
+      { done: 2, total: 3 },
+      { done: 3, total: 3 },
+    ]);
+  });
+
+  test("retry_sends_only_the_blocks_left_in_the_original", async () => {
+    const { service, near, translator, requests } = setup({
+      blocks: [ALPHA, BETA],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+      translate: async (request) =>
+        request.segments.some(({ markup }) => markup.startsWith("Forks"))
+          ? Result.fail(broken)
+          : french(request),
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await service.whenIdle();
+    const before = { state: service.state(), calls: requests().length };
+    translator.translate.mockImplementation(french);
+    await service.retry();
+    await service.whenIdle();
+
+    expect(before.state).toEqual({ kind: "translated", untranslated: 1 });
+    expect(requests().length - before.calls).toBe(1);
     expect(service.state()).toEqual({ kind: "translated" });
   });
 

@@ -1,7 +1,10 @@
 import { GlobeIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
+import { currentShortcut } from "../../activation/shortcut";
+import { hiddenReminder } from "../../i18n/hidden-reminder";
 import { t } from "../../i18n/t";
+import { catalogUiText } from "../../i18n/ui-text";
 import { siteRuleOf } from "../../settings/site-rule";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -45,6 +48,10 @@ import {
 } from "./sites-model";
 
 const ADD_ID = "add-site";
+
+async function hiddenToast(): Promise<string> {
+  return hiddenReminder(await currentShortcut(chrome.commands), catalogUiText);
+}
 
 type SitesModel = ReturnType<typeof sitesModel>;
 
@@ -152,7 +159,9 @@ function SiteItem({ row, missing, model, follow }: SiteItemProps) {
           label={t("options.sites.hideBubble")}
           tip={t("options.sites.hideBubbleTip")}
           checked={rule.hideBubble}
-          onCheckedChange={(on) => follow(model.setRule({ ...rule, hideBubble: on }))}
+          onCheckedChange={(on) =>
+            follow(model.setRule({ ...rule, hideBubble: on }), on ? hiddenToast() : undefined)
+          }
         />
       </ItemFooter>
       {missing && (
@@ -225,12 +234,14 @@ export function SitesSection() {
       <Card>
         <CardContent>
           <SwitchField
-            id="bubble-everywhere"
+            id="dot-everywhere"
             label={t("options.sites.everywhereLabel")}
             description={t("options.sites.everywhereHint")}
             tip={t("options.sites.everywhereTip")}
             checked={everywhere.on}
-            onCheckedChange={(on) => follow(model.setBubbleEverywhere(on))}
+            onCheckedChange={(on) =>
+              follow(model.setBubbleEverywhere(on), on ? undefined : hiddenToast())
+            }
           >
             {granted.isSome() && everywhere.permissionMissing && (
               <PermissionMissing onRegrant={() => follow(model.setBubbleEverywhere(true))} />

@@ -1,5 +1,5 @@
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { MenuActions } from "../bubble/bubble-menu";
+import type { MenuActions } from "../dot/dot-menu";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { withRecentTarget } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
@@ -13,7 +13,9 @@ interface MenuActionDeps {
   sendToWorker(message: OpenOptionsMessage): void;
 }
 
-export function menuActions(deps: MenuActionDeps): MenuActions {
+export type SiteActions = Omit<MenuActions, "retry" | "openSettings">;
+
+export function menuActions(deps: MenuActionDeps): SiteActions {
   const save = (change: (current: Settings) => Settings, failure: string): void => {
     void deps.settings
       .update(change)
@@ -46,14 +48,11 @@ export function menuActions(deps: MenuActionDeps): MenuActions {
             hideBubble: true,
           }),
         }),
-        "Lambë could not hide its bubble on this site.",
+        "Lambë could not hide its dot on this site.",
       );
     },
     chooseLanguage() {
       deps.sendToWorker({ type: "lambe/open-options", section: "translation" });
-    },
-    openSettings() {
-      deps.sendToWorker({ type: "lambe/open-options" });
     },
   };
 }

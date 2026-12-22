@@ -1,6 +1,7 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";
+import type { DotPlace } from "../settings/dot-place";
 import { menuLanguages } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
@@ -12,6 +13,7 @@ export interface PageRules {
   bubbleAllowed: boolean;
   autoTranslate: boolean;
   target: LanguageCode;
+  dotPlace: DotPlace;
   siteRule: SiteRule;
   languages: LanguageCode[];
 }
@@ -26,12 +28,13 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
       settings.bubbleEverywhere || settings.sites.some((site) => site.origin === origin),
     autoTranslate: rule.autoTranslate && isConsented(settings),
     target,
+    dotPlace: settings.dotPlace,
     siteRule: rule,
     languages: menuLanguages(target.value, settings.recentTargets),
   };
 }
 
-export function bubbleVisible(rules: PageRules, activated: boolean): boolean {
+export function dotVisible(rules: PageRules, activated: boolean): boolean {
   return !rules.hideBubble && (rules.bubbleAllowed || activated);
 }
 

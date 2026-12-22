@@ -23,11 +23,11 @@ const run = async (consentAt: number | undefined) => {
 };
 
 describe("runWithConsent", () => {
-  test("bubble_click_before_consent_opens_the_settings_instead_of_translating", async () => {
+  test("dot_click_before_consent_opens_the_settings_instead_of_translating", async () => {
     expect(await run(undefined)).toEqual(["settings opened"]);
   });
 
-  test("bubble_click_after_consent_translates", async () => {
+  test("dot_click_after_consent_translates", async () => {
     expect(await run(1)).toEqual(["translated"]);
   });
 });

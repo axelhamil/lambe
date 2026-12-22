@@ -1,14 +1,15 @@
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { MessageKey } from "../i18n/t";
+import type { UiText } from "../i18n/ui-text";
 import type { SiteRule } from "../settings/site-rule";
-import { BUBBLE_SELECTOR, viewport } from "./bubble-view";
-import { menuPosition } from "./placement";
+import { DOT_SELECTOR } from "./dot-view";
+import { placeBeside } from "./placement";
 
 export interface MenuActions {
   translateTo(language: LanguageCode): void;
   autoTranslateSite(): void;
   hideOnSite(): void;
+  retry(): void;
   chooseLanguage(): void;
   openSettings(): void;
 }
@@ -17,15 +18,14 @@ export interface MenuState {
   origin: string;
   siteRule: SiteRule;
   languages: LanguageCode[];
+  untranslated: number;
 }
 
-export interface BubbleMenu {
+export interface DotMenu {
   open(anchor: DOMRect, state: MenuState): void;
   close(): void;
   destroy(): void;
 }
-
-type Translate = (key: MessageKey) => string;
 
 type ItemRole = "menuitem" | "menuitemcheckbox";
 
@@ -47,18 +47,14 @@ function separator(): HTMLElement {
   return line;
 }
 
-export function mountBubbleMenu(
-  shadow: ShadowRoot,
-  actions: MenuActions,
-  translate: Translate,
-): BubbleMenu {
+export function mountDotMenu(shadow: ShadowRoot, actions: MenuActions, text: UiText): DotMenu {
   const menu = document.createElement("div");
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   menu.className = "menu";
   menu.hidden = true;
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", translate("menu.label"));
+  menu.setAttribute("aria-label", text.translate("menu.label"));
 
   const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>("button")];
 
@@ -68,7 +64,7 @@ export function mountBubbleMenu(
     menu.hidden = true;
     menu.replaceChildren();
 
-    if (returnFocus) shadow.querySelector<HTMLElement>(BUBBLE_SELECTOR)?.focus();
+    if (returnFocus) shadow.querySelector<HTMLElement>(DOT_SELECTOR)?.focus();
   };
 
   const item = (label: string, run: () => void, role: ItemRole = "menuitem"): HTMLButtonElement => {
@@ -97,14 +93,14 @@ export function mountBubbleMenu(
 
     heading.id = HEADING_ID;
     heading.className = "menu-heading";
-    heading.textContent = translate("menu.translateTo");
+    heading.textContent = text.translate("menu.translateTo");
     group.setAttribute("role", "group");
     group.setAttribute("aria-labelledby", HEADING_ID);
     group.append(
       ...languages.map((language) =>
         item(languageName(language.value, []), () => actions.translateTo(language)),
       ),
-      item(translate("menu.moreLanguages"), () => actions.chooseLanguage()),
+      item(text.translate("menu.moreLanguages"), () => actions.chooseLanguage()),
     );
 
     return [heading, group];
@@ -112,28 +108,31 @@ export function mountBubbleMenu(
 
   const render = (state: MenuState): void => {
     const autoTranslate = item(
-      translate("menu.autoTranslateSite"),
+      text.translate("menu.autoTranslateSite"),
       () => actions.autoTranslateSite(),
       "menuitemcheckbox",
     );
 
+    const missing =
+      state.untranslated > 0
+        ? [
+            item(text.translate("menu.retryUntranslated", `${state.untranslated}`), () =>
+              actions.retry(),
+            ),
+            separator(),
+          ]
+        : [];
+
     autoTranslate.setAttribute("aria-checked", String(state.siteRule.autoTranslate));
     menu.replaceChildren(
+      ...missing,
       ...languageGroup(state.languages),
       separator(),
       autoTranslate,
-      item(translate("menu.hideOnSite"), () => actions.hideOnSite()),
+      item(text.translate("menu.hideOnSite"), () => actions.hideOnSite()),
       separator(),
-      item(translate("menu.settings"), () => actions.openSettings()),
+      item(text.translate("menu.settings"), () => actions.openSettings()),
     );
-  };
-
-  const place = (anchor: DOMRect): void => {
-    const box = menu.getBoundingClientRect();
-    const position = menuPosition(anchor, box, viewport());
-
-    menu.style.setProperty("--lambe-menu-left", `${position.left}px`);
-    menu.style.setProperty("--lambe-menu-top", `${position.top}px`);
   };
 
   menu.addEventListener(
@@ -189,7 +188,7 @@ export function mountBubbleMenu(
     open(anchor, state) {
       render(state);
       menu.hidden = false;
-      place(anchor);
+      placeBeside(anchor, menu);
       items()[0]?.focus();
     },
     close() {

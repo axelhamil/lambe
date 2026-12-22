@@ -5,17 +5,18 @@ import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { type MenuActions, mountBubbleMenu } from "./bubble-menu";
-import { mountBubble } from "./bubble-view";
+import { type MenuActions, type MenuState, mountDotMenu } from "./dot-menu";
+import { mountDot } from "./dot-view";
 
 const SITE = "https://news.example";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
-const MENU_STATE = {
+const MENU_STATE: MenuState = {
   origin: SITE,
   siteRule: { origin: SITE, autoTranslate: false, hideBubble: false },
   languages: [language("de"), language("en"), language("fr")],
+  untranslated: 0,
 };
 
 function fakeActions(): MenuActions {
@@ -23,6 +24,7 @@ function fakeActions(): MenuActions {
     translateTo: mock(() => {}),
     autoTranslateSite: mock(() => {}),
     hideOnSite: mock(() => {}),
+    retry: mock(() => {}),
     chooseLanguage: mock(() => {}),
     openSettings: mock(() => {}),
   };
@@ -34,21 +36,26 @@ function setup(actions: MenuActions = fakeActions()) {
   document.body.append(host);
 
   const shadow = host.attachShadow({ mode: "open" });
-  const menu = mountBubbleMenu(shadow, actions, fakeUiText.translate);
-  const bubble = mountBubble(
+  const menu = mountDotMenu(shadow, actions, fakeUiText);
+  const dot = mountDot(
     shadow,
     {
       onSingle: () => {},
       onDouble: () => {},
       onMenu: (anchor) => menu.open(anchor, MENU_STATE),
+      onMove: () => {},
+      onPlace: () => {},
     },
     fakeUiText,
+    () => ({ color: "white", dark: false }),
   );
-  const button = shadow.querySelector<HTMLButtonElement>("button.bubble");
+  const button = shadow.querySelector<HTMLButtonElement>("button.dot");
 
-  if (button === null) throw new Error("The bubble did not mount.");
+  if (button === null) throw new Error("The dot did not mount.");
 
-  return { shadow, menu, bubble, button, actions };
+  dot.show(true);
+
+  return { shadow, menu, button, actions };
 }
 
 function menuOf(shadow: ShadowRoot): HTMLElement {
@@ -98,12 +105,15 @@ function wired() {
   const storage = fakeStorageArea({ [SETTINGS_KEY]: consented() });
   const translateWith = mock((_language: LanguageCode) => {});
   const sendToWorker = mock((_message: unknown) => {});
-  const actions = menuActions({
-    origin: SITE,
-    settings: new SettingsStore(storage.area, "en"),
-    translateWith,
-    sendToWorker,
-  });
+  const actions = {
+    ...fakeActions(),
+    ...menuActions({
+      origin: SITE,
+      settings: new SettingsStore(storage.area, "en"),
+      translateWith,
+      sendToWorker,
+    }),
+  };
 
   return { storage, translateWith, sendToWorker, ...setup(actions) };
 }
@@ -112,7 +122,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("bubble menu", () => {
+describe("dot menu", () => {
   test("right_click_opens_the_menu_without_the_page_context_menu", () => {
     const { shadow, button } = setup();
     const pageListener = mock(() => {});
@@ -129,7 +139,7 @@ describe("bubble menu", () => {
     expect(shadow.activeElement).toBe(items(shadow)[0] ?? null);
   });
 
-  test("escape_closes_and_returns_focus_to_the_bubble", () => {
+  test("escape_closes_and_returns_focus_to_the_dot", () => {
     const { shadow, button } = setup();
 
     rightClick(button);

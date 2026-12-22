@@ -1,4 +1,5 @@
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { svgElement } from "../brand/svg-element";
 import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../i18n/caption-style-labels";
 import type { MessageKey } from "../i18n/t";
 import type { UiText } from "../i18n/ui-text";
@@ -18,7 +19,6 @@ import {
 import { CAPTION_PANEL_TAG, controlsLift, FAILURE_NOTICE_TAG } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
 import { createSentenceHint } from "./sentence-keys";
-import { svgElement } from "./svg-element";
 
 export interface CaptionPanelEvents extends CaptionStartEvents {
   onChange(change: Partial<CaptionStyle>): void;

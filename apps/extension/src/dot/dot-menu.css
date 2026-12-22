@@ -18,8 +18,8 @@
 .menu {
   color-scheme: dark;
   position: fixed;
-  left: var(--lambe-menu-left, 0px);
-  top: var(--lambe-menu-top, 0px);
+  left: var(--lambe-float-left, 0px);
+  top: var(--lambe-float-top, 0px);
   z-index: var(--lambe-z-index);
   box-sizing: border-box;
   width: var(--lambe-menu-width);
@@ -31,7 +31,17 @@
   border-radius: var(--lambe-menu-radius);
   box-shadow: var(--lambe-menu-shadow);
   backdrop-filter: blur(var(--lambe-menu-blur));
-  animation: lambe-menu-in var(--lambe-fade) ease-out;
+  transform-origin: var(--lambe-float-origin);
+  transition:
+    opacity var(--lambe-fade) var(--lambe-ease-out),
+    transform var(--lambe-fade) var(--lambe-ease-out);
+}
+
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 .menu[hidden] {
@@ -74,7 +84,6 @@
   margin-left: auto;
   border-radius: 50%;
   background: var(--lambe-lit);
-  box-shadow: 0 0 var(--lambe-glow) var(--lambe-lit);
 }
 
 .menu-separator {
@@ -83,15 +92,8 @@
   background: var(--lambe-menu-edge);
 }
 
-@keyframes lambe-menu-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .menu {
-    animation: none;
+    transition: opacity var(--lambe-fade) var(--lambe-ease-out);
   }
 }
