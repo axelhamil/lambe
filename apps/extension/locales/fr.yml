@@ -19,6 +19,8 @@ error:
   PROVIDER_TIMEOUT: "Le serveur de modèles n'a pas répondu en {timeoutMs} ms. Réessayez, ou choisissez un modèle plus léger."
   REQUEST_CANCELLED: "La traduction a été annulée."
   NO_CAPTIONS: "Cette vidéo n'a pas de sous-titres à traduire."
+  CAPTIONS_REFUSED: "YouTube a renvoyé un fichier de sous-titres vide. Désactivez puis réactivez Lambë pour réessayer."
+  CAPTIONS_RATE_LIMITED: "YouTube limite les demandes de sous-titres. Attendez une minute, puis désactivez et réactivez Lambë."
   CONSENT_REQUIRED: "Lambë a besoin de votre accord avant d'envoyer du texte à un modèle. Ouvrez les réglages pour en prendre connaissance et l'accepter."
   PAGE_UNAVAILABLE: "Lambë ne peut pas fonctionner sur cette page : les pages du navigateur et le Chrome Web Store sont fermés aux extensions."
   SETTINGS_INVALID: "Vos réglages enregistrés ne sont pas valides, Lambë utilise donc les valeurs par défaut. Corrigez-les ou réinitialisez-les."

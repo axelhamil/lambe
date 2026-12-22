@@ -20,6 +20,8 @@ const ENGINE_CODES = {
   REQUEST_CANCELLED: true,
   PROVIDER_UNAUTHORIZED: true,
   NO_CAPTIONS: true,
+  CAPTIONS_REFUSED: true,
+  CAPTIONS_RATE_LIMITED: true,
   CONSENT_REQUIRED: true,
 } satisfies Record<EngineErrorCode, true>;
 

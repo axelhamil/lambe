@@ -1,11 +1,12 @@
 import type { CaptionError } from "../domain/caption/caption-error";
 import type { ProviderError } from "../domain/provider/provider-error";
+import type { CaptionLoadError } from "./caption-load-error";
 
 export type ViewState =
   | { kind: "original" }
   | { kind: "translating" }
   | { kind: "translated" }
-  | { kind: "error"; error: ProviderError | CaptionError };
+  | { kind: "error"; error: ProviderError | CaptionError | CaptionLoadError };
 
 type StateListener = (state: ViewState) => void;
 

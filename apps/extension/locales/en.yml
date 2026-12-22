@@ -19,6 +19,8 @@ error:
   PROVIDER_TIMEOUT: "The model server did not answer within {timeoutMs} ms. Try again, or pick a lighter model."
   REQUEST_CANCELLED: "The translation was cancelled."
   NO_CAPTIONS: "This video has no captions to translate."
+  CAPTIONS_REFUSED: "YouTube sent an empty caption file. Turn Lambë off and on to try again."
+  CAPTIONS_RATE_LIMITED: "YouTube is limiting caption requests. Wait a minute, then turn Lambë off and on."
   CONSENT_REQUIRED: "Lambë needs your consent before it sends any text to a model. Open the settings to review and accept."
   PAGE_UNAVAILABLE: "Lambë cannot run on this page. Browser pages and the Chrome Web Store are closed to extensions."
   SETTINGS_INVALID: "Your saved settings are not valid, so Lambë is using the defaults. Fix them or reset to defaults."

@@ -99,6 +99,31 @@ describe("parseTimedtext", () => {
     );
   });
 
+  test("automatic_words_without_an_offset_do_not_share_one_time", () => {
+    const body = JSON.stringify({
+      events: [
+        {
+          tStartMs: 1000,
+          dDurationMs: 5000,
+          segs: [{ utf8: "rivers" }, { utf8: " carve" }, { utf8: " deep" }, { utf8: " valleys" }],
+        },
+        { tStartMs: 3000, dDurationMs: 1000, segs: [{ utf8: "slowly" }] },
+      ],
+    });
+
+    expect(parsedTrack(ASR_EN, body).units.map((unit) => unit.startMs)).toEqual([
+      1000, 1500, 2000, 2500, 3000,
+    ]);
+  });
+
+  test("a_repeated_event_is_read_once", () => {
+    const event = { tStartMs: 0, dDurationMs: 1000, segs: [{ utf8: "Rivers." }] };
+    const body = JSON.stringify({ events: [event, event] });
+
+    expect(parsedTrack(ASR_EN, body).units).toHaveLength(1);
+    expect(parsedTrack(MANUAL_EN, body).units).toHaveLength(1);
+  });
+
   test("tlang_sets_the_track_language", async () => {
     const body = await fixture("asr-en.json3.json");
     const translated = timedtextUrl({

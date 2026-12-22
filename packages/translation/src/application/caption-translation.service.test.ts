@@ -17,6 +17,7 @@ import type {
   BatchTranslateOptions,
   SegmentOutcome,
 } from "./batch-translation.service";
+import { type CaptionLoadFailure, captionLoadError } from "./caption-load-error";
 import { CaptionTranslationService } from "./caption-translation.service";
 import type { CaptionSurfaceListener } from "./ports/caption-surface";
 import { InMemoryCaptionSurface } from "./testing/in-memory-caption-surface";
@@ -97,6 +98,8 @@ const streamed = (id: string, text: string): SegmentOutcome => ({
 
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 interface ControlledCall {
@@ -145,6 +148,7 @@ function setup(
     sentencesPerRequest?: number;
     aheadMs?: number;
     captionWaitMs?: number;
+    captionRetryMs?: number;
   } = {},
 ) {
   const surface = new InMemoryCaptionSurface(
@@ -172,6 +176,7 @@ function setup(
     sentencesPerRequest: options.sentencesPerRequest ?? 3,
     aheadMs: options.aheadMs ?? 10000,
     captionWaitMs: options.captionWaitMs,
+    captionRetryMs: options.captionRetryMs,
   });
 
   service.attach();
@@ -194,6 +199,14 @@ function setup(
 
   const captionsOff = (): void => emit((listener) => listener.onCaptionsOff());
 
+  const failTrack = (failure: CaptionLoadFailure): void =>
+    emit((listener) => listener.onTrackFailure(failure));
+
+  const ad = (showing: boolean): void => {
+    surface.adPlaying = showing;
+    emit((listener) => listener.onAd(showing));
+  };
+
   const requests = (): BatchRequest[] =>
     translator.translate.mock.calls.map(([request]) => request);
 
@@ -212,6 +225,8 @@ function setup(
     seek,
     navigate,
     captionsOff,
+    failTrack,
+    ad,
     requests,
     sent,
     texts,
@@ -747,6 +762,77 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1."]);
     expect(service.state()).toEqual({ kind: "translated" });
     expect(surface.nativeHidden).toBe(true);
+  });
+
+  test("an_empty_reply_makes_the_player_load_the_track_again", async () => {
+    const { service, surface, load, failTrack } = setup({ captionRetryMs: 5 });
+    await service.toggle();
+
+    failTrack("empty");
+    failTrack("empty");
+    await sleep(20);
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_rate_limit_is_retried_three_times_spaced_then_reported", async () => {
+    const { service, surface, failTrack } = setup({ captionRetryMs: 20 });
+    await service.toggle();
+    const reloads: number[] = [];
+
+    failTrack("rate-limited");
+    await sleep(5);
+    reloads.push(surface.reloads);
+    await sleep(30);
+    reloads.push(surface.reloads);
+    failTrack("rate-limited");
+    await sleep(25);
+    reloads.push(surface.reloads);
+    await sleep(30);
+    reloads.push(surface.reloads);
+    failTrack("rate-limited");
+    await sleep(110);
+    failTrack("rate-limited");
+
+    expect(reloads).toEqual([0, 1, 1, 2]);
+    expect(surface.reloads).toBe(3);
+    expect(service.state()).toEqual({ kind: "error", error: captionLoadError("rate-limited") });
+    expect(surface.nativeHidden).toBe(false);
+  });
+
+  test("an_ad_suspends_the_wait_and_the_track_is_asked_again_after_it", async () => {
+    const { service, surface, ad, load, failTrack } = setup({
+      captionWaitMs: 15,
+      captionRetryMs: 1,
+    });
+    surface.adPlaying = true;
+    surface.captionsAvailable = false;
+    await service.toggle();
+
+    failTrack("empty");
+    await sleep(40);
+    const duringAd = { state: service.state(), reloads: surface.reloads };
+    surface.captionsAvailable = true;
+    ad(false);
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(duringAd).toEqual({ state: { kind: "translating" }, reloads: 0 });
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_silent_player_is_asked_once_more_before_giving_up", async () => {
+    const { service, surface } = setup({ captionWaitMs: 5 });
+
+    await service.toggle();
+    await sleep(30);
+
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "error", error: noCaptions() });
   });
 
   test("track_arriving_in_time_cancels_the_wait", async () => {
