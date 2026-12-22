@@ -59,6 +59,7 @@ interface Session {
   byKey: Map<string, CaptionSentence>;
   placements: Map<string, RankedSentence>;
   settled: Map<number, TranslatedLines>;
+  previews: Map<number, TranslatedLines>;
   current: number;
 }
 
@@ -332,6 +333,7 @@ export class CaptionTranslationService extends ViewStateSource {
       byKey: new Map(sentences.map((sentence) => [sentence.id.value, sentence])),
       placements: new Map(),
       settled,
+      previews: new Map(),
       current: 0,
     };
 
@@ -421,7 +423,9 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private show(session: Session): void {
-    this.deps.display.update(captionLines(session.originals, session.settled));
+    this.deps.display.update(
+      captionLines(session.originals, new Map([...session.previews, ...session.settled])),
+    );
   }
 
   private isComplete(session: Session): boolean {
@@ -509,22 +513,16 @@ export class CaptionTranslationService extends ViewStateSource {
             if (!live() || sentence === undefined) return;
 
             this.pump.release(scope);
-            this.settleSentence(session, sentence, settlementOf(sentence, outcome, this.target));
+            session.previews.set(sentence.index, settlementOf(sentence, outcome, this.target));
+            this.show(session);
           },
         },
       ),
     );
 
-    if (live() && result.isSuccess) {
-      const outcomes = new Map(result.getValue().map((outcome) => [outcome.id, outcome]));
+    if (live() && result.isSuccess) this.settleSentences(session, sentences, result.getValue());
 
-      for (const [id, sentence] of bySegment)
-        this.settleSentence(
-          session,
-          sentence,
-          settlementOf(sentence, outcomes.get(id), this.target),
-        );
-    }
+    this.dropPreviews(session, sentences);
 
     return result.map(() => undefined);
   }
@@ -541,15 +539,27 @@ export class CaptionTranslationService extends ViewStateSource {
     };
   }
 
-  private settleSentence(
+  private settleSentences(
     session: Session,
-    sentence: CaptionSentence,
-    settlement: TranslatedLines,
+    sentences: CaptionSentence[],
+    outcomes: SegmentOutcome[],
   ): void {
-    if (session.settled.has(sentence.index)) return;
+    const byId = new Map(outcomes.map((outcome) => [outcome.id, outcome]));
 
-    session.settled.set(sentence.index, settlement);
-    this.show(session);
+    for (const sentence of sentences) {
+      if (session.settled.has(sentence.index)) continue;
+
+      session.settled.set(
+        sentence.index,
+        settlementOf(sentence, byId.get(`${sentence.index}`), this.target),
+      );
+    }
+  }
+
+  private dropPreviews(session: Session, sentences: CaptionSentence[]): void {
+    for (const sentence of sentences) session.previews.delete(sentence.index);
+
+    if (session === this.session) this.show(session);
   }
 
   private afterDrain(failure: Option<ProviderError>): void {

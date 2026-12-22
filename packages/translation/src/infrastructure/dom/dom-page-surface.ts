@@ -334,6 +334,15 @@ export class DomPageSurface implements PageSurface {
     return Result.ok();
   }
 
+  public revert(id: BlockId): void {
+    const patch = this.patches.get(id.value);
+
+    if (patch === undefined) return;
+
+    this.patches.delete(id.value);
+    this.mutate(() => restore(patch));
+  }
+
   public show(view: SurfaceView): void {
     this.mutate(() => {
       for (const patch of this.patches.values()) {

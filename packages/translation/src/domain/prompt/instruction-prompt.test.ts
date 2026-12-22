@@ -23,6 +23,7 @@ const input: PromptInput = {
   target: language("fr"),
   brief,
   segments: [{ n: 1, markup: "Fork the <g1>repository</g1>." }],
+  form: "numbered",
   guidelines: "",
 };
 
@@ -62,7 +63,7 @@ describe("instructionPrompt", () => {
     expect(system).toContain("Keep the tone, register and formatting");
     expect(system).toContain("Keep non breaking spaces and HTML entities");
     expect(system).toContain("Never translate or change anything inside <xN/>");
-    expect(system).toContain("Return exactly the segments you received");
+    expect(system).toContain("return exactly 1 line, each with its number");
   });
 
   test("caption_brief_puts_video_context_in_system", () => {
@@ -85,7 +86,7 @@ describe("instructionPrompt", () => {
     expect(system).toContain(
       "Previous lines, for context only, do not translate them: So you want a fork.",
     );
-    expect(system).toContain("Return exactly the segments you received");
+    expect(system).toContain("Return exactly 1 line, each starting with the same number");
     expect(system).not.toContain("Site: www.youtube.com");
     expect(system).not.toContain("Page context:");
     expect(system).not.toContain("<xN/>");
@@ -104,7 +105,7 @@ describe("instructionPrompt", () => {
     const system = instructionPrompt.build({ ...input, guidelines: CUSTOM })[0]?.content ?? "";
 
     expect(system).toContain("Never translate or change anything inside <xN/>");
-    expect(system).toContain("Return exactly the segments you received, one [N] line each");
+    expect(system).toContain("return exactly 1 line, each with its number");
   });
 
   test("caption_prompt_ignores_guidelines", () => {

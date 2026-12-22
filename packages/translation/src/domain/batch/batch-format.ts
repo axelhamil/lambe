@@ -3,12 +3,17 @@ export interface BatchSegment {
   markup: string;
 }
 
-interface Decoded {
-  segments: Map<number, string>;
+interface NumberedLines {
+  texts: Map<number, string>;
+  numbers: number[];
   last: number | undefined;
 }
 
 const NUMBERED_LINE = /^[ \t`]*\[(\d+)\][ \t]?(.*)$/;
+
+const COPIED_PLACEHOLDER = /^[ \t`]*\[N\][ \t]*/;
+
+const ORDINAL = /^(\d+)[.)][ \t]+/;
 
 const CLOSING_LINE = /^[ \t]*(`{3}.*)?$/;
 
@@ -16,9 +21,10 @@ export function encodeBatch(segments: BatchSegment[]): string {
   return segments.map(({ n, markup }) => `[${n}] ${markup}`).join("\n");
 }
 
-function decodeLines(response: string): Decoded {
-  const segments = new Map<number, string>();
+function numberedLines(response: string): NumberedLines {
+  const texts = new Map<number, string>();
   const spoiled = new Set<number>();
+  const numbers: number[] = [];
   let current: number | undefined;
   let last: number | undefined;
 
@@ -34,27 +40,84 @@ function decodeLines(response: string): Decoded {
 
     const key = Number(numbered[1]);
 
-    if (segments.has(key)) spoiled.add(key);
+    numbers.push(key);
 
-    current = segments.has(key) ? undefined : key;
+    if (texts.has(key)) spoiled.add(key);
+
+    current = texts.has(key) ? undefined : key;
     last = current ?? last;
 
-    if (current !== undefined) segments.set(key, (numbered[2] ?? "").trim());
+    if (current !== undefined) texts.set(key, (numbered[2] ?? "").trim());
   }
 
-  for (const key of spoiled) segments.delete(key);
+  for (const key of spoiled) texts.delete(key);
 
-  return { segments, last };
+  return { texts, numbers, last };
 }
 
-export function decodeBatch(response: string): Map<number, string> {
-  return decodeLines(response).segments;
+function countsUp(numbers: number[]): boolean {
+  return numbers.every((n, index) => n === index + 1);
 }
 
-export function decodeStreamedBatch(partial: string): Map<number, string> {
-  const { segments, last } = decodeLines(partial);
+function withoutRepeatedNumber(text: string, n: number, source: string): string {
+  const prefix = `[${n}]`;
 
-  if (last !== undefined) segments.delete(last);
+  if (!text.startsWith(prefix) || source.startsWith(prefix)) return text;
 
-  return segments;
+  return text.slice(prefix.length).trim();
+}
+
+function textsBySource(texts: Map<number, string>, sources: string[]): Map<number, string> {
+  return new Map(
+    [...texts].map(([n, text]) => [n, withoutRepeatedNumber(text, n, sources[n - 1] ?? "")]),
+  );
+}
+
+function hasOwnOrdinals(texts: string[]): boolean {
+  return countsUp(texts.map((text) => Number(ORDINAL.exec(text)?.[1])));
+}
+
+function withoutAddedOrdinals(texts: string[], sources: string[]): string[] {
+  if (!hasOwnOrdinals(texts) || hasOwnOrdinals(sources)) return texts;
+
+  return texts.map((text) => text.replace(ORDINAL, ""));
+}
+
+function linesInOrder(response: string, sources: string[]): Map<number, string> {
+  const lines = response.split("\n").filter((line) => !CLOSING_LINE.test(line));
+  const marked = lines.filter((line) => COPIED_PLACEHOLDER.test(line));
+
+  if (marked.length > 0 && marked.length < lines.length) return new Map();
+
+  const bare = lines.map((line) => line.replace(COPIED_PLACEHOLDER, "").trim());
+  const texts = withoutAddedOrdinals(bare, sources);
+
+  if (texts.length !== sources.length) return new Map();
+
+  return new Map(texts.map((text, index) => [index + 1, text]));
+}
+
+export function decodeBatch(response: string, sources: string[]): Map<number, string> {
+  const { texts, numbers } = numberedLines(response);
+
+  if (numbers.length === 0) return linesInOrder(response, sources);
+
+  if (!countsUp(numbers)) return new Map();
+
+  if (numbers.length === sources.length) return textsBySource(texts, sources);
+
+  if (sources.length !== 1 || texts.size !== numbers.length) return new Map();
+
+  return new Map([[1, [...texts.values()].join(" ")]]);
+}
+
+export function decodeStreamedBatch(partial: string, sources: string[]): Map<number, string> {
+  const { texts, numbers, last } = numberedLines(partial);
+  const overflows = sources.length > 1 && numbers.length > sources.length;
+
+  if (!countsUp(numbers) || overflows) return new Map();
+
+  if (last !== undefined) texts.delete(last);
+
+  return textsBySource(texts, sources);
 }

@@ -1,6 +1,7 @@
 import { Result } from "@lambe/kernel/result";
 import type { Block } from "../../domain/block/block";
 import type { BlockTranslation } from "../../domain/block/block-translation";
+import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { PageBrief } from "../../domain/page/page-brief";
 import type { PageSurface, SurfaceListener, SurfaceView } from "../ports/page-surface";
 
@@ -32,6 +33,10 @@ export class InMemoryPageSurface implements PageSurface {
     this.translations.set(translation.blockId.value, translation);
 
     return Result.ok();
+  }
+
+  public revert(id: BlockId): void {
+    this.translations.delete(id.value);
   }
 
   public show(view: SurfaceView): void {
