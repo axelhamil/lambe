@@ -14,8 +14,8 @@
   },
   "devDependencies": {
     "@lambe/typescript-config": "workspace:*",
-    "@types/bun": "1.4.3",
-    "typescript": "7.0.2",
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2",
     "zod": "4.6.7"
   }
 }
