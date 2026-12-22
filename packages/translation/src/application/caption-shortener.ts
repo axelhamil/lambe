@@ -71,6 +71,7 @@ function shorterLines(
 export class CaptionShortener {
   private readonly judged = new WeakSet<CaptionLine[]>();
   private running: AbortController | undefined;
+  private suspended = false;
   private idle: Promise<void> = Promise.resolve();
 
   public constructor(
@@ -79,12 +80,16 @@ export class CaptionShortener {
   ) {}
 
   public schedule(): void {
-    if (this.running !== undefined || this.nextBatch().length === 0) return;
+    if (this.suspended || this.running !== undefined || this.nextBatch().length === 0) return;
 
     const controller = new AbortController();
 
     this.running = controller;
     this.idle = this.run(controller);
+  }
+
+  public resume(): void {
+    this.suspended = false;
   }
 
   public cancel(): void {
@@ -123,11 +128,17 @@ export class CaptionShortener {
 
     if (signal.aborted) return false;
 
-    const outcomes = new Map(result.unwrapOr([]).map((outcome) => [outcome.id, outcome]));
+    if (result.isFailure) {
+      this.suspended = true;
+
+      return false;
+    }
+
+    const outcomes = new Map(result.getValue().map((outcome) => [outcome.id, outcome]));
 
     for (const shown of batch) this.judge(shown, outcomes, request.target);
 
-    return result.isSuccess;
+    return true;
   }
 
   private judge(
