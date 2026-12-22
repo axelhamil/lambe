@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { chromeHostAccess } from "../access/host-access";
 import { isConsented } from "../activation/consent-gate";
 import { t } from "../i18n/t";
-import { Button } from "./components/ui/button";
+import { Button } from "../ui/components/button";
 import { DotFace } from "./dot-face";
 import { onboardingModel, onboardingOrigins } from "./onboarding-model";
 import { problemNotice } from "./sections/settings-access";

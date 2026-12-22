@@ -7,16 +7,16 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "../components/ui/field";
-import { Input } from "../components/ui/input";
-import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
+} from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
+import { RadioGroup, RadioGroupItem } from "../../ui/components/radio-group";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../components/ui/select";
+} from "../../ui/components/select";
 import { localModelGuideUrl } from "../project-links";
 import { hintIdOf } from "../setting-row";
 import { useSettings } from "../use-settings";

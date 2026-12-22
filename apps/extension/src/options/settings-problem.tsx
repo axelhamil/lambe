@@ -1,8 +1,8 @@
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { t } from "../i18n/t";
-import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert";
-import { Button } from "./components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "../ui/components/alert";
+import { Button } from "../ui/components/button";
 import { problemNotice } from "./sections/settings-access";
 import { useSettings } from "./use-settings";
 

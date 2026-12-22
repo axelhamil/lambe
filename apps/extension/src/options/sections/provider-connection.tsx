@@ -3,15 +3,15 @@ import { useState } from "react";
 import type { DotStatus } from "../../dot/dot-state";
 import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
-import { Button } from "../components/ui/button";
-import { Field, FieldContent, FieldDescription, FieldTitle } from "../components/ui/field";
+import { Button } from "../../ui/components/button";
+import { Field, FieldContent, FieldDescription, FieldTitle } from "../../ui/components/field";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "../components/ui/input-group";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+} from "../../ui/components/input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/components/tabs";
 import { DotFace } from "../dot-face";
 import { type FixGuide, ollamaParallelFix } from "../ollama-fix";
 import { Tipped } from "../tipped";

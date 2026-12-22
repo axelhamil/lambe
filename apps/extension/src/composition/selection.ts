@@ -5,9 +5,7 @@ import {
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
-import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import { pageGroundAt } from "../dot/page-ground";
 import { t } from "../i18n/t";
@@ -20,7 +18,6 @@ import {
   type SelectionCard,
   type SelectionCardDeps,
 } from "../selection/selection-card";
-import selectionCardCss from "../selection/selection-card.css?raw";
 import type { SettingsStore } from "../settings/settings-store";
 
 export interface SelectionDeps {
@@ -33,28 +30,17 @@ export interface SelectionDeps {
 
 type CardEvents = Pick<SelectionCardDeps, "retry" | "openSettings" | "onClose">;
 
-async function mountCard(ctx: ContentScriptContext, events: CardEvents): Promise<SelectionCard> {
-  const ui = await createShadowRootUi<SelectionCard>(ctx, {
-    name: "lambe-card",
-    css: [paletteCss, selectionCardCss].join("\n"),
-    mode: "open",
-    position: "inline",
-    anchor: () => document.documentElement,
-    onMount: (_container, shadow) =>
-      mountSelectionCard(shadow, {
-        ...events,
-        text: catalogUiText,
-        groundAt: pageGroundAt,
-        copy: copyText,
-      }),
-    onRemove: (card) => card?.destroy(),
+function mountCard(ctx: ContentScriptContext, events: CardEvents): SelectionCard {
+  const card = mountSelectionCard({
+    ...events,
+    text: catalogUiText,
+    groundAt: pageGroundAt,
+    copy: copyText,
   });
 
-  ui.mount();
+  ctx.onInvalidated(card.destroy);
 
-  if (ui.mounted === undefined) throw new Error("The selection card did not mount.");
-
-  return ui.mounted;
+  return card;
 }
 
 function chosenText(sent: string | undefined): SelectedText | string {
@@ -74,7 +60,7 @@ export function selectionTranslator(
   deps: SelectionDeps,
 ): (sent?: string) => Promise<void> {
   const translator = new PortBatchTranslator(connectWorker);
-  let card: Promise<SelectionCard> | undefined;
+  let card: SelectionCard | undefined;
   let current: SelectionTranslation | undefined;
 
   const stop = (): void => {
@@ -97,7 +83,7 @@ export function selectionTranslator(
 
     card ??= mountCard(ctx, events);
 
-    const shown = await card;
+    const shown = card;
     const language = { code: target.value, name };
 
     if (typeof chosen === "string") {

@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import { FieldGroup } from "./components/ui/field";
+import { FieldGroup } from "../ui/components/field";
 
 export interface SettingsGroupProps {
   title: string;

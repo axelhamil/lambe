@@ -20,7 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "./components/ui/sidebar";
+} from "../ui/components/sidebar";
 import { LambeGlyph } from "./lambe-glyph";
 import { hashOf, NAV_GROUPS, SECTION_NAME, type SectionId } from "./section-model";
 import { Tipped } from "./tipped";

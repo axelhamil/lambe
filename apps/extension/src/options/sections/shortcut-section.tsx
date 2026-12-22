@@ -1,10 +1,10 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { t } from "../../i18n/t";
-import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
-import { Kbd, KbdGroup } from "../components/ui/kbd";
-import { Skeleton } from "../components/ui/skeleton";
+import { Badge } from "../../ui/components/badge";
+import { Button } from "../../ui/components/button";
+import { Kbd, KbdGroup } from "../../ui/components/kbd";
+import { Skeleton } from "../../ui/components/skeleton";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { PassageKeyGroup } from "./passage-key-group";

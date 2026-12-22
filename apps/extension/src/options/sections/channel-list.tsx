@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { t } from "../../i18n/t";
 import type { StartChannel } from "../../settings/caption-start";
-import { FieldDescription } from "../components/ui/field";
-import { Input } from "../components/ui/input";
+import { FieldDescription } from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
 import { RemoveButton } from "../remove-button";
 import { SettingRow } from "../setting-row";
 import { channelLabel, matchingChannels, SEARCH_FROM } from "./channel-list-model";

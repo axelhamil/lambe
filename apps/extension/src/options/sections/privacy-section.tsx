@@ -1,6 +1,6 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { t } from "../../i18n/t";
-import { Button } from "../components/ui/button";
+import { Button } from "../../ui/components/button";
 import { ConfirmAction } from "../confirm-action";
 import { PRIVACY_POLICY_URL } from "../project-links";
 import { toastSaved } from "../saved-toast";

@@ -5,7 +5,7 @@ import {
   FieldDescription,
   FieldLabel,
   FieldTitle,
-} from "./components/ui/field";
+} from "../ui/components/field";
 
 export interface SettingRowProps {
   label: string;

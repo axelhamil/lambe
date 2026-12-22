@@ -2,10 +2,10 @@ import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-h
 import { RotateCcwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { t } from "../../i18n/t";
-import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
-import { Field, FieldDescription } from "../components/ui/field";
-import { Textarea } from "../components/ui/textarea";
+import { Badge } from "../../ui/components/badge";
+import { Button } from "../../ui/components/button";
+import { Field, FieldDescription } from "../../ui/components/field";
+import { Textarea } from "../../ui/components/textarea";
 import { toastSaved } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";

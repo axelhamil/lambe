@@ -1,7 +1,7 @@
 import { t } from "../i18n/t";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "../ui/components/sidebar";
+import { Toaster } from "../ui/components/sonner";
 import { AppSidebar } from "./app-sidebar";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "./components/ui/sidebar";
-import { Toaster } from "./components/ui/sonner";
 import { LambeGlyph } from "./lambe-glyph";
 import { Onboarding } from "./onboarding";
 import { SECTION_NAME, SECTION_SUMMARY, type SectionId, sectionFromHash } from "./section-model";

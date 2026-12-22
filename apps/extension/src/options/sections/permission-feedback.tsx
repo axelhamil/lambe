@@ -2,8 +2,8 @@ import { Option } from "@lambe/kernel/option";
 import { InfoIcon, ShieldAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n/t";
-import { Alert, AlertDescription } from "../components/ui/alert";
-import { Button } from "../components/ui/button";
+import { Alert, AlertDescription } from "../../ui/components/alert";
+import { Button } from "../../ui/components/button";
 import {
   Item,
   ItemActions,
@@ -11,7 +11,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
-} from "../components/ui/item";
+} from "../../ui/components/item";
 import { toastResult } from "../saved-toast";
 import { type Change, changeNoticeOf } from "./permission-change";
 

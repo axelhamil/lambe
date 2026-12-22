@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
+import { installPanels, removePanels, settled } from "../panels/testing/install-panels";
 import { type CardSelection, mountSelectionCard, type SelectionCard } from "./selection-card";
-
-let host: HTMLElement;
-
-let shadow: ShadowRoot;
 
 let card: SelectionCard;
 
@@ -23,26 +20,31 @@ const selection: CardSelection = {
   box: () => ({ left: 0, top: 0, bottom: 0 }),
 };
 
+const find = <T extends Element = HTMLElement>(selector: string): T[] => [
+  ...(document.querySelector("lambe-card")?.shadowRoot?.querySelectorAll<T>(selector) ?? []),
+];
+
 const labels = (): (string | null)[] =>
-  [...shadow.querySelectorAll(".card-actions button")].map((button) => button.textContent);
+  find("[data-slot=card-footer] button").map((button) => button.textContent);
 
 const press = (label: string): void =>
-  [...shadow.querySelectorAll<HTMLButtonElement>("button")]
+  find("button")
     .find(({ textContent }) => textContent === label)
     ?.click();
 
-const isOpen = (): boolean => shadow.querySelector<HTMLElement>(".card")?.hidden === false;
+const status = (): string | null | undefined => find("[role=status]")[0]?.textContent;
+
+const isOpen = (): boolean => find("[role=dialog]").length > 0;
 
 beforeEach(() => {
   mock.clearAllMocks();
-  host = document.createElement("div");
-  document.body.replaceChildren(host);
-  shadow = host.attachShadow({ mode: "open" });
-  card = mountSelectionCard(shadow, deps);
+  installPanels();
+  card = mountSelectionCard(deps);
 });
 
 afterEach(() => {
   card.destroy();
+  removePanels();
   document.body.replaceChildren();
 });
 
@@ -64,11 +66,10 @@ describe("selection card", () => {
     card.open({ ...selection, replace: async () => false });
     card.render({ kind: "translated", text: "Bonjour", untranslated: 0 });
     press("<card.replace>");
-    await Promise.resolve();
-    await Promise.resolve();
+    await settled();
 
     expect(isOpen()).toBe(true);
-    expect(shadow.querySelector("[role=status]")?.textContent).toBe("<card.replaceFailed>");
+    expect(status()).toBe("<card.replaceFailed>");
   });
 
   test("escape_closes_the_card_and_not_what_is_behind_it", () => {
@@ -95,14 +96,16 @@ describe("selection card", () => {
     expect(labels()).toEqual(["<failure.settings>", "<failure.retry>"]);
   });
 
-  test("the_translation_is_announced_once_complete", () => {
+  test("the_translation_is_announced_once_complete", async () => {
     card.open(selection);
     card.render({ kind: "translating", text: "Bon" });
-    const writing = shadow.querySelector("[role=status]")?.textContent;
+    await settled();
+    const writing = status();
     card.render({ kind: "translated", text: "Bonjour", untranslated: 0 });
+    await settled();
 
     expect(writing).toBe("<card.translating>");
-    expect(shadow.querySelector("[role=status]")?.textContent?.trim()).toBe("Bonjour");
+    expect(status()).toBe("Bonjour");
   });
 
   test("a_text_already_in_the_language_does_not_leave_the_card_busy", () => {
@@ -110,6 +113,6 @@ describe("selection card", () => {
     card.render({ kind: "translating", text: "" });
     card.render({ kind: "nothing-to-translate" });
 
-    expect(shadow.querySelector("[aria-busy=true]")).toBeNull();
+    expect(find("[aria-busy=true]")).toEqual([]);
   });
 });

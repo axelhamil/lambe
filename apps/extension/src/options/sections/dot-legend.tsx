@@ -1,6 +1,6 @@
 import type { DotStatus } from "../../dot/dot-state";
 import { t } from "../../i18n/t";
-import { Field, FieldContent, FieldDescription, FieldTitle } from "../components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldTitle } from "../../ui/components/field";
 import { DotFace } from "../dot-face";
 
 const LEGEND: DotStatus[] = ["rest", "busy", "on", "partial", "error", "unavailable"];

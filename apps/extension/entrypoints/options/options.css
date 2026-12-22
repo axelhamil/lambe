@@ -8,6 +8,7 @@
 @import "../../src/dot/dot-face.css";
 
 @source "../../src/options";
+@source "../../src/ui";
 
 :root {
   --radius: 0.5rem;

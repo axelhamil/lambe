@@ -4,7 +4,7 @@ import { SecretsStore } from "../../settings/secrets-store";
 import { defaultSettings } from "../../settings/settings";
 import { SettingsStore } from "../../settings/settings-store";
 import { fakeStorageArea } from "../../settings/testing/fake-storage-area";
-import { TooltipProvider } from "../components/ui/tooltip";
+import { TooltipProvider } from "../../ui/components/tooltip";
 import { SettingsProvider } from "../use-settings";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

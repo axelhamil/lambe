@@ -7,8 +7,8 @@ import {
   StorageTranslationCache,
 } from "../../adapters/chrome/storage-translation-cache";
 import { t } from "../../i18n/t";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Skeleton } from "../components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
+import { Skeleton } from "../../ui/components/skeleton";
 import { ConfirmAction } from "../confirm-action";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
