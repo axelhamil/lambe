@@ -166,7 +166,7 @@ Lambë a des consignes adaptées aux modèles TranslateGemma ; les autres modèl
   Environment="OLLAMA_NUM_PARALLEL=4"
   ```
 
-Chaque demande de plus prend de la mémoire. Si le modèle ne tient plus dans votre carte graphique (`ollama ps` montre un partage), mettez `2` au lieu de `4`.
+Chaque demande de plus prend de la mémoire. Si le modèle ne tient plus dans votre carte graphique (`ollama ps` montre un partage), mettez `2` au lieu de `4`. Au-delà de `4`, aucun gain sur une RTX 5070 Ti : voir [les mesures](usage.fr.md#facultatif--requêtes-en-parallèle).
 
 **Mémoire insuffisante, ou l'ordinateur se fige.** Le modèle est trop gros pour votre RAM ou votre mémoire graphique. Fermez d'autres programmes ou passez à `translategemma:4b`.
 

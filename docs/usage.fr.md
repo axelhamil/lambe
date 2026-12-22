@@ -91,6 +91,8 @@ Rien n'est requis en dehors d'`OLLAMA_ORIGINS`. Lambë garde une requête en att
 
 Sur une RTX 5070 Ti, avec `translategemma:12b` et 4 emplacements, 120 blocs ont pris 10,4 s et le premier 0,52 s (médiane de 3 passages), pour 10,3 Go de mémoire vidéo.
 
+Davantage d'emplacements n'apporte rien sur cette carte. Sur 7 pages, 3 passages chacune, le dernier texte principal de l'écran arrive en moyenne après 2,0 s avec 4 emplacements (1,8 à 2,2 s d'un passage à l'autre), 2,0 s avec 6 (1,9 à 2,2 s) et 2,2 s avec 8 (2,0 à 2,4 s), alors que le modèle passe de 11 à 12 puis 13 Go. Gardez 4.
+
 ### Mémoire du modèle
 
 Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_alive`), pour qu'il reste prêt pendant que vous lisez ou regardez. Quand la dernière page ou vidéo traduite est éteinte, fermée ou quittée, Lambë réduit ce délai à environ 1 minute, puis Ollama libère la mémoire. Rallumez une traduction dans cette minute et le modèle reste en place, sans rechargement. Si le navigateur se ferme d'un coup, les 5 minutes s'appliquent.

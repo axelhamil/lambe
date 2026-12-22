@@ -91,6 +91,8 @@ Nothing beyond `OLLAMA_ORIGINS` is required. Lambë keeps one request queued ahe
 
 On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s and the first one 0.52 s (median of 3 runs), for 10.3 GB of graphics memory.
 
+More slots did not help on that card. On 7 pages, 3 runs each, the last main text on the screen came after 2.0 s on average with 4 slots (1.8 to 2.2 s from one run to the next), 2.0 s with 6 (1.9 to 2.2 s) and 2.2 s with 8 (2.0 to 2.4 s), while the model grew from 11 to 12 and 13 GB. Keep 4.
+
 ### Model memory
 
 Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.

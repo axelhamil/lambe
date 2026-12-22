@@ -166,7 +166,7 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
   Environment="OLLAMA_NUM_PARALLEL=4"
   ```
 
-Each extra request needs more memory. If the model no longer fits on your graphics card (`ollama ps` shows a split), use `2` instead of `4`.
+Each extra request needs more memory. If the model no longer fits on your graphics card (`ollama ps` shows a split), use `2` instead of `4`. More than `4` brought no gain on an RTX 5070 Ti: see [the figures](usage.md#optional-parallel-requests).
 
 **Out of memory, or the computer freezes.** The model is too large for your RAM or graphics memory. Close other programs or switch to `translategemma:4b`.
 
