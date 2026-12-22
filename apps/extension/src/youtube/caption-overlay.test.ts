@@ -153,7 +153,7 @@ describe("caption overlay", () => {
 
     expect(controlsLift()).toBe("120px");
     expect(host().shadowRoot?.querySelector("style")?.textContent).toMatch(
-      /:host\(\[data-controls="shown"\]\) \.captions \{\s*bottom: min\([^;]*var\(--lambe-controls-lift, 0px\)/,
+      /:host\(\[data-controls="shown"\]\) \.captions \{\s*--lambe-caption-clearance: max\([^;]*var\(--lambe-controls-lift, 0px\)/,
     );
 
     overlay.destroy();

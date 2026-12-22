@@ -118,7 +118,7 @@ You need Chrome 130 or newer (or a Chromium browser on the same base, such as Br
 | Provider | Ollama or OpenAI-compatible, base URL, model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
 | Translation | The target language, by default the browser language |
 | Sites | Show the side tab on every site, and per site rules: translate automatically, hide the side tab |
-| YouTube | Translated captions in the player, their text size and their background |
+| YouTube | Translated captions in the player, their text size and their background; their place is set in the player |
 | Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |
 | Cache | Size of the translations kept on the device, and a clear button |
 | Shortcut | The current binding of the toggle command (default `Alt+L`) and a link to change it |
@@ -153,6 +153,8 @@ Nothing else is required. Lambë keeps one request queued ahead of the one strea
 YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
 
 Right click the button, or use the arrow beside it, to set the text size and the background of the captions. The choice shows at once, is remembered and applies to every open tab.
+
+Drag the captions anywhere in the player: the place is remembered as a share of the player, so it holds in the default view, theater mode and fullscreen, and they still move out of the way of the controls. Double click them to put them back. The same panel moves them with the arrow keys and has a **Reset** button once they have moved.
 
 ## Privacy and permissions
 

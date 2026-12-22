@@ -9,11 +9,14 @@ import {
   DEFAULT_CAPTION_STYLE,
 } from "../settings/caption-style";
 import panelCss from "./caption-panel.css?raw";
+import type { Direction } from "./caption-place";
 import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
 
 export interface CaptionPanelEvents {
   onChange(change: Partial<CaptionStyle>): void;
   onToggle(open: boolean): void;
+  onNudge(direction: Direction): void;
+  onHome(): void;
 }
 
 export interface CaptionPanel {
@@ -33,7 +36,20 @@ interface Setting<T extends string> {
   select(value: T): void;
 }
 
+interface Mover {
+  row: HTMLElement;
+  showReset(moved: boolean): void;
+}
+
 const SIZE_FACE = "A";
+const SVG_NS = "http://www.w3.org/2000/svg";
+const ARROW_PATH = "M12 19V5M6 11l6-6 6 6";
+const ARROWS: { direction: Direction; key: string; label: MessageKey }[] = [
+  { direction: "left", key: "ArrowLeft", label: "youtube.position.left" },
+  { direction: "up", key: "ArrowUp", label: "youtube.position.up" },
+  { direction: "down", key: "ArrowDown", label: "youtube.position.down" },
+  { direction: "right", key: "ArrowRight", label: "youtube.position.right" },
+];
 const OWN_EVENTS = [
   "keyup",
   "keypress",
@@ -91,6 +107,74 @@ function createSetting<T extends string>(
   };
 }
 
+function createArrow(doc: Document): SVGElement {
+  const icon = doc.createElementNS(SVG_NS, "svg");
+  const path = doc.createElementNS(SVG_NS, "path");
+
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ARROW_PATH);
+  icon.append(path);
+
+  return icon;
+}
+
+function createMover(
+  doc: Document,
+  text: UiText,
+  events: Pick<CaptionPanelEvents, "onNudge" | "onHome">,
+): Mover {
+  const row = doc.createElement("div");
+  const name = doc.createElement("span");
+  const reset = doc.createElement("button");
+  const group = doc.createElement("div");
+  const label = text.translate("youtube.position.label");
+  const arrows = ARROWS.map(({ direction, key, label: arrowLabel }) => {
+    const button = doc.createElement("button");
+
+    button.type = "button";
+    button.className = "step";
+    button.dataset.direction = direction;
+    button.setAttribute("aria-label", text.translate(arrowLabel));
+    button.append(createArrow(doc));
+    button.addEventListener("click", () => events.onNudge(direction));
+
+    return { direction, key, button };
+  });
+
+  row.className = "setting";
+  name.textContent = label;
+  reset.type = "button";
+  reset.className = "step reset";
+  reset.textContent = text.translate("youtube.position.reset");
+  reset.hidden = true;
+  reset.addEventListener("click", () => {
+    arrows[0]?.button.focus();
+    events.onHome();
+  });
+  group.className = "steps";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  group.addEventListener("keydown", (event) => {
+    const arrow = arrows.find(({ key }) => key === event.key);
+
+    if (arrow === undefined) return;
+
+    event.preventDefault();
+    arrow.button.focus();
+    events.onNudge(arrow.direction);
+  });
+  group.append(...arrows.map(({ button }) => button));
+  row.append(name, reset, group);
+
+  return {
+    row,
+    showReset(moved) {
+      reset.hidden = !moved;
+    },
+  };
+}
+
 function isOnTheVideo(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
 
@@ -131,18 +215,19 @@ export function mountCaptionPanel(
     named(CAPTION_BACKGROUNDS, CAPTION_BACKGROUND_LABEL),
     (value) => events.onChange({ background: value }),
   );
+  const mover = createMover(doc, text, events);
   let opener: HTMLElement | undefined;
   let listeners: AbortController | undefined;
 
   style.textContent = panelCss;
   settings.className = "settings";
-  settings.append(size.row, background.row);
+  settings.append(size.row, background.row, mover.row);
   root.append(style, settings);
   host.setAttribute("role", "dialog");
   host.setAttribute("aria-label", text.translate("youtube.style"));
 
   const tabStops = (): HTMLElement[] => [
-    ...settings.querySelectorAll<HTMLElement>("input:checked, button"),
+    ...settings.querySelectorAll<HTMLElement>("input:checked, button:not([hidden])"),
   ];
 
   const close = (returnFocus: boolean): void => {
@@ -221,6 +306,7 @@ export function mountCaptionPanel(
   const render = (next: CaptionStyle): void => {
     size.select(next.size);
     background.select(next.background);
+    mover.showReset(next.place !== undefined);
   };
 
   render(DEFAULT_CAPTION_STYLE);

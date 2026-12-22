@@ -118,7 +118,7 @@ Il vous faut Chrome 130 ou plus récent (ou un navigateur Chromium de même base
 | Fournisseur | Ollama ou compatible OpenAI, URL de base, modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
 | Traduction | La langue cible, par défaut celle du navigateur |
 | Sites | La languette sur tous les sites, et des règles par site : traduction automatique, languette masquée |
-| YouTube | Les sous-titres traduits dans le lecteur, la taille de leur texte et leur fond |
+| YouTube | Les sous-titres traduits dans le lecteur, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Prompt | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |
 | Cache | La taille des traductions gardées sur l'appareil, et un bouton pour le vider |
 | Raccourci | La touche actuelle de la commande de bascule (`Alt+L` par défaut) et un lien pour la changer |
@@ -153,6 +153,8 @@ Rien d'autre n'est requis. Lambë garde une requête en attente derrière celle 
 YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://www.youtube.com/*` compris, quand vous acceptez sur l'écran d'accueil, ou plus tard depuis le réglage YouTube. Sur une page de vidéo, Lambë ajoute alors un bouton aux commandes du lecteur, à gauche du bouton des sous-titres. Un clic affiche les sous-titres traduits dans la langue cible, avec le style de ceux de YouTube ; les sous-titres natifs sont masqués, et activés s'ils étaient coupés. Un nouveau clic rétablit les sous-titres natifs tels que vous les aviez, sans requête ; encore un et la traduction revient, sans requête non plus. Couper les sous-titres dans le lecteur coupe aussi Lambë. Lambë lit la piste que le lecteur charge lui-même et ne demande au modèle que quelques phrases d'avance sur la tête de lecture : l'avance rapide et la navigation dans YouTube marchent sans rechargement. Une piste déjà dans la langue cible s'affiche telle quelle, sans requête.
 
 Un clic droit sur le bouton, ou la flèche à côté, règle la taille du texte et le fond des sous-titres. Le choix se voit aussitôt, est retenu et s'applique à tous les onglets ouverts.
+
+Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est retenue en proportion du lecteur, donc valable en vue normale, en mode cinéma et en plein écran, et ils s'écartent toujours des commandes. Un double clic les remet à leur place d'origine. Le même panneau les déplace avec les flèches du clavier et propose **Rétablir** dès qu'ils ont bougé.
 
 ## Confidentialité et autorisations
 

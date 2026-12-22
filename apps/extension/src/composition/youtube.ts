@@ -7,9 +7,9 @@ import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
 import { catalogUiText } from "../i18n/ui-text";
 import { createLogger, debugSetting } from "../logging/logger";
 import { connectWorker } from "../messaging/connect-worker";
-import type { CaptionStyle } from "../settings/caption-style";
+import type { CaptionPlace, CaptionStyle } from "../settings/caption-style";
 import { SettingsStore } from "../settings/settings-store";
-import { mountCaptionOverlay } from "../youtube/caption-overlay";
+import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-overlay";
 import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
 import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
 import { followSettings } from "./follow-settings";
@@ -18,15 +18,20 @@ import { invalidateWhenOrphaned } from "./orphan-watch";
 interface YoutubeApp {
   captions: CaptionTranslationService;
   translator: PortBatchTranslator;
+  overlay: CaptionOverlay;
   restyle(change: Partial<CaptionStyle>): Promise<void>;
   release(): void;
 }
 
-async function buildApp(button: PlayerButton, panel: CaptionPanel): Promise<YoutubeApp> {
+async function buildApp(
+  button: PlayerButton,
+  panel: CaptionPanel,
+  onMove: (place: CaptionPlace | undefined) => void,
+): Promise<YoutubeApp> {
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
-  const overlay = mountCaptionOverlay(document, catalogUiText);
+  const overlay = mountCaptionOverlay(document, catalogUiText, onMove);
   const captions = new CaptionTranslationService({
     surface: new YoutubePlayerSurface({
       doc: document,
@@ -59,6 +64,7 @@ async function buildApp(button: PlayerButton, panel: CaptionPanel): Promise<Yout
   return {
     captions,
     translator,
+    overlay,
     async restyle(change) {
       const saved = await store.update((current) => ({
         ...current,
@@ -82,7 +88,12 @@ export function startYoutube(ctx: ContentScriptContext): void {
 
   const panel = mountCaptionPanel(
     document,
-    { onChange: (change) => restyle(change), onToggle: (open) => button.showStyleOpen(open) },
+    {
+      onChange: (change) => restyle(change),
+      onToggle: (open) => button.showStyleOpen(open),
+      onNudge: (direction) => move((overlay) => overlay.nudge(direction)),
+      onHome: () => move((overlay) => overlay.goHome()),
+    },
     catalogUiText,
   );
   const button = mountPlayerButton(
@@ -90,11 +101,16 @@ export function startYoutube(ctx: ContentScriptContext): void {
     { onToggle: () => toggle(), onStyle: (opener) => panel.toggle(opener) },
     catalogUiText,
   );
-  const app = buildApp(button, panel);
+  const app = buildApp(button, panel, (place) => restyle({ place }));
   const restyle = (change: Partial<CaptionStyle>): void => {
     void app
       .then((started) => started.restyle(change))
       .catch((cause: unknown) => console.error("Lambë could not change the style.", cause));
+  };
+  const move = (change: (overlay: CaptionOverlay) => void): void => {
+    void app
+      .then(({ overlay }) => change(overlay))
+      .catch((cause: unknown) => console.error("Lambë could not move the captions.", cause));
   };
   const toggle = (): void => {
     void app

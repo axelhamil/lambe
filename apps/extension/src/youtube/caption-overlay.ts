@@ -3,13 +3,21 @@ import type { ViewState } from "@lambe/translation/application/view-state";
 import { activeLines, type CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import type { UiText } from "../i18n/ui-text";
-import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
+import {
+  type CaptionPlace,
+  type CaptionStyle,
+  DEFAULT_CAPTION_STYLE,
+} from "../settings/caption-style";
+import { mountCaptionMover } from "./caption-mover";
 import overlayCss from "./caption-overlay.css?raw";
+import type { Direction } from "./caption-place";
 import { CAPTION_PANEL_TAG, captionsLift } from "./controls-lift";
 
 export interface CaptionOverlay extends CaptionDisplay {
   restyle(style: CaptionStyle): void;
   follow(state: ViewState): void;
+  nudge(direction: Direction): void;
+  goHome(): void;
   destroy(): void;
 }
 
@@ -25,7 +33,11 @@ const LIFT_PROPERTY = "--lambe-controls-lift";
 const FIT_PROPERTY = "--lambe-caption-fit";
 const WIDEST_SHARE = 0.98;
 
-export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay {
+export function mountCaptionOverlay(
+  doc: Document,
+  text: UiText,
+  onMove?: (place: CaptionPlace | undefined) => void,
+): CaptionOverlay {
   const host = doc.createElement(HOST_TAG);
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
@@ -70,10 +82,16 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
     if (width > room) host.style.setProperty(FIT_PROPERTY, `${room / width}`);
   };
 
-  const restyle = ({ size, background }: CaptionStyle): void => {
+  const mover = mountCaptionMover(host, box, {
+    onMove: (place) => onMove?.(place),
+    onClick: (event) => video()?.dispatchEvent(new PointerEvent("click", event)),
+  });
+
+  const restyle = ({ size, background, place }: CaptionStyle): void => {
     host.setAttribute("data-size", size);
     host.setAttribute("data-background", background);
     fit();
+    mover.show(place);
   };
 
   const mirror = (player: Element): void => {
@@ -188,7 +206,10 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
       translating = state.kind === "translating";
       render();
     },
+    nudge: mover.nudge,
+    goHome: mover.reset,
     destroy() {
+      mover.destroy();
       stopLoop();
       binding?.release();
       binding = undefined;
