@@ -24,6 +24,9 @@ import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
 import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
+import { type Point, watchPassageHold } from "../passage/passage-hold";
+import { mountPassageMarks } from "../passage/passage-marks";
+import passageMarksCss from "../passage/passage-marks.css?raw";
 import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
 import { menuActions } from "./menu-actions";
@@ -42,14 +45,16 @@ function blockIds(): () => BlockId {
 
 interface ContentApp {
   page: PageTranslationService;
+  surface: DomPageSurface;
   translator: PortBatchTranslator;
 }
 
 async function buildApp(store: SettingsStore): Promise<ContentApp> {
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
+  const surface = new DomPageSurface({ doc: document, window, ids: blockIds() });
   const service = new PageTranslationService({
-    surface: new DomPageSurface({ doc: document, window, ids: blockIds() }),
+    surface,
     translator,
     capacity: translator,
     detector: new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text)),
@@ -65,7 +70,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     if (state.kind === "original") translator.close();
   });
 
-  return { page: service, translator };
+  return { page: service, surface, translator };
 }
 
 interface MountedControl {
@@ -77,23 +82,31 @@ type AppAction = (app: ContentApp) => Promise<void>;
 
 async function pageControl(
   ctx: ContentScriptContext,
-  page: PageTranslationService,
+  { page, surface }: ContentApp,
   deps: PageControlDeps,
   asked: () => boolean,
 ): Promise<PageControl> {
   const ui = await createShadowRootUi<MountedControl>(ctx, {
     name: "lambe-dot",
-    css: [paletteCss, dotFaceCss, dotCss, dotMenuCss, dotNoteCss].join("\n"),
+    css: [paletteCss, dotFaceCss, dotCss, dotMenuCss, dotNoteCss, passageMarksCss].join("\n"),
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,
     onMount: (_container, shadow) => {
       const control = mountPageControl(shadow, deps);
-      const unsubscribe = page.subscribe((state) => control.render(state, asked()));
+      const marks = mountPassageMarks(shadow, {
+        boxOf: (id) => surface.boxOf(id),
+        groundAt: deps.groundAt,
+      });
+      const stops = [
+        page.subscribe((state) => control.render(state, asked())),
+        page.followPassages((waiting) => marks.show(waiting)),
+        marks.destroy,
+      ];
 
       control.render(page.state(), asked());
 
-      return { control, unsubscribe };
+      return { control, unsubscribe: () => stops.forEach((stop) => void stop()) };
     },
     onRemove: (mounted) => {
       mounted?.unsubscribe();
@@ -207,7 +220,20 @@ export function startContent(ctx: ContentScriptContext): void {
       (cause: unknown) => console.error("Lambë could not read its settings.", cause),
     );
   };
-  const follow: AppAction = async ({ page }) => {
+  const translatePassage = (point: Point): void =>
+    run(async ({ page, surface, translator }) => {
+      await page.openPage();
+
+      const passage = surface.passageAt(point).toUndefined();
+
+      if (passage === undefined) return;
+
+      translator.warmUp();
+      page.togglePassage(passage);
+    }, "Lambë could not translate the passage.");
+  const hold = watchPassageHold((point) => withConsent(() => translatePassage(point)), ctx.signal);
+  const follow: AppAction = async (content) => {
+    const { page } = content;
     let latest: Option<PageRules> = Option.none();
     let hiding = false;
     const site = menuActions({
@@ -238,7 +264,7 @@ export function startContent(ctx: ContentScriptContext): void {
     };
     const control = await pageControl(
       ctx,
-      page,
+      content,
       {
         actions,
         menu,
@@ -260,6 +286,7 @@ export function startContent(ctx: ContentScriptContext): void {
       latest = Option.some(rules);
       page.retarget(pageTarget.unwrapOr(rules.target));
       control.place(rules.dotPlace);
+      hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
 
       if (hiding && rules.hideBubble) {

@@ -1,3 +1,4 @@
+import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type {
   PageSurface,
@@ -21,6 +22,11 @@ export interface DomPageSurfaceDeps {
   window: Window;
   ids: () => BlockId;
   observers?: WatcherPorts;
+}
+
+export interface PagePoint {
+  x: number;
+  y: number;
 }
 
 interface Arrangement {
@@ -315,6 +321,28 @@ function isLoneNumber(read: ReadBlock, text: Text): boolean {
   return [...read.groups.values()].some((group) => group === parent);
 }
 
+function boxOf(read: ReadBlock): DOMRect | undefined {
+  const parent = read.scope.find((node) => node.isConnected)?.parentNode;
+  const nodes = [...(parent?.childNodes ?? [])].filter((node) => read.scope.includes(node));
+  const [first] = nodes;
+  const last = nodes.at(-1);
+
+  if (!first || !last) return undefined;
+
+  const range = first.ownerDocument?.createRange();
+
+  range?.setStartBefore(first);
+  range?.setEndAfter(last);
+
+  return range?.getBoundingClientRect();
+}
+
+function holds(box: DOMRect | undefined, { x, y }: PagePoint): boolean {
+  if (!box) return false;
+
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
 export class DomPageSurface implements PageSurface {
   private readonly reader: BlockReader;
   private readonly reads = new Map<string, ReadBlock>();
@@ -430,6 +458,36 @@ export class DomPageSurface implements PageSurface {
         else translate(patch);
       }
     });
+  }
+
+  public showPassage(id: BlockId, view: SurfaceView): void {
+    this.watcher?.catchUp();
+
+    const patch = this.patches.get(id.value);
+
+    if (patch) this.mutate(() => (view === "original" ? restore(patch) : translate(patch)));
+  }
+
+  public passageAt(point: PagePoint): Option<BlockId> {
+    const hit = this.deps.doc.elementFromPoint(point.x, point.y);
+
+    if (!hit) return Option.none();
+
+    const container = this.reader.containerOf(hit);
+    const found = [...this.reads.values()]
+      .filter(
+        ({ scope }) =>
+          scope[0]?.parentElement === container || scope.some((node) => node.contains(hit)),
+      )
+      .find((read) => holds(boxOf(read), point));
+
+    return Option.fromNullable(found?.block.id);
+  }
+
+  public boxOf(id: BlockId): Option<DOMRect> {
+    const read = this.reads.get(id.value);
+
+    return Option.fromNullable(read && boxOf(read));
   }
 
   private takesDrafts(key: string): boolean {

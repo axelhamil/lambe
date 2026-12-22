@@ -34,6 +34,7 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 - Click the dot: translate the visible part of the page, then what you scroll to. Text that the page changes later is translated again once it has settled; text that never stops changing, such as a clock, stays in the original.
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
+- One paragraph alone: choose a key in **Shortcut** (`Ctrl`, `Shift` or `Alt`; off by default), point at a paragraph and hold the key for half a second. Hold it again to get the original back, or, on a translated page, to see one original. A short press, a shortcut that uses the key and typing do nothing.
 
 Each passage shows as soon as the model has finished its line, without waiting for the others. A long paragraph with no link or formatting fills in while the model writes it: the translation replaces the original from the start, word by word. If the request stops half way, the original comes back. With reduced motion set in your system, and in the parts of a page that a screen reader announces on its own, passages only show whole.
 

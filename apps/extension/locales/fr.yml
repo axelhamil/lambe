@@ -245,6 +245,15 @@ options:
     changeLabel: "Choisir d'autres touches"
     changeHint: "Chrome gère les raccourcis sur sa propre page, chrome://extensions/shortcuts. Vous pouvez aussi y retirer celui-ci."
     change: "Modifier le raccourci"
+    passageTitle: "Un paragraphe à la fois"
+    passageLabel: "Touche à maintenir sur un paragraphe"
+    passageHint: "Pointez un paragraphe et maintenez la touche une demi-seconde\u00a0: lui seul est traduit. Maintenez-la de nouveau pour retrouver son original. Marche là où la pastille s'affiche, et dans un onglet où vous avez déjà utilisé Lambë. Désactivé par défaut."
+    passageKey:
+      "off": "Aucune"
+      control: "Ctrl"
+      shift: "Maj"
+      alt: "Alt (Option sur Mac)"
+    passageSaved: "Touche pour un paragraphe enregistrée."
   privacy:
     dataTitle: "Ce qui quitte votre navigateur"
     consentTitle: "Votre accord"

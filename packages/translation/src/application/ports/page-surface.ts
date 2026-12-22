@@ -22,4 +22,5 @@ export interface PageSurface {
   draft(translation: BlockTranslation): void;
   revert(id: BlockId): void;
   show(view: SurfaceView): void;
+  showPassage(id: BlockId, view: SurfaceView): void;
 }

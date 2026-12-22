@@ -34,6 +34,7 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 - Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler. Un texte que la page change ensuite est retraduit dès qu'il se stabilise ; un texte qui change sans arrêt, comme une horloge, reste dans la langue d'origine.
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
+- Un seul paragraphe : choisissez une touche dans **Raccourci** (`Ctrl`, `Maj` ou `Alt` ; désactivé par défaut), pointez un paragraphe et maintenez la touche une demi-seconde. Maintenez-la de nouveau pour retrouver l'original ou, sur une page traduite, pour revoir un seul original. Une pression brève, un raccourci qui utilise la touche et la saisie ne font rien.
 
 Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les autres. Un long paragraphe sans lien ni mise en forme se remplit pendant que le modèle l'écrit : la traduction remplace l'original depuis le début, mot après mot. Si la requête s'arrête en route, l'original revient. Si votre système demande de réduire les animations, et dans les parties d'une page qu'un lecteur d'écran annonce de lui-même, les passages ne s'affichent qu'entiers.
 

@@ -2138,3 +2138,174 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "original" });
   });
 });
+
+const sentTexts = (translator: {
+  translate: { mock: { calls: [BatchRequest, ...unknown[]][] } };
+}) =>
+  translator.translate.mock.calls.flatMap(([request]) =>
+    request.segments.map(({ markup }) => markup),
+  );
+
+describe("one passage alone", () => {
+  const story = [paragraph("a", "Forks share code."), paragraph("b", "Branches live inside.")];
+
+  test("a_passage_is_translated_alone_on_a_page_never_translated", async () => {
+    const { service, surface, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    surface.listeners[0]?.onProximity(blockId("a"), Option.some(0));
+    surface.listeners[0]?.onProximity(blockId("b"), Option.some(0));
+    service.togglePassage(blockId("b"));
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Branches live inside."]);
+    expect([...surface.translations.keys()]).toEqual(["b"]);
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_passage_goes_back_to_the_original_then_to_its_translation_without_a_request", async () => {
+    const { service, surface, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    service.togglePassage(blockId("a"));
+    const back = surface.passageViews.get("a");
+    service.togglePassage(blockId("a"));
+
+    expect({ back, again: surface.passageViews.get("a") }).toEqual({
+      back: "original",
+      again: "translated",
+    });
+    expect(translator.translate).toHaveBeenCalledTimes(1);
+  });
+
+  test("on_a_translated_page_a_passage_shows_its_original_and_the_page_stays_translated", async () => {
+    const { service, surface, near } = setup({ blocks: story });
+
+    await service.toggle();
+    near("a", 0);
+    near("b", 0);
+    await service.whenIdle();
+    service.togglePassage(blockId("a"));
+
+    expect([...surface.passageViews]).toEqual([["a", "original"]]);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("the_page_is_translated_after_a_passage_without_sending_it_again", async () => {
+    const { service, translator, near } = setup({ blocks: story });
+
+    await service.openPage();
+    near("a", 0);
+    near("b", 0);
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Forks share code.", "Branches live inside."]);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_passage_that_scrolls_away_is_still_translated", async () => {
+    const reply = Promise.withResolvers<void>();
+    const { service, surface, near, far } = setup({
+      blocks: story,
+      translate: async (request, options) => {
+        await reply.promise;
+
+        return options?.signal?.aborted
+          ? Result.fail(requestCancelled())
+          : french(request, options);
+      },
+    });
+
+    await service.openPage();
+    near("a", 0);
+    service.togglePassage(blockId("a"));
+    await Promise.resolve();
+    await Promise.resolve();
+    far("a");
+    reply.resolve();
+    await service.whenIdle();
+
+    expect([...surface.translations.keys()]).toEqual(["a"]);
+  });
+
+  test("asking_again_while_a_passage_waits_gives_it_up", async () => {
+    const pending: BlockId[][] = [];
+    const { service, surface } = setup({
+      blocks: story,
+      translate: (_request, options) =>
+        new Promise((resolve) => {
+          options?.signal?.addEventListener("abort", () =>
+            resolve(Result.fail(requestCancelled())),
+          );
+        }),
+    });
+
+    service.followPassages((ids) => pending.push(ids));
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await new Promise((resolve) => setTimeout(resolve));
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(pending.map((ids) => ids.map(({ value }) => value))).toEqual([["a"], []]);
+    expect(surface.translations.size).toBe(0);
+  });
+
+  test("a_failed_passage_is_reported_and_the_retry_asks_for_it_alone", async () => {
+    let allowed = false;
+    const { service, surface, translator, near } = setup({
+      blocks: story,
+      translate: async (request) => (allowed ? french(request) : Result.fail(forbidden)),
+    });
+
+    await service.openPage();
+    near("a", 0);
+    near("b", 0);
+    service.togglePassage(blockId("b"));
+    await service.whenIdle();
+    const failed = service.state();
+    near("a", 1);
+    allowed = true;
+    await service.retry();
+    await service.whenIdle();
+
+    expect(failed).toEqual({ kind: "error", error: forbidden });
+    expect(sentTexts(translator)).toEqual(["Branches live inside.", "Branches live inside."]);
+    expect([...surface.translations.keys()]).toEqual(["b"]);
+    expect(service.state()).toEqual({ kind: "original" });
+  });
+
+  test("a_passage_the_model_cannot_translate_is_a_failure_to_act_on", async () => {
+    const { service } = setup({ blocks: story, translate: refusingForks });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(service.state()).toMatchObject({
+      kind: "error",
+      error: { code: "PROVIDER_BAD_RESPONSE" },
+    });
+  });
+
+  test("a_new_target_language_translates_the_passage_again", async () => {
+    const { service, translator } = setup({ blocks: story });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    service.retarget(language("de"));
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+
+    expect(translator.translate.mock.calls.map(([request]) => request.target.value)).toEqual([
+      "fr",
+      "de",
+    ]);
+  });
+});

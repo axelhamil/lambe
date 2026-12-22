@@ -2,6 +2,7 @@ import { LanguageCode } from "@lambe/translation/domain/language/value-objects/l
 import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";
 import type { DotPlace } from "../settings/dot-place";
+import type { PassageKey } from "../settings/passage-key";
 import { menuLanguages } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
@@ -14,6 +15,7 @@ export interface PageRules {
   autoTranslate: boolean;
   target: LanguageCode;
   dotPlace: DotPlace;
+  passageKey: PassageKey;
   siteRule: SiteRule;
   languages: LanguageCode[];
 }
@@ -29,6 +31,7 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
     autoTranslate: rule.autoTranslate && isConsented(settings),
     target,
     dotPlace: settings.dotPlace,
+    passageKey: settings.passageKey,
     siteRule: rule,
     languages: menuLanguages(target.value, settings.recentTargets),
   };

@@ -8,6 +8,7 @@ import type { PageSurface, SurfaceListener, SurfaceView } from "../ports/page-su
 export class InMemoryPageSurface implements PageSurface {
   public readonly listeners: SurfaceListener[] = [];
   public readonly translations = new Map<string, BlockTranslation>();
+  public readonly passageViews = new Map<string, SurfaceView>();
   public view: SurfaceView = "original";
 
   public constructor(
@@ -41,6 +42,10 @@ export class InMemoryPageSurface implements PageSurface {
 
   public revert(id: BlockId): void {
     this.translations.delete(id.value);
+  }
+
+  public showPassage(id: BlockId, view: SurfaceView): void {
+    this.passageViews.set(id.value, view);
   }
 
   public show(view: SurfaceView): void {

@@ -7,6 +7,7 @@ import { Kbd, KbdGroup } from "../components/ui/kbd";
 import { Skeleton } from "../components/ui/skeleton";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
+import { PassageKeyGroup } from "./passage-key-group";
 import { shortcutKeys, shortcutModel } from "./shortcut-model";
 
 export interface ShortcutKeysProps {
@@ -36,16 +37,22 @@ export function ShortcutSection() {
   }, [model]);
 
   return (
-    <SettingsGroup title={t("options.shortcut.everywhereTitle")}>
-      <SettingRow label={t("options.shortcut.action")} hint={t("options.shortcut.actionHint")}>
-        <ShortcutKeys shortcut={shortcut} />
-      </SettingRow>
-      <SettingRow label={t("options.shortcut.changeLabel")} hint={t("options.shortcut.changeHint")}>
-        <Button variant="outline" onClick={() => void model.openShortcutSettings()}>
-          <ExternalLinkIcon />
-          {t("options.shortcut.change")}
-        </Button>
-      </SettingRow>
-    </SettingsGroup>
+    <>
+      <SettingsGroup title={t("options.shortcut.everywhereTitle")}>
+        <SettingRow label={t("options.shortcut.action")} hint={t("options.shortcut.actionHint")}>
+          <ShortcutKeys shortcut={shortcut} />
+        </SettingRow>
+        <SettingRow
+          label={t("options.shortcut.changeLabel")}
+          hint={t("options.shortcut.changeHint")}
+        >
+          <Button variant="outline" onClick={() => void model.openShortcutSettings()}>
+            <ExternalLinkIcon />
+            {t("options.shortcut.change")}
+          </Button>
+        </SettingRow>
+      </SettingsGroup>
+      <PassageKeyGroup />
+    </>
   );
 }
