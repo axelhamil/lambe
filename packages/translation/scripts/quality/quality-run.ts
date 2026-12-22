@@ -1,0 +1,187 @@
+import { Option } from "@lambe/kernel/option";
+import { Result } from "@lambe/kernel/result";
+import {
+  BatchTranslationService,
+  type SegmentOutcome,
+} from "../../src/application/batch-translation.service";
+import type {
+  ChatReply,
+  GenerationStats,
+  TranslationProvider,
+} from "../../src/application/ports/translation-provider";
+import { decodeBatch, decodeStreamedBatch } from "../../src/domain/batch/batch-format";
+import type { PageBrief } from "../../src/domain/page/page-brief";
+import { DEFAULT_GUIDELINES } from "../../src/domain/prompt/guidelines";
+import type { ModelProfile } from "../../src/domain/prompt/model-profile";
+import type { ChatMessage, PromptAdapter } from "../../src/domain/prompt/prompt-adapter";
+import type { ProviderError } from "../../src/domain/provider/provider-error";
+import { sha256Hasher } from "../../src/infrastructure/hashing/sha256-hasher";
+import { measureSegment, sentMarkupOf } from "./measures";
+import type { QualityPage, QualitySegment, QualitySet } from "./quality-set";
+import type { ReportedSegment, RunFigures } from "./report";
+
+const SEGMENTS_PER_BATCH = 8;
+
+export interface QualityRunDeps {
+  provider: TranslationProvider;
+  profile: ModelProfile;
+  now: () => number;
+}
+
+export interface QualityRun extends RunFigures {
+  segments: ReportedSegment[];
+}
+
+interface Asked {
+  requests: number;
+  first: string | null;
+}
+
+function decoded({ text, isCut }: ChatReply, sources: string[]): Map<number, string> {
+  return isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
+}
+
+class RequestRecorder {
+  private readonly asked = new Map<string, Asked>();
+  private readonly sources = new WeakMap<ChatMessage[], string[]>();
+  private requests = 0;
+  private promptTokens = 0;
+  private outputTokens = 0;
+
+  public prompt(inner: PromptAdapter): PromptAdapter {
+    return {
+      overheadTokens: (context) => inner.overheadTokens(context),
+      build: (input) => {
+        const messages = inner.build(input);
+
+        this.sources.set(
+          messages,
+          input.segments.map(({ markup }) => markup),
+        );
+
+        return messages;
+      },
+    };
+  }
+
+  public provider(inner: TranslationProvider): TranslationProvider {
+    return {
+      id: inner.id,
+      model: inner.model,
+      chat: async (messages, options) => {
+        const reply = await inner.chat(messages, {
+          ...options,
+          onStats: (stats) => this.count(stats),
+        });
+
+        this.requests += 1;
+
+        if (reply.isSuccess) this.record(this.sources.get(messages) ?? [], reply.getValue());
+
+        return reply;
+      },
+    };
+  }
+
+  public answerOf(markup: string): Asked {
+    return this.asked.get(sentMarkupOf(markup)) ?? { requests: 0, first: null };
+  }
+
+  public figures(): Omit<RunFigures, "durationMs"> {
+    const { requests, promptTokens, outputTokens } = this;
+    const known = promptTokens + outputTokens > 0;
+
+    return { requests, tokens: known ? { prompt: promptTokens, output: outputTokens } : null };
+  }
+
+  private count({ promptTokens, outputTokens }: GenerationStats): void {
+    this.promptTokens += promptTokens;
+    this.outputTokens += outputTokens;
+  }
+
+  private record(sources: string[], reply: ChatReply): void {
+    const answers = decoded(reply, sources);
+
+    sources.forEach((source, index) => {
+      const before = this.asked.get(source);
+      const first = before === undefined ? (answers.get(index + 1) ?? null) : before.first;
+
+      this.asked.set(source, { requests: (before?.requests ?? 0) + 1, first });
+    });
+  }
+}
+
+function briefOf({ host, title, description, headings }: QualityPage, set: QualitySet): PageBrief {
+  return {
+    kind: "page",
+    host,
+    url: `https://${host}/`,
+    title,
+    description,
+    headings,
+    sourceLanguage: Option.some(set.source),
+  };
+}
+
+function reportedSegment(
+  segment: QualitySegment,
+  outcome: SegmentOutcome | undefined,
+  { requests, first }: Asked,
+  set: QualitySet,
+): ReportedSegment {
+  const final = outcome?.status === "translated" ? outcome.markup : null;
+  const failure = outcome?.status === "failed" ? outcome.code : null;
+
+  return {
+    id: segment.id,
+    source: segment.markup,
+    first,
+    final,
+    failure,
+    measures: measureSegment(segment, { requests, first, final }, set.target),
+  };
+}
+
+export async function runQualitySet(
+  set: QualitySet,
+  { provider, profile, now }: QualityRunDeps,
+): Promise<Result<QualityRun, ProviderError>> {
+  const recorder = new RequestRecorder();
+  const translator = new BatchTranslationService({
+    provider: recorder.provider(provider),
+    cache: { getMany: async () => new Map(), setMany: async () => undefined },
+    hasher: sha256Hasher,
+    prompt: recorder.prompt(profile.prompt),
+    contextTokens: profile.contextTokens,
+    maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
+    guidelines: DEFAULT_GUIDELINES,
+  });
+  const segments: ReportedSegment[] = [];
+  const startedAt = now();
+
+  for (const page of set.pages) {
+    const translated = await translator.translate({
+      segments: page.segments.map(({ id, markup }) => ({ id, markup })),
+      source: Option.some(set.source),
+      target: set.target,
+      brief: briefOf(page, set),
+      cachePolicy: "refresh",
+    });
+
+    if (translated.isFailure) return Result.fail(translated.getError());
+
+    const outcomes = new Map(translated.getValue().map((outcome) => [outcome.id, outcome]));
+
+    for (const segment of page.segments) {
+      const asked = recorder.answerOf(segment.markup);
+
+      segments.push(reportedSegment(segment, outcomes.get(segment.id), asked, set));
+    }
+  }
+
+  return Result.ok({
+    ...recorder.figures(),
+    durationMs: Math.round(now() - startedAt),
+    segments,
+  });
+}
