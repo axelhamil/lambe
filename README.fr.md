@@ -22,7 +22,7 @@
 <p align="center"><sub>Démonstration : la vraie extension sur une page locale qui imite le lecteur, avec des traductions préparées. Les autres captures sont faites de la même façon, avec l'interface en anglais.</sub></p>
 
 > [!NOTE]
-> Lambë est en `0.x` : chaque release est une préversion, et son comportement peut encore changer. Elle n'est pas encore sur le Chrome Web Store : on l'[installe depuis un zip](#installer).
+> Lambë est en `0.x` : chaque release est une préversion, et son comportement peut encore changer. Elle n'est pas sur le Chrome Web Store : on l'[installe depuis un zip](#installer).
 
 ## Ce qu'elle fait
 
@@ -84,7 +84,7 @@ Chaque geste, touche et réglage est décrit dans le [guide d'utilisation](docs/
 
 Il vous faut Chrome 130 ou plus récent, ou un navigateur Chromium de même base comme Brave.
 
-1. Ouvrez les [releases](https://github.com/axelhamil/lambe/releases) et téléchargez le fichier qui finit par `-chrome.zip`, pas `-chrome-store.zip`.
+1. Ouvrez les [releases](https://github.com/axelhamil/lambe/releases) et téléchargez le fichier qui finit par `-chrome.zip`.
 2. Décompressez-le dans un dossier que vous garderez : Chrome y lit l'extension.
 3. Ouvrez `chrome://extensions` et activez le **mode développeur**.
 4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé.

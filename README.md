@@ -22,7 +22,7 @@
 <p align="center"><sub>Demonstration: the real extension on a local page that imitates the player, with prepared translations. The other screenshots are made the same way.</sub></p>
 
 > [!NOTE]
-> Lambë is in `0.x`: every release is a pre-release, and behavior may still change. It is not on the Chrome Web Store yet, so you [install it from a zip](#install).
+> Lambë is in `0.x`: every release is a pre-release, and behavior may still change. It is not on the Chrome Web Store: you [install it from a zip](#install).
 
 ## What it does
 
@@ -84,7 +84,7 @@ Every gesture, key and setting is described in the [usage guide](docs/usage.md).
 
 You need Chrome 130 or newer, or a Chromium browser on the same base such as Brave.
 
-1. Open the [releases](https://github.com/axelhamil/lambe/releases) and download the file that ends in `-chrome.zip`, not `-chrome-store.zip`.
+1. Open the [releases](https://github.com/axelhamil/lambe/releases) and download the file that ends in `-chrome.zip`.
 2. Unzip it in a folder you will keep: Chrome reads the extension from there.
 3. Open `chrome://extensions` and turn on **Developer mode**.
 4. Click **Load unpacked** and pick the unzipped folder.
