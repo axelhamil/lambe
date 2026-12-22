@@ -7,6 +7,7 @@ export interface CaptionLine {
   original: string;
   text: string;
   translated: boolean;
+  pending: boolean;
 }
 
 export interface RankedSentence {

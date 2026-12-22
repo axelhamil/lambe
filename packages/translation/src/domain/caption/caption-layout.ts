@@ -172,6 +172,7 @@ function spread(
     original: sentence.text,
     text: textOf(text, caption),
     translated,
+    pending: !translated,
   }));
 }
 
@@ -191,5 +192,11 @@ export function captionLines(
   originals: CaptionLine[][],
   translations: ReadonlyMap<number, TranslatedLines>,
 ): CaptionLine[] {
-  return originals.flatMap((lines, index) => translations.get(index)?.unwrapOr(lines) ?? lines);
+  return originals.flatMap((lines, index) => {
+    const settled = translations.get(index);
+
+    if (settled === undefined) return lines;
+
+    return settled.unwrapOr(lines.map((line) => ({ ...line, pending: false })));
+  });
 }

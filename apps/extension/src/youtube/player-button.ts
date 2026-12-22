@@ -2,21 +2,27 @@ import { isShowingTranslation, type ViewState } from "@lambe/translation/applica
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { GLYPH_PATH } from "../brand/glyph-path";
 import type { UiText } from "../i18n/ui-text";
+import { mountPlayerTooltip } from "./player-tooltip";
 
 export interface PlayerButton {
   render(state: ViewState): void;
+  showStyleOpen(open: boolean): void;
   destroy(): void;
+}
+
+export interface PlayerButtonEvents {
+  onToggle(): void;
+  onStyle(opener: HTMLElement): void;
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const BUTTON_CLASS = "lambe-ytp-button";
 const PULSE_CLASS = "lambe-ytp-button-pulse";
-const TOOLTIP_CLASS = "lambe-ytp-tooltip";
+const STYLE_CLASS = "lambe-ytp-style";
 const MASK_ID = "lambe-ytp-glyph-cutout";
-const TOOLTIP_GAP = 22;
-const TOOLTIP_EDGE = 12;
 const FRAME_PATH = "M3 3h18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
 const FRAME_OUTLINE_PATH = `${FRAME_PATH}M3 5v14h18V5z`;
+const ARROW_PATH = "M4 14.5l4-4 4 4";
 const GLYPH_TRANSFORM = "translate(12 12) scale(0.5) translate(-16.71 -30.57)";
 const GLYPH_STROKE_WIDTH = "1.5";
 
@@ -78,16 +84,41 @@ function createIcon(doc: Document): SVGElement {
   return icon;
 }
 
-function createButton(doc: Document, text: UiText): HTMLButtonElement {
+function createArrow(doc: Document): SVGElement {
+  const icon = svgElement(doc, "svg", {
+    width: "16",
+    height: "24",
+    viewBox: "0 0 16 24",
+    "aria-hidden": "true",
+  });
+
+  icon.append(
+    svgElement(doc, "path", {
+      d: ARROW_PATH,
+      fill: "none",
+      stroke: "white",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    }),
+  );
+
+  return icon;
+}
+
+function createButton(
+  doc: Document,
+  className: string,
+  label: string,
+  icon: SVGElement,
+): HTMLButtonElement {
   const button = doc.createElement("button");
-  const label = text.translate("youtube.button");
 
   button.type = "button";
-  button.className = `ytp-button ${BUTTON_CLASS}`;
+  button.className = `ytp-button ${className}`;
   button.setAttribute("aria-label", label);
   button.setAttribute("data-title-no-tooltip", label);
-  button.setAttribute("aria-pressed", "false");
-  button.append(createIcon(doc));
+  button.append(icon);
 
   return button;
 }
@@ -104,74 +135,75 @@ function hintOf(state: ViewState, text: UiText): string {
   return labelOf(state, text);
 }
 
-function createTooltip(doc: Document): HTMLElement {
-  const tooltip = doc.createElement("div");
-
-  tooltip.className = TOOLTIP_CLASS;
-  tooltip.hidden = true;
-  tooltip.setAttribute("aria-hidden", "true");
-
-  return tooltip;
-}
-
-export function mountPlayerButton(doc: Document, onClick: () => void, text: UiText): PlayerButton {
-  const button = createButton(doc, text);
-  const tooltip = createTooltip(doc);
+export function mountPlayerButton(
+  doc: Document,
+  events: PlayerButtonEvents,
+  text: UiText,
+): PlayerButton {
+  const styleLabel = text.translate("youtube.style");
+  const button = createButton(doc, BUTTON_CLASS, text.translate("youtube.button"), createIcon(doc));
+  const styleButton = createButton(doc, STYLE_CLASS, styleLabel, createArrow(doc));
+  const tooltip = mountPlayerTooltip(doc);
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   let hint = text.translate("youtube.button");
   let failed = false;
+  let styleOpen = false;
+  let hovered: Element | undefined;
+
+  button.setAttribute("aria-pressed", "false");
+  styleButton.setAttribute("aria-haspopup", "dialog");
+  styleButton.setAttribute("aria-expanded", "false");
 
   const place = (): void => {
     const subtitles = doc.querySelector(YOUTUBE_SELECTORS.subtitlesButton);
 
-    if (subtitles === null || subtitles.previousElementSibling === button) return;
+    if (subtitles === null) return;
 
-    subtitles.before(button);
+    if (
+      subtitles.previousElementSibling === styleButton &&
+      styleButton.previousElementSibling === button
+    )
+      return;
+
+    subtitles.before(button, styleButton);
   };
 
   const showTooltip = (): void => {
-    const player = button.closest(YOUTUBE_SELECTORS.player);
+    if (hovered === undefined || styleOpen) {
+      tooltip.hide();
 
-    if (player === null) return;
+      return;
+    }
 
-    if (tooltip.parentElement !== player) player.append(tooltip);
-
-    tooltip.textContent = hint;
-    tooltip.style.setProperty("--lambe-ytp-tooltip-left", "0px");
-
-    if (failed) tooltip.setAttribute("data-state", "error");
-    else tooltip.removeAttribute("data-state");
-
-    tooltip.hidden = false;
-
-    const frame = player.getBoundingClientRect();
-    const anchor = button.getBoundingClientRect();
-    const width = tooltip.offsetWidth;
-    const center = anchor.left + anchor.width / 2 - frame.left;
-    const left = Math.max(
-      TOOLTIP_EDGE,
-      Math.min(frame.width - width - TOOLTIP_EDGE, center - width / 2),
-    );
-
-    tooltip.style.setProperty("--lambe-ytp-tooltip-left", `${left}px`);
-    tooltip.style.setProperty(
-      "--lambe-ytp-tooltip-top",
-      `${anchor.top - frame.top - TOOLTIP_GAP - tooltip.offsetHeight}px`,
-    );
+    if (hovered === button) tooltip.show(button, hint, failed);
+    else tooltip.show(styleButton, styleLabel, false);
   };
 
-  const hideTooltip = (): void => {
-    tooltip.hidden = true;
+  const hover = (anchor: Element | undefined): void => {
+    hovered = anchor;
+    showTooltip();
+  };
+
+  const openStyle = (event: Event, opener: HTMLElement): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    events.onStyle(opener);
   };
 
   const observer = new MutationObserver(place);
 
-  button.addEventListener("click", () => onClick(), options);
-  button.addEventListener("mouseenter", showTooltip, options);
-  button.addEventListener("focus", showTooltip, options);
-  button.addEventListener("mouseleave", hideTooltip, options);
-  button.addEventListener("blur", hideTooltip, options);
+  button.addEventListener("click", () => events.onToggle(), options);
+  styleButton.addEventListener("click", (event) => openStyle(event, styleButton), options);
+
+  for (const anchor of [button, styleButton]) {
+    anchor.addEventListener("contextmenu", (event) => openStyle(event, anchor), options);
+    anchor.addEventListener("mouseenter", () => hover(anchor), options);
+    anchor.addEventListener("focus", () => hover(anchor), options);
+    anchor.addEventListener("mouseleave", () => hover(undefined), options);
+    anchor.addEventListener("blur", () => hover(undefined), options);
+  }
+
   observer.observe(doc.querySelector(YOUTUBE_SELECTORS.player) ?? doc.documentElement, {
     childList: true,
     subtree: true,
@@ -197,13 +229,19 @@ export function mountPlayerButton(doc: Document, onClick: () => void, text: UiTe
         button.removeAttribute("aria-description");
       }
 
-      if (!tooltip.hidden) showTooltip();
+      showTooltip();
+    },
+    showStyleOpen(open) {
+      styleOpen = open;
+      styleButton.setAttribute("aria-expanded", String(open));
+      showTooltip();
     },
     destroy() {
       observer.disconnect();
       listeners.abort();
       button.remove();
-      tooltip.remove();
+      styleButton.remove();
+      tooltip.destroy();
     },
   };
 }

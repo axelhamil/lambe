@@ -1,0 +1,238 @@
+import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../i18n/caption-style-labels";
+import type { MessageKey } from "../i18n/t";
+import type { UiText } from "../i18n/ui-text";
+import {
+  CAPTION_BACKGROUNDS,
+  CAPTION_SIZES,
+  type CaptionStyle,
+  DEFAULT_CAPTION_STYLE,
+} from "../settings/caption-style";
+import panelCss from "./caption-panel.css?raw";
+import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
+
+export interface CaptionPanelEvents {
+  onChange(change: Partial<CaptionStyle>): void;
+  onToggle(open: boolean): void;
+}
+
+export interface CaptionPanel {
+  toggle(opener: HTMLElement): void;
+  render(style: CaptionStyle): void;
+  destroy(): void;
+}
+
+interface Step<T extends string> {
+  value: T;
+  name: string;
+  face: string;
+}
+
+interface Setting<T extends string> {
+  row: HTMLElement;
+  select(value: T): void;
+}
+
+const SIZE_FACE = "A";
+const OWN_EVENTS = [
+  "keyup",
+  "keypress",
+  "pointerdown",
+  "mousedown",
+  "mouseup",
+  "click",
+  "dblclick",
+  "contextmenu",
+  "wheel",
+];
+const OUTSIDE_EVENTS = ["click", "contextmenu"];
+
+function createSetting<T extends string>(
+  doc: Document,
+  label: string,
+  steps: Step<T>[],
+  onChoose: (value: T) => void,
+): Setting<T> {
+  const row = doc.createElement("div");
+  const name = doc.createElement("span");
+  const group = doc.createElement("div");
+  const inputs = new Map<T, HTMLInputElement>();
+
+  row.className = "setting";
+  name.textContent = label;
+  group.className = "steps";
+  group.setAttribute("role", "radiogroup");
+  group.setAttribute("aria-label", label);
+
+  for (const step of steps) {
+    const box = doc.createElement("label");
+    const input = doc.createElement("input");
+
+    box.className = "step";
+    box.dataset.step = step.value;
+    input.type = "radio";
+    input.name = label;
+    input.setAttribute("aria-label", step.name);
+    input.addEventListener("change", () => onChoose(step.value));
+    inputs.set(step.value, input);
+    box.append(input, step.face);
+    group.append(box);
+  }
+
+  row.append(name, group);
+
+  return {
+    row,
+    select(value) {
+      const input = inputs.get(value);
+
+      if (input !== undefined) input.checked = true;
+    },
+  };
+}
+
+function isOnTheVideo(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+
+  return (
+    target.closest(YOUTUBE_SELECTORS.player) !== null &&
+    target.closest(YOUTUBE_SELECTORS.chromeBottom) === null
+  );
+}
+
+export function mountCaptionPanel(
+  doc: Document,
+  events: CaptionPanelEvents,
+  text: UiText,
+): CaptionPanel {
+  const host = doc.createElement(CAPTION_PANEL_TAG);
+  const root = host.attachShadow({ mode: "open" });
+  const style = doc.createElement("style");
+  const settings = doc.createElement("div");
+  const named = <T extends string>(
+    values: readonly T[],
+    labels: Record<T, MessageKey>,
+    face?: string,
+  ): Step<T>[] =>
+    values.map((value) => {
+      const name = text.translate(labels[value]);
+
+      return { value, name, face: face ?? name };
+    });
+  const size = createSetting(
+    doc,
+    text.translate("youtube.size.label"),
+    named(CAPTION_SIZES, CAPTION_SIZE_LABEL, SIZE_FACE),
+    (value) => events.onChange({ size: value }),
+  );
+  const background = createSetting(
+    doc,
+    text.translate("youtube.background.label"),
+    named(CAPTION_BACKGROUNDS, CAPTION_BACKGROUND_LABEL),
+    (value) => events.onChange({ background: value }),
+  );
+  let opener: HTMLElement | undefined;
+  let listeners: AbortController | undefined;
+
+  style.textContent = panelCss;
+  settings.className = "settings";
+  settings.append(size.row, background.row);
+  root.append(style, settings);
+  host.setAttribute("role", "dialog");
+  host.setAttribute("aria-label", text.translate("youtube.style"));
+
+  const tabStops = (): HTMLElement[] => [
+    ...settings.querySelectorAll<HTMLElement>("input:checked, button"),
+  ];
+
+  const close = (returnFocus: boolean): void => {
+    if (listeners === undefined) return;
+
+    listeners.abort();
+    listeners = undefined;
+    host.remove();
+    events.onToggle(false);
+
+    if (returnFocus) opener?.focus();
+
+    opener = undefined;
+  };
+
+  const cycle = (backwards: boolean): void => {
+    const stops = tabStops();
+    const current = stops.findIndex((stop) => stop.matches(":focus"));
+    const next = (current + (backwards ? -1 : 1) + stops.length) % stops.length;
+
+    stops[next]?.focus();
+  };
+
+  const onKeydown = (event: KeyboardEvent): void => {
+    event.stopPropagation();
+
+    if (event.key !== "Escape" && event.key !== "Tab") return;
+
+    event.preventDefault();
+
+    if (event.key === "Tab") cycle(event.shiftKey);
+    else close(true);
+  };
+
+  const onOutside = (event: Event): void => {
+    const path = event.composedPath();
+
+    if (path.includes(host) || (opener !== undefined && path.includes(opener))) return;
+
+    close(false);
+
+    if (event.type === "click" && isOnTheVideo(event.target)) event.stopImmediatePropagation();
+  };
+
+  const open = (from: HTMLElement): void => {
+    const player = from.closest(YOUTUBE_SELECTORS.player);
+
+    if (player === null) return;
+
+    const opened = new AbortController();
+    const outside = { capture: true, signal: opened.signal };
+    const place = (): void =>
+      host.style.setProperty("--lambe-controls-lift", `${controlsLift(player)}px`);
+    const resizes = new ResizeObserver(place);
+
+    opener = from;
+    listeners = opened;
+    place();
+    player.append(host);
+    resizes.observe(player);
+    opened.signal.addEventListener("abort", () => resizes.disconnect());
+
+    for (const type of OUTSIDE_EVENTS) window.addEventListener(type, onOutside, outside);
+
+    doc.addEventListener("fullscreenchange", () => close(false), { signal: opened.signal });
+    events.onToggle(true);
+    tabStops()[0]?.focus();
+  };
+
+  host.addEventListener("keydown", onKeydown);
+  host.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  for (const type of OWN_EVENTS)
+    host.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+
+  const render = (next: CaptionStyle): void => {
+    size.select(next.size);
+    background.select(next.background);
+  };
+
+  render(DEFAULT_CAPTION_STYLE);
+
+  return {
+    toggle(from) {
+      if (listeners === undefined) open(from);
+      else close(true);
+    },
+    render,
+    destroy() {
+      close(false);
+    },
+  };
+}

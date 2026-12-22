@@ -1,10 +1,15 @@
 import type { CaptionDisplay } from "@lambe/translation/application/ports/caption-display";
+import type { ViewState } from "@lambe/translation/application/view-state";
 import { activeLines, type CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import type { UiText } from "../i18n/ui-text";
+import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
 import overlayCss from "./caption-overlay.css?raw";
+import { CAPTION_PANEL_TAG, captionsLift } from "./controls-lift";
 
 export interface CaptionOverlay extends CaptionDisplay {
+  restyle(style: CaptionStyle): void;
+  follow(state: ViewState): void;
   destroy(): void;
 }
 
@@ -16,21 +21,9 @@ interface Binding {
 const HOST_TAG = "lambe-captions";
 const PLAY_EVENTS = ["play", "playing"];
 const STILL_EVENTS = ["pause", "seeked"];
-const CONTROL_BARS = [
-  YOUTUBE_SELECTORS.chromeBottom,
-  YOUTUBE_SELECTORS.fullscreenQuickActions,
-].join(", ");
 const LIFT_PROPERTY = "--lambe-controls-lift";
-
-function controlsLift(player: Element): number {
-  const bottom = player.getBoundingClientRect().bottom;
-  const tops = [...player.querySelectorAll(CONTROL_BARS)]
-    .map((bar) => bar.getBoundingClientRect())
-    .filter((rect) => rect.height > 0)
-    .map((rect) => rect.top);
-
-  return tops.length === 0 ? 0 : Math.max(0, Math.round(bottom - Math.min(...tops)));
-}
+const FIT_PROPERTY = "--lambe-caption-fit";
+const WIDEST_SHARE = 0.98;
 
 export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay {
   const host = doc.createElement(HOST_TAG);
@@ -39,6 +32,7 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
   const box = doc.createElement("div");
   let lines: CaptionLine[] = [];
   let shown = "";
+  let translating = false;
 
   const textElement = (className: string, content: string): HTMLDivElement => {
     const element = doc.createElement("div");
@@ -67,11 +61,27 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
     return current !== undefined && !current.paused && !current.ended;
   };
 
+  const fit = (): void => {
+    host.style.removeProperty(FIT_PROPERTY);
+
+    const room = host.clientWidth * WIDEST_SHARE;
+    const width = box.offsetWidth;
+
+    if (width > room) host.style.setProperty(FIT_PROPERTY, `${room / width}`);
+  };
+
+  const restyle = ({ size, background }: CaptionStyle): void => {
+    host.setAttribute("data-size", size);
+    host.setAttribute("data-background", background);
+    fit();
+  };
+
   const mirror = (player: Element): void => {
     const autohide = player.classList.contains(YOUTUBE_SELECTORS.autohideClass);
+    const clear = autohide && player.querySelector(CAPTION_PANEL_TAG) === null;
 
-    host.setAttribute("data-controls", autohide ? "hidden" : "shown");
-    host.style.setProperty(LIFT_PROPERTY, `${controlsLift(player)}px`);
+    host.setAttribute("data-controls", clear ? "hidden" : "shown");
+    host.style.setProperty(LIFT_PROPERTY, `${captionsLift(player)}px`);
     host.toggleAttribute("data-ad", player.classList.contains(YOUTUBE_SELECTORS.adShowingClass));
   };
 
@@ -98,7 +108,10 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
       mirror(player);
       attach(player);
     });
-    const resizes = new ResizeObserver(() => mirror(player));
+    const resizes = new ResizeObserver(() => {
+      mirror(player);
+      fit();
+    });
 
     for (const type of PLAY_EVENTS) player.addEventListener(type, startLoop, options);
     for (const type of STILL_EVENTS) player.addEventListener(type, render, options);
@@ -122,7 +135,7 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
 
     const current = video();
     const active = current === undefined ? [] : activeLines(lines, current.currentTime * 1000);
-    const pending = active.some((line) => !line.translated);
+    const pending = translating && active.some((line) => line.pending);
     const key = `${pending}\n${active.map((line) => line.text).join("\n")}`;
 
     if (key === shown) return;
@@ -132,6 +145,7 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
       ...(pending ? [textElement("status", text.translate("youtube.translating"))] : []),
       ...active.map((line) => textElement("line", line.text)),
     );
+    fit();
   };
 
   const tick = (): void => {
@@ -155,6 +169,7 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
   };
 
   bind();
+  restyle(DEFAULT_CAPTION_STYLE);
 
   return {
     update(next) {
@@ -166,6 +181,11 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
     clear() {
       lines = [];
       stopLoop();
+      render();
+    },
+    restyle,
+    follow(state) {
+      translating = state.kind === "translating";
       render();
     },
     destroy() {
