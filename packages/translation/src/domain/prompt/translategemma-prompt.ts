@@ -3,6 +3,7 @@ import { captionContextLines } from "./caption-context";
 import { guidelinesTextOf } from "./guidelines";
 import type { ChatMessage, PromptAdapter, PromptInput } from "./prompt-adapter";
 import { batchText, formatRules, languageLabel, overheadTokensOf } from "./prompt-adapter";
+import { surroundingsLines } from "./surroundings-line";
 
 function contextLine(brief: PageBrief, guidelines: string): string {
   const headings = brief.headings.length > 0 ? ` Headings: ${brief.headings.join(" | ")}.` : "";
@@ -10,10 +11,12 @@ function contextLine(brief: PageBrief, guidelines: string): string {
   return `Context: the text comes from ${brief.host}, page "${brief.title}".${headings} ${guidelinesTextOf(guidelines)}`;
 }
 
-function contentLines({ brief, target, guidelines }: PromptInput): string[] {
+function contentLines(input: PromptInput): string[] {
+  const { brief, target, guidelines } = input;
+
   if (brief.kind === "captions") return captionContextLines(brief, target);
 
-  return [contextLine(brief, guidelines)];
+  return [contextLine(brief, guidelines), ...surroundingsLines(input)];
 }
 
 function build(input: PromptInput): ChatMessage[] {

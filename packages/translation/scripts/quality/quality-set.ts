@@ -63,6 +63,7 @@ const pageSchema = z.strictObject({
   title: text,
   description: text,
   headings: z.array(text),
+  surroundings: z.strictObject({ section: z.string(), previous: z.string() }).optional(),
   segments: z.array(segmentSchema).min(1),
 });
 

@@ -1150,6 +1150,23 @@ describe("BatchTranslationService", () => {
     ]);
   });
 
+  test("the_surroundings_reach_the_model_but_never_the_cache_key", async () => {
+    const { provider, service } = setup();
+    const near = (previous: string): BatchRequest => ({
+      ...request([{ id: "a", markup: "Raise the bow." }]),
+      surroundings: { section: "Archery", previous },
+    });
+
+    await service.translate(near("Stand sideways."));
+    const moved = await service.translate(near("Something else."));
+
+    expect(provider.chat).toHaveBeenCalledTimes(1);
+    expect(provider.chat.mock.calls[0]?.[0].at(-1)?.content).toContain(
+      'right after "Stand sideways.", in the section "Archery"',
+    );
+    expect(moved.getValue()[0]).toMatchObject({ status: "translated", fromCache: true });
+  });
+
   test("a_glossary_term_asks_again_only_the_segments_that_hold_it", async () => {
     const { provider, service, batchesSent } = setup({
       cached: new Map([

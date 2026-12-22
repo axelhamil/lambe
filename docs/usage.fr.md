@@ -66,6 +66,8 @@ Le texte principal à l'écran est traduit d'abord et seul, puis celui de l'écr
 - **Wikipédia** et les autres sites MediaWiki : d'abord le corps de l'article ; les menus, encadrés, références et catégories en dernier.
 - **Stack Overflow** et Stack Exchange, **Reddit**, **Hacker News**, **MDN** et **npm** : d'abord la question, la publication, les commentaires ou la référence.
 
+Un texte court part avec le titre de sa section et la phrase qui le précède, pour qu'un mot ambigu prenne le bon sens : « bow » ne veut pas dire la même chose sous « Archery » et sous « Parts of a ship ». Un passage d'au moins 40 caractères dans une autre langue que la page, ou plus court si la page l'indique, est envoyé avec sa propre langue.
+
 Un texte laissé exprès dans la langue d'origine ne compte pas comme manquant. **Traduire aussi les menus**, dans le [panneau de la pastille](#le-panneau-de-la-pastille), le traduit pour la page courante.
 
 Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son panneau permet de les réessayer.

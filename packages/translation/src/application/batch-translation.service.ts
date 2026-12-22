@@ -40,6 +40,7 @@ import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
 import { withKnownTags, withoutStrayMarks } from "../domain/markup/stray-marks";
 import { missingGroups } from "../domain/markup/structure-check";
+import type { Surroundings } from "../domain/page/surroundings";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
   type BatchForm,
@@ -67,6 +68,7 @@ export interface BatchRequest {
   target: LanguageCode;
   brief: ContentBrief;
   cachePolicy: CachePolicy;
+  surroundings?: Surroundings | undefined;
 }
 
 export type SegmentFailureCode = MarkupErrorCode | "SEGMENT_TOO_LONG" | "RESPONSE_MISSING_SEGMENT";
@@ -745,6 +747,7 @@ export class BatchTranslationService {
         glossary,
         request.segments.map(({ markup }) => markup),
       ),
+      surroundings: request.surroundings,
     });
 
     const drafts = request.segments.reduce(
@@ -951,6 +954,7 @@ export class BatchTranslationService {
         glossary,
         pieces.map(({ markup }) => markup),
       ),
+      surroundings: stage === "repair" ? undefined : request.surroundings,
     });
     const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run);
     const showDrafts = wantsDrafts && stage === "batch" ? streamedDrafts(pieces, run) : ignore;

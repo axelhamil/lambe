@@ -167,6 +167,7 @@ export async function runQualitySet(
       target: set.target,
       brief: briefOf(page, set),
       cachePolicy: "refresh",
+      surroundings: page.surroundings,
     });
 
     if (translated.isFailure) return Result.fail(translated.getError());

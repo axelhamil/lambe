@@ -6,6 +6,7 @@ import type { GlossaryEntry } from "../glossary/glossary";
 import { languageName } from "../language/language-name";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { PageBrief } from "../page/page-brief";
+import type { Surroundings } from "../page/surroundings";
 
 export type ContentBrief = PageBrief | CaptionBrief;
 
@@ -24,6 +25,7 @@ export interface PromptContext {
   brief: ContentBrief;
   guidelines: string;
   glossary: GlossaryEntry[];
+  surroundings?: Surroundings | undefined;
 }
 
 export interface PromptInput extends PromptContext {

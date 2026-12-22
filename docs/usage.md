@@ -66,6 +66,8 @@ The main text on the screen is translated first and alone, then the main text of
 - **Wikipedia** and other MediaWiki sites: the body first; menus, info boxes, references and categories last.
 - **Stack Overflow** and Stack Exchange, **Reddit**, **Hacker News**, **MDN** and **npm**: the question, post, comments or reference first.
 
+A short text goes with the title of its section and the sentence before it, so that an ambiguous word gets the right meaning: "bow" is not the same under "Archery" and under "Parts of a ship". A passage of at least 40 characters in another language than the page, or a shorter one that the page marks as such, is sent with its own language.
+
 Text left in the original on purpose does not count as missing. **Translate the menus too**, in the [panel of the dot](#the-panel-of-the-dot), translates it for the current page.
 
 A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its panel can try them again.
