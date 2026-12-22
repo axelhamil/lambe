@@ -197,15 +197,23 @@ class StructuredLayout {
     const placedSet = new Set(placed);
     const groups = new Set([...this.read.groups.values()].map((group) => this.anchorOf(group)));
     const unplaced = container.nodes.filter((node) => !placedSet.has(node));
-    const rest = unplaced.filter((node) => !groups.has(node));
+    const dropped = unplaced.filter((node) => groups.has(node));
+    const anchor = dropped.length === own.size ? dropped.shift() : undefined;
+    const rest = unplaced.filter((node) => !groups.has(node) || node === anchor);
 
-    this.dropped.push(...unplaced.filter((node) => groups.has(node)));
+    if (anchor) this.empty(anchor);
+
+    this.dropped.push(...dropped);
 
     this.arrangements.push({
       ...container,
       nodes: keptInPlace(container.nodes, placed, rest),
       extras,
     });
+  }
+
+  private empty(group: Node): void {
+    for (const text of this.read.textNodes) if (group.contains(text)) this.data.set(text, "");
   }
 
   private poolOf(node: Node): Text[] {
@@ -414,6 +422,7 @@ export class DomPageSurface implements PageSurface {
       onRead: (reads) => this.remember(reads),
       onDetached: (ids) => this.drop(ids),
       isRewritten: (id, text) => this.isRewritten(id.value, text),
+      isAttached: (read) => this.isAttached(read),
       onRecords: (records) => labels.note(records),
       onOpened: (root) => labels.look(root),
     });
@@ -449,7 +458,7 @@ export class DomPageSurface implements PageSurface {
 
     this.drafts.delete(key);
 
-    if (!read?.scope[0]?.isConnected) {
+    if (!read || !this.isAttached(read)) {
       this.forget(key);
 
       return Result.fail({ code: "BLOCK_DETACHED" });
@@ -581,6 +590,18 @@ export class DomPageSurface implements PageSurface {
     for (const extra of patch.extras) this.addedTexts.add(extra);
 
     translate(patch);
+  }
+
+  private isAttached({ block, scope }: ReadBlock): boolean {
+    const [first] = scope;
+
+    if (first === undefined || first.isConnected) return first !== undefined;
+
+    const patch = this.patches.get(block.id.value);
+
+    if (!patch?.parked.has(first)) return false;
+
+    return patch.original.arrangements[0]?.parent.isConnected ?? false;
   }
 
   private isRewritten(key: string, text: Text): boolean {

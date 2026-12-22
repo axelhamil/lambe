@@ -391,6 +391,42 @@ describe("DomPageSurface commit and restore", () => {
     expect(paragraph?.innerHTML).toBe(translated);
   });
 
+  test.each([
+    ["a_link", '<a href="#a">Evidence</a> in <a href="#b">Galilee</a> shows it.'],
+    ["only_links", '<a href="#a">Evidence</a><a href="#b">Galilee</a>'],
+  ])("a_block_that_starts_with_%s_dropped_then_repaired_comes_back_exact", (_, content) => {
+    const { doc, surface, blocks } = bodySurface(`<p>Before.</p><p>${content}</p>`);
+    const original = doc.body.innerHTML;
+    const [, block] = blocks;
+
+    if (block === undefined) throw new Error("no block");
+
+    const stop = surface.watch({
+      onBlocks: () => {},
+      onProximity: () => {},
+      onDetached: () => {},
+    });
+    const written = (nodes: InlineNode[]): BlockTranslation => ({
+      blockId: block.id,
+      kind: "structured",
+      nodes,
+    });
+
+    surface.commit(written([{ kind: "text", text: "Les preuves le montrent." }]));
+    surface.show("original");
+
+    expect(doc.body.innerHTML).toBe(original);
+
+    surface.show("translated");
+
+    expect(surface.commit(written(rewrite(block.nodes, false))).isSuccess).toBe(true);
+
+    surface.show("original");
+    stop();
+
+    expect(doc.body.innerHTML).toBe(original);
+  });
+
   test("extra_removed_by_the_framework_is_not_reinserted", () => {
     const { doc, surface, blocks } = bodySurface('<p id="p">Hello <b>x</b></p>');
     const block = blocks[0];
