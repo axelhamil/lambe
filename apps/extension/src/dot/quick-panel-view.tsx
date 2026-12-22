@@ -2,6 +2,7 @@ import { isShowingTranslation } from "@lambe/translation/application/view-state"
 import { EyeOffIcon, PanelTopIcon, SettingsIcon } from "lucide-react";
 import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import type { UiText } from "../i18n/ui-text";
+import type { PageView } from "../settings/page-view";
 import { Button } from "../ui/components/button";
 import { Card, CardContent, CardFooter } from "../ui/components/card";
 import { Field, FieldLabel } from "../ui/components/field";
@@ -23,16 +24,20 @@ export interface QuickPanelViewProps {
   anchor(): DOMRect;
 }
 
-type PageView = "translation" | "original";
+type ShownView = PageView | "original";
 
-function viewChoices(text: UiText): Choice<PageView>[] {
+function viewChoices(text: UiText, offersBilingual: boolean): Choice<ShownView>[] {
   const translation = text.translate("panel.viewTranslation");
+  const bilingual = text.translate("panel.viewBilingual");
   const original = text.translate("panel.viewOriginal");
 
-  return [
+  const choices: Choice<ShownView>[] = [
     { value: "translation", name: translation, face: translation },
+    { value: "bilingual", name: bilingual, face: bilingual },
     { value: "original", name: original, face: original },
   ];
+
+  return choices.filter(({ value }) => offersBilingual || value !== "bilingual");
 }
 
 export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewProps) {
@@ -40,7 +45,7 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const autoTranslateId = useId();
   const failed = state.view.kind === "error";
-  const shown: PageView = isShowingTranslation(state.view) ? "translation" : "original";
+  const shown: ShownView = isShowingTranslation(state.view) ? state.pageView : "original";
   const translateTo = text.translate("panel.translateTo");
   const viewLabel = text.translate("panel.view");
 
@@ -63,8 +68,11 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
     if (target instanceof Node && card.current?.contains(target)) setChoosingLanguage(false);
   };
 
-  const chooseView = (view: PageView): void => {
-    if (view !== shown) actions.toggleView();
+  const chooseView = (view: ShownView): void => {
+    if (view === shown) return;
+
+    if (view === "original") actions.toggleView();
+    else actions.chooseView(view);
   };
 
   return (
@@ -111,7 +119,7 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
             <SingleChoice
               label={viewLabel}
               value={shown}
-              choices={viewChoices(text)}
+              choices={viewChoices(text, state.offersBilingual)}
               onChoose={chooseView}
             />
           </LabeledRow>
@@ -127,7 +135,7 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
         <ModelRow
           model={state.model}
           mode={state.mode}
-          remakesPage={failed || shown === "translation"}
+          remakesPage={failed || shown !== "original"}
           text={text}
           onChoose={actions.chooseMode}
           copy={actions.copy}

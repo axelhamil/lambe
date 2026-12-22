@@ -433,6 +433,18 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("pairs_follow_the_language_the_page_is_translated_into", async () => {
+    const { surface, service } = setup({ blocks: [paragraph("a", "Forks share code.")] });
+
+    service.pair(true);
+    const first = surface.paired.map(({ value }) => value).toUndefined();
+    service.retarget(language("es"));
+    const second = surface.paired.map(({ value }) => value).toUndefined();
+    service.pair(false);
+
+    expect([first, second, surface.paired.isNone()]).toEqual(["fr", "es", true]);
+  });
+
   test("retarget_while_translated_translates_again_in_the_new_target", async () => {
     const { service, near, requests } = setup({ blocks: [ALPHA] });
     await service.toggle();

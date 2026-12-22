@@ -40,6 +40,14 @@ Each passage shows as soon as the model has finished its line, without waiting f
 
 The title of the tab, the hints inside empty fields and the labels of old style form buttons (`<input>`) are translated too, after the text of the page, and come back exactly with the original. What you type is never read for this, nor changed. A button whose label the form sends to the site stays in the original, so the site receives what it expects. On GitHub, the tab title and the search fields stay in the original, like the rest of its navigation. When the site changes its title or a hint, its new text wins and is translated in turn; if it keeps writing its own text back, Lambë leaves it alone.
 
+### The bilingual view
+
+Off by default. Choose **Bilingual** in the [panel of the dot](#the-panel-of-the-dot), or turn it on in the **Translation** settings: the original then stands above its translation, slightly dimmed, for each paragraph, title, list item and quote of the main text. Links work in both. Menus, buttons, labels, table cells and narrow columns show the translation alone, so the layout holds.
+
+The choice is kept for every page. The dot, the toolbar icon and `Alt+L` then switch between this view and the original, which comes back exactly. Going from one view to another asks the model nothing. YouTube does not offer it, neither for its pages nor for its captions.
+
+Large images, videos and embedded content are not repeated in the copy of the original, and a button inside a paragraph is only text there.
+
 ### A selection
 
 Select words, a sentence or several paragraphs, then right click and choose **Translate the selection with Lambë**, or press `Alt+Shift+L`. A small card opens beside the text with the translation and a button to copy it. In a text field that can be edited, **Replace** writes the translation over the selection, and `Ctrl+Z` undoes it. `Esc` or a click elsewhere closes the card. No button ever pops up on its own when you select text, and password fields are never read.
@@ -71,7 +79,7 @@ What you change most often, without leaving the page. Translating never needs it
 
 - **Page language**: the one the page declares, or else the one the browser recognizes in its titles. The model is not asked.
 - **Translate to**: your target language, English, French and the ones you use most. A choice applies to this page at once and leaves your default alone; **More languages…** opens the settings.
-- **View**: the translation or the original.
+- **View**: the translation, [both languages](#the-bilingual-view) or the original. The choice between the first 2 is kept for all your pages.
 - **Translate the menus too**, when the page has text left in the original on purpose.
 - **Mode**, with Ollama: [Fast or Quality](#fast-or-quality), saved at once for all your pages. If this page is translated, the new model translates it again, and going back to the previous mode uses the cache; pages open in other tabs keep their text. If the model is not installed, nothing changes and the panel gives the `ollama pull` command to copy. Another Ollama model is named and kept until you choose a mode; with another kind of server, the panel only names the model.
 - **Always translate this site**: on at once if Chrome already lets Lambë read the site, otherwise the settings open to ask for it.
@@ -84,7 +92,7 @@ When a translation failed, the panel opens on the cause with what to do; when pa
 | Section | What you set |
 | --- | --- |
 | Provider | Ollama or OpenAI-compatible, base URL, mode ([Fast or Quality](#fast-or-quality)) or any other model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
-| Translation | The target language, by default the browser language |
+| Translation | The target language, by default the browser language, and the [bilingual view](#the-bilingual-view), off by default |
 | Sites | Show the dot on every site, and per site rules: translate automatically, hide the dot |
 | YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
 | Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |

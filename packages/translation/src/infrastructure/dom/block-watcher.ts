@@ -527,6 +527,12 @@ export class BlockWatcher {
     this.deps.onDetached(ids);
   }
 
+  public isOnScreen(key: string): boolean {
+    const target = this.tracked.get(key)?.target;
+
+    return target ? this.ranks.get(target)?.toUndefined() === 0 : false;
+  }
+
   private untarget(target: Element, key: string): void {
     const ids = this.targets.get(target);
 

@@ -4,6 +4,7 @@ import { webUrlOf } from "../access/web-origin";
 import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
 import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";
+import { DEFAULT_PAGE_VIEW, pageViewSchema } from "./page-view";
 import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./passage-key";
 import { siteRuleSchema } from "./site-rule";
 import { MODE_MODEL } from "./translation-mode";
@@ -42,6 +43,7 @@ export const settingsSchema = z.object({
   bubbleEverywhere: z.boolean(),
   dotPlace: dotPlaceSchema.default(DEFAULT_DOT_PLACE),
   passageKey: passageKeySchema.default(DEFAULT_PASSAGE_KEY),
+  pageView: pageViewSchema.default(DEFAULT_PAGE_VIEW),
   youtube: z.boolean(),
   captionStyle: captionStyleSchema.default(DEFAULT_CAPTION_STYLE),
   captionStart: captionStartSchema.default(DEFAULT_CAPTION_START),
@@ -81,6 +83,7 @@ export function defaultSettings(uiLanguage: string): Settings {
     bubbleEverywhere: true,
     dotPlace: DEFAULT_DOT_PLACE,
     passageKey: DEFAULT_PASSAGE_KEY,
+    pageView: DEFAULT_PAGE_VIEW,
     youtube: true,
     captionStyle: DEFAULT_CAPTION_STYLE,
     captionStart: DEFAULT_CAPTION_START,

@@ -256,6 +256,32 @@ describe("page content", () => {
     });
   });
 
+  test("the_view_is_kept_for_the_next_pages_and_changing_it_asks_the_model_nothing", async () => {
+    let requests = 0;
+
+    await startContentWith({}, (request) => {
+      requests += 1;
+
+      return inCapitals(request);
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewBilingual"));
+    const both = document.querySelector("p")?.textContent;
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+    await pressInPanel(t("panel.viewTranslation"));
+    const alone = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect(both).toContain("Forks share code with upstream.");
+    expect(both).toContain("FORKS SHARE CODE WITH UPSTREAM.");
+    expect(settings.pageView).toBe("bilingual");
+    expect({ alone, original: document.body.innerHTML, requests }).toEqual({
+      alone: ["FORKS SHARE CODE WITH UPSTREAM."],
+      original: "<p>Forks share code with upstream.</p>",
+      requests: 1,
+    });
+  });
+
   test("an_updated_extension_gives_the_page_back_as_the_site_wrote_it", async () => {
     await startContentWith({}, inCapitals);
     await openPanel();

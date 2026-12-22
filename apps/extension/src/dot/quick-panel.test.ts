@@ -136,10 +136,23 @@ describe("quick panel", () => {
 
     panel.render({ ...PANEL_STATE, view: { kind: "translated" } });
     control("<panel.viewTranslation>").click();
-    const kept = actions.toggleView.mock.calls.length;
+    const kept = actions.toggleView.mock.calls.length + actions.chooseView.mock.calls.length;
     control("<panel.viewOriginal>").click();
 
     expect([kept, actions.toggleView.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  test("the_bilingual_view_is_offered_where_it_works_and_shown_as_the_one_in_use", () => {
+    const { panel, actions } = setup();
+
+    control("<panel.viewBilingual>").click();
+    panel.render({ ...PANEL_STATE, view: { kind: "translated" }, pageView: "bilingual" });
+    const inUse = chosen();
+    panel.render({ ...PANEL_STATE, offersBilingual: false });
+
+    expect(actions.chooseView.mock.calls).toEqual([["bilingual"]]);
+    expect(inUse).toContain("<panel.viewBilingual>");
+    expect(labels("[role=radio]")).not.toContain("<panel.viewBilingual>");
   });
 
   test("a_control_that_goes_away_leaves_the_focus_in_the_panel", () => {

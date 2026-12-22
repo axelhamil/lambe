@@ -40,6 +40,14 @@ Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les 
 
 Le titre de l'onglet, les indications dans les champs vides et le libellé des boutons de formulaire à l'ancienne (`<input>`) sont traduits aussi, après le texte de la page, et reviennent exactement avec l'original. Ce que vous tapez n'est jamais lu pour cela, ni modifié. Un bouton dont le formulaire envoie le libellé au site reste dans la langue d'origine : le site reçoit ce qu'il attend. Si le site change son titre ou une indication, son nouveau texte l'emporte et est traduit à son tour ; s'il réécrit sans cesse son propre texte, Lambë n'y touche plus. Sur GitHub, le titre de l'onglet et les champs de recherche restent dans la langue d'origine, comme le reste de sa navigation.
 
+### La vue bilingue
+
+Désactivée par défaut. Choisissez **Bilingue** dans le [panneau de la pastille](#le-panneau-de-la-pastille), ou activez-la dans les réglages **Traduction** : l'original se place alors au-dessus de sa traduction, un peu estompé, pour chaque paragraphe, titre, élément de liste et citation du texte principal. Les liens fonctionnent dans les deux. Les menus, boutons, libellés, cellules de tableau et colonnes étroites montrent la traduction seule, pour ne pas casser la mise en page.
+
+Le choix est gardé pour toutes les pages. La pastille, l'icône de la barre d'outils et `Alt+L` basculent alors entre cette vue et l'original, qui revient exactement. Passer d'une vue à l'autre ne demande rien au modèle. YouTube ne la propose pas, ni pour ses pages ni pour ses sous-titres.
+
+Les grandes images, les vidéos et les contenus intégrés ne sont pas répétés dans la copie de l'original, et un bouton placé dans un paragraphe n'y est que du texte.
+
 ### Une sélection
 
 Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ne sont jamais lus.
@@ -71,7 +79,7 @@ Ce que vous changez le plus souvent, sans quitter la page. Traduire n'en a jamai
 
 - **Langue de la page** : celle que la page déclare, sinon celle que le navigateur reconnaît dans ses titres. Rien n'est demandé au modèle.
 - **Traduire en** : votre langue cible, l'anglais, le français et celles que vous utilisez le plus. Un choix s'applique aussitôt à cette page et ne change pas votre langue par défaut ; **Plus de langues…** ouvre les réglages.
-- **Vue** : la traduction ou l'original.
+- **Vue** : la traduction, [les 2 langues](#la-vue-bilingue) ou l'original. Le choix entre les 2 premières est gardé pour toutes vos pages.
 - **Traduire aussi les menus**, quand la page a du texte laissé exprès dans la langue d'origine.
 - **Mode**, avec Ollama : [Rapide ou Qualité](#rapide-ou-qualité), enregistré aussitôt pour toutes vos pages. Si cette page est traduite, le nouveau modèle la retraduit, et revenir au mode précédent passe par le cache ; les pages ouvertes dans d'autres onglets gardent leur texte. Si le modèle n'est pas installé, rien ne change et le panneau donne la commande `ollama pull` à copier. Un autre modèle Ollama est nommé et gardé tant que vous ne choisissez pas de mode ; avec un autre type de serveur, le panneau nomme seulement le modèle.
 - **Toujours traduire ce site** : actif aussitôt si Chrome laisse déjà Lambë lire le site, sinon les réglages s'ouvrent pour le demander.
@@ -84,7 +92,7 @@ Quand une traduction a échoué, le panneau s'ouvre sur la cause et la marche à
 | Section | Ce que vous réglez |
 | --- | --- |
 | Fournisseur | Ollama ou compatible OpenAI, URL de base, mode ([Rapide ou Qualité](#rapide-ou-qualité)) ou tout autre modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
-| Traduction | La langue cible, par défaut celle du navigateur |
+| Traduction | La langue cible, par défaut celle du navigateur, et la [vue bilingue](#la-vue-bilingue), désactivée par défaut |
 | Sites | La pastille sur tous les sites, et des règles par site : traduction automatique, pastille masquée |
 | YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Consignes | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |

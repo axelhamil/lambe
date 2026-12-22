@@ -168,6 +168,10 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not toggle the page.",
     );
   };
+  const showTranslation = (): void =>
+    run(async ({ page }) => {
+      if (!isShowingTranslation(page.state())) toggle();
+    }, "Lambë could not show the translation.");
   const retranslate = (): void => {
     touched = true;
     run(
@@ -275,6 +279,7 @@ export function startContent(ctx: ContentScriptContext): void {
     const actions: QuickPanelActions = {
       ...site,
       toggleView: () => withConsent(toggle),
+      chooseView: (view) => withConsent(() => void site.useView(view).then(showTranslation)),
       chooseMode: (mode) =>
         void modes
           .choose(mode)
@@ -299,6 +304,8 @@ export function startContent(ctx: ContentScriptContext): void {
         mode: modes.view(),
         menusLeftOut: page.leavesTextOut(),
         autoTranslate: rules.siteRule.autoTranslate,
+        offersBilingual: rules.offersBilingual,
+        pageView: rules.pageView,
       };
     };
     const readPageLanguage: AppAction = async () => {
@@ -331,6 +338,7 @@ export function startContent(ctx: ContentScriptContext): void {
     const apply = (rules: PageRules): void => {
       latest = Option.some(rules);
       page.retarget(pageTarget.unwrapOr(rules.target));
+      page.pair(rules.pageView === "bilingual");
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));

@@ -2,6 +2,7 @@ import type { LanguageCode } from "@lambe/translation/domain/language/value-obje
 import type { QuickPanelActions } from "../dot/quick-panel-state";
 import type { AutoTranslateMessage } from "../messaging/auto-translate.contract";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
+import type { PageView } from "../settings/page-view";
 import { withRecentTarget } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
@@ -20,6 +21,7 @@ export interface SiteActions
     "translateTo" | "autoTranslateSite" | "hideOnSite" | "chooseLanguage"
   > {
   useModel(model: string): Promise<boolean>;
+  useView(pageView: PageView): Promise<boolean>;
 }
 
 export function siteActions(deps: SiteActionDeps): SiteActions {
@@ -79,5 +81,7 @@ export function siteActions(deps: SiteActionDeps): SiteActions {
         (current) => ({ ...current, provider: { ...current.provider, model } }),
         "Lambë could not change its mode.",
       ),
+    useView: (pageView) =>
+      save((current) => ({ ...current, pageView }), "Lambë could not keep the view."),
   };
 }
