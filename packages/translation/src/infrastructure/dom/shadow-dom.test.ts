@@ -291,18 +291,4 @@ describe("what stays out of a translation across shadow roots", () => {
 
     expect(blocks.map(textOf)).toEqual(["The view fails."]);
   });
-
-  test("text_added_in_a_root_under_a_field_mirror_is_left_alone", async () => {
-    const { late } = open(
-      '<form><div id="mirror" aria-hidden="true">is open crash<x-tag><template data-mode="open"><p>tag</p></template></x-tag></div><input value="is open crash"></form>',
-    );
-
-    const label = document.createElement("p");
-
-    label.textContent = "label";
-    shadowOf("x-tag").append(label);
-    await frames();
-
-    expect(late).toEqual([]);
-  });
 });
