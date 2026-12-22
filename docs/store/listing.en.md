@@ -21,7 +21,7 @@ What it does:
 - Translates the visible part of the page first, then what you scroll to.
 - Toggles between the translation and the original with a click on the dot, the toolbar icon or Alt+L, with no new request.
 - Double click on the dot translates again and refreshes the cache.
-- Translates YouTube captions in the player, a few sentences ahead of the playhead, styled like the native captions.
+- Translates YouTube captions in the player, on videos, Shorts and players embedded in other sites, a few sentences ahead of the playhead, styled like the native captions.
 - Keeps translations on your device so pages you revisit open at once.
 
 Settings:
@@ -79,7 +79,7 @@ Same as localhost, for users whose Ollama address is written as 127.0.0.1.
 
 ### `https://*/*`
 
-Optional, requested at click time only. Granted origins are the sites the user chooses in the settings (dot everywhere, a site translated automatically, YouTube) and the address of a remote OpenAI-compatible provider the user enters. Nothing is requested at install.
+Optional, requested at click time only. Granted origins are the sites the user chooses in the settings (dot everywhere, a site translated automatically, www.youtube.com and www.youtube-nocookie.com for YouTube captions) and the address of a remote OpenAI-compatible provider the user enters. Nothing is requested at install.
 
 ### `http://*/*`
 

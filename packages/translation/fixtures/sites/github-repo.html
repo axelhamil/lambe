@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GitHub - acme/widget: Live boards for the browser</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div data-component="SplitPageLayout">
+<header data-component="SplitPageLayout.Header" class="bar">
+<div data-expect="never"><div data-testid="repo-name-wrapper" itemprop="name"><strong>widget</strong></div><span data-testid="repo-visibility-label">Public</span></div>
+<ul data-testid="repo-header-actions" data-expect="last"><li data-expect="never"><button data-component="Button" type="button" data-testid="sponsor-button" aria-label="Sponsor acme/widget"><span data-component="buttonContent"><span data-component="text">Sponsor</span></span></button></li><li><a href="/login">Notifications</a></li><li><a href="/login">Star<span data-component="CounterLabel">1.2k</span></a></li></ul>
+</header>
+<div class="columns">
+<div>
+<div class="bar"><ul>
+<li data-expect="never"><button type="button" data-testid="anchor-button" aria-label="main branch"><span>main</span></button></li>
+<li data-expect="last"><a data-component="Button" href="/acme/widget/branches"><strong>14</strong> Branches</a></li>
+<li data-expect="last"><button type="button">Go to file</button></li>
+</ul></div>
+<div data-testid="latest-commit" data-expect="never"><a data-testid="avatar-icon-link" href="/octo-reader">octo-reader</a> <span data-testid="latest-commit-html"><a href="/acme/widget/commit/0000009">widget: keep the focus after a redraw</a></span></div>
+<div data-expect="never"><a data-component="LinkButton" href="/acme/widget/commits/main/"><span data-component="buttonContent"><span data-component="text"><span class="fgColor-default">1,204 Commits</span></span></span></a><div><a data-component="LinkButton" aria-label="View commit history for this file." href="/acme/widget/commits/main/"></a><span data-component="Tooltip" role="tooltip" aria-hidden="true">1,204 Commits</span></div></div>
+<div data-testid="directory-content" data-expect="never">
+<table aria-labelledby="folders-and-files">
+<thead><tr><th>Name</th><th>Last commit message</th><th>Last commit date</th></tr></thead>
+<tbody>
+<tr><td><a href="/acme/widget/tree/main/.github">.github</a></td><td><a href="/acme/widget/commit/0000001">ci: install the build tools from the runner</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/benchmarks">benchmarks</a></td><td><a href="/acme/widget/commit/0000002">bench: measure redraws on a large board</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/cmd">cmd</a></td><td><a href="/acme/widget/commit/0000003">cmd: explain why the port is taken</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/docs">docs</a></td><td><a href="/acme/widget/commit/0000004">docs: describe the retry policy</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/examples">examples</a></td><td><a href="/acme/widget/commit/0000005">examples: add a board with live values</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/internal">internal</a></td><td><a href="/acme/widget/commit/0000006">internal: split the scheduler in two</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/scripts">scripts</a></td><td><a href="/acme/widget/commit/0000007">scripts: drop the old release helper</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/server">server</a></td><td><a href="/acme/widget/commit/0000008">server: close idle connections sooner</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/src">src</a></td><td><a href="/acme/widget/commit/0000009">widget: keep the focus after a redraw</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/tests">tests</a></td><td><a href="/acme/widget/commit/000000a">tests: cover an empty board</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/.editorconfig">.editorconfig</a></td><td><a href="/acme/widget/commit/000000b">chore: agree on the indentation</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/.gitignore">.gitignore</a></td><td><a href="/acme/widget/commit/000000c">chore: ignore the local cache</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/CONTRIBUTING.md">CONTRIBUTING.md</a></td><td><a href="/acme/widget/commit/000000d">docs: say how to run the checks</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/LICENSE">LICENSE</a></td><td><a href="/acme/widget/commit/000000e">docs: add the license</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/README.md">README.md</a></td><td><a href="/acme/widget/commit/000000f">docs: rewrite the first steps</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/SECURITY.md">SECURITY.md</a></td><td><a href="/acme/widget/commit/0000010">docs: say how to report a flaw</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/package.json">package.json</a></td><td><a href="/acme/widget/commit/0000011">chore: update the test runner</a></td><td><relative-time>last month</relative-time></td></tr>
+<tr><td><a href="/acme/widget/tree/main/tsconfig.json">tsconfig.json</a></td><td><a href="/acme/widget/commit/0000012">chore: turn the strict mode on</a></td><td><relative-time>last month</relative-time></td></tr>
+</tbody>
+</table>
+</div>
+<div>
+<h2 data-expect="side">Repository files navigation</h2>
+<nav aria-label="Repository files" data-expect="never"><ul><li><a href="#readme">README</a></li><li><a href="#license">MIT license</a></li></ul></nav>
+<article class="markdown-body entry-content" itemprop="text" data-expect="first">
+<h1>Widget</h1>
+<p>Widget draws live boards in the browser and keeps them in step with your data.</p>
+<p>It is small, has no dependency and works with any framework.</p>
+<h2>Getting started</h2>
+<p>Install the package, give it an element of the page and pass it the values to show.</p>
+<p>The board redraws only what changed, so a large one stays smooth.</p>
+<h2>How updates work</h2>
+<p>Every change goes through a queue. The queue groups the changes of one frame and draws them together.</p>
+<p>When a value arrives while the board is hidden, the drawing waits until someone looks at it again.</p>
+<h2>Retry policy</h2>
+<p>A source that fails is asked again after one second, then after two, then after five.</p>
+<p>After the fifth failure the board shows the last known value and says how old it is.</p>
+<h2>Accessibility</h2>
+<p>Each value has a label that a screen reader can announce, and the order follows the page.</p>
+<p>Motion stops when the visitor asked the system for less of it.</p>
+<h2>Contributing</h2>
+<p>Bug reports are welcome. Please say which browser you use and what you expected to see.</p>
+<p>Before a large change, open an issue so that we can agree on the approach.</p>
+</article>
+</div>
+</div>
+<div data-component="SplitPageLayout.Pane">
+<div>
+<h2 data-expect="side">About</h2><p data-component="Text" data-expect="first">Live boards for the browser, drawn from your own data.</p>
+<div data-expect="last"><a href="/topics/dashboard">dashboard</a><a href="/topics/realtime">realtime</a></div>
+<div data-expect="last"><a href="/acme/widget/activity">Activity</a></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

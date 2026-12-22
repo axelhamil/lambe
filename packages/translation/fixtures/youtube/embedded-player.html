@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <div id="player">
+      <div id="movie_player" class="html5-video-player ytp-hide-controls playing-mode ytp-autohide">
+        <div class="html5-video-container"><video class="video-stream html5-main-video"></video></div>
+        <div class="ytp-caption-window-container"></div>
+      </div>
+    </div>
+    <div id="player-controls">
+      <div id="player-control-overlay" class="new-controls fadein">
+        <div class="player-controls-top">
+          <div class="player-controls-top-right">
+            <yt-mute-toggle-button><button aria-label="Mute"></button></yt-mute-toggle-button>
+            <yt-closed-captions-toggle-button><button aria-label="Captions" aria-pressed="false"></button></yt-closed-captions-toggle-button>
+            <div><button class="player-settings-icon" aria-label="Settings"></button></div>
+          </div>
+        </div>
+        <div class="player-controls-bottom"></div>
+        <yt-progress-bar></yt-progress-bar>
+        <div class="fullscreen-action-menu"></div>
+      </div>
+    </div>
+  </body>
+</html>

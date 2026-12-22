@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EXCLUDED_SELECTOR } from "@lambe/translation/infrastructure/dom/protected-nodes";
@@ -8,21 +8,69 @@ import { PAGE_SCRIPT } from "../src/permissions";
 import { defaultSettings, type Settings } from "../src/settings/settings";
 import { SETTINGS_KEY } from "../src/settings/settings-store";
 import { type Browser, launchBrowser, until } from "./bench/browser";
-import { type ModelBackend, ModelRecorder, modelApi } from "./bench/model-server";
+import { type ModelBackend, ModelRecorder, modelApi, requestLevels } from "./bench/model-server";
 import { installProbe } from "./bench/page-probe";
+import { answerInPlaceOf, extensionAllowedOn } from "./bench/site-address";
 import { findFixture } from "./serve-fixtures";
 
-const PAGES = [
-  { name: "docs", path: "github-fork-a-repo.html", stylesheet: "docs-layout.css" },
-  { name: "wikipedia", path: "wikipedia.html" },
-  { name: "github", path: "repo-blob-readme.html" },
-  { name: "mdn", path: "mdn.html" },
-  { name: "panel", path: "panel.html" },
+interface BenchPage {
+  name: string;
+  url: string;
+  mainText: string;
+  path?: string;
+  stylesheet?: string;
+  html?: string;
+}
+
+const PAGES: BenchPage[] = [
+  {
+    name: "docs",
+    url: "https://docs.github.com/en/get-started/quickstart/fork-a-repo",
+    path: "github-fork-a-repo.html",
+    stylesheet: "docs-layout.css",
+    mainText: "main h1, [data-testid=lead] *, #article-contents *",
+  },
+  {
+    name: "wikipedia",
+    url: "https://en.wikipedia.org/wiki/Elmford",
+    path: "wikipedia.html",
+    mainText: ".content *:not(.infobox, .infobox *)",
+  },
+  {
+    name: "github",
+    url: "https://github.com/acme/widget/blob/main/README.md",
+    path: "repo-blob-readme.html",
+    mainText: ".markdown-body *",
+  },
+  {
+    name: "github-repo",
+    url: "https://github.com/acme/widget",
+    path: "sites/github-repo.html",
+    mainText: ".markdown-body *, h2 + p",
+  },
+  {
+    name: "mdn",
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Board",
+    path: "mdn.html",
+    mainText: "article *",
+  },
+  {
+    name: "panel",
+    url: "https://chat.example/thread",
+    path: "panel.html",
+    mainText: "article *:not(.meta, .meta *)",
+  },
 ];
 
-type BenchPage = (typeof PAGES)[number];
+const MENUS =
+  "nav, aside, button, [role=banner], [role=navigation], [role=contentinfo], body > header, body > footer";
 
-const EXTENSION = resolve(import.meta.dir, "../.output/chrome-mv3");
+const savedPageSchema = z.object({
+  name: z.string(),
+  url: z.url(),
+  mainText: z.string(),
+  html: z.string(),
+});
 
 const QUIET_MS = 1000;
 
@@ -31,12 +79,19 @@ const PAGE_TIMEOUT_MS = 180_000;
 const reportSchema = z.object({
   firstBlockAt: z.number().nullable(),
   screenDoneAt: z.number().nullable(),
+  mainDoneAt: z.number().nullable(),
+  mainBlocks: z.number(),
+  mainLeft: z.number(),
   screenBlocks: z.number(),
   screenLeft: z.number(),
   blocks: z.number(),
   left: z.number(),
   leftSamples: z.array(z.string()),
 });
+
+const textsSchema = z.object({ main: z.array(z.string()), menus: z.array(z.string()) });
+
+const aheadSchema = z.object({ aheadBlocks: z.number(), aheadLeft: z.number() });
 
 const { values: options } = parseArgs({
   options: {
@@ -47,6 +102,9 @@ const { values: options } = parseArgs({
     slots: { type: "string", default: "1" },
     "fail-at": { type: "string" },
     page: { type: "string", multiple: true },
+    saved: { type: "string", multiple: true },
+    "first-screen": { type: "boolean", default: false },
+    extension: { type: "string", default: resolve(import.meta.dir, "../.output/chrome-mv3") },
     out: { type: "string", default: resolve(import.meta.dir, "../.output/bench.json") },
   },
 });
@@ -66,14 +124,17 @@ const failAt = options["fail-at"] === undefined ? undefined : positive.parse(opt
 
 const answerModel = modelApi(backend, options.model);
 
-async function servedPage(pathname: string): Promise<Response> {
-  const found = await findFixture(pathname);
+async function servedPage(page: BenchPage, url: string): Promise<Response> {
+  if (url === page.url && page.html)
+    return new Response(page.html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+
+  const { stylesheet } = page;
+  const file = url === page.url ? page.path : new URL(url).pathname.split("/").at(-1);
+  const found = file ? await findFixture(`/${file}`) : undefined;
 
   if (!found) return new Response("Not found", { status: 404 });
 
-  const stylesheet = PAGES.find(({ path }) => `/${path}` === pathname)?.stylesheet;
-
-  if (!stylesheet) return found;
+  if (!stylesheet || url !== page.url) return found;
 
   const html = await found.text();
 
@@ -135,28 +196,31 @@ async function measure(page: BenchPage) {
     port: 0,
     idleTimeout: 0,
     async fetch(request) {
-      return (
-        (await answerModel(request, recorder)) ?? (await servedPage(new URL(request.url).pathname))
-      );
+      return (await answerModel(request, recorder)) ?? new Response("Not found", { status: 404 });
     },
   });
-  const browser = await launchBrowser(EXTENSION);
+  const extension = await extensionAllowedOn(options.extension, [page.url]);
+  const browser = await launchBrowser(extension);
 
   try {
     const origin = server.url.origin;
-    const url = `${origin}/${page.path}`;
+    const { url } = page;
     const worker = await openExtension(browser, origin);
     const tab = await browser.openTab();
     const { cdp } = browser;
 
     await cdp.send("Page.enable", {}, tab);
+    await answerInPlaceOf(url, { cdp, tab }, (asked) => servedPage(page, asked));
 
     const loaded = cdp.once("Page.loadEventFired", tab);
 
     await cdp.send("Page.navigate", { url }, tab);
     await loaded;
     await cdp.send("Page.bringToFront", {}, tab);
-    await cdp.evaluate(tab, `(${installProbe})(${JSON.stringify(EXCLUDED_SELECTOR)})`);
+    await cdp.evaluate(
+      tab,
+      `(${installProbe})(${[EXCLUDED_SELECTOR, page.mainText, MENUS].map((part) => JSON.stringify(part)).join(", ")})`,
+    );
 
     const idle = (since: number): Promise<true> =>
       until(
@@ -172,12 +236,17 @@ async function measure(page: BenchPage) {
         `${page.name} to settle`,
       );
 
+    const texts = textsSchema.parse(await cdp.evaluate(tab, "window.lambeBench.texts()"));
     const clickedAt = z.number().parse(await cdp.evaluate(worker, clickExpression(url)));
 
     await idle(Date.now());
 
     const firstScreen = recorder.totals();
-    const steps = z.number().parse(await cdp.evaluate(tab, "window.lambeBench.scrollSteps()"));
+    const levels = requestLevels(recorder.sent(), texts);
+    const ahead = aheadSchema.parse(await cdp.evaluate(tab, "window.lambeBench.ahead()"));
+    const steps = options["first-screen"]
+      ? 0
+      : z.number().parse(await cdp.evaluate(tab, "window.lambeBench.scrollSteps()"));
 
     for (let step = 0; step < steps; step += 1) {
       await cdp.evaluate(tab, `window.lambeBench.scrollTo(${step})`);
@@ -191,14 +260,21 @@ async function measure(page: BenchPage) {
     return {
       page: page.name,
       firstBlockMs: sinceClick(report.firstBlockAt),
+      mainTextMs: sinceClick(report.mainDoneAt),
       fullScreenMs: sinceClick(report.screenDoneAt),
       screenRequests: firstScreen.requests,
+      mainRequests: levels.main,
+      sideRequests: levels.side,
+      menuRequests: levels.menu,
+      mainBlocks: report.mainBlocks,
+      mainLeft: report.mainLeft,
       requests: totals.requests,
       segments: totals.segments,
       shortSegments: totals.short,
       shortShare: totals.segments === 0 ? 0 : Math.round((100 * totals.short) / totals.segments),
       screenBlocks: report.screenBlocks,
       screenLeft: report.screenLeft,
+      ...ahead,
       blocks: report.blocks,
       left: report.left,
       leftSamples: report.leftSamples,
@@ -206,10 +282,18 @@ async function measure(page: BenchPage) {
   } finally {
     await browser.close();
     await server.stop(true);
+    await rm(extension, { recursive: true, force: true });
   }
 }
 
-const selected = PAGES.filter(({ name }) => options.page?.includes(name) ?? true);
+const savedPages = await Promise.all(
+  (options.saved ?? []).map(async (file) => savedPageSchema.parse(await Bun.file(file).json())),
+);
+
+const selected = [
+  ...PAGES.filter(({ name }) => options.page?.includes(name) ?? savedPages.length === 0),
+  ...savedPages,
+];
 
 const results = [];
 
@@ -229,12 +313,19 @@ console.table(
   [
     "page",
     "firstBlockMs",
+    "mainTextMs",
     "fullScreenMs",
     "screenRequests",
+    "mainRequests",
+    "sideRequests",
+    "menuRequests",
+    "mainLeft",
     "requests",
     "segments",
     "shortShare",
     "screenLeft",
+    "aheadBlocks",
+    "aheadLeft",
     "left",
     "blocks",
   ],

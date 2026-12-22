@@ -23,10 +23,15 @@ function headings(doc: Document, textOf: TextOf): string[] {
   const h1 = doc.querySelector("h1");
   const title = h1 === null ? "" : cleanText(textOf(h1));
 
-  const sections = [...doc.querySelectorAll("h2, h3")]
-    .map((heading) => cleanText(textOf(heading)))
-    .filter((text) => text !== "")
-    .slice(0, SECTION_HEADING_LIMIT);
+  const sections: string[] = [];
+
+  for (const heading of doc.querySelectorAll("h2, h3")) {
+    if (sections.length === SECTION_HEADING_LIMIT) break;
+
+    const text = cleanText(textOf(heading));
+
+    if (text !== "") sections.push(text);
+  }
 
   return title === "" ? sections : [title, ...sections];
 }

@@ -6,7 +6,11 @@ Chaque geste, touche et réglage, et ce qui se passe derrière. Pour installer L
 
 ## Sous-titres YouTube
 
-YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://www.youtube.com/*` compris, quand vous acceptez sur l'écran d'accueil, ou plus tard depuis le réglage YouTube. Sur une page de vidéo, Lambë ajoute alors un bouton aux commandes du lecteur, à gauche du bouton des sous-titres. Un clic affiche les sous-titres traduits dans la langue cible, avec le style de ceux de YouTube ; les sous-titres natifs sont masqués, et activés s'ils étaient coupés. Un nouveau clic rétablit les sous-titres natifs tels que vous les aviez, sans requête ; encore un et la traduction revient, sans requête non plus. Couper les sous-titres dans le lecteur coupe aussi Lambë. Lambë lit la piste que le lecteur charge lui-même et ne demande au modèle que quelques phrases d'avance sur la tête de lecture : l'avance rapide et la navigation dans YouTube marchent sans rechargement. Une piste déjà dans la langue cible s'affiche telle quelle, sans requête.
+YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://www.youtube.com/*` et `https://www.youtube-nocookie.com/*` compris, quand vous acceptez sur l'écran d'accueil, ou plus tard depuis le réglage YouTube. Sur une page de vidéo, Lambë ajoute alors un bouton aux commandes du lecteur, à gauche du bouton des sous-titres. Un clic affiche les sous-titres traduits dans la langue cible, avec le style de ceux de YouTube ; les sous-titres natifs sont masqués, et activés s'ils étaient coupés. Un nouveau clic rétablit les sous-titres natifs tels que vous les aviez, sans requête ; encore un et la traduction revient, sans requête non plus. Couper les sous-titres dans le lecteur coupe aussi Lambë. Lambë lit la piste que le lecteur charge lui-même et ne demande au modèle que quelques phrases d'avance sur la tête de lecture : l'avance rapide et la navigation dans YouTube marchent sans rechargement. Une piste déjà dans la langue cible s'affiche telle quelle, sans requête.
+
+Les Shorts et les lecteurs YouTube intégrés à d'autres sites marchent de la même façon, avec le bouton en haut à droite du lecteur. Il apparaît une fois la lecture lancée. Sur les Shorts, le suivant prend le relais tout seul et rien du précédent ne reste. Un site peut intégrer ses vidéos depuis `www.youtube-nocookie.com` : si vous aviez activé YouTube avant que Lambë demande cette adresse, les réglages YouTube proposent de l'**Autoriser**, et tout le reste marche sans elle.
+
+Les vidéos en direct ne sont pas traduites : le bouton le dit et ne demande rien au modèle. Une fois le direct terminé et ses sous-titres publiés, il marche comme sur toute autre vidéo.
 
 Tant qu'une ligne attend sa traduction, la ligne d'origine s'affiche à sa place. Si quelque chose arrête la traduction, un message en haut du lecteur dit quoi faire, avec un bouton pour réessayer ou ouvrir les réglages.
 
@@ -18,12 +22,28 @@ Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est 
 
 Quand les sous-titres traduits sont affichés, trois touches avancent ou reculent d'une phrase entière, dans la page comme en plein écran : `P` pour la précédente, `R` pour rejouer la dernière phrase dite, `N` pour la suivante. La vidéo continue, ou reste en pause. `Maj+P` et `Maj+N`, propres à YouTube, changent toujours de vidéo.
 
+Le même panneau ouvre la **Transcription** de la vidéo : chaque phrase avec sa minute, à côté de la vidéo, dans le lecteur en mode cinéma et en plein écran, ou dessous dans une fenêtre étroite. Les Shorts et les petits lecteurs intégrés n'ont pas la place : le panneau ne la propose pas ; un lecteur intégré la propose à partir de 1000 pixels de large et en plein écran. La phrase dite est éclairée et suivie ; faites défiler pour lire ailleurs et la liste ne bouge plus, jusqu'à **Revenir à la phrase en cours**. Un clic sur une phrase y emmène la vidéo. La recherche ignore les accents et les majuscules. Depuis le champ de recherche, `↓` entre dans la liste, les flèches, `Page préc.`, `Page suiv.`, `Début` et `Fin` s'y déplacent, `Entrée` va à la phrase et `Échap` ferme.
+
+Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trait pointillé. Ouvrir la transcription ne demande rien de plus au modèle : c'est **Traduire toute la vidéo** qui le fait, avec sa progression et un arrêt qui garde ce qui est fait. Les phrases proches de la lecture passent toujours en premier.
+
+**SRT** et **VTT**, au pied de la transcription, téléchargent les sous-titres traduits dans un fichier que VLC ouvre, avec les temps et les retours à la ligne vus à l'écran. Le fichier porte le nom de la vidéo. S'il reste des phrases dans la langue d'origine, Lambë dit combien et propose de les traduire d'abord ; une fois terminé, appuyez de nouveau sur le bouton.
+
 ## Pages
 
 - Icône de la barre d'outils ou `Alt+L` : traduit la page courante, puis bascule entre la traduction et l'original.
-- Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler.
+- Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler. Un texte que la page change ensuite est retraduit dès qu'il se stabilise ; un texte qui change sans arrêt, comme une horloge, reste dans la langue d'origine.
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
+
+### Ce qui passe en premier
+
+Le texte principal à l'écran est traduit d'abord et seul, puis celui de l'écran suivant, puis les autres passages, et les menus en dernier. Lambë trouve seul le texte principal de n'importe quelle page, et connaît mieux quelques sites :
+
+- **GitHub** : d'abord le README, les descriptions, les commentaires, les versions publiées, les pages de wiki et les titres. La navigation, la liste des fichiers, les diffs, les étiquettes, les branches et les noms d'utilisateurs restent dans la langue d'origine.
+- **Wikipédia** et les autres sites MediaWiki : d'abord le corps de l'article ; les menus, encadrés, références et catégories en dernier.
+- **Stack Overflow** et Stack Exchange, **Reddit**, **Hacker News**, **MDN** et **npm** : d'abord la question, la publication, les commentaires ou la référence.
+
+Un texte laissé exprès dans la langue d'origine ne compte pas comme manquant. **Traduire aussi les menus**, dans le menu de la pastille, le traduit pour la page courante.
 
 Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son menu permet de les réessayer.
 
@@ -31,7 +51,7 @@ Une requête qui échoue pour une raison passagère est retentée, et la page co
 
 - Glissez-la à la hauteur voulue sur le bord gauche ou droit. Sa place est retenue et commune à toutes les pages.
 - Au clavier : `Tab` pour l'atteindre, `Entrée` pour traduire, les flèches haut et bas pour la déplacer, gauche et droite pour changer de bord.
-- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
+- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire aussi les menus, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
 - Quand elle montre un point d'exclamation ou un glyphe barré, un clic ouvre une note avec la cause et la marche à suivre. Un second clic la ferme.
 - Elle se cache pendant une vidéo en plein écran.
 - Une fois masquée sur un site, l'icône de la barre d'outils et le raccourci y traduisent toujours. Rétablissez-la dans **Sites**.
@@ -67,6 +87,8 @@ Sur une RTX 5070 Ti, avec `translategemma:12b` et 4 emplacements, 120 blocs ont 
 ### Mémoire du modèle
 
 Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_alive`), pour qu'il reste prêt pendant que vous lisez ou regardez. Quand la dernière page ou vidéo traduite est éteinte, fermée ou quittée, Lambë réduit ce délai à environ 1 minute, puis Ollama libère la mémoire. Rallumez une traduction dans cette minute et le modèle reste en place, sans rechargement. Si le navigateur se ferme d'un coup, les 5 minutes s'appliquent.
+
+Survoler la pastille ou lui donner le focus au clavier charge le modèle à l'avance, pour environ 1 minute, afin que la première traduction ne l'attende pas. Faire défiler ou recliquer n'arrête pas un chargement commencé. Rien n'est chargé avant votre accord sur les données, sur une page déjà traduite, pour un modèle cloud d'Ollama ou pour un autre type de serveur.
 
 Changer de modèle dans les réglages laisse la même minute à l'ancien. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, au lieu du délai qu'il avait demandé.
 

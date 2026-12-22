@@ -58,13 +58,22 @@ const mountOpen = () => {
   const onHome = mock(() => {});
   const onStartAlways = mock((_on: boolean) => {});
   const onStartChannel = mock((_on: boolean) => {});
-  const events = { onChange, onToggle, onNudge, onHome, onStartAlways, onStartChannel };
+  const onTranscript = mock((_opener: HTMLElement) => {});
+  const events = {
+    onChange,
+    onToggle,
+    onNudge,
+    onHome,
+    onStartAlways,
+    onStartChannel,
+    onTranscript,
+  };
   const panel = mountCaptionPanel(document, events, fakeUiText);
 
   panel.render({ size: "large", background: "none" });
   panel.toggle(element(YOUTUBE_SELECTORS.subtitlesButton));
 
-  return { panel, onChange, onToggle, onNudge, onHome, onStartAlways, onStartChannel };
+  return { panel, ...events };
 };
 
 beforeEach(() => {
@@ -112,6 +121,18 @@ describe("caption panel", () => {
     expect(document.querySelector(CAPTION_PANEL_TAG)).toBeNull();
     expect(document.activeElement).toBe(element(YOUTUBE_SELECTORS.subtitlesButton));
     expect(onToggle.mock.calls).toEqual([[true], [false]]);
+
+    panel.destroy();
+  });
+
+  test("the_transcript_takes_the_place_of_the_panel", () => {
+    const { panel, onTranscript } = mountOpen();
+
+    panel.showTranscriptOpen(true);
+    button("<youtube.transcript.hideLabel>").click();
+
+    expect(document.querySelector(CAPTION_PANEL_TAG)).toBeNull();
+    expect(onTranscript.mock.calls).toEqual([[element(YOUTUBE_SELECTORS.subtitlesButton)]]);
 
     panel.destroy();
   });

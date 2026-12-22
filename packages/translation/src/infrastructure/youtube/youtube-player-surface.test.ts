@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Option } from "@lambe/kernel/option";
 import type { CaptionLoadFailure } from "../../application/caption-load-error";
 import type { CaptionSurfaceListener } from "../../application/ports/caption-surface";
 import type { CaptionTrack } from "../../domain/caption/caption-track";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
+import { answerVideoQuestions } from "./player-video-relay";
+import { PlayerVideoSource } from "./player-video-source";
 import { createTimedtextRelay } from "./timedtext-relay";
 import { YoutubePlayerSurface } from "./youtube-player-surface";
 import { YOUTUBE_SELECTORS } from "./youtube-selectors";
@@ -67,7 +69,12 @@ const visit = (path: string): void => {
 const watchPage = (path = `/watch?v=${VIDEO}`) => {
   visit(path);
   const doc = new DOMParser().parseFromString(FIXTURE, "text/html");
-  const surface = new YoutubePlayerSurface({ doc, window, log: { debug: () => undefined } });
+  const surface = new YoutubePlayerSurface({
+    doc,
+    window,
+    videos: new PlayerVideoSource(doc),
+    log: { debug: () => undefined },
+  });
   const element = (selector: string): Element => {
     const found = doc.querySelector(selector);
 
@@ -158,7 +165,7 @@ describe("YoutubePlayerSurface", () => {
   });
 
   test("non_watch_page_has_no_video_id", () => {
-    for (const path of [`/results?search_query=rivers&v=${VIDEO}`, `/shorts/${VIDEO}`, "/watch"]) {
+    for (const path of [`/results?search_query=rivers&v=${VIDEO}`, "/shorts/", "/watch"]) {
       const { surface } = watchPage(path);
 
       expect(surface.videoId().isNone()).toBe(true);
@@ -422,5 +429,154 @@ describe("YoutubePlayerSurface", () => {
     surface.hideNative(false);
 
     expect(window.getComputedStyle(container).display).not.toBe("none");
+  });
+});
+
+const pageOf = (name: string): string =>
+  readFileSync(new URL(`../../../fixtures/youtube/${name}.html`, import.meta.url), "utf8");
+
+const openPlayer = (path: string, fixture: string, selector: string) => {
+  visit(path);
+  document.body.innerHTML = new DOMParser().parseFromString(
+    pageOf(fixture),
+    "text/html",
+  ).body.innerHTML;
+
+  const player = document.querySelector(selector);
+  const open = { video: VIDEO, live: false, subtitles: false, toggles: 0 };
+
+  if (player === null) throw new Error(`fixture lacks ${selector}`);
+
+  Object.assign(player, {
+    getPlayerResponse: () => ({
+      videoDetails: {
+        videoId: open.video,
+        author: "Earth Lab",
+        title: "Rivers in a minute",
+        shortDescription: "Water carves.",
+        isLive: open.live,
+      },
+      captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: "en" }] } },
+    }),
+    isSubtitlesOn: () => open.subtitles,
+    toggleSubtitles: () => {
+      open.subtitles = !open.subtitles;
+      open.toggles += 1;
+    },
+  });
+
+  const { listener, recorded } = recorder();
+  const surface = new YoutubePlayerSurface({
+    doc: document,
+    window,
+    videos: new PlayerVideoSource(document),
+    log: { debug: () => undefined },
+  });
+  const stop = surface.watch(listener);
+  const play = (): void => {
+    player.querySelector("video")?.dispatchEvent(new Event("timeupdate"));
+  };
+
+  return { surface, recorded, open, player, play, stop };
+};
+
+describe("YoutubePlayerSurface outside the watch page", () => {
+  beforeAll(() => answerVideoQuestions(document));
+
+  afterEach(() => document.body.replaceChildren());
+
+  test("a_short_is_read_and_captioned_through_the_player_it_shows", () => {
+    const { surface, open, player, stop } = openPlayer(
+      `/shorts/${VIDEO}`,
+      "shorts-player",
+      "#shorts-player",
+    );
+
+    expect(surface.readBrief()).toMatchObject({
+      title: "Rivers in a minute",
+      channel: "Earth Lab",
+      description: "Water carves.",
+    });
+    expect(surface.loadCaptions()).toBe(true);
+    expect(open.subtitles).toBe(true);
+
+    surface.hideNative(true);
+
+    expect(player.classList.contains(YOUTUBE_SELECTORS.nativeHiddenClass)).toBe(true);
+
+    surface.reloadCaptions();
+
+    expect(open.toggles).toBe(3);
+
+    surface.restoreCaptions();
+
+    expect(open.subtitles).toBe(false);
+    stop();
+  });
+
+  test("captions_loaded_before_the_next_short_opens_are_not_lost", () => {
+    const { recorded, stop } = openPlayer(`/shorts/${VIDEO}`, "shorts-player", "#shorts-player");
+    const relay = createTimedtextRelay(document);
+
+    relay.publish({ url: timedtextUrl(OTHER_VIDEO), body: TRACK_BODY });
+
+    expect(recorded.tracks).toEqual([]);
+
+    window.history.replaceState(null, "", `/shorts/${OTHER_VIDEO}`);
+    document.dispatchEvent(new Event(YOUTUBE_SELECTORS.navigateFinishEvent));
+
+    expect(recorded.tracks.map((track) => track.videoId.value)).toEqual([OTHER_VIDEO]);
+    stop();
+  });
+
+  test("captions_turned_off_in_a_player_without_a_button_are_reported", () => {
+    const { surface, recorded, open, play, stop } = openPlayer(
+      `/shorts/${VIDEO}`,
+      "shorts-player",
+      "#shorts-player",
+    );
+
+    surface.loadCaptions();
+    play();
+    open.subtitles = false;
+    play();
+    play();
+
+    expect(recorded.captionsOff).toBe(1);
+    stop();
+  });
+
+  test("an_embedded_playlist_reports_each_video_it_opens_once", () => {
+    const { recorded, open, play, stop } = openPlayer(
+      "/embed/videoseries?list=PL1",
+      "embedded-player",
+      "#movie_player",
+    );
+
+    play();
+    play();
+    open.video = OTHER_VIDEO;
+    play();
+
+    expect(recorded.navigations.map((id) => id.map(({ value }) => value).toUndefined())).toEqual([
+      VIDEO,
+      OTHER_VIDEO,
+    ]);
+    stop();
+  });
+
+  test("only_a_video_still_on_air_is_live", () => {
+    const { surface, open, stop } = openPlayer(
+      `/embed/${VIDEO}`,
+      "embedded-player",
+      "#movie_player",
+    );
+
+    expect(surface.isLive()).toBe(false);
+
+    open.live = true;
+
+    expect(surface.isLive()).toBe(true);
+    stop();
   });
 });

@@ -45,6 +45,9 @@ const TOO_SHORT_COST = 25;
 
 const COST_PER_LATE_SECOND = 4;
 
+const UNSPACED_CUT =
+  /(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\u3000-\u303f\uff01-\uff60])\n(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\u3000-\u303f\uff01-\uff60])/gu;
+
 function columnsBetween(from: TextBreak, to: TextBreak): number {
   return to.endColumn - from.startColumn;
 }
@@ -191,7 +194,8 @@ export function spreadOriginal(sentence: CaptionSentence, source: LanguageCode):
 export function textOfLines(lines: CaptionLine[]): string {
   return lines
     .map(({ text }) => text)
-    .join(" ")
+    .join("\n")
+    .replace(UNSPACED_CUT, "")
     .replaceAll("\n", " ");
 }
 

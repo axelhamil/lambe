@@ -10,8 +10,9 @@ import type { InlineNode } from "../../domain/block/inline-node";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
 import type { PageBrief } from "../../domain/page/page-brief";
-import { BlockReader, type CommentAffix, type ReadBlock } from "./block-reader";
+import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import { BlockWatcher, browserWatcherPorts, type WatcherPorts } from "./block-watcher";
+import { cleanText } from "./clean-text";
 import { readPageBrief } from "./page-brief-reader";
 
 export interface DomPageSurfaceDeps {
@@ -38,22 +39,23 @@ interface Patch {
   translated: Layout;
   extras: Text[];
   parked: WeakSet<Node>;
+  shown: SurfaceView;
 }
 
 const NO_EXTRAS: ReadonlySet<Node> = new Set();
 
 function rangeOf(scope: Node[]): Node[] {
-  const first = scope[0];
-  const last = scope[scope.length - 1];
+  const [first] = scope;
+  const last = scope.at(-1);
   const nodes: Node[] = [];
 
   for (let node: Node | null = first ?? null; node; node = node.nextSibling) {
     nodes.push(node);
 
-    if (node === last) break;
+    if (node === last) return nodes;
   }
 
-  return nodes;
+  return [...(first?.parentNode?.childNodes ?? [])].filter((node) => scope.includes(node));
 }
 
 function snapshot(read: ReadBlock): Layout {
@@ -262,6 +264,8 @@ function apply(layout: Layout, parked: WeakSet<Node>): void {
 }
 
 function restore(patch: Patch): void {
+  patch.shown = "original";
+
   for (const extra of patch.extras) {
     if (!extra.parentNode) continue;
 
@@ -270,6 +274,36 @@ function restore(patch: Patch): void {
   }
 
   apply(patch.original, patch.parked);
+}
+
+function translate(patch: Patch): void {
+  patch.shown = "translated";
+  apply(patch.translated, patch.parked);
+}
+
+function siteText({ original, translated, shown }: Patch, text: Text): string {
+  const source = original.data.get(text) ?? "";
+  const written = shown === "translated" ? (translated.data.get(text) ?? source) : source;
+
+  return text.data === written ? source : text.data;
+}
+
+function keepSiteTexts(patch: Patch): void {
+  for (const text of [...patch.original.data.keys()]) {
+    patch.original.data.set(text, siteText(patch, text));
+  }
+}
+
+function sentText(read: ReadBlock, text: Text): string {
+  return textSlots(read.block.nodes)[read.textNodes.indexOf(text)] ?? "";
+}
+
+function isLoneNumber(read: ReadBlock, text: Text): boolean {
+  const { parentNode: parent } = text;
+
+  if (parent?.childNodes.length !== 1 || hasLetters(sentText(read, text))) return false;
+
+  return [...read.groups.values()].some((group) => group === parent);
 }
 
 export class DomPageSurface implements PageSurface {
@@ -301,12 +335,13 @@ export class DomPageSurface implements PageSurface {
     this.watcher?.stop();
 
     const watcher = new BlockWatcher({
-      root: this.deps.doc.body ?? this.deps.doc.documentElement,
+      root: this.deps.doc,
       reader: this.reader,
       ports: this.deps.observers ?? browserWatcherPorts(this.deps.window),
       listener,
       onRead: (reads) => this.remember(reads),
       onDetached: (ids) => this.drop(ids),
+      isRewritten: (id, text) => this.isRewritten(id.value, text),
     });
 
     this.watcher = watcher;
@@ -320,6 +355,8 @@ export class DomPageSurface implements PageSurface {
   }
 
   public commit(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {
+    this.watcher?.catchUp();
+
     const key = translation.blockId.value;
     const read = this.reads.get(key);
 
@@ -335,6 +372,8 @@ export class DomPageSurface implements PageSurface {
   }
 
   public revert(id: BlockId): void {
+    this.watcher?.catchUp();
+
     const patch = this.patches.get(id.value);
 
     if (patch === undefined) return;
@@ -344,10 +383,11 @@ export class DomPageSurface implements PageSurface {
   }
 
   public show(view: SurfaceView): void {
+    this.watcher?.catchUp();
     this.mutate(() => {
       for (const patch of this.patches.values()) {
         if (view === "original") restore(patch);
-        else apply(patch.translated, patch.parked);
+        else translate(patch);
       }
     });
   }
@@ -363,29 +403,66 @@ export class DomPageSurface implements PageSurface {
     for (const [text, value] of original.data) this.originalData.set(text, value);
 
     const patch = this.layout(read, translation, original);
+    this.keepNumbers(read, patch);
     this.patches.set(key, patch);
 
+    this.reader.claim(patch.extras, read.block.id);
+
     for (const extra of patch.extras) this.addedTexts.add(extra);
-    apply(patch.translated, patch.parked);
+
+    translate(patch);
+  }
+
+  private isRewritten(key: string, text: Text): boolean {
+    const read = this.reads.get(key);
+    const patch = this.patches.get(key);
+
+    if (!read) return false;
+
+    const current = patch ? siteText(patch, text) : text.data;
+    const known = patch ? (patch.original.data.get(text) ?? "") : sentText(read, text);
+
+    if (cleanText(current) === cleanText(known)) return false;
+
+    if (hasLetters(current) || !isLoneNumber(read, text)) return true;
+
+    this.originals.get(key)?.data.set(text, current);
+    patch?.translated.data.set(text, current);
+
+    return false;
   }
 
   private layout(read: ReadBlock, translation: BlockTranslation, original: Layout): Patch {
     const parked = new WeakSet<Node>();
+    const shown = "original";
 
     if (translation.kind === "text-slots") {
-      return { original, translated: slotLayout(read, translation.texts), extras: [], parked };
+      const translated = slotLayout(read, translation.texts);
+
+      return { original, translated, extras: [], parked, shown };
     }
 
     if (read.commentAffixes.size > 0) {
-      const texts = textSlots(translation.nodes);
+      const translated = slotLayout(read, textSlots(translation.nodes));
 
-      return { original, translated: slotLayout(read, texts), extras: [], parked };
+      return { original, translated, extras: [], parked, shown };
     }
 
     const builder = new StructuredLayout(this.deps.doc, read, original, parked);
     const translated = builder.build(translation.nodes);
 
-    return { original, translated, extras: builder.extras, parked };
+    return { original, translated, extras: builder.extras, parked, shown };
+  }
+
+  private keepNumbers(read: ReadBlock, { original, translated }: Patch): void {
+    for (const text of read.textNodes) {
+      const current = original.data.get(text) ?? "";
+
+      if (hasLetters(current) || !isLoneNumber(read, text)) continue;
+
+      if (cleanText(current) !== cleanText(sentText(read, text)))
+        translated.data.set(text, current);
+    }
   }
 
   private originalText(element: Element): string {
@@ -410,7 +487,10 @@ export class DomPageSurface implements PageSurface {
       for (const id of ids) {
         const patch = this.patches.get(id.value);
 
-        if (patch) restore(patch);
+        if (patch) {
+          keepSiteTexts(patch);
+          restore(patch);
+        }
 
         this.forget(id.value);
       }
@@ -418,6 +498,9 @@ export class DomPageSurface implements PageSurface {
   }
 
   private forget(key: string): void {
+    this.reader.release(this.reads.get(key)?.textNodes ?? []);
+    this.reader.release(this.patches.get(key)?.extras ?? []);
+
     for (const text of this.originals.get(key)?.data.keys() ?? []) this.originalData.delete(text);
 
     this.reads.delete(key);

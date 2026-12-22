@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The board loses the focus after a redraw · Issue #128 · acme/widget</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div data-testid="issue-viewer-container">
+<div role="region" data-testid="issue-header" aria-label="Header">
+<h1 data-expect="first"><bdi class="markdown-title" data-testid="issue-title">The board loses the focus after a redraw</bdi> <span>#128</span></h1>
+<div data-expect="last"><a href="/acme/widget/issues/new">New issue</a></div>
+</div>
+<div data-testid="issue-metadata-fixed"><span data-testid="header-state" data-expect="side">Open</span></div>
+<div class="columns">
+<div>
+<div data-expect="never"><a data-testid="issue-body-header-author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></div>
+<div data-expect="never"><span>opened </span><a data-testid="issue-body-header-link" href="#issue-1"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></div>
+<div id="issue-body-viewer" data-testid="issue-body-viewer" data-expect="first"><div data-testid="markdown-body" class="markdown-body"><div class="markdown-body">
+<h2>What happens</h2>
+<p>When a value changes, the button I was on is no longer selected and I have to start again from the top.</p>
+<h2>What I expected</h2>
+<ul><li>The focus stays where it was.</li><li>The screen reader does not start over.</li></ul>
+</div></div></div>
+<h2 data-expect="side">Comments</h2>
+<div class="react-issue-comment">
+<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-helper">sample-helper</a></div><div data-expect="never"><span><a data-component="Link" href="#c"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></span></div></div>
+<div data-expect="last"><button type="button" data-testid="comment-header-hamburger">More actions</button></div>
+<div data-testid="markdown-body" class="markdown-body" data-expect="first"><div class="markdown-body">
+<p>Thank you for the report. I can see it too when the board has more than one page.</p>
+</div></div>
+</div>
+<div class="react-issue-comment">
+<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-tester">sample-tester</a></div><div data-expect="never"><span><a data-component="Link" href="#c"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></span></div></div>
+<div data-expect="last"><button type="button" data-testid="comment-header-hamburger">More actions</button></div>
+<div data-testid="markdown-body" class="markdown-body" data-expect="first"><div class="markdown-body">
+<p>The last version fixes it for me, even with a very large board.</p>
+</div></div>
+</div>
+</div>
+<div data-testid="issue-viewer-metadata-container" data-expect="last">
+<h3>Assignees</h3><p>No one assigned</p>
+<h3>Milestone</h3><p>No milestone</p>
+<div data-expect="never"><div data-testid="issue-labels"><a href="/acme/widget/issues?q=label%3Abug"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">bug</span></span></span></a><a href="/acme/widget/issues?q=label%3Afocus"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">needs triage</span></span></span></a></div></div>
+</div>
+</div>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

@@ -10,6 +10,7 @@ export interface MenuActions {
   autoTranslateSite(): void;
   hideOnSite(): void;
   retry(): void;
+  translateMenus(): void;
   chooseLanguage(): void;
   openSettings(): void;
 }
@@ -19,6 +20,7 @@ export interface MenuState {
   siteRule: SiteRule;
   languages: LanguageCode[];
   untranslated: number;
+  menusLeftOut: boolean;
 }
 
 export interface DotMenu {
@@ -123,9 +125,14 @@ export function mountDotMenu(shadow: ShadowRoot, actions: MenuActions, text: UiT
           ]
         : [];
 
+    const menus = state.menusLeftOut
+      ? [item(text.translate("menu.translateMenus"), () => actions.translateMenus()), separator()]
+      : [];
+
     autoTranslate.setAttribute("aria-checked", String(state.siteRule.autoTranslate));
     menu.replaceChildren(
       ...missing,
+      ...menus,
       ...languageGroup(state.languages),
       separator(),
       autoTranslate,

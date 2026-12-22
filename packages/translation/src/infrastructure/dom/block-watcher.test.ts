@@ -1,11 +1,16 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import type { Option } from "@lambe/kernel/option";
 import type { Block } from "../../domain/block/block";
 import { textSlots } from "../../domain/block/block-translation";
 import { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { ProximityRank } from "../../domain/queue/translation-queue";
-import type { IntersectionPort, ProximityEntry, WatcherPorts } from "./block-watcher";
+import {
+  browserWatcherPorts,
+  type IntersectionPort,
+  type ProximityEntry,
+  type WatcherPorts,
+} from "./block-watcher";
 import { DomPageSurface } from "./dom-page-surface";
 
 type Scope = Record<string, unknown>;
@@ -40,10 +45,7 @@ class FakeIntersections implements IntersectionPort {
   public readonly observed = new Set<Element>();
   public readonly pending: Element[] = [];
 
-  public constructor(
-    public readonly emit: (entries: ProximityEntry[]) => void,
-    public readonly rootMargin: string,
-  ) {}
+  public constructor(public readonly emit: (entries: ProximityEntry[]) => void) {}
 
   public observe(target: Element): void {
     if (this.observed.has(target)) return;
@@ -70,13 +72,16 @@ interface Harness {
   frames: ReturnType<typeof mock<(callback: () => void) => void>>;
   near: () => FakeIntersections | undefined;
   viewport: () => FakeIntersections | undefined;
+  advance: (ms: number) => void;
 }
 
 const NEAR_MARGIN = "100% 0px 100% 0px";
 const VIEWPORT_MARGIN = "0px";
 
-const harness = (realMutations: boolean): Harness => {
+const harness = (realMutations: boolean, msPerRead = 0): Harness => {
   const observers = new Map<string, FakeIntersections>();
+  const clock = { now: 0 };
+  const alarms = new Map<() => void, number>();
   const frames = mock((callback: () => void) => {
     setTimeout(callback, 0);
   });
@@ -85,18 +90,36 @@ const harness = (realMutations: boolean): Harness => {
     frames,
     near: () => observers.get(NEAR_MARGIN),
     viewport: () => observers.get(VIEWPORT_MARGIN),
+    advance: (ms) => {
+      clock.now += ms;
+
+      for (const [ring, at] of [...alarms]) {
+        if (at > clock.now) continue;
+
+        alarms.delete(ring);
+        ring();
+      }
+    },
     ports: {
       mutations: (callback) =>
         realMutations
           ? new MutationObserver(callback)
           : { observe: () => {}, takeRecords: () => [], disconnect: () => {} },
-      intersections: (callback, options) => {
-        const observer = new FakeIntersections(callback, options.rootMargin);
-        observers.set(options.rootMargin, observer);
+      intersections: (callback, lookAhead) => {
+        const observer = new FakeIntersections(callback);
+        observers.set(lookAhead, observer);
 
         return observer;
       },
       nextFrame: frames,
+      after: (ms, callback) => {
+        alarms.set(callback, clock.now + ms);
+      },
+      now: () => {
+        clock.now += msPerRead;
+
+        return clock.now;
+      },
     },
   };
 };
@@ -394,6 +417,67 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
   });
 });
 
+describe("look ahead of the browser observers", () => {
+  const native = globalThis.IntersectionObserver;
+
+  afterEach(() => {
+    globalThis.IntersectionObserver = native;
+  });
+
+  const marginsGiven = (panelSupport: object): unknown[] => {
+    const given: unknown[] = [];
+
+    class Observer extends native {
+      public constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
+        super(callback, init);
+        given.push(init);
+      }
+    }
+
+    Object.assign(Observer.prototype, panelSupport);
+    globalThis.IntersectionObserver = Observer;
+    browserWatcherPorts(window).intersections(() => {}, NEAR_MARGIN);
+
+    return given;
+  };
+
+  test("covers_panels_without_stacking_on_the_page_margin", () => {
+    expect(marginsGiven({ scrollMargin: "" })).toEqual([{ scrollMargin: NEAR_MARGIN }]);
+  });
+
+  test("keeps_the_page_margin_where_panels_are_not_supported", () => {
+    expect(marginsGiven({})).toEqual([{ rootMargin: NEAR_MARGIN }]);
+  });
+});
+
+describe("BlockWatcher on blocks whose first node has no box", () => {
+  test.each([
+    ["a stylesheet link", '<p id="seen"><link rel="stylesheet">Main article</p>'],
+    ["a style", '<p><style>a{}</style><a id="seen">Main article</a></p>'],
+    ["a hidden icon", '<p><i class="off">x</i> <a id="seen">Main article</a></p>'],
+    ["display contents", '<p><span class="flat"><a id="seen">Main article</a></span></p>'],
+    ["text in display contents", '<p id="seen"><span class="flat">Main article</span></p>'],
+    ["a parent in display contents", '<div id="seen"><p class="flat">Main article</p></div>'],
+    ["several hidden texts", '<p id="seen"><a class="off">Main</a> <a class="off">article</a></p>'],
+    ["only hidden text", '<p><link rel="stylesheet"><b class="off" id="seen">Main article</b></p>'],
+  ])("%s_is_watched_through_the_node_that_shows_the_text", (_case, body) => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><head><style>.off{display:none}.flat{display:contents}</style></head><body>${body}</body></html>`,
+      "text/html",
+    );
+    const { ports, near, viewport } = harness(false);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    surface.scan();
+    const stop = surface.watch(listener());
+    const watched = [near(), viewport()].map((observer) =>
+      [...(observer?.observed ?? [])].map((target) => target.id),
+    );
+    stop();
+
+    expect(watched).toEqual([["seen"], ["seen"]]);
+  });
+});
+
 describe("BlockWatcher on content revealed later", () => {
   const watchedPage = (body: string) => {
     const doc = new DOMParser().parseFromString(
@@ -460,5 +544,266 @@ describe("BlockWatcher on content revealed later", () => {
     stop();
 
     expect(reported()).toEqual(["Appearance settings"]);
+  });
+});
+
+describe("BlockWatcher on a burst", () => {
+  test("a_burst_is_announced_in_short_slices_without_losing_or_repeating_a_block", async () => {
+    const doc = new DOMParser().parseFromString(
+      "<!doctype html><html><body><main></main></body></html>",
+      "text/html",
+    );
+    const { ports } = harness(true, 1);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    const events = listener();
+    const texts = Array.from({ length: 100 }, (_, index) => `Paragraph ${index}`);
+    surface.scan();
+    const stop = surface.watch(events);
+
+    for (const text of texts) {
+      const paragraph = doc.createElement("p");
+
+      paragraph.append(text);
+      doc.querySelector("main")?.append(paragraph);
+    }
+    for (let frame = 0; frame < 10; frame += 1) await settle();
+    stop();
+    const slices = events.onBlocks.mock.calls.map(([blocks]) => blocks.map(textOf));
+
+    expect(Math.max(...slices.map(({ length }) => length))).toBeLessThanOrEqual(10);
+    expect(slices.flat()).toEqual(texts);
+  });
+
+  test("text_removed_while_the_page_is_read_is_left_out_and_the_order_of_the_site_is_kept", async () => {
+    const doc = new DOMParser().parseFromString(
+      "<!doctype html><html><body><main></main></body></html>",
+      "text/html",
+    );
+    const { ports } = harness(true, 5);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    const read: Block[] = [];
+    const added = doc.createElement("div");
+    surface.scan();
+    const stop = surface.watch({ ...listener(), onBlocks: (blocks) => read.push(...blocks) });
+
+    added.innerHTML = `${"<p>Filler</p>".repeat(6)}Tail <span>draft</span><p>First</p><p>Second</p>`;
+    doc.querySelector("main")?.append(added);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const readBefore = read.map(textOf);
+    added.querySelector("span")?.remove();
+    for (let frame = 0; frame < 10; frame += 1) await settle();
+    const tail = read.find((block) => textOf(block).startsWith("Tail"));
+
+    if (tail) surface.commit({ blockId: tail.id, kind: "structured", nodes: tail.nodes });
+
+    added.querySelector("p:last-child")?.before("Inserted");
+    const order = added.textContent;
+    surface.show("original");
+    stop();
+
+    expect(readBefore.some((text) => text.startsWith("Tail"))).toBe(false);
+    expect(tail && textOf(tail)).toBe("Tail");
+    expect(added.textContent).toBe(order);
+  });
+});
+
+describe("BlockWatcher on a page that changes its own text", () => {
+  const CALM = 1000;
+
+  const translatedPage = (body: string) => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><head><style>.off{display:none}</style></head><body>${body}</body></html>`,
+      "text/html",
+    );
+    const { ports, near, viewport, advance } = harness(true);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    const events = listener();
+    const read: Block[] = [];
+    const translate = (blocks: Block[]): void => {
+      for (const block of blocks) {
+        const nodes = block.nodes.map((node) =>
+          node.kind === "text" && /\p{L}/u.test(node.text)
+            ? { ...node, text: node.text.toUpperCase() }
+            : node,
+        );
+
+        surface.commit({ blockId: block.id, kind: "structured", nodes });
+      }
+    };
+    const initial = surface.scan();
+    const stop = surface.watch({
+      ...events,
+      onBlocks: (blocks) => {
+        read.push(...blocks);
+        translate(blocks);
+      },
+    });
+    const pass = async (ms: number): Promise<void> => {
+      await settle();
+      advance(ms);
+      await settle();
+    };
+    const detached = (): string[] =>
+      events.onDetached.mock.calls.flatMap(([ids]) => ids.map((id) => id.value));
+
+    translate(initial);
+
+    return { doc, surface, initial, read, stop, pass, detached, near, viewport };
+  };
+
+  const paragraphOf = (doc: Document): HTMLElement => {
+    const paragraph = doc.querySelector("p");
+
+    if (!paragraph) throw new Error("The page has no paragraph.");
+
+    return paragraph;
+  };
+
+  const setText = (node: Node | null, text: string): void => {
+    if (node instanceof Text) node.data = text;
+  };
+
+  test.each<[string, (doc: Document, pass: () => Promise<void>) => unknown, string]>([
+    ["replaced_in_place", (doc) => setText(paragraphOf(doc).firstChild, "Read less"), "Read less"],
+    ["extended", (doc) => paragraphOf(doc).append(" and more"), "Read me and more"],
+    [
+      "streamed_into_the_same_node",
+      (doc) => setText(paragraphOf(doc).firstChild, "Read me and more"),
+      "Read me and more",
+    ],
+    [
+      "that_begins_like_the_translation",
+      (doc) => setText(paragraphOf(doc).firstChild, "READ MEmoirs"),
+      "READ MEmoirs",
+    ],
+    [
+      "removed_then_put_back",
+      async (doc, pass) => {
+        const paragraph = paragraphOf(doc);
+        paragraph.remove();
+        await pass();
+        doc.body.append(paragraph);
+      },
+      "Read me",
+    ],
+    [
+      "in_a_new_body",
+      (doc) => {
+        const body = doc.createElement("body");
+        body.innerHTML = "<p>Next page</p>";
+        doc.documentElement.replaceChild(body, doc.body);
+      },
+      "Next page",
+    ],
+  ])(
+    "text_%s_is_translated_once_and_the_original_is_the_current_one",
+    async (_case, change, expected) => {
+      const { doc, surface, initial, read, stop, pass, detached } =
+        translatedPage("<p>Read me</p>");
+
+      await change(doc, () => pass(CALM));
+      await pass(CALM);
+      await pass(CALM);
+      const translated = paragraphOf(doc).textContent;
+      surface.show("original");
+      const original = paragraphOf(doc).textContent;
+      stop();
+
+      expect(translated).toBe(expected.toUpperCase());
+      expect(original).toBe(expected);
+      expect(read.map(textOf)).toEqual([expected]);
+      expect(detached()).toEqual(initial.map(({ id }) => id.value));
+    },
+  );
+
+  test.each<[string, (paragraph: HTMLElement, text: string) => void]>([
+    ["the_same_node", (paragraph, text) => setText(paragraph.firstChild, text)],
+    ["a_new_node", (paragraph, text) => paragraph.replaceChildren(text)],
+    [
+      "new_elements",
+      (paragraph, text) => {
+        paragraph.innerHTML = `<div>${text}</div>`;
+      },
+    ],
+  ])("a_clock_that_never_stops_in_%s_is_read_a_few_times_only", async (_case, tick) => {
+    const { doc, read, stop, pass } = translatedPage('<p id="clock">It is now 0 seconds</p>');
+
+    for (let second = 1; second <= 60; second += 1) {
+      tick(paragraphOf(doc), `It is now ${second} seconds`);
+      await pass(1000);
+    }
+    const whileTicking = read.length;
+    await pass(10_000);
+    stop();
+
+    expect(whileTicking).toBeLessThanOrEqual(4);
+    expect(read.map(textOf).at(-1)).toBe("It is now 60 seconds");
+  });
+
+  test("the_same_text_written_again_keeps_the_translation", async () => {
+    const { doc, read, stop, pass, detached } = translatedPage("<p>2026</p><p>Read me</p>");
+    const text = doc.querySelectorAll("p")[1]?.firstChild ?? null;
+
+    setText(text, text?.nodeValue ?? "");
+    await pass(CALM);
+    stop();
+
+    expect(detached()).toEqual([]);
+    expect(read).toEqual([]);
+  });
+
+  test("a_number_alone_in_its_element_changes_without_a_new_translation", async () => {
+    const { doc, surface, initial, read, stop, pass } = translatedPage(
+      "<p>Seen <b>12</b> times</p>",
+    );
+
+    setText(doc.querySelector("b")?.firstChild ?? null, "13");
+    await pass(CALM);
+    const translated = paragraphOf(doc).textContent;
+    for (const { id, nodes } of initial)
+      surface.commit({ blockId: id, kind: "structured", nodes: nodes.toReversed() });
+    const again = paragraphOf(doc).textContent;
+    surface.show("original");
+    stop();
+
+    expect([translated, again]).toEqual(["SEEN 13 TIMES", " times13Seen "]);
+    expect(paragraphOf(doc).textContent).toBe("Seen 13 times");
+    expect(read).toEqual([]);
+  });
+
+  test("a_translation_that_arrives_after_the_text_changed_is_refused", () => {
+    const { doc, surface, initial, stop, detached } = translatedPage("<p>Read me</p>");
+    const [block] = initial;
+
+    setText(paragraphOf(doc).firstChild, "Read less");
+    const late =
+      block && surface.commit({ blockId: block.id, kind: "text-slots", texts: ["Lisez-moi"] });
+    stop();
+
+    expect(late?.isFailure).toBe(true);
+    expect(paragraphOf(doc).textContent).toBe("Read less");
+    expect(detached()).toEqual(initial.map(({ id }) => id.value));
+  });
+
+  test("a_block_that_shows_another_part_of_its_text_is_watched_through_it", async () => {
+    const { doc, stop, pass, near, viewport } = translatedPage(
+      '<p><a id="short">Short</a> <a id="long" class="off">Longer</a></p>',
+    );
+    const watched = (): string[] => [...(near()?.observed ?? [])].map(({ id }) => id);
+    const before = watched();
+    const [short, long] = [doc.getElementById("short"), doc.getElementById("long")];
+
+    short?.classList.add("off");
+    long?.classList.remove("off");
+    if (short) {
+      const gone = { ...entry(short, false), boundingClientRect: { width: 0, height: 0 } };
+      near()?.emit([gone]);
+      viewport()?.emit([gone]);
+    }
+    await pass(0);
+    const after = watched();
+    stop();
+
+    expect([before, after]).toEqual([["short"], ["long"]]);
   });
 });

@@ -5,10 +5,19 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { mountPlayerButton } from "./player-button";
 
-const FIXTURE = readFileSync(
-  new URL("../../../../packages/translation/fixtures/youtube/watch-player.html", import.meta.url),
-  "utf8",
-);
+const fixture = (name: string): string =>
+  readFileSync(
+    new URL(`../../../../packages/translation/fixtures/youtube/${name}.html`, import.meta.url),
+    "utf8",
+  );
+
+const open = (path: string, name: string): void => {
+  window.location.href = `https://www.youtube.com${path}`;
+  document.body.innerHTML = new DOMParser().parseFromString(
+    fixture(name),
+    "text/html",
+  ).body.innerHTML;
+};
 
 const flushMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -31,10 +40,11 @@ function styleButton(): Element {
 const idle = { onToggle: () => {}, onStyle: () => {} };
 
 beforeEach(() => {
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  open("/watch", "watch-player");
 });
 
 afterEach(() => {
+  window.location.href = "about:blank";
   document.body.replaceChildren();
 });
 
@@ -183,6 +193,32 @@ describe("player button", () => {
     button.render({ kind: "original" });
 
     expect(element(".lambe-ytp-tooltip").hasAttribute("data-state")).toBe(false);
+
+    button.destroy();
+  });
+
+  test("button_follows_the_player_from_one_short_to_the_next", async () => {
+    open("/shorts/abcdefghijk", "shorts-player");
+
+    const button = mountPlayerButton(document, idle, fakeUiText);
+
+    expect(lambeButton().closest("ytd-reel-video-renderer")?.id).toBe("first");
+
+    element("#second #player-container").prepend(element("#shorts-player"));
+    await flushMutations();
+
+    expect(lambeButton().closest("ytd-reel-video-renderer")?.id).toBe("second");
+    expect(document.querySelectorAll(".lambe-ytp-button")).toHaveLength(1);
+
+    button.destroy();
+  });
+
+  test("button_sits_before_the_captions_button_of_an_embedded_player", () => {
+    open("/embed/abcdefghijk", "embedded-player");
+
+    const button = mountPlayerButton(document, idle, fakeUiText);
+
+    expect(styleButton().nextElementSibling).toBe(element("yt-closed-captions-toggle-button"));
 
     button.destroy();
   });

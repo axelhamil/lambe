@@ -3,6 +3,7 @@ import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
   YOUTUBE_CSS,
+  YOUTUBE_EMBED_MATCHES,
   YOUTUBE_MAIN_SCRIPT,
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
@@ -16,6 +17,7 @@ export interface Registration {
   js: string[];
   css: string[];
   matches: string[];
+  excludeMatches: string[];
   world: "ISOLATED" | "MAIN";
   runAt: "document_start" | "document_end" | "document_idle";
   allFrames: boolean;
@@ -82,13 +84,16 @@ function registration(
   id: string,
   js: string,
   matches: string[],
-  options: Partial<Pick<Registration, "css" | "world" | "runAt">> = {},
+  options: Partial<
+    Pick<Registration, "css" | "excludeMatches" | "world" | "runAt" | "allFrames">
+  > = {},
 ): Registration {
   return {
     id,
     js: [js],
     css: [],
     matches,
+    excludeMatches: [],
     world: "ISOLATED",
     runAt: "document_idle",
     allFrames: false,
@@ -97,13 +102,29 @@ function registration(
   };
 }
 
-function youtubeRegistrations(): Registration[] {
+function playerRegistrations(
+  id: string,
+  matches: string[],
+  frames: Partial<Pick<Registration, "excludeMatches" | "allFrames">>,
+): Registration[] {
   return [
-    registration("lambe-youtube-main", YOUTUBE_MAIN_SCRIPT, YOUTUBE_MATCHES, {
+    registration(`${id}-main`, YOUTUBE_MAIN_SCRIPT, matches, {
       world: "MAIN",
       runAt: "document_start",
+      ...frames,
     }),
-    registration("lambe-youtube", YOUTUBE_SCRIPT, YOUTUBE_MATCHES, { css: [YOUTUBE_CSS] }),
+    registration(id, YOUTUBE_SCRIPT, matches, { css: [YOUTUBE_CSS], ...frames }),
+  ];
+}
+
+function youtubeRegistrations(granted: string[]): Registration[] {
+  const embeds = YOUTUBE_EMBED_MATCHES.filter((pattern) => isGranted(granted, pattern));
+
+  return [
+    ...playerRegistrations("lambe-youtube", YOUTUBE_MATCHES, {
+      excludeMatches: YOUTUBE_EMBED_MATCHES.slice(0, 1),
+    }),
+    ...playerRegistrations("lambe-youtube-embed", embeds, { allFrames: true }),
   ];
 }
 
@@ -123,7 +144,7 @@ export function desiredRegistrations(settings: Settings, granted: string[]): Reg
   const allowed = (matches: string[]): boolean =>
     matches.every((pattern) => isGranted(granted, pattern));
 
-  const youtube = settings.youtube && allowed(YOUTUBE_MATCHES) ? youtubeRegistrations() : [];
+  const youtube = settings.youtube && allowed(YOUTUBE_MATCHES) ? youtubeRegistrations(granted) : [];
 
   if (settings.bubbleEverywhere && allowed(OPTIONAL_HOSTS)) {
     return [registration("lambe-page", PAGE_SCRIPT, OPTIONAL_HOSTS), ...youtube];

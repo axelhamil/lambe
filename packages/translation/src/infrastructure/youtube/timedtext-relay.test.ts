@@ -6,6 +6,7 @@ const MAIN_WORLD_MODULES = [
   "./timedtext-relay.ts",
   "./timedtext-hook.ts",
   "./player-video-relay.ts",
+  "./player-page.ts",
 ].map((path) => fileURLToPath(new URL(path, import.meta.url)));
 
 const COUNT_CODE_FROM_STRINGS = `

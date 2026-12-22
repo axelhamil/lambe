@@ -17,6 +17,7 @@ const MENU_STATE: MenuState = {
   siteRule: { origin: SITE, autoTranslate: false, hideBubble: false },
   languages: [language("de"), language("en"), language("fr")],
   untranslated: 0,
+  menusLeftOut: false,
 };
 
 function fakeActions(): MenuActions {
@@ -25,6 +26,7 @@ function fakeActions(): MenuActions {
     autoTranslateSite: mock(() => {}),
     hideOnSite: mock(() => {}),
     retry: mock(() => {}),
+    translateMenus: mock(() => {}),
     chooseLanguage: mock(() => {}),
     openSettings: mock(() => {}),
   };
@@ -40,6 +42,7 @@ function setup(actions: MenuActions = fakeActions()) {
   const dot = mountDot(
     shadow,
     {
+      onReach: () => {},
       onSingle: () => {},
       onDouble: () => {},
       onMenu: (anchor) => menu.open(anchor, MENU_STATE),
@@ -217,6 +220,18 @@ describe("dot menu", () => {
     expect(sendToWorker.mock.calls).toEqual([
       [{ type: "lambe/open-options", section: "sites", origin: SITE }],
     ]);
+  });
+
+  test("menus_left_out_of_the_page_can_be_translated_from_the_menu", () => {
+    const { shadow, menu, actions } = setup();
+
+    menu.open(new DOMRect(), MENU_STATE);
+    const withoutThem = items(shadow).map(({ textContent }) => textContent);
+    menu.open(new DOMRect(), { ...MENU_STATE, menusLeftOut: true });
+    item(shadow, "<menu.translateMenus>").click();
+
+    expect(withoutThem).not.toContain("<menu.translateMenus>");
+    expect(actions.translateMenus).toHaveBeenCalledTimes(1);
   });
 
   test("labels_come_from_the_catalog", () => {

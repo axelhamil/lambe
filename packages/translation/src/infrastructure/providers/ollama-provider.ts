@@ -70,7 +70,13 @@ type ChatChunk = z.infer<typeof chatChunkSchema>;
 
 type ContentChunk = Exclude<ChatChunk, { error: string }>;
 
+const LONGEST_LIST_WAIT_MS = 3000;
+
+const LIST_SHARE_OF_THE_DELAY = 0.1;
+
 const NANOS_PER_MS = 1_000_000;
+
+const CLOUD_MODEL = /[:-]cloud$/i;
 
 const keepAliveOf = (ms: number): string => `${ms / 1000}s`;
 
@@ -192,11 +198,12 @@ function ollamaFailures({ baseUrl, model, timeoutMs, origin }: OllamaConfig): Pr
 export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelMemory {
   public readonly id = "ollama";
   public readonly model: string;
-  public readonly memory: ModelMemory = this;
+  public readonly memory: ModelMemory | undefined;
   private readonly failures: ProviderFailures;
 
   public constructor(private readonly config: OllamaConfig) {
     this.model = config.model;
+    this.memory = CLOUD_MODEL.test(config.model) ? undefined : this;
     this.failures = ollamaFailures(config);
   }
 
@@ -256,6 +263,7 @@ export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelM
   public async loadedModel(): Promise<Result<Option<LoadedModel>, ProviderError>> {
     const running = await fetchJson({
       ...this.request("/api/ps", undefined),
+      timeoutMs: Math.min(LONGEST_LIST_WAIT_MS, this.config.timeoutMs * LIST_SHARE_OF_THE_DELAY),
       init: { method: "GET" },
       schema: runningSchema,
     });

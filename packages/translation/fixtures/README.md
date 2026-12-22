@@ -7,6 +7,13 @@ Test pages for the DOM adapters in `src/infrastructure/dom`.
 - `spa-feed.html`: empty `#feed` filled by `window.__append(n)` and trimmed by `window.__trim()`.
 - `repo-blob-readme.html`: hand-written page shaped like a code host's blob view of a README (global header, repo tabs, file tree, file header buttons, `article.markdown-body`). Generic names, no real branding or assets.
 
+Site pages for the site rules, in `sites/`. The tags, roles and class names that the rules read were taken from public pages opened on 2026-12-22, then reduced by hand; every text, name and number is made up for this project (MIT, like the code), and scripts, images and generated class names are gone. `data-expect` is ours: it says where each part must go.
+
+- `sites/github-*.html`: a repository, an issue, a list of issues, a pull request, the releases and a wiki page of github.com.
+- `sites/wikipedia-article.html`: an article of en.wikipedia.org and a page of mediawiki.org.
+- `sites/stack-overflow-question.html`, `sites/hacker-news-item.html`, `sites/mdn-reference.html`: a question of stackoverflow.com, a thread of news.ycombinator.com, a reference page of developer.mozilla.org.
+- `sites/reddit-post.html`, `sites/npm-package.html`: from the copies kept by web.archive.org (2026-02-25 and 2025-12-17), as both sites refuse an automated browser.
+
 Caption tracks for the YouTube adapters in `src/infrastructure/youtube`, in `youtube/`. Each body is the player's own `/api/timedtext` json3 response, read with CDP Network from a headless Brave loading the public watch page on 2026-10-23, then trimmed to the events of the first 60 s of captions (header keys kept). The captions belong to their authors and serve as test data only. `asr-punctuated-en` and `terms-en` are the exceptions: written by hand, in the shape of an automatic and of a manual track.
 
 - `youtube/manual-en.json3.json`: manual English track of `iG9CE55wbtY` ("Do schools kill creativity?", Sir Ken Robinson, TED). Query: `v=iG9CE55wbtY&lang=en&fmt=json3`.
@@ -16,6 +23,8 @@ Caption tracks for the YouTube adapters in `src/infrastructure/youtube`, in `you
 - `youtube/terms-en.json3.json`: manual English track of a made up video about a canal lock. It repeats 3 names and 4 words that have several translations (lock, gate, bank, paddle). Its video id is made up.
 
 The 5 tracks are the caption set: `pnpm captions:report` measures them, and counts how often each name or word of `terms-en` keeps its most used translation.
+
+Player pages, written by hand from the structure read on the public pages in a headless Brave on 2026-12-22, with made up content: `youtube/watch-player.html`, `youtube/shorts-player.html` (the player moves from one Short to the next and has no subtitles button; the watch player stays hidden in the page) and `youtube/embedded-player.html` (the controls are laid over the player, outside of it).
 
 Quality set for `pnpm quality:report`, in `quality/`.
 

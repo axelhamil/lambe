@@ -1,7 +1,12 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { CaptionBrief, KnownLine } from "../domain/caption/caption-brief";
-import { type CaptionError, noCaptions } from "../domain/caption/caption-error";
+import { type CaptionError, liveVideo, noCaptions } from "../domain/caption/caption-error";
+import {
+  type CaptionFile,
+  type CaptionFileFormat,
+  captionFile,
+} from "../domain/caption/caption-file";
 import {
   captionLines,
   spreadOriginal,
@@ -20,12 +25,13 @@ import {
 import { type CaptionTrack, trackSignature } from "../domain/caption/caption-track";
 import { segmentSentences } from "../domain/caption/segmentation";
 import { jumpTarget, type SentenceJump } from "../domain/caption/sentence-jump";
+import type { Transcript, TranscriptLine, TranscriptStatus } from "../domain/caption/transcript";
 import type { VideoId } from "../domain/caption/value-objects/video-id.vo";
 import { knownLinesFor, spokenWordsOf, topicsOf } from "../domain/caption/video-terms";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { ProviderError } from "../domain/provider/provider-error";
-import { TranslationQueue } from "../domain/queue/translation-queue";
+import { TranslationQueue, VISIBLE_MAIN_TEXT } from "../domain/queue/translation-queue";
 import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
 import {
   type CaptionLoadError,
@@ -67,6 +73,8 @@ interface Session {
   settled: Map<number, TranslatedLines>;
   previews: Map<number, TranslatedLines>;
   current: number;
+  whole: boolean;
+  final: boolean;
 }
 
 type CaptionRequest = BatchRequest & { brief: CaptionBrief };
@@ -78,6 +86,8 @@ const CAPTION_WAIT_MS = 8000;
 const CAPTION_RETRY_MS = 2000;
 
 const FAILURE_RETRIES = 3;
+
+const UNTRANSLATABLE = new Set<string>(["NO_CAPTIONS", "LIVE_VIDEO"]);
 
 const REMEMBERED_TRACKS = 5;
 
@@ -113,6 +123,17 @@ function settlementOf(
   return plainTextOf(outcome.markup).map((text) => spreadTranslation(sentence, text, target));
 }
 
+function shownTranslationOf(
+  { settled, previews }: Session,
+  index: number,
+): CaptionLine[] | undefined {
+  return (settled.get(index) ?? previews.get(index))?.toUndefined();
+}
+
+function shownLinesOf({ originals, previews, settled }: Session): CaptionLine[] {
+  return captionLines(originals, new Map([...previews, ...settled]));
+}
+
 function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLine[] {
   return session.sentences
     .filter((sentence) => !asked.includes(sentence))
@@ -123,12 +144,16 @@ function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLin
     });
 }
 
+const hasPending = (lines: TranscriptLine[]): boolean =>
+  lines.some(({ status }) => status === "pending");
+
 export class CaptionTranslationService extends ViewStateSource {
   private readonly queue = new TranslationQueue();
   private readonly tracks = new Map<string, CaptionTrack>();
   private readonly memory = new Map<string, Map<number, TranslatedLines>>();
   private readonly pump: RequestPump<CaptionSentence>;
   private readonly shortener: CaptionShortener;
+  private readonly transcriptWatchers = new Set<() => void>();
   private session: Session | undefined;
   private sessions = 0;
   private active = false;
@@ -164,6 +189,9 @@ export class CaptionTranslationService extends ViewStateSource {
             this.requestOf(session, sentences, segments),
           ),
         replace: (sentence, lines) => this.replace(sentence, lines),
+        finished: () => {
+          if (this.session !== undefined) this.settleTranscript(this.session);
+        },
       },
       { translator: deps.translator, sentencesPerRequest: deps.sentencesPerRequest },
     );
@@ -189,15 +217,17 @@ export class CaptionTranslationService extends ViewStateSource {
 
     this.active = true;
     this.automatic = false;
-    this.begin(this.deps.surface.videoId(), this.deps.surface.loadCaptions());
+    this.begin(this.deps.surface.videoId(), () => this.deps.surface.loadCaptions());
   }
 
   public start(): boolean {
-    if (this.active || !this.deps.surface.loadCaptions()) return false;
+    const { surface } = this.deps;
+
+    if (this.active || surface.isLive() || !surface.loadCaptions()) return false;
 
     this.active = true;
     this.automatic = true;
-    this.begin(this.deps.surface.videoId(), true);
+    this.begin(surface.videoId(), () => true);
 
     return true;
   }
@@ -214,12 +244,12 @@ export class CaptionTranslationService extends ViewStateSource {
     const track = this.session?.track;
 
     if (track !== undefined) {
-      this.startSession(track);
+      this.startSession(track, this.session?.whole);
 
       return true;
     }
 
-    this.begin(this.deps.surface.videoId(), this.deps.surface.reloadCaptions());
+    this.begin(this.deps.surface.videoId(), () => this.deps.surface.reloadCaptions());
 
     return this.views.isShowingTranslation();
   }
@@ -232,6 +262,68 @@ export class CaptionTranslationService extends ViewStateSource {
       .flatMap((playheadMs) => jumpTarget(sentences, playheadMs, jump));
 
     if (target.isSome()) surface.seekTo(target.unwrap());
+  }
+
+  public transcript(): Option<Transcript> {
+    return Option.fromNullable(this.session).map((session) => {
+      const lines = this.transcriptLinesOf(session);
+
+      return {
+        videoId: session.track.videoId,
+        source: session.track.language,
+        target: this.target,
+        lines,
+        finishing: this.isFinishing(session, lines),
+      };
+    });
+  }
+
+  public watchTranscript(watcher: () => void): () => void {
+    this.transcriptWatchers.add(watcher);
+
+    return () => {
+      this.transcriptWatchers.delete(watcher);
+    };
+  }
+
+  public captionFile(format: CaptionFileFormat): Option<CaptionFile> {
+    return Option.fromNullable(this.session).map((session) =>
+      captionFile({
+        format,
+        lines: shownLinesOf(session),
+        title: this.deps.surface.readBrief().title,
+        videoId: session.track.videoId,
+        language: this.isInTargetLanguage(session.track) ? session.track.language : this.target,
+      }),
+    );
+  }
+
+  public translateWhole(): void {
+    this.retry();
+
+    const { session } = this;
+
+    if (session === undefined || !this.canPump()) return;
+
+    session.whole = true;
+    session.final = false;
+    this.forgiveMissed(session);
+    this.rank(session, this.deps.surface.playheadMs().unwrapOr(0));
+    this.pump.schedule();
+    this.tellTranscript();
+  }
+
+  public stopWhole(): void {
+    const { session } = this;
+
+    if (session === undefined) return;
+
+    session.whole = false;
+    session.final ||= !hasPending(this.transcriptLinesOf(session));
+    this.abortFar(session);
+    this.shortener.cancel();
+    this.shortener.schedule();
+    this.settleTranscript(session);
   }
 
   public retarget(target: LanguageCode): void {
@@ -255,6 +347,8 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (!this.active || this.session?.signature === trackSignature(track)) return;
 
+    if (this.deps.surface.isLive()) return;
+
     this.startSession(track);
   }
 
@@ -267,10 +361,18 @@ export class CaptionTranslationService extends ViewStateSource {
   private navigate(videoId: Option<VideoId>): void {
     this.endSession();
 
-    if (this.active) this.begin(videoId, this.deps.surface.loadCaptions());
+    if (this.active) this.begin(videoId, () => this.deps.surface.loadCaptions());
   }
 
-  private begin(videoId: Option<VideoId>, available: boolean): void {
+  private begin(videoId: Option<VideoId>, load: () => boolean): void {
+    if (this.deps.surface.isLive()) {
+      this.giveUp();
+
+      return;
+    }
+
+    const available = load();
+
     this.deps.surface.hideNative(true);
     this.views.set({ kind: "translating" });
     this.startKnownTrack(videoId);
@@ -357,10 +459,12 @@ export class CaptionTranslationService extends ViewStateSource {
     this.retryPending = false;
   }
 
-  private giveUp(error: CaptionError | CaptionLoadError = noCaptions()): void {
+  private giveUp(failure: CaptionError | CaptionLoadError = noCaptions()): void {
     if (!this.active || this.session !== undefined) return;
 
-    if (this.automatic && error.code === "NO_CAPTIONS") {
+    const error = this.deps.surface.isLive() ? liveVideo() : failure;
+
+    if (this.automatic && UNTRANSLATABLE.has(error.code)) {
       this.stop();
 
       return;
@@ -392,9 +496,10 @@ export class CaptionTranslationService extends ViewStateSource {
 
     this.session = undefined;
     this.deps.display.clear();
+    this.tellTranscript();
   }
 
-  private startSession(track: CaptionTrack): void {
+  private startSession(track: CaptionTrack, whole = false): void {
     this.endSession();
 
     const sentences = segmentSentences(track);
@@ -423,6 +528,8 @@ export class CaptionTranslationService extends ViewStateSource {
       settled,
       previews: new Map(),
       current: 0,
+      whole,
+      final: false,
     };
 
     this.session = session;
@@ -431,7 +538,7 @@ export class CaptionTranslationService extends ViewStateSource {
     this.rank(session, this.deps.surface.playheadMs().unwrapOr(0));
     this.leadPending = true;
     this.shortener.resume();
-    this.views.set({ kind: this.isComplete(session) ? "translated" : "translating" });
+    this.views.set({ kind: this.isDue(session) ? "translating" : "translated" });
     this.pump.schedule();
   }
 
@@ -447,13 +554,49 @@ export class CaptionTranslationService extends ViewStateSource {
     this.rank(session, playhead);
 
     if (seeked) {
-      this.pump.abortWhere((keys) => !keys.some((key) => session.placements.get(key)?.rank === 0));
+      this.abortFar(session);
       this.leadPending = true;
       this.shortener.cancel();
+
+      if (this.canPump() && this.queue.holds(VISIBLE_MAIN_TEXT))
+        this.views.set({ kind: "translating" });
     }
 
     this.pump.schedule();
     this.shortener.schedule();
+
+    if (seeked) this.settleTranscript(session);
+  }
+
+  private abortFar(session: Session): void {
+    const aborted = this.pump.abortWhere(
+      (keys) => !keys.some((key) => session.placements.get(key)?.rank === 0),
+    );
+
+    for (const key of aborted) this.keepShown(session, session.placements.get(key)?.index);
+  }
+
+  private keepShown({ settled, previews }: Session, index: number | undefined): void {
+    if (index === undefined || settled.has(index)) return;
+
+    const shown = previews.get(index);
+
+    if (shown?.isSome()) settled.set(index, shown);
+  }
+
+  private isFinishing(session: Session, lines: TranscriptLine[]): boolean {
+    return hasPending(lines) ? session.whole : this.isStillChanging(session);
+  }
+
+  private isStillChanging({ previews }: Session): boolean {
+    return previews.size > 0 || this.shortener.hasWork();
+  }
+
+  private settleTranscript(session: Session): void {
+    const isDone = !hasPending(this.transcriptLinesOf(session)) && !this.isStillChanging(session);
+
+    session.final ||= isDone && this.deps.surface.playheadMs().isSome();
+    this.tellTranscript();
   }
 
   private rank(session: Session, playheadMs: number): void {
@@ -479,7 +622,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence)) return;
 
-    this.queue.enqueue(sentence.id, placement.rank, "content", placement.position);
+    this.queue.enqueue(sentence.id, placement.rank, "main", placement.position);
   }
 
   private requeue(sentences: CaptionSentence[], scope: RequestScope): void {
@@ -500,12 +643,10 @@ export class CaptionTranslationService extends ViewStateSource {
   private nearLeftOut(): CaptionSentence[] {
     const { session } = this;
 
-    if (session === undefined || this.queue.size() > 0) return [];
+    if (session === undefined || this.isDue(session)) return [];
 
     return session.sentences.filter(
-      (sentence) =>
-        this.isLeftOriginal(session, sentence) &&
-        session.placements.get(requestKey(session.serial, sentence))?.rank === 0,
+      (sentence) => this.isLeftOriginal(session, sentence) && this.isNear(session, sentence),
     );
   }
 
@@ -527,15 +668,49 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private show(session: Session): void {
-    this.deps.display.update(
-      captionLines(session.originals, new Map([...session.previews, ...session.settled])),
-    );
+    this.deps.display.update(shownLinesOf(session));
+    this.tellTranscript();
   }
 
-  private isComplete(session: Session): boolean {
-    return session.sentences.every(
-      (sentence) => session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence),
-    );
+  private tellTranscript(): void {
+    for (const watcher of this.transcriptWatchers) watcher();
+  }
+
+  private transcriptLinesOf(session: Session): TranscriptLine[] {
+    return session.sentences.map((sentence) => {
+      const { index, startMs, endMs, text } = sentence;
+      const lines = shownTranslationOf(session, index);
+
+      return {
+        startMs,
+        endMs,
+        text: lines === undefined ? text : textOfLines(lines),
+        status: this.statusOf(session, sentence),
+      };
+    });
+  }
+
+  private statusOf(session: Session, sentence: CaptionSentence): TranscriptStatus {
+    if (shownTranslationOf(session, sentence.index) !== undefined) return "translated";
+
+    if (sentence.sound || this.isInTargetLanguage(session.track)) return "kept";
+
+    return session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence)
+      ? "missed"
+      : "pending";
+  }
+
+  private forgiveMissed(session: Session): void {
+    for (const sentence of session.sentences) {
+      if (this.statusOf(session, sentence) !== "missed") continue;
+
+      session.settled.delete(sentence.index);
+      this.pump.forgive(requestKey(session.serial, sentence));
+    }
+  }
+
+  private isDue(session: Session): boolean {
+    return session.whole ? this.queue.size() > 0 : this.queue.holds(VISIBLE_MAIN_TEXT);
   }
 
   private canPump(): boolean {
@@ -555,10 +730,8 @@ export class CaptionTranslationService extends ViewStateSource {
 
     const requests: CaptionSentence[][] = [];
 
-    while (requests.length < free) {
+    while (requests.length < free && this.isDue(session)) {
       const ids = this.queue.take(Math.max(1, this.deps.sentencesPerRequest));
-
-      if (ids.length === 0) break;
 
       requests.push(ids.flatMap((id) => session.byKey.get(id.value) ?? []));
     }
@@ -686,11 +859,15 @@ export class CaptionTranslationService extends ViewStateSource {
   private upcoming(): ShownSentence[] {
     const { session } = this;
 
-    if (session === undefined || !this.canPump() || !canCheckMeaning(this.target)) return [];
+    if (session === undefined || session.final) return [];
+
+    if (!this.canPump() || !canCheckMeaning(this.target)) return [];
 
     if (this.pump.hasStopped() || this.isNearWindowPending(session)) return [];
 
     return session.sentences.flatMap((sentence) => {
+      if (!session.whole && !this.isNear(session, sentence)) return [];
+
       const lines = session.settled.get(sentence.index)?.toUndefined();
 
       return lines !== undefined && this.isUpcoming(sentence) ? [{ sentence, lines }] : [];
@@ -704,10 +881,14 @@ export class CaptionTranslationService extends ViewStateSource {
       .unwrapOr(false);
   }
 
+  private isNear(session: Session, sentence: CaptionSentence): boolean {
+    return session.placements.get(requestKey(session.serial, sentence))?.rank === 0;
+  }
+
   private isNearWindowPending(session: Session): boolean {
     return session.sentences.some(
       (sentence) =>
-        session.placements.get(requestKey(session.serial, sentence))?.rank === 0 &&
+        this.isNear(session, sentence) &&
         !session.settled.has(sentence.index) &&
         !this.isLeftOriginal(session, sentence),
     );
@@ -737,15 +918,17 @@ export class CaptionTranslationService extends ViewStateSource {
 
     this.shortener.schedule();
 
-    if (this.queue.size() > 0) {
+    const { session } = this;
+
+    if (session === undefined) return;
+
+    if (this.isDue(session)) {
       this.pump.schedule();
 
       return;
     }
 
-    const session = this.session;
-
-    if (session !== undefined && this.isComplete(session))
-      this.views.complete(this.untranslatedCount(session));
+    this.views.complete(this.untranslatedCount(session));
+    this.settleTranscript(session);
   }
 }

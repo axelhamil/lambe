@@ -11,7 +11,15 @@ const PLAYER_EVENTS = [
   "wheel",
 ];
 
-export function keepFromPlayer(host: HTMLElement): void {
-  for (const type of PLAYER_EVENTS)
-    host.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+const keepAll = (): boolean => true;
+
+export function keepFromPlayer(
+  host: HTMLElement,
+  isKept: (event: Event) => boolean = keepAll,
+): void {
+  const keep = (event: Event): void => {
+    if (isKept(event)) event.stopPropagation();
+  };
+
+  for (const type of PLAYER_EVENTS) host.addEventListener(type, keep, { passive: true });
 }

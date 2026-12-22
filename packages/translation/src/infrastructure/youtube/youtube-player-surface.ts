@@ -4,16 +4,25 @@ import type {
   CaptionSurfaceListener,
 } from "../../application/ports/caption-surface";
 import type { DebugLog } from "../../application/ports/debug-log";
+import type { WatchedVideoSource } from "../../application/ports/watched-video-source";
 import type { VideoBrief } from "../../domain/caption/caption-brief";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
+import type { WatchedVideo } from "../../domain/caption/watched-video";
 import { cleanText } from "../dom/clean-text";
+import {
+  type CaptionsSwitch,
+  playerCaptionsSwitch,
+  subtitlesButtonSwitch,
+} from "./captions-switch";
 import { parseTimedtext, type TimedtextCapture } from "./json3-track";
-import { listenTimedtext } from "./timedtext-channel";
+import { type PlayerPage, playerOf, playerPageAt } from "./player-page";
+import { listenTimedtext, replayTimedtext } from "./timedtext-channel";
 import { YOUTUBE_SELECTORS } from "./youtube-selectors";
 
 interface YoutubePlayerSurfaceDeps {
   doc: Document;
   window: Window;
+  videos: WatchedVideoSource;
   log: DebugLog;
 }
 
@@ -27,6 +36,12 @@ const RATE_LIMITED = 429;
 
 const HIDE_NATIVE_CSS = `.${YOUTUBE_SELECTORS.nativeHiddenClass} ${YOUTUBE_SELECTORS.captionContainer} { display: none !important; }`;
 
+function videoIdOf(value: string | null | undefined): Option<VideoId> {
+  const id = VideoId.create(value ?? "");
+
+  return id.isSuccess ? Option.some(id.getValue()) : Option.none();
+}
+
 export class YoutubePlayerSurface implements CaptionSurface {
   private turnedCaptionsOn = false;
 
@@ -34,16 +49,34 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   private adSeen = false;
 
-  constructor(private readonly deps: YoutubePlayerSurfaceDeps) {}
+  private captionsSeenOn = false;
+
+  private embedded: string | undefined;
+
+  private readonly subtitlesButton: CaptionsSwitch;
+
+  private readonly playerCaptions: CaptionsSwitch;
+
+  constructor(private readonly deps: YoutubePlayerSurfaceDeps) {
+    this.subtitlesButton = subtitlesButtonSwitch(deps.doc);
+    this.playerCaptions = playerCaptionsSwitch(deps.doc, deps.videos);
+  }
 
   videoId(): Option<VideoId> {
     const { pathname, searchParams } = new URL(this.deps.window.location.href);
+    const page = playerPageAt(pathname);
 
-    if (pathname !== WATCH_PATH) return Option.none();
+    if (page === "embed") return this.deps.videos.current().map(({ id }) => id);
 
-    const id = VideoId.create(searchParams.get("v") ?? "");
+    if (page === "shorts") return videoIdOf(pathname.split("/")[2]);
 
-    return id.isSuccess ? Option.some(id.getValue()) : Option.none();
+    return pathname === WATCH_PATH ? videoIdOf(searchParams.get("v")) : Option.none();
+  }
+
+  isLive(): boolean {
+    return this.openVideo()
+      .map(({ live }) => live)
+      .unwrapOr(false);
   }
 
   playheadMs(): Option<number> {
@@ -58,14 +91,20 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   readBrief(): VideoBrief {
     const { window } = this.deps;
+    const place: Pick<VideoBrief, "kind" | "host" | "url"> = {
+      kind: "captions",
+      host: window.location.host,
+      url: window.location.href,
+    };
+
+    if (this.page() !== "watch") return { ...place, ...this.playerBrief() };
+
     const metadata = this.currentMetadata();
     const read = (selector: string): string =>
       cleanText(metadata?.querySelector(selector)?.textContent);
 
     return {
-      kind: "captions",
-      host: window.location.host,
-      url: window.location.href,
+      ...place,
       title: read(YOUTUBE_SELECTORS.title),
       channel: read(YOUTUBE_SELECTORS.channel),
       description: read(YOUTUBE_SELECTORS.description),
@@ -77,9 +116,11 @@ export class YoutubePlayerSurface implements CaptionSurface {
     const onMediaEvent = (event: Event): void => {
       if (!this.isMainVideo(event.target)) return;
 
+      this.followEmbedded(listener);
+      this.observeCaptions(listener);
       listener.onPlayhead(this.playheadMs(), event.type === "seeked");
     };
-    const onNavigate = (): void => listener.onNavigate(this.videoId());
+    const onNavigate = (): void => this.openAnother(listener);
     const stopTimedtext = listenTimedtext(doc, (capture) => this.relayTrack(capture, listener));
     const observer = new MutationObserver((records) => {
       this.observePressed(records, listener);
@@ -108,29 +149,26 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   loadCaptions(): boolean {
-    const button = this.subtitlesButton();
+    const captions = this.captionsSwitch();
+    const state = captions.state();
 
     this.restoring = false;
 
-    if (button === null || button.getAttribute("aria-disabled") === "true") return false;
-
-    const pressed = button.getAttribute(PRESSED);
-
-    if (pressed !== "false") return pressed === "true";
+    if (state !== "off") return state === "on";
 
     this.turnedCaptionsOn = true;
-    button.click();
+    captions.press();
 
     return true;
   }
 
   reloadCaptions(): boolean {
-    const button = this.subtitlesButton();
+    const captions = this.captionsSwitch();
 
-    if (button?.getAttribute(PRESSED) !== "true") return this.loadCaptions();
+    if (captions.state() !== "on") return this.loadCaptions();
 
-    button.click();
-    button.click();
+    captions.press();
+    captions.press();
 
     return true;
   }
@@ -143,17 +181,82 @@ export class YoutubePlayerSurface implements CaptionSurface {
     if (!this.turnedCaptionsOn) return;
 
     this.turnedCaptionsOn = false;
-    const button = this.subtitlesButton();
+    this.captionsSeenOn = false;
+    const captions = this.captionsSwitch();
 
-    if (button === null || button.getAttribute(PRESSED) !== "true") return;
+    if (captions.state() !== "on") return;
 
-    this.restoring = true;
-    button.click();
+    this.restoring = this.page() === "watch";
+    captions.press();
   }
 
   hideNative(hidden: boolean): void {
+    const { doc } = this.deps;
+
     this.installStyle();
-    this.player()?.classList.toggle(YOUTUBE_SELECTORS.nativeHiddenClass, hidden);
+
+    for (const player of doc.querySelectorAll(`.${YOUTUBE_SELECTORS.nativeHiddenClass}`))
+      player.classList.remove(YOUTUBE_SELECTORS.nativeHiddenClass);
+
+    if (hidden) this.player()?.classList.add(YOUTUBE_SELECTORS.nativeHiddenClass);
+  }
+
+  private page(): PlayerPage {
+    return playerPageAt(this.deps.window.location.pathname);
+  }
+
+  private captionsSwitch(): CaptionsSwitch {
+    return this.page() === "watch" ? this.subtitlesButton : this.playerCaptions;
+  }
+
+  private openVideo(): Option<WatchedVideo> {
+    const open = this.videoId()
+      .map(({ value }) => value)
+      .toUndefined();
+
+    return this.deps.videos.current().filter(({ id }) => id.value === open);
+  }
+
+  private playerBrief(): Pick<VideoBrief, "title" | "channel" | "description"> {
+    return this.openVideo()
+      .map(({ title, author, description }) => ({
+        title: cleanText(title),
+        channel: cleanText(author),
+        description: cleanText(description),
+      }))
+      .unwrapOr({ title: "", channel: "", description: "" });
+  }
+
+  private openAnother(listener: CaptionSurfaceListener): void {
+    this.captionsSeenOn = false;
+    listener.onNavigate(this.videoId());
+    replayTimedtext(this.deps.doc);
+  }
+
+  private followEmbedded(listener: CaptionSurfaceListener): void {
+    if (this.page() !== "embed") return;
+
+    const open = this.videoId()
+      .map(({ value }) => value)
+      .toUndefined();
+
+    if (open === undefined || open === this.embedded) return;
+
+    this.embedded = open;
+    this.openAnother(listener);
+  }
+
+  private observeCaptions(listener: CaptionSurfaceListener): void {
+    if (this.page() === "watch" || this.adShowing()) return;
+
+    const state = this.playerCaptions.state();
+
+    if (state === "off" && this.captionsSeenOn) {
+      this.turnedCaptionsOn = false;
+      listener.onCaptionsOff();
+    }
+
+    this.captionsSeenOn = state === "on";
   }
 
   private relayTrack(capture: TimedtextCapture, listener: CaptionSurfaceListener): void {
@@ -238,7 +341,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   private player(): Element | null {
-    return this.deps.doc.querySelector(YOUTUBE_SELECTORS.player);
+    return playerOf(this.deps.doc, this.page());
   }
 
   private video(): Option<HTMLMediaElement> {
@@ -247,12 +350,6 @@ export class YoutubePlayerSurface implements CaptionSurface {
     if (!(video instanceof HTMLMediaElement) || this.adShowing()) return Option.none();
 
     return Option.some(video);
-  }
-
-  private subtitlesButton(): HTMLElement | null {
-    const button = this.player()?.querySelector(YOUTUBE_SELECTORS.subtitlesButton);
-
-    return button instanceof HTMLElement ? button : null;
   }
 
   private installStyle(): void {

@@ -1,6 +1,14 @@
+export interface PageTexts {
+  main: string[];
+  menus: string[];
+}
+
 export interface ProbeReport {
   firstBlockAt: number | null;
   screenDoneAt: number | null;
+  mainDoneAt: number | null;
+  mainBlocks: number;
+  mainLeft: number;
   screenBlocks: number;
   screenLeft: number;
   blocks: number;
@@ -8,8 +16,15 @@ export interface ProbeReport {
   leftSamples: string[];
 }
 
+export interface AheadReport {
+  aheadBlocks: number;
+  aheadLeft: number;
+}
+
 export interface Probe {
   lastChangeAt(): number;
+  texts(): PageTexts;
+  ahead(): AheadReport;
   scrollSteps(): number;
   scrollTo(step: number): void;
   report(): ProbeReport;
@@ -21,9 +36,10 @@ declare global {
   }
 }
 
-export function installProbe(excluded: string): void {
+export function installProbe(excluded: string, mainText: string, menus: string): void {
   const before = new Map<Element, string>();
   const onScreen = new Set<Element>();
+  const nextScreen = new Set<Element>();
   const changedAt = new Map<Element, number>();
   const roots: (Element | ShadowRoot)[] = [document.body];
   let lastChangeAt = Date.now();
@@ -84,21 +100,51 @@ export function installProbe(excluded: string): void {
 
   const joined = (texts: Text[]): string => texts.map((text) => text.data).join("");
 
+  const scrolls = (element: Element): boolean =>
+    element.scrollHeight > element.clientHeight + 1 &&
+    /auto|scroll/.test(getComputedStyle(element).overflowY);
+
+  const panelsAround = (block: Element): Element[] => {
+    const panels: Element[] = [];
+
+    for (let element = block.parentElement; element; element = element.parentElement) {
+      if (element !== document.documentElement && scrolls(element)) panels.push(element);
+    }
+
+    return panels;
+  };
+
+  const reaches = (rects: DOMRect[], panels: Element[], screensAhead: number): boolean => {
+    const zones = [
+      new DOMRect(0, 0, innerWidth, innerHeight),
+      ...panels.map((panel) => panel.getBoundingClientRect()),
+    ];
+
+    return rects.some(
+      (rect) =>
+        rect.width > 0 &&
+        zones.every(
+          (zone) =>
+            rect.bottom > zone.top &&
+            rect.top < zone.bottom + screensAhead * zone.height &&
+            rect.right > zone.left &&
+            rect.left < zone.right,
+        ),
+    );
+  };
+
   const initial = snapshot();
 
   for (const [block, texts] of initial) {
     before.set(block, joined(texts));
 
-    const seen = rectsOf(texts).some(
-      (rect) =>
-        rect.width > 0 &&
-        rect.bottom > 0 &&
-        rect.top < innerHeight &&
-        rect.right > 0 &&
-        rect.left < innerWidth,
-    );
+    if (getComputedStyle(block).visibility !== "visible") continue;
 
-    if (seen && getComputedStyle(block).visibility === "visible") onScreen.add(block);
+    const rects = rectsOf(texts);
+    const panels = panelsAround(block);
+
+    if (reaches(rects, panels, 0)) onScreen.add(block);
+    else if (reaches(rects, panels, 1)) nextScreen.add(block);
   }
 
   const observer = new MutationObserver((records) => {
@@ -122,13 +168,11 @@ export function installProbe(excluded: string): void {
   }
 
   const scrollers = (): Element[] =>
-    [document.documentElement, ...document.body.querySelectorAll("*")].filter((element) => {
-      if (element.scrollHeight <= element.clientHeight + 1) return false;
-
-      if (element === document.documentElement) return true;
-
-      return /auto|scroll/.test(getComputedStyle(element).overflowY);
-    });
+    [document.documentElement, ...document.body.querySelectorAll("*")].filter((element) =>
+      element === document.documentElement
+        ? element.scrollHeight > element.clientHeight + 1
+        : scrolls(element),
+    );
 
   const positions = (): [Element, number][] =>
     scrollers().flatMap((element) => {
@@ -144,6 +188,14 @@ export function installProbe(excluded: string): void {
 
   window.lambeBench = {
     lastChangeAt: () => lastChangeAt,
+    texts: () => ({
+      main: [...before].filter(([block]) => block.matches(mainText)).map(([, text]) => text),
+      menus: [...before].filter(([block]) => block.closest(menus)).map(([, text]) => text),
+    }),
+    ahead: () => ({
+      aheadBlocks: nextScreen.size,
+      aheadLeft: [...nextScreen].filter((block) => !changedAt.has(block)).length,
+    }),
     scrollSteps() {
       steps = positions();
 
@@ -163,10 +215,15 @@ export function installProbe(excluded: string): void {
       );
       const left = visible.filter(([block]) => !changedAt.has(block));
       const screenTimes = [...onScreen].flatMap((block) => changedAt.get(block) ?? []);
+      const mainBlocks = [...onScreen].filter((block) => block.matches(mainText));
+      const mainTimes = mainBlocks.flatMap((block) => changedAt.get(block) ?? []);
 
       return {
         firstBlockAt: screenTimes.length > 0 ? Math.min(...screenTimes) : null,
         screenDoneAt: screenTimes.length > 0 ? Math.max(...screenTimes) : null,
+        mainDoneAt: mainTimes.length > 0 ? Math.max(...mainTimes) : null,
+        mainBlocks: mainBlocks.length,
+        mainLeft: mainBlocks.length - mainTimes.length,
         screenBlocks: onScreen.size,
         screenLeft: onScreen.size - screenTimes.length,
         blocks: visible.length,

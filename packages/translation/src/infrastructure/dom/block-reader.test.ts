@@ -300,7 +300,7 @@ const roleOf = (reads: ReadBlock[], text: string): string | undefined =>
   blockWithText(reads, text)?.block.role;
 
 describe("BlockReader roles", () => {
-  test("nav_header_aside_and_role_landmarks_are_chrome", () => {
+  test("nav_header_aside_and_role_landmarks_are_menus", () => {
     const doc = htmlDocument(
       '<header><span>Site name here</span></header><nav><span>Products overview</span></nav><aside>Related reading</aside><div role="toolbar">Bold and italic</div><div role="search">Search the docs</div><footer>Copyright notice</footer><label>Your email</label><main><p>Body text</p></main>',
     );
@@ -316,55 +316,55 @@ describe("BlockReader roles", () => {
       "Copyright notice",
       "Your email",
     ])
-      expect(roleOf(reads, text)).toBe("chrome");
+      expect(roleOf(reads, text)).toBe("menu");
 
-    expect(roleOf(reads, "Body text")).toBe("content");
+    expect(roleOf(reads, "Body text")).toBe("main");
   });
 
-  test("article_header_is_article_and_section_footer_is_content", () => {
+  test("article_header_and_section_footer_are_main_text", () => {
     const doc = htmlDocument(
       "<article><header><h1>Release notes</h1></header><p>What changed</p></article><main><section><footer>Section summary</footer></section></main>",
     );
 
     const reads = readerFor(doc).read(doc);
 
-    expect(roleOf(reads, "Release notes")).toBe("article");
-    expect(roleOf(reads, "What changed")).toBe("article");
-    expect(roleOf(reads, "Section summary")).toBe("content");
+    expect(roleOf(reads, "Release notes")).toBe("main");
+    expect(roleOf(reads, "What changed")).toBe("main");
+    expect(roleOf(reads, "Section summary")).toBe("main");
   });
 
-  test("block_made_only_of_links_is_chrome", () => {
+  test("block_made_only_of_links_is_a_menu", () => {
     const doc = htmlDocument(
       '<main><div><a href="/a">Home</a> <a href="/b">Guides</a></div><p><button>Show more</button></p></main>',
     );
 
     const reads = readerFor(doc).read(doc);
 
-    expect(roleOf(reads, "Home")).toBe("chrome");
-    expect(roleOf(reads, "Show more")).toBe("chrome");
+    expect(roleOf(reads, "Home")).toBe("menu");
+    expect(roleOf(reads, "Show more")).toBe("menu");
   });
 
-  test("paragraph_with_an_inline_link_is_content", () => {
+  test("paragraph_with_an_inline_link_is_main_text", () => {
     const doc = htmlDocument(
       '<main><p>Read the <a href="/guide">setup guide</a> first.</p></main>',
     );
 
     const reads = readerFor(doc).read(doc);
 
-    expect(roleOf(reads, "setup guide")).toBe("content");
+    expect(roleOf(reads, "setup guide")).toBe("main");
   });
 
-  test("markdown_body_is_article_and_goes_before_other_content", async () => {
+  test("markdown_body_is_main_text_and_the_rest_of_the_page_is_not", async () => {
     const doc = await fixture("repo-blob-readme.html");
 
     const reads = readerFor(doc).read(doc);
 
-    expect(roleOf(reads, "Widget is a small library")).toBe("article");
-    expect(roleOf(reads, "Incremental redraws")).toBe("article");
-    expect(roleOf(reads, "128 lines")).toBe("content");
+    expect(roleOf(reads, "Widget is a small library")).toBe("main");
+    expect(roleOf(reads, "Incremental redraws")).toBe("main");
+    expect(roleOf(reads, "128 lines")).toBe("side");
 
     for (const text of ["Pull requests", "README.md", "Raw", "Edit", "main", "Document the retry"])
-      expect(roleOf(reads, text)).toBe("chrome");
+      expect(roleOf(reads, text)).toBe("menu");
   });
 });
 
@@ -426,7 +426,7 @@ describe("BlockReader on visually hidden text", () => {
 });
 
 describe("BlockReader roles of low value regions", () => {
-  test("reference_lists_and_endnotes_are_chrome", () => {
+  test("reference_lists_and_endnotes_are_menus", () => {
     const doc = htmlDocument(
       '<main><p>Body text</p><div class="mw-references-wrap"><ol class="references"><li>Smith 2004, p. 12</li></ol></div><div class="reflist"><p>Jones 1999</p></div><section role="doc-endnotes"><ol><li>Endnote source</li></ol></section></main>',
     );
@@ -434,20 +434,20 @@ describe("BlockReader roles of low value regions", () => {
     const reads = readerFor(doc).read(doc);
 
     for (const text of ["Smith 2004", "Jones 1999", "Endnote source"])
-      expect(roleOf(reads, text)).toBe("chrome");
+      expect(roleOf(reads, text)).toBe("menu");
 
-    expect(roleOf(reads, "Body text")).toBe("content");
+    expect(roleOf(reads, "Body text")).toBe("main");
   });
 
-  test("navboxes_are_chrome", () => {
+  test("navboxes_are_menus", () => {
     const doc = htmlDocument(
       '<main><p>Body text</p><div class="navbox"><table><tr><th>Cities of California</th><td>Long Beach and Pasadena</td></tr></table></div></main>',
     );
 
     const reads = readerFor(doc).read(doc);
 
-    expect(roleOf(reads, "Cities of California")).toBe("chrome");
-    expect(roleOf(reads, "Long Beach and Pasadena")).toBe("chrome");
+    expect(roleOf(reads, "Cities of California")).toBe("menu");
+    expect(roleOf(reads, "Long Beach and Pasadena")).toBe("menu");
   });
 });
 
@@ -482,6 +482,80 @@ describe("BlockReader markup weight", () => {
 
     expect(shape).toBe(
       "<g>Link</g>34.05<g>stress</g> and plain text <x/> <g>kept</g> here <g>hidden</g>",
+    );
+  });
+});
+
+describe("text typed by the reader", () => {
+  const textsOf = (reads: ReadBlock[]): string[] => reads.map(textOf);
+
+  const searchField = (mirror: string): string =>
+    `<div class="box"><div aria-hidden="true" id="mirror">${mirror}</div><div><input value="is:issue label:ideas crash"></div></div>`;
+
+  test("the_hidden_copy_of_a_field_is_never_read", () => {
+    const doc = htmlDocument(
+      `${searchField("<span>is</span><span>:</span><span>issue</span> <span>label:ideas crash</span>")}<p>Open issues</p>`,
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual(["Open issues"]);
+  });
+
+  test("the_copy_stays_unread_while_it_is_one_word_behind_the_field", () => {
+    const doc = htmlDocument(searchField("is:issue label:ideas"));
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual([]);
+  });
+
+  test("a_copy_once_found_stays_unread_whatever_is_typed_next", () => {
+    const doc = htmlDocument(searchField("is:issue label:ideas crash"));
+    const reader = readerFor(doc);
+    const mirror = doc.querySelector("#mirror");
+    reader.read(doc);
+
+    if (mirror) mirror.innerHTML = "<span>something else entirely</span>";
+
+    const kinds = mirror ? [...reader.walkOwnText(mirror)].map(({ kind }) => kind) : ["no mirror"];
+
+    expect(kinds.filter((kind) => kind !== "nothing")).toEqual([]);
+  });
+
+  test("the_hidden_copy_of_a_text_area_is_never_read", () => {
+    const doc = htmlDocument(
+      '<div><div aria-hidden="true">Dear team, the build is broken</div><textarea>Dear team, the build is broken</textarea></div>',
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual([]);
+  });
+
+  test("visible_text_marked_aria_hidden_is_still_read_even_beside_a_field", () => {
+    const doc = htmlDocument(
+      '<div><span aria-hidden="true">Email address</span><input value="ada@example.org"></div><section><h2 aria-hidden="true">Our prices</h2><form><input type="radio" value="Our prices"></form></section>',
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual(["Email address", "Our prices"]);
+  });
+});
+
+describe("sentences around a date the site keeps up to date", () => {
+  test("they_stay_in_one_language_and_the_rest_of_the_page_is_read", () => {
+    const doc = htmlDocument(
+      '<div><span>opened </span><a href="#1"><relative-time>on Aug 15, 2012</relative-time></a></div><p>The view fails.</p>',
+    );
+
+    expect(readerFor(doc).read(doc).map(textOf)).toEqual(["The view fails."]);
+  });
+
+  test("a_sentence_already_read_is_given_back_when_a_date_joins_it", () => {
+    const doc = htmlDocument('<div id="line"><span>opened by the team</span></div>');
+    const reader = readerFor(doc);
+    const line = doc.querySelector("#line");
+    const [read] = reader.read(doc);
+
+    line?.insertAdjacentHTML("beforeend", "<relative-time>yesterday</relative-time>");
+    const steps = line ? [...reader.walkOwnText(line)] : [];
+
+    expect(steps.flatMap((step) => (step.kind === "changed" ? step.ids : []))).toEqual(
+      read ? [read.block.id] : [],
     );
   });
 });

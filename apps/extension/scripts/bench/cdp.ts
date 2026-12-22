@@ -3,6 +3,7 @@ import { z } from "zod";
 const messageSchema = z.object({
   id: z.number().optional(),
   method: z.string().optional(),
+  params: z.unknown().optional(),
   sessionId: z.string().optional(),
   result: z.unknown().optional(),
   error: z.object({ message: z.string() }).optional(),
@@ -27,6 +28,7 @@ export class Cdp {
   private nextId = 0;
   private readonly waiting = new Map<number, Waiting>();
   private readonly events = new Map<string, () => void>();
+  private readonly listeners = new Map<string, (params: unknown) => void>();
 
   private constructor(private readonly socket: WebSocket) {
     socket.addEventListener("message", (event) => this.receive(String(event.data)));
@@ -58,6 +60,10 @@ export class Cdp {
     return new Promise((resolve) => this.events.set(`${sessionId} ${method}`, resolve));
   }
 
+  public on(method: string, sessionId: string, listener: (params: unknown) => void): void {
+    this.listeners.set(`${sessionId} ${method}`, listener);
+  }
+
   public async evaluate(sessionId: string, expression: string): Promise<unknown> {
     const reply = await this.send(
       "Runtime.evaluate",
@@ -83,6 +89,7 @@ export class Cdp {
     if (message.id === undefined) {
       const key = `${message.sessionId} ${message.method}`;
 
+      this.listeners.get(key)?.(message.params);
       this.events.get(key)?.();
       this.events.delete(key);
 

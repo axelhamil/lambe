@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Issues · acme/widget</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div>
+<h1 data-testid="header-title" data-expect="first">Issues</h1>
+<div role="form" aria-label="Search issues">
+<div data-expect="never"><div tabindex="-1" class="styled-input-container"><div aria-hidden="true" class="styled-input-content"><span data-type="filter-expression"><span data-type="filter">is</span><span class="delimiter">:</span><span><span data-type="filter-value">issue</span></span></span><span class="delimiter space-delimiter"> </span><span>board crash</span></div><div><div aria-hidden="true"><span>is:issue board crash</span><span></span></div><input id="issues-index-filter-input" role="combobox" aria-expanded="false" autocomplete="off" value="is:issue board crash"></div></div></div>
+<div data-expect="last"><button type="button">Newest first</button></div>
+</div>
+<ul role="list" data-testid="list-view">
+<li><h3 data-expect="first"><a data-testid="issue-listitem-title-link" href="/acme/widget/issues/128"><span>The board loses the focus after a redraw</span></a></h3><div data-expect="never"><span class="trailingBadgesContainer"><button type="button" class="filterLink" aria-label="Filter by label needs triage"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">needs triage</span></span></span></button></span></div><div data-expect="never"><span class="d-inline-block"><div class="issueTypeTokenContainer"><a href="/acme/widget/issues?q=type%3ATask"><span class="prc-Token-TokenBase prc-Token-Token"><span class="prc-Token-TokenTextContainer"><span>Task</span></span></span></a></div></span></div><div data-expect="never">#128 · <a data-component="Link" data-muted="true" href="/octo-reader">octo-reader</a> <span>opened </span><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></div></li>
+<li><h3 data-expect="first"><a data-testid="issue-listitem-title-link" href="/acme/widget/issues/126"><span>A hidden board still asks for new values</span></a></h3><div data-expect="never"><button type="button" data-hovercard-type="user">sample-helper</button></div></li>
+</ul>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

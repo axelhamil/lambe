@@ -46,6 +46,8 @@ const silentPorts = (): WatcherPorts => ({
   mutations: () => ({ observe: () => {}, takeRecords: () => [], disconnect: () => {} }),
   intersections: () => ({ observe: () => {}, unobserve: () => {}, disconnect: () => {} }),
   nextFrame: (callback) => callback(),
+  after: () => {},
+  now: () => 0,
 });
 
 interface Setup {
@@ -342,6 +344,21 @@ describe("DomPageSurface commit and restore", () => {
 
     expect(translated?.startsWith(" world<b>")).toBe(true);
     expect(doc.getElementById("c")?.innerHTML).toBe("Hello <a>link</a> and <b>bold</b> world");
+  });
+
+  test("restore_keeps_the_order_of_the_site_when_the_end_of_a_run_left_before_the_commit", () => {
+    const { doc, surface, blocks } = bodySurface(
+      '<div id="c">Hello <b>bold</b><p>One</p><p>Two</p></div>',
+    );
+    const run = blocks[0];
+    const container = doc.getElementById("c");
+
+    container?.querySelector("b")?.remove();
+    if (run) surface.commit({ blockId: run.id, kind: "structured", nodes: run.nodes });
+    container?.querySelector("p")?.after(doc.createElement("hr"));
+    surface.show("original");
+
+    expect(container?.innerHTML).toBe("Hello <p>One</p><hr><p>Two</p>");
   });
 
   test("dropped_group_shows_its_translated_text_once_and_comes_back_on_restore", () => {

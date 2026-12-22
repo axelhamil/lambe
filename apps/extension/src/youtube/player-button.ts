@@ -2,7 +2,9 @@ import { isShowingTranslation, type ViewState } from "@lambe/translation/applica
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { GLYPH_PATH } from "../brand/glyph-path";
 import { svgElement } from "../brand/svg-element";
+import { isExpected } from "../i18n/failure-advice";
 import type { UiText } from "../i18n/ui-text";
+import { buttonSeat, controlsScope, playerStage } from "./player-stage";
 import { mountPlayerTooltip } from "./player-tooltip";
 
 export interface PlayerButton {
@@ -119,10 +121,14 @@ function labelOf(state: ViewState, text: UiText): string {
   return text.translate(isShowingTranslation(state) ? "youtube.buttonOn" : "youtube.button");
 }
 
+function hasFailed(state: ViewState): state is Extract<ViewState, { kind: "error" }> {
+  return state.kind === "error" && !isExpected(state.error);
+}
+
 function hintOf(state: ViewState, text: UiText): string {
   if (state.kind === "translating") return text.translate("youtube.translating");
 
-  if (state.kind === "error") return text.renderError(state.error);
+  if (hasFailed(state)) return text.renderError(state.error);
 
   return labelOf(state, text);
 }
@@ -148,17 +154,20 @@ export function mountPlayerButton(
   styleButton.setAttribute("aria-expanded", "false");
 
   const place = (): void => {
-    const subtitles = doc.querySelector(YOUTUBE_SELECTORS.subtitlesButton);
+    const stage = playerStage(doc);
+    const seat = stage && buttonSeat(stage);
 
-    if (subtitles === null) return;
+    if (seat === undefined) return;
 
     if (
-      subtitles.previousElementSibling === styleButton &&
+      seat.previousElementSibling === styleButton &&
       styleButton.previousElementSibling === button
     )
       return;
 
-    subtitles.before(button, styleButton);
+    button.dataset.page = stage?.page;
+    styleButton.dataset.page = stage?.page;
+    seat.before(button, styleButton);
   };
 
   const showTooltip = (): void => {
@@ -183,9 +192,30 @@ export function mountPlayerButton(
     events.onStyle(opener);
   };
 
-  const observer = new MutationObserver(place);
+  const observer = new MutationObserver(() => follow());
+  let watched: Element | undefined;
 
-  button.addEventListener("click", () => events.onToggle(), options);
+  const follow = (): void => {
+    const stage = playerStage(doc);
+    const scope = (stage && controlsScope(stage)) ?? doc.documentElement;
+
+    if (scope !== watched) {
+      watched = scope;
+      observer.disconnect();
+      observer.observe(scope, { childList: true, subtree: true });
+    }
+
+    place();
+  };
+
+  button.addEventListener(
+    "click",
+    (event) => {
+      event.stopPropagation();
+      events.onToggle();
+    },
+    options,
+  );
   styleButton.addEventListener("click", (event) => openStyle(event, styleButton), options);
 
   for (const anchor of [button, styleButton]) {
@@ -196,18 +226,15 @@ export function mountPlayerButton(
     anchor.addEventListener("blur", () => hover(undefined), options);
   }
 
-  observer.observe(doc.querySelector(YOUTUBE_SELECTORS.player) ?? doc.documentElement, {
-    childList: true,
-    subtree: true,
-  });
-  place();
+  doc.addEventListener(YOUTUBE_SELECTORS.navigateFinishEvent, follow, options);
+  follow();
 
   return {
     render(state) {
       const label = labelOf(state, text);
 
       hint = hintOf(state, text);
-      failed = state.kind === "error";
+      failed = hasFailed(state);
       button.setAttribute("aria-pressed", String(isShowingTranslation(state)));
       button.setAttribute("aria-label", label);
       button.setAttribute("data-title-no-tooltip", label);

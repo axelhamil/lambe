@@ -6,7 +6,11 @@ Every gesture, key and setting, and what happens behind them. To install Lambë,
 
 ## YouTube captions
 
-YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
+YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` and `https://www.youtube-nocookie.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
+
+Shorts and the YouTube players embedded in other sites work the same way, with the button at the top right of the player. The player needs to start once before the button shows. On Shorts, the next one follows on its own, and nothing of the previous one stays. A site may embed its videos from `www.youtube-nocookie.com`: if you turned YouTube on before Lambë asked for that address, the YouTube settings offer to **Allow** it, and everything else keeps working without it.
+
+Live videos are not translated: the button says so and asks the model nothing. Once the live has ended and its captions are published, it works like any other video.
 
 While a line waits for its translation, the original line shows in its place. When something stops the translation, a message at the top of the player says what to do, with a button to try again or open the settings.
 
@@ -18,12 +22,28 @@ Drag the captions anywhere in the player: the place is remembered as a share of 
 
 While the translated captions are on, three keys move by whole sentence, on a watch page or in fullscreen: `P` for the previous one, `R` to replay the last one spoken, `N` for the next. The video keeps playing, or stays paused. YouTube's own `Shift+P` and `Shift+N` still change the video.
 
+The same panel opens the **Transcript** of the video: every sentence with its minute, beside the video, inside the player in theater mode and fullscreen, or below it in a narrow window. Shorts and small embedded players have no room for it, so the panel leaves it out there; an embedded player offers it from 1000 pixels wide and in fullscreen. The spoken sentence is lit and followed; scroll to read elsewhere and the list stays put until you press **Back to the current sentence**. Click a sentence to go to it. The search ignores accents and case. From the search field, `↓` enters the list, the arrows, `Page Up`, `Page Down`, `Home` and `End` move in it, `Enter` goes to the sentence and `Esc` closes.
+
+Sentences not translated yet show in their own language, dimmed, with a dotted line. Opening the transcript asks the model nothing more: **Translate the whole video** does, with its progress and a way to stop that keeps what is done. The sentences near the playhead always go first.
+
+**SRT** and **VTT**, at the foot of the transcript, download the translated captions as a file that VLC opens, with the times and line breaks seen on screen. The file is named after the video. If sentences are still in their original language, Lambë says how many and offers to translate them first; once they are done, press the button again.
+
 ## Pages
 
 - Toolbar icon or `Alt+L`: translate the current page, then switch between the translation and the original.
-- Click the dot: translate the visible part of the page, then what you scroll to.
+- Click the dot: translate the visible part of the page, then what you scroll to. Text that the page changes later is translated again once it has settled; text that never stops changing, such as a clock, stays in the original.
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
+
+### What goes first
+
+The main text on the screen is translated first and alone, then the main text of the next screen, then the other passages, and the menus last. Lambë finds the main text by itself on any page, and knows a few sites better:
+
+- **GitHub**: the README, descriptions, comments, releases, wiki pages and titles first. The navigation, file list, diffs, labels, branches and user names stay in the original.
+- **Wikipedia** and other MediaWiki sites: the body first; menus, info boxes, references and categories last.
+- **Stack Overflow** and Stack Exchange, **Reddit**, **Hacker News**, **MDN** and **npm**: the question, post, comments or reference first.
+
+Text left in the original on purpose does not count as missing. **Translate the menus too**, in the menu of the dot, translates it for the current page.
 
 A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its menu can try them again.
 
@@ -31,7 +51,7 @@ A request that fails for a passing reason is tried again, and the page goes on. 
 
 - Drag it to any height on the left or right edge. The place is remembered and shared by every page.
 - With the keyboard: `Tab` to it, `Enter` to translate, the up and down arrows to move it, the left and right arrows to change edge.
-- Right click it, or press the context menu key on it: try the missing passages again, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
+- Right click it, or press the context menu key on it: try the missing passages again, translate the menus too, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
 - When it shows an exclamation mark or a crossed out glyph, a click opens a note with the cause and what to do. A second click closes it.
 - It hides while a video is in fullscreen.
 - Once hidden on a site, the toolbar icon and the shortcut still translate there. Bring it back in **Sites**.
@@ -67,6 +87,8 @@ On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s 
 ### Model memory
 
 Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.
+
+Hovering the dot or focusing it from the keyboard loads the model early, for about 1 minute, so the first translation does not wait for it. Scrolling or clicking again does not stop a load that has begun. Nothing is loaded before you agree to the data disclosure, on a page already translated, for an Ollama cloud model or for another kind of server.
 
 Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
 

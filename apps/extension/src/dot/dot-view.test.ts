@@ -12,6 +12,7 @@ function setup() {
 
   const root = host.attachShadow({ mode: "open" });
   const handlers = {
+    onReach: mock(() => {}),
     onSingle: mock(() => {}),
     onDouble: mock(() => {}),
     onMenu: mock(() => {}),
@@ -208,6 +209,21 @@ describe("dot view", () => {
     expect(button.getAttribute("aria-label")).toBe("<dot.translating>");
     expect(button.getAttribute("data-status")).toBe("busy");
     expect(button.style.getPropertyValue("--lambe-dot-done")).toBe("25");
+  });
+
+  test("only_a_pointer_that_stays_or_the_focus_reaches_the_dot", async () => {
+    const { button, handlers } = setup();
+
+    button.dispatchEvent(new PointerEvent("pointerenter"));
+    button.dispatchEvent(new PointerEvent("pointerleave"));
+    await wait(150);
+    const passing = handlers.onReach.mock.calls.length;
+    button.dispatchEvent(new PointerEvent("pointerenter"));
+    await wait(150);
+    const staying = handlers.onReach.mock.calls.length;
+    button.focus();
+
+    expect([passing, staying, handlers.onReach.mock.calls.length]).toEqual([0, 1, 2]);
   });
 
   test("destroy_removes_listeners_and_nodes", () => {

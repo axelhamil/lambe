@@ -1,5 +1,5 @@
 import { grantConsent } from "../activation/consent-gate";
-import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../permissions";
+import { OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "../permissions";
 import type { Settings } from "../settings/settings";
 import type { PermissionDeps } from "./sections/permission-change";
 import type { Saved } from "./sections/settings-access";
@@ -7,7 +7,7 @@ import type { Saved } from "./sections/settings-access";
 export function onboardingOrigins(settings: Settings): string[] {
   if (settings.bubbleEverywhere) return OPTIONAL_HOSTS;
 
-  if (settings.youtube) return YOUTUBE_MATCHES;
+  if (settings.youtube) return YOUTUBE_HOSTS;
 
   return [];
 }

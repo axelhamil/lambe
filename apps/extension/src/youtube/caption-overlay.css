@@ -19,7 +19,7 @@
   --lambe-caption-arrival: 0.18s ease-out;
 
   position: absolute;
-  inset: 0;
+  inset: 0 var(--lambe-transcript-room, 0px) 0 0;
   z-index: var(--lambe-caption-layer);
   pointer-events: none;
   container-type: size;

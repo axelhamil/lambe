@@ -15,6 +15,7 @@ export interface CaptionSurfaceListener {
 
 export interface CaptionSurface {
   videoId(): Option<VideoId>;
+  isLive(): boolean;
   playheadMs(): Option<number>;
   seekTo(ms: number): void;
   readBrief(): VideoBrief;

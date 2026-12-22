@@ -104,14 +104,26 @@ export class RequestPump<Unit> {
     this.controllers.clear();
   }
 
-  public abortWhere(stale: (keys: string[]) => boolean): void {
+  public abortWhere(stale: (keys: string[]) => boolean): string[] {
     const requests = new Map<AbortController, string[]>();
 
     for (const [key, controller] of this.inFlight) {
       requests.set(controller, [...(requests.get(controller) ?? []), key]);
     }
 
-    for (const [controller, keys] of requests) if (stale(keys)) controller.abort();
+    return [...requests].flatMap(([controller, keys]) => {
+      if (!stale(keys)) return [];
+
+      controller.abort();
+
+      return keys;
+    });
+  }
+
+  public makeRoom(yields: (keys: string[]) => boolean): string[] {
+    if (new Set(this.inFlight.values()).size < this.concurrency()) return [];
+
+    return this.abortWhere(yields);
   }
 
   public isInFlight(key: string): boolean {

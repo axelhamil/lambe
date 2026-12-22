@@ -23,6 +23,7 @@
   color-scheme: dark;
   position: absolute;
   inset: var(--lambe-notice-top) var(--lambe-notice-cards-button) auto;
+  margin-right: var(--lambe-transcript-room, 0px);
   z-index: var(--lambe-notice-layer);
   display: flex;
   justify-content: center;
@@ -30,11 +31,20 @@
   pointer-events: none;
 }
 
+:host(:is([data-page="shorts"], [data-page="embed"])) {
+  --lambe-notice-top: 56px;
+  --lambe-notice-cards-button: var(--lambe-notice-side);
+}
+
+:host([data-page="shorts"]) {
+  --lambe-notice-top: 72px;
+}
+
 :host-context(.ytp-fullscreen) {
   top: var(--lambe-notice-below-title);
 }
 
-:host-context(.ad-showing) {
+:host-context(:is(.ad-showing, .lambe-ad)) {
   display: none;
 }
 
