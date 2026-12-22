@@ -61,6 +61,7 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
           data-value={choice.value}
           aria-label={choice.name}
           tabIndex={choice.value === tabStop ? 0 : -1}
+          className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
         >
           {choice.face}
         </ToggleGroupItem>
