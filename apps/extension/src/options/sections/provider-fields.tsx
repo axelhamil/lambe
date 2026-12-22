@@ -1,15 +1,7 @@
 import type { Option } from "@lambe/kernel/option";
 import { t } from "../../i18n/t";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "../components/ui/field";
+import { FieldDescription } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -18,6 +10,7 @@ import {
   SelectValue,
 } from "../components/ui/select";
 import { localModelGuideUrl } from "../project-links";
+import { RadioChoice } from "../radio-choice";
 import { hintIdOf } from "../setting-row";
 import { useSettings } from "../use-settings";
 import type { ProviderDraft, ProviderKind } from "./provider-model";
@@ -89,29 +82,21 @@ export function KindChoice({ value, onChange }: KindChoiceProps) {
   const { uiLanguage } = useSettings();
 
   return (
-    <FieldSet>
-      <FieldLegend variant="label">{t("options.provider.kindLabel")}</FieldLegend>
-      <RadioGroup value={value} onValueChange={onChange} className="gap-gutter">
-        {PROVIDER_KINDS.map((kind) => {
-          const id = `provider-kind-${kind}`;
-
-          return (
-            <Field key={kind} orientation="horizontal">
-              <RadioGroupItem value={kind} id={id} aria-describedby={hintIdOf(id)} />
-              <FieldContent>
-                <FieldLabel htmlFor={id}>{t(KIND_LABEL[kind])}</FieldLabel>
-                <FieldDescription id={hintIdOf(id)}>{t(KIND_DESCRIPTION[kind])}</FieldDescription>
-              </FieldContent>
-            </Field>
-          );
-        })}
-      </RadioGroup>
+    <RadioChoice
+      id="provider-kind"
+      legend={t("options.provider.kindLabel")}
+      value={value}
+      choices={PROVIDER_KINDS}
+      label={KIND_LABEL}
+      description={KIND_DESCRIPTION}
+      onChange={onChange}
+    >
       <FieldDescription>
         {t("options.provider.guideIntro")}{" "}
         <a href={localModelGuideUrl(uiLanguage)} target="_blank" rel="noreferrer">
           {t("options.provider.guide")}
         </a>
       </FieldDescription>
-    </FieldSet>
+    </RadioChoice>
   );
 }

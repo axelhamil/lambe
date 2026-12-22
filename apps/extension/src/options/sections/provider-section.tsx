@@ -14,6 +14,7 @@ import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
 import { Connection } from "./provider-connection";
 import { isProviderKind, KindChoice, ModelField } from "./provider-fields";
+import { ModeChoice } from "./provider-mode";
 import {
   type ConnectionView,
   editBaseUrl,
@@ -112,7 +113,18 @@ export function ProviderSection() {
       });
   };
 
-  const models = view?.kind === "ok" ? view.models : [];
+  const chooseMode = (next: string): void => {
+    edit({ model: next }, true);
+
+    if (view !== undefined || testing) return;
+
+    void model()
+      .lookUp({ ...draft, model: next })
+      .then((found) => setView((current) => current ?? found.toUndefined()));
+  };
+
+  const connected = view?.kind === "ok" ? view : undefined;
+  const models = connected?.models ?? [];
   const listed = listedModel(draft.kind, models, draft.model);
 
   const save = (event: FormEvent<HTMLFormElement>): void => {
@@ -178,6 +190,14 @@ export function ProviderSection() {
         />
       </SettingsGroup>
       <SettingsGroup title={t("options.provider.modelTitle")}>
+        {draft.kind === "ollama" && (
+          <ModeChoice
+            kind={draft.kind}
+            model={draft.model}
+            models={connected?.models}
+            onChange={chooseMode}
+          />
+        )}
         <SettingRow
           htmlFor="provider-model"
           label={t("options.provider.modelLabel")}
