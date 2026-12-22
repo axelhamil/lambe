@@ -22,7 +22,8 @@
       "!packages/translation/fixtures",
       "!apps/extension/scripts/bench/pages",
       "!**/*.md",
-      "!pnpm-lock.yaml"
+      "!pnpm-lock.yaml",
+      "!.release-please-manifest.json"
     ]
   },
   "assist": {
