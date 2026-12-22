@@ -6,6 +6,8 @@ export const YOUTUBE_SELECTORS = {
   chromeBottom: ".ytp-chrome-bottom",
   fullscreenQuickActions: ".ytp-fullscreen-quick-actions",
   captionContainer: ".ytp-caption-window-container",
+  secondaryColumn: "ytd-watch-flexy #secondary-inner",
+  belowPlayer: "ytd-watch-flexy #below",
   metadata: "ytd-watch-metadata",
   metadataVideoAttribute: "video-id",
   title: "h1",

@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SCANNED = ["../dot/", "../youtube/"].map((dir) => new URL(dir, import.meta.url));
+const SCANNED = ["../dot/", "../youtube/", "../youtube/transcript/"].map(
+  (dir) => new URL(dir, import.meta.url),
+);
 const LITERAL_SINKS = [
   /\.(textContent|title)\s*=\s*["'`]/,
   /setAttribute\(\s*["'](aria-label|aria-description|title)["']\s*,\s*["'`]/,

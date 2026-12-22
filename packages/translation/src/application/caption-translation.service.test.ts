@@ -184,7 +184,7 @@ function setup(
     target,
     maxConcurrency: 1,
     sentencesPerRequest: options.sentencesPerRequest ?? 3,
-    aheadMs: options.aheadMs ?? 10000,
+    aheadMs: options.aheadMs ?? 600_000,
     captionWaitMs: options.captionWaitMs,
     captionRetryMs: options.captionRetryMs,
     pause: async () => undefined,
@@ -201,6 +201,11 @@ function setup(
   const seek = (ms: number): void => {
     surface.playhead = Option.some(ms);
     emit((listener) => listener.onPlayhead(Option.some(ms), true));
+  };
+
+  const play = (ms: number): void => {
+    surface.playhead = Option.some(ms);
+    emit((listener) => listener.onPlayhead(Option.some(ms), false));
   };
 
   const navigate = (video: VideoId): void => {
@@ -234,6 +239,7 @@ function setup(
     service,
     load,
     seek,
+    play,
     navigate,
     captionsOff,
     failTrack,
@@ -244,6 +250,12 @@ function setup(
     flags,
   };
 }
+
+const statusesOf = (service: CaptionTranslationService): string[] =>
+  service
+    .transcript()
+    .map(({ lines }) => lines.map(({ status }) => status))
+    .unwrapOr([]);
 
 const segmentsOf = (call: ControlledCall): string[] =>
   call.request.segments.map((segment) => segment.markup);
@@ -273,6 +285,7 @@ describe("CaptionTranslationService", () => {
     load(manualTrack(8));
 
     await service.toggle();
+    service.translateWhole();
     await service.whenIdle();
 
     expect(sent()).toEqual([
@@ -282,6 +295,147 @@ describe("CaptionTranslationService", () => {
       ["Sentence 7.", "Sentence 0."],
       ["Sentence 1."],
     ]);
+  });
+
+  test("only_the_window_ahead_is_translated_until_the_whole_video_is_asked_for", async () => {
+    const { service, load, sent, play } = setup({ aheadMs: 12000, sentencesPerRequest: 2 });
+    load(manualTrack(12));
+
+    await service.toggle();
+    await service.whenIdle();
+    const opened = { sent: sent().flat(), state: service.state() };
+    play(10000);
+    await service.whenIdle();
+    const later = sent().flat().slice(opened.sent.length);
+    service.translateWhole();
+    await service.whenIdle();
+
+    expect(opened.sent).toEqual(["Sentence 0.", "Sentence 1.", "Sentence 2."]);
+    expect(opened.state).toEqual({ kind: "translated" });
+    expect(later).toEqual(["Sentence 3.", "Sentence 4."]);
+    expect(sent().flat()).toHaveLength(12);
+    expect(statusesOf(service)).toEqual(Array.from({ length: 12 }, () => "translated"));
+  });
+
+  test("the_whole_video_never_goes_before_the_sentences_about_to_be_heard", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, seek } = setup({
+      translate: controlled.translate,
+      aheadMs: 6000,
+      sentencesPerRequest: 1,
+    });
+    load(manualTrack(30));
+    await service.toggle();
+    service.translateWhole();
+    await flush();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await flush();
+    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    await flush();
+    seek(100_000);
+    await flush();
+
+    expect(controlled.calls.slice(0, 4).flatMap(segmentsOf)).toEqual([
+      "Sentence 0.",
+      "Sentence 1.",
+      "Sentence 2.",
+      "Sentence 3.",
+    ]);
+    expect(controlled.call(2).options.signal?.aborted).toBe(true);
+    expect(controlled.call(3).options.signal?.aborted).toBe(true);
+    controlled.call(2).finish(Result.fail(requestCancelled()));
+    controlled.call(3).finish(Result.fail(requestCancelled()));
+    await flush();
+    expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 20."]);
+    service.stop();
+  });
+
+  test("stopping_the_whole_video_keeps_what_is_done_and_the_window_ahead", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({
+      translate: controlled.translate,
+      aheadMs: 6000,
+      sentencesPerRequest: 1,
+    });
+    load(manualTrack(8));
+    await service.toggle();
+    service.translateWhole();
+    await flush();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await flush();
+    const running = service.transcript().unwrap().finishing;
+    service.stopWhole();
+    const aborted = [1, 2].map((index) => controlled.call(index).options.signal?.aborted);
+    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.call(2).finish(Result.fail(requestCancelled()));
+    await service.whenIdle();
+
+    expect(running).toBe(true);
+    expect(aborted).toEqual([false, true]);
+    expect(controlled.calls).toHaveLength(3);
+    expect(texts().slice(0, 3)).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
+    expect(service.transcript().unwrap().finishing).toBe(false);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("asking_for_the_whole_video_again_retries_what_was_left_in_the_original", async () => {
+    let refused = true;
+    const { service, load } = setup({
+      translate: async (request) =>
+        Result.ok(
+          frenchOutcomes(request)
+            .getValue()
+            .map(
+              (outcome): SegmentOutcome =>
+                refused && outcome.id === "1"
+                  ? { id: "1", status: "failed", code: "PLACEHOLDER_LOST" }
+                  : outcome,
+            ),
+        ),
+    });
+    load({
+      ...manualTrack(3),
+      units: [...manualTrack(3).units, { text: "[Applause]", startMs: 15000, endMs: 16000 }],
+    });
+    await service.toggle();
+    service.translateWhole();
+    await service.whenIdle();
+    const first = statusesOf(service);
+    refused = false;
+    service.translateWhole();
+    await service.whenIdle();
+
+    expect(first).toEqual(["translated", "missed", "translated", "kept"]);
+    expect(statusesOf(service)).toEqual(["translated", "translated", "translated", "kept"]);
+  });
+
+  test("the_transcript_leaves_with_the_video_and_its_watcher_is_told", async () => {
+    const { service, load, navigate } = setup();
+    const seen: (string | undefined)[] = [];
+    const unwatch = service.watchTranscript(() =>
+      seen.push(
+        service
+          .transcript()
+          .map(({ videoId }) => videoId.value)
+          .toUndefined(),
+      ),
+    );
+    load(manualTrack(2));
+    await service.toggle();
+    await service.whenIdle();
+    navigate(OTHER);
+    const left = seen.at(-1);
+    load(manualTrack(2, { video: OTHER }));
+    await service.whenIdle();
+    unwatch();
+    const count = seen.length;
+    service.stop();
+
+    expect(seen).toContain(VIDEO.value);
+    expect(left).toBeUndefined();
+    expect(seen.at(-1)).toBe(OTHER.value);
+    expect(seen).toHaveLength(count);
+    expect(service.transcript().isNone()).toBe(true);
   });
 
   test("translations_reach_the_display_as_they_stream", async () => {
@@ -426,7 +580,7 @@ describe("CaptionTranslationService", () => {
     expect(aborted).toEqual([true, true]);
     expect(segmentsOf(controlled.call(3))).toEqual(["Sentence 12."]);
     expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 13.", "Sentence 14."]);
-    expect(flags()).toEqual(Array.from({ length: 20 }, () => true));
+    expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
@@ -496,7 +650,7 @@ describe("CaptionTranslationService", () => {
     expect(afterLateOutcomes).toEqual(["fr Sentence 0.", "Sentence 1.", "Sentence 2."]);
     expect(aborted).toEqual([true, true]);
     expect(segmentsOf(controlled.call(5))).toEqual(["Sentence 12."]);
-    expect(flags()).toEqual(Array.from({ length: 20 }, () => true));
+    expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
   });
 
   test("navigation_aborts_in_flight_and_drops_late_outcomes", async () => {
@@ -935,6 +1089,23 @@ describe("CaptionTranslationService", () => {
     expect(surface.nativeHidden).toBe(true);
   });
 
+  test("moving_in_the_video_never_hides_a_failure", async () => {
+    const { service, load, seek, translator } = setup({
+      aheadMs: 6000,
+      translate: async () => Result.fail(forbidden),
+    });
+    load(manualTrack(20));
+    await service.toggle();
+    await service.whenIdle();
+    const calls = translator.translate.mock.calls.length;
+
+    seek(60000);
+    await service.whenIdle();
+
+    expect(service.state()).toEqual({ kind: "error", error: forbidden });
+    expect(translator.translate.mock.calls.length).toBe(calls);
+  });
+
   test("retry_after_a_provider_failure_translates_only_what_is_missing", async () => {
     const server = { failAt: 2, calls: 0 };
     const { service, load, sent, texts } = setup({
@@ -997,6 +1168,7 @@ describe("CaptionTranslationService", () => {
     load(spokenTrack(6));
 
     await service.toggle();
+    service.translateWhole();
     await service.whenIdle();
     const sentence = (index: number): string => `Sentence number ${index} is here.`;
 
@@ -1064,6 +1236,7 @@ describe("CaptionTranslationService", () => {
   test("left_out_sentence_is_tried_again_only_near_the_playhead", async () => {
     let healed = false;
     const { service, load, seek, sent, texts } = setup({
+      aheadMs: 10_000,
       sentencesPerRequest: 1,
       translate: async (request) =>
         !healed && request.segments.some(({ id }) => id === "8")
@@ -1073,6 +1246,7 @@ describe("CaptionTranslationService", () => {
     load(manualTrack(12));
 
     await service.toggle();
+    service.translateWhole();
     await service.whenIdle();
     const whileFar = sent().filter(([text]) => text === "Sentence 8.").length;
     healed = true;
@@ -1213,6 +1387,7 @@ describe("CaptionTranslationService", () => {
       load(fastTrack(12));
 
       await service.toggle();
+      service.translateWhole();
       await service.whenIdle();
 
       expect(texts()).toEqual(Array.from({ length: 12 }, (_, index) => brief(`${index}`)));
@@ -1250,6 +1425,7 @@ describe("CaptionTranslationService", () => {
       load(fastTrack(6));
 
       await service.toggle();
+      service.translateWhole();
       await flush();
       controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
       await flush();
@@ -1271,6 +1447,7 @@ describe("CaptionTranslationService", () => {
       load(fastTrack(6));
 
       await service.toggle();
+      service.translateWhole();
       await flush();
       controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
       await flush();

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "../language/value-objects/language-code.vo";
-import { captionLines, spreadOriginal, spreadTranslation } from "./caption-layout";
+import { captionLines, spreadOriginal, spreadTranslation, textOfLines } from "./caption-layout";
 import { type CaptionSentence, sentenceId } from "./caption-sentence";
 import { VideoId } from "./value-objects/video-id.vo";
 
@@ -69,6 +69,16 @@ describe("spreadTranslation", () => {
     expect(texts("会議で発表された、三つのテーマがあります。", "ja", 5000)).toEqual([
       "会議で発表された、\n三つのテーマがあります。",
     ]);
+  });
+
+  test("the_lines_of_a_sentence_join_back_into_its_text", () => {
+    const joined = (translation: string, target: string): string =>
+      textOfLines(spreadTranslation(lasting(10_000), translation, language(target)));
+    const japanese =
+      "川は何千年もかけて谷を削り、その形をゆっくりと変えていきました。そして今も続いています。";
+
+    expect(joined(japanese, "ja")).toBe(japanese);
+    expect(joined(LONG, "fr")).toBe(LONG);
   });
 
   test("a_word_longer_than_a_line_is_cut_to_fit", () => {

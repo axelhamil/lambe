@@ -18,6 +18,10 @@ Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est 
 
 Quand les sous-titres traduits sont affichés, trois touches avancent ou reculent d'une phrase entière, dans la page comme en plein écran : `P` pour la précédente, `R` pour rejouer la dernière phrase dite, `N` pour la suivante. La vidéo continue, ou reste en pause. `Maj+P` et `Maj+N`, propres à YouTube, changent toujours de vidéo.
 
+Le même panneau ouvre la **Transcription** de la vidéo : chaque phrase avec sa minute, à côté de la vidéo, dans le lecteur en mode cinéma et en plein écran, ou dessous dans une fenêtre étroite. La phrase dite est éclairée et suivie ; faites défiler pour lire ailleurs et la liste ne bouge plus, jusqu'à **Revenir à la phrase en cours**. Un clic sur une phrase y emmène la vidéo. La recherche ignore les accents et les majuscules. Depuis le champ de recherche, `↓` entre dans la liste, les flèches, `Page préc.`, `Page suiv.`, `Début` et `Fin` s'y déplacent, `Entrée` va à la phrase et `Échap` ferme.
+
+Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trait pointillé. Ouvrir la transcription ne demande rien de plus au modèle : c'est **Traduire toute la vidéo** qui le fait, avec sa progression et un arrêt qui garde ce qui est fait. Les phrases proches de la lecture passent toujours en premier.
+
 ## Pages
 
 - Icône de la barre d'outils ou `Alt+L` : traduit la page courante, puis bascule entre la traduction et l'original.

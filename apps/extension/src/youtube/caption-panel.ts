@@ -25,12 +25,14 @@ export interface CaptionPanelEvents extends CaptionStartEvents {
   onToggle(open: boolean): void;
   onNudge(direction: Direction): void;
   onHome(): void;
+  onTranscript(opener: HTMLElement): void;
 }
 
 export interface CaptionPanel {
   toggle(opener: HTMLElement): void;
   render(style: CaptionStyle): void;
   renderStart(view: CaptionStartView): void;
+  showTranscriptOpen(open: boolean): void;
   destroy(): void;
 }
 
@@ -172,6 +174,32 @@ function createMover(
   };
 }
 
+function createTranscriptRow(doc: Document, text: UiText, onPress: () => void) {
+  const row = doc.createElement("div");
+  const name = doc.createElement("span");
+  const button = doc.createElement("button");
+
+  row.className = "setting";
+  name.textContent = text.translate("youtube.transcript.title");
+  button.type = "button";
+  button.className = "step";
+  button.addEventListener("click", onPress);
+  row.append(name, button);
+
+  return {
+    row,
+    showOpen(open: boolean): void {
+      const label = open ? "youtube.transcript.hideLabel" : "youtube.transcript.showLabel";
+
+      button.textContent = text.translate(
+        open ? "youtube.transcript.hide" : "youtube.transcript.show",
+      );
+      button.setAttribute("aria-label", text.translate(label));
+      button.setAttribute("aria-expanded", String(open));
+    },
+  };
+}
+
 function isOnTheVideo(target: EventTarget | null): boolean {
   if (!(target instanceof Element) || target.closest(FAILURE_NOTICE_TAG) !== null) return false;
 
@@ -214,12 +242,26 @@ export function mountCaptionPanel(
   );
   const mover = createMover(doc, text, events);
   const start = createStartRow(doc, text, events);
+  const transcript = createTranscriptRow(doc, text, () => {
+    const from = opener;
+
+    close(false);
+
+    if (from !== undefined) events.onTranscript(from);
+  });
   let opener: HTMLElement | undefined;
   let listeners: AbortController | undefined;
 
   style.textContent = panelCss;
   settings.className = "settings";
-  settings.append(size.row, background.row, mover.row, start.row, createSentenceHint(doc, text));
+  settings.append(
+    transcript.row,
+    size.row,
+    background.row,
+    mover.row,
+    start.row,
+    createSentenceHint(doc, text),
+  );
   root.append(style, settings);
   host.setAttribute("role", "dialog");
   host.setAttribute("aria-label", text.translate("youtube.style"));
@@ -310,6 +352,7 @@ export function mountCaptionPanel(
   };
 
   render(DEFAULT_CAPTION_STYLE);
+  transcript.showOpen(false);
 
   return {
     toggle(from) {
@@ -318,6 +361,7 @@ export function mountCaptionPanel(
     },
     render,
     renderStart: start.render,
+    showTranscriptOpen: transcript.showOpen,
     destroy() {
       close(false);
     },
