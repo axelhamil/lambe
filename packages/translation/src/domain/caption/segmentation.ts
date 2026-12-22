@@ -1,5 +1,6 @@
 import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "./caption-marks";
-import { type CaptionSentence, type CuePart, sentenceId } from "./caption-sentence";
+import { type CaptionSentence, sentenceId } from "./caption-sentence";
+import { slotsOf } from "./caption-slots";
 import type { CaptionTrack, TimedText } from "./caption-track";
 import { type LanguageRules, rulesFor } from "./language-rules";
 import type { VideoId } from "./value-objects/video-id.vo";
@@ -35,6 +36,12 @@ const FRAGMENT_JOIN_GAP_MS = 1500;
 const MIN_DURATION_MS = 1000;
 
 const SOUND_CUE = /^\[[^\]]*\]$/;
+
+interface CuePart extends TimedText {
+  cue: number;
+}
+
+type Utterance = Omit<CaptionSentence, "slot">;
 
 interface Piece {
   words: CuePart[];
@@ -313,7 +320,7 @@ function joinFragments(pieces: Piece[], joins: JoinRule): Piece[] {
   return result;
 }
 
-function timedSentences(videoId: VideoId, pieces: Piece[]): CaptionSentence[] {
+function timedSentences(videoId: VideoId, pieces: Piece[]): Utterance[] {
   return pieces.map(({ words, sound }, index) => {
     const startMs = startOf(words);
     const following = pieces[index + 1]?.words;
@@ -322,9 +329,7 @@ function timedSentences(videoId: VideoId, pieces: Piece[]): CaptionSentence[] {
     const capped = Math.min(endOf(words), nextStart);
     const endMs = Math.max(startMs, capped, Math.min(startMs + MIN_DURATION_MS, nextStart));
 
-    const cues = [{ cue: index, text, startMs, endMs }];
-
-    return { id: sentenceId(videoId, index), index, startMs, endMs, text, sound, cues };
+    return { id: sentenceId(videoId, index), index, startMs, endMs, text, sound };
   });
 }
 
@@ -380,16 +385,7 @@ function cuedSentenceRule(rules: LanguageRules): BreakRule {
   };
 }
 
-function partsOf(words: CuePart[]): CuePart[] {
-  return splitBefore(words, cueRule).map((part) => ({
-    cue: part[0]?.cue ?? 0,
-    text: textOf(part),
-    startMs: startOf(part),
-    endMs: endOf(part),
-  }));
-}
-
-function cuedSentences(track: CaptionTrack): CaptionSentence[] {
+function cuedSentences(track: CaptionTrack): Utterance[] {
   const rules = rulesFor(track.language);
   const pieces = cuePieces(track.units);
   const sentences = isPunctuated(pieces, CLOSED_TERMINAL_MARK)
@@ -398,22 +394,17 @@ function cuedSentences(track: CaptionTrack): CaptionSentence[] {
 
   return sentences
     .toSorted((left, right) => startOf(left.words) - startOf(right.words))
-    .map(({ words, sound }, index) => {
-      const cues = partsOf(words);
-
-      return {
-        id: sentenceId(track.videoId, index),
-        index,
-        startMs: startOf(words),
-        endMs: Math.max(...cues.map((cue) => cue.endMs)),
-        text: textOf(words),
-        sound,
-        cues,
-      };
-    });
+    .map(({ words, sound }, index) => ({
+      id: sentenceId(track.videoId, index),
+      index,
+      startMs: startOf(words),
+      endMs: Math.max(...words.map((word) => word.endMs)),
+      text: textOf(words),
+      sound,
+    }));
 }
 
-export function segmentSentences(track: CaptionTrack): CaptionSentence[] {
+function utterancesOf(track: CaptionTrack): Utterance[] {
   if (!track.generated) return cuedSentences(track);
 
   const rules = rulesFor(track.language);
@@ -424,4 +415,14 @@ export function segmentSentences(track: CaptionTrack): CaptionSentence[] {
     track.videoId,
     joinFragments(splitPieces(pieces, breakRule, rules, MAX_WORDS), canJoin),
   );
+}
+
+export function segmentSentences(track: CaptionTrack): CaptionSentence[] {
+  const utterances = utterancesOf(track);
+  const slots = slotsOf(utterances);
+
+  return utterances.map((utterance, index) => ({
+    ...utterance,
+    slot: slots[index] ?? { startMs: utterance.startMs, endMs: utterance.endMs },
+  }));
 }

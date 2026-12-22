@@ -1,4 +1,12 @@
 import { Option } from "@lambe/kernel/option";
+import {
+  columnsOf,
+  LINE_COLUMNS,
+  MAX_DURATION_MS,
+  MAX_LINES,
+  MIN_DURATION_MS,
+  MIN_GAP_MS,
+} from "./caption-limits";
 import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "./caption-marks";
 import type { TimedText } from "./caption-track";
 
@@ -11,25 +19,16 @@ export interface CaptionQuality {
   captions: number;
   sentences: Option<SentenceCuts>;
   readingSpeed: { median: number; aboveLimit: number };
-  wrapping: { total: number; max: number; overTwoLines: number };
+  lines: { total: number; max: number; overTwoLines: number; tooWide: number };
   durations: { tooShort: number; tooLong: number };
   shortGaps: number;
+  overlaps: number;
 }
 
 const MAX_CHARS_PER_SECOND = 17;
 
-const LINE_LENGTH = 42;
-
-const MAX_LINES = 2;
-
-const MIN_DURATION_MS = (5 / 6) * 1000;
-
-const MAX_DURATION_MS = 7000;
-
-const MIN_GAP_MS = 500;
-
 function wordsOf(text: string): string[] {
-  return text.split(/\s+/).filter((word) => word !== "");
+  return text.split(/[^\S\u00a0\u202f]+/).filter((word) => word !== "");
 }
 
 function sentenceCuts(captions: TimedText[]): Option<SentenceCuts> {
@@ -81,21 +80,10 @@ function medianOf(values: number[]): number {
   return (low + high) / 2;
 }
 
-function linesNeeded(text: string): number {
-  let lines = 0;
-  let width = 0;
-
-  for (const word of wordsOf(text)) {
-    if (lines > 0 && width + 1 + word.length <= LINE_LENGTH) {
-      width += 1 + word.length;
-      continue;
-    }
-
-    lines += 1;
-    width = word.length;
-  }
-
-  return lines;
+function overlapsOf(captions: TimedText[]): number {
+  return captions.filter((caption, index) =>
+    captions.slice(0, index).some((previous) => previous.endMs > caption.startMs),
+  ).length;
 }
 
 function gapsUnderMinimum(captions: TimedText[]): number {
@@ -113,7 +101,8 @@ function gapsUnderMinimum(captions: TimedText[]): number {
 export function measureCaptions(captions: TimedText[]): CaptionQuality {
   const ordered = captions.toSorted((a, b) => a.startMs - b.startMs);
   const speeds = ordered.map(charsPerSecond);
-  const lines = ordered.map(({ text }) => linesNeeded(text));
+  const lines = ordered.map(({ text }) => text.split("\n"));
+  const counts = lines.map((shown) => shown.length);
   const durations = ordered.map(({ startMs, endMs }) => endMs - startMs);
 
   return {
@@ -123,15 +112,17 @@ export function measureCaptions(captions: TimedText[]): CaptionQuality {
       median: medianOf(speeds),
       aboveLimit: speeds.filter((speed) => speed > MAX_CHARS_PER_SECOND).length,
     },
-    wrapping: {
-      total: lines.reduce((sum, count) => sum + count, 0),
-      max: Math.max(0, ...lines),
-      overTwoLines: lines.filter((count) => count > MAX_LINES).length,
+    lines: {
+      total: lines.flat().length,
+      max: Math.max(0, ...counts),
+      tooWide: lines.flat().filter((line) => columnsOf(line) > LINE_COLUMNS).length,
+      overTwoLines: counts.filter((count) => count > MAX_LINES).length,
     },
     durations: {
       tooShort: durations.filter((duration) => duration < MIN_DURATION_MS).length,
       tooLong: durations.filter((duration) => duration > MAX_DURATION_MS).length,
     },
     shortGaps: gapsUnderMinimum(ordered),
+    overlaps: overlapsOf(ordered),
   };
 }

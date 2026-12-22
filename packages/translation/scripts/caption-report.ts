@@ -5,7 +5,7 @@ import { BatchTranslationService } from "../src/application/batch-translation.se
 import { CaptionTranslationService } from "../src/application/caption-translation.service";
 import { ProviderCheckService } from "../src/application/provider-check.service";
 import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
-import { captionLines } from "../src/domain/caption/caption-layout";
+import { spreadOriginal } from "../src/domain/caption/caption-layout";
 import { type CaptionQuality, measureCaptions } from "../src/domain/caption/caption-quality";
 import type { CaptionLine } from "../src/domain/caption/caption-timeline";
 import type { CaptionTrack } from "../src/domain/caption/caption-track";
@@ -68,7 +68,7 @@ function cutsOf({ sentences }: CaptionQuality): string {
 
 function rowOf({ name, track }: NamedTrack, lines: CaptionLine[]): Record<string, string | number> {
   const quality = measureCaptions(lines);
-  const { captions, readingSpeed, wrapping, durations, shortGaps } = quality;
+  const { captions, readingSpeed, lines: shown, durations, shortGaps, overlaps } = quality;
 
   return {
     track: name,
@@ -77,12 +77,14 @@ function rowOf({ name, track }: NamedTrack, lines: CaptionLine[]): Record<string
     "cut sentences": cutsOf(quality),
     "median cps": readingSpeed.median.toFixed(1),
     "over 17 cps": percent(readingSpeed.aboveLimit, captions),
-    "42 char lines": wrapping.total,
-    "max lines": wrapping.max,
-    "over 2 lines": wrapping.overTwoLines,
+    lines: shown.total,
+    "max lines": shown.max,
+    "over 2 lines": shown.overTwoLines,
+    "lines over 42 char": shown.tooWide,
     "under 5/6 s": durations.tooShort,
     "over 7 s": durations.tooLong,
     "gaps under 0.5 s": shortGaps,
+    "at the same time": overlaps,
   };
 }
 
@@ -105,6 +107,10 @@ async function unavailability(model: string): Promise<Option<string>> {
   if (report.getValue().modelInstalled) return Option.none();
 
   return Option.some(`Model ${model} is not installed. Run "ollama pull ${model}".`);
+}
+
+function originalLines({ track }: NamedTrack): CaptionLine[] {
+  return segmentSentences(track).flatMap((sentence) => spreadOriginal(sentence, track.language));
 }
 
 function targetFor(source: LanguageCode): LanguageCode {
@@ -177,7 +183,9 @@ async function translate(model: string, track: CaptionTrack): Promise<Translatio
 }
 
 function soundCount(track: CaptionTrack): number {
-  return segmentSentences(track).filter((sentence) => sentence.sound).length;
+  return segmentSentences(track)
+    .filter((sentence) => sentence.sound)
+    .flatMap((sentence) => spreadOriginal(sentence, track.language)).length;
 }
 
 async function reportModel(model: string, tracks: NamedTrack[]): Promise<void> {
@@ -217,9 +225,7 @@ const { values } = parseArgs({ options: { model: { type: "string" } } });
 const tracks = await Promise.all(TRACKS.map(loadTrack));
 
 console.log("Source text, as the extension shows it before the translation");
-console.table(
-  tracks.map((named) => rowOf(named, captionLines(segmentSentences(named.track), new Map()))),
-);
+console.table(tracks.map((named) => rowOf(named, originalLines(named))));
 
 if (values.model === undefined)
   console.log("Translation not measured. Pass --model <ollama model> to measure it.");

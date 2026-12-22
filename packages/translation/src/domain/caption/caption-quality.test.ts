@@ -40,15 +40,14 @@ describe("measureCaptions", () => {
     expect(readingSpeed).toEqual({ median: 17.5, aboveLimit: 2 });
   });
 
-  test("wraps_each_caption_on_42_characters_between_words", () => {
-    const word = "abcdefghij";
-    const { wrapping } = measureCaptions([
+  test("counts_the_lines_as_shown_and_those_over_42_characters", () => {
+    const { lines } = measureCaptions([
       line(0, 1000, "a".repeat(42)),
-      line(2000, 3000, Array(4).fill(word).join(" ")),
-      line(4000, 5000, Array(7).fill(word).join("\n")),
+      line(2000, 3000, `${"a".repeat(43)}\nb`),
+      line(4000, 5000, "a\nb\nc"),
     ]);
 
-    expect(wrapping).toEqual({ total: 6, max: 3, overTwoLines: 1 });
+    expect(lines).toEqual({ total: 6, max: 3, overTwoLines: 1, tooWide: 1 });
   });
 
   test("flags_durations_outside_five_sixths_of_a_second_to_7_seconds", () => {
@@ -62,8 +61,8 @@ describe("measureCaptions", () => {
     expect(durations).toEqual({ tooShort: 1, tooLong: 1 });
   });
 
-  test("counts_gaps_under_half_a_second_in_time_order", () => {
-    const { shortGaps } = measureCaptions([
+  test("counts_gaps_under_half_a_second_and_overlaps_in_time_order", () => {
+    const { shortGaps, overlaps } = measureCaptions([
       line(3000, 4000, "Third."),
       line(0, 1000, "First."),
       line(1100, 2501, "Second."),
@@ -73,5 +72,6 @@ describe("measureCaptions", () => {
     ]);
 
     expect(shortGaps).toBe(2);
+    expect(overlaps).toBe(1);
   });
 });

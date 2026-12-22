@@ -1,110 +1,103 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { captionLines, spreadTranslation } from "./caption-layout";
-import { type CaptionSentence, type CuePart, sentenceId } from "./caption-sentence";
+import { LanguageCode } from "../language/value-objects/language-code.vo";
+import { captionLines, spreadOriginal, spreadTranslation } from "./caption-layout";
+import { type CaptionSentence, sentenceId } from "./caption-sentence";
 import { VideoId } from "./value-objects/video-id.vo";
 
-const videoId = VideoId.create("dQw4w9WgXcQ").getValue();
+const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
-const part = (cue: number, startMs: number, endMs: number, text: string): CuePart => ({
-  cue,
-  startMs,
+const lasting = (endMs: number, text = "source"): CaptionSentence => ({
+  id: sentenceId(VideoId.create("dQw4w9WgXcQ").getValue(), 0),
+  index: 0,
+  startMs: 0,
   endMs,
   text,
-});
-
-const sentenceOf = (index: number, ...cues: CuePart[]): CaptionSentence => ({
-  id: sentenceId(videoId, index),
-  index,
-  startMs: cues[0]?.startMs ?? 0,
-  endMs: cues.at(-1)?.endMs ?? 0,
-  text: cues.map(({ text }) => text).join(" "),
   sound: false,
-  cues,
+  slot: { startMs: 0, endMs },
 });
 
-const shown = (sentence: CaptionSentence, translation: string): [number, number, string][] =>
-  spreadTranslation(sentence, translation).map(({ startMs, endMs, text }) => [
-    startMs,
-    endMs,
-    text,
+const texts = (translation: string, target = "fr", endMs = 10_000): string[] =>
+  spreadTranslation(lasting(endMs), translation, language(target)).map(({ text }) => text);
+
+const spans = (translation: string, endMs: number): number[][] =>
+  spreadTranslation(lasting(endMs), translation, language("fr")).map((line) => [
+    line.startMs,
+    line.endMs,
   ]);
 
-const ten = "abcd fghij";
-
-const even = sentenceOf(0, part(0, 0, 1000, ten), part(1, 1100, 3000, ten));
-
-const uneven = sentenceOf(0, part(0, 0, 1000, ten), part(1, 1100, 3000, `${ten} ${ten} ${ten}`));
+const LONG =
+  "Trois thèmes ont été abordés pendant cette conférence, et ils sont pertinents pour ce que je veux dire.";
 
 describe("spreadTranslation", () => {
-  test("cuts_between_words_in_proportion_to_the_source_text", () => {
-    expect(shown(even, "aaaa bbbb cccc dddd")).toEqual([
-      [0, 1000, "aaaa bbbb"],
-      [1100, 3000, "cccc dddd"],
-    ]);
-    expect(shown(uneven, "aaaa bbbb cccc dddd")).toEqual([
-      [0, 1000, "aaaa"],
-      [1100, 3000, "bbbb cccc dddd"],
+  test("a_long_sentence_is_cut_at_its_punctuation_then_at_its_phrases", () => {
+    expect(texts(LONG)).toEqual([
+      "Trois thèmes ont été abordés\npendant cette conférence,",
+      "et ils sont pertinents\npour ce que je veux dire.",
     ]);
   });
 
-  test("prefers_a_cut_after_a_nearby_punctuation_mark", () => {
-    expect(shown(even, "un deux, trois quatre cinq").map(([, , text]) => text)).toEqual([
-      "un deux,",
-      "trois quatre cinq",
+  test("a_cut_never_parts_an_article_from_its_noun", () => {
+    expect(texts("Nous avons longuement regardé la magnifique cathédrale", "fr", 4000)).toEqual([
+      "Nous avons longuement regardé\nla magnifique cathédrale",
     ]);
-    expect(shown(even, "un, deux trois quatre cinq six").map(([, , text]) => text)).toEqual([
-      "un, deux trois",
-      "quatre cinq six",
+    expect(texts("Ayer estuvimos hablando con la extraordinaria directora", "es", 4000)).toEqual([
+      "Ayer estuvimos hablando\ncon la extraordinaria directora",
     ]);
   });
 
-  test("never_leaves_a_spaced_mark_alone_on_a_side", () => {
-    expect(shown(even, "ouiii ? non").map(([, , text]) => text)).toEqual(["ouiii ?", "non"]);
-    expect(shown(even, "dit « bonjour").map(([, , text]) => text)).toEqual(["dit", "« bonjour"]);
-  });
-
-  test("a_translation_with_fewer_words_than_cues_keeps_its_last_line_to_the_end", () => {
-    const three = sentenceOf(0, ...even.cues, part(2, 3000, 4000, ten));
-
-    expect(shown(three, "Bonjour")).toEqual([[0, 4000, "Bonjour"]]);
-    expect(shown(three, "Bonjour vous")).toEqual([
-      [0, 1000, "Bonjour"],
-      [1100, 4000, "vous"],
+  test("captions_share_the_time_in_proportion_to_their_text", () => {
+    expect(spans(LONG, 10_000)).toEqual([
+      [0, 5340],
+      [5340, 10_000],
     ]);
   });
 
-  test("cuts_a_language_written_without_spaces_between_words", () => {
-    const lines = shown(even, "会議で発表された、三つのテーマがあります。").map(
-      ([, , text]) => text,
+  test("a_caption_lasts_from_five_sixths_of_a_second_to_seven_seconds", () => {
+    expect(spans("Merci.", 20_000)).toEqual([[0, 7000]]);
+    expect(spans("Merci.", 7200)).toEqual([[0, 6700]]);
+
+    const [first] = spans(
+      "Oui, je suis vraiment très heureux de vous retrouver ici ce soir avec toute votre famille.",
+      1800,
     );
 
-    expect(lines).toEqual(["会議で発表された、", "三つのテーマがあります。"]);
+    expect((first?.[1] ?? 0) - (first?.[0] ?? 0)).toBeGreaterThanOrEqual(834);
+  });
+
+  test("scripts_without_spaces_get_shorter_lines_cut_between_words", () => {
+    expect(texts("会議で発表された、三つのテーマがあります。", "ja", 5000)).toEqual([
+      "会議で発表された、\n三つのテーマがあります。",
+    ]);
+  });
+
+  test("a_word_longer_than_a_line_is_cut_to_fit", () => {
+    expect(
+      texts("x".repeat(100))
+        .join("\n")
+        .split("\n")
+        .map((line) => line.length),
+    ).toEqual([42, 42, 16]);
   });
 });
 
 describe("captionLines", () => {
-  test("a_cue_shared_by_two_pending_sentences_shows_whole_until_one_is_translated", () => {
-    const first = sentenceOf(0, part(0, 0, 1000, "It was"), part(1, 1000, 1500, "late."));
-    const second = sentenceOf(1, part(1, 1500, 3000, "We went"), part(2, 3000, 4000, "home."));
-    const lines = (settled: Map<number, Option<ReturnType<typeof spreadTranslation>>>) =>
-      captionLines([first, second], settled).map(({ startMs, endMs, text, translated }) => [
-        startMs,
-        endMs,
-        text,
-        translated,
-      ]);
+  test("a_pending_sentence_shows_its_source_text_within_the_same_limits", () => {
+    const source = "One is the extraordinary evidence of human creativity in all of the talks";
+    const originals = [
+      spreadOriginal(lasting(5000, source), language("en")),
+      spreadOriginal(lasting(5000, "Bye."), language("en")),
+    ];
+    const translated = spreadTranslation(lasting(5000), "Salut !", language("fr"));
 
-    expect(lines(new Map([[0, Option.none()]]))).toEqual([
-      [0, 1000, "It was", false],
-      [1000, 3000, "late. We went", false],
-      [3000, 4000, "home.", false],
-    ]);
-    expect(lines(new Map([[0, Option.some(spreadTranslation(first, "Il était tard."))]]))).toEqual([
-      [0, 1000, "Il était", true],
-      [1000, 1500, "tard.", true],
-      [1500, 3000, "We went", false],
-      [3000, 4000, "home.", false],
+    expect(
+      captionLines(originals, new Map([[1, Option.some(translated)]])).map((line) => [
+        line.text,
+        line.translated,
+      ]),
+    ).toEqual([
+      ["One is the extraordinary evidence\nof human creativity in all of the talks", false],
+      ["Salut\u00a0!", true],
     ]);
   });
 });
