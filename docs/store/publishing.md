@@ -43,7 +43,7 @@ The variable `BOT_CLIENT_ID` and the secret `BOT_PRIVATE_KEY` (the GitHub App th
 
 1. Merge Conventional Commits (`feat:`, `fix:`) into `develop`.
 2. release-please opens or updates a release PR against `develop` with the next version and changelog.
-3. Merging that PR tags the release, publishes it as a GitHub pre-release and moves `main` to it.
+3. Merging that PR tags the release, publishes it on GitHub and moves `main` to it.
 4. The `publish` job checks out the tag, runs `pnpm verify`, builds `*-chrome.zip` (unpacked, keeps `key`) and `*-chrome-store.zip` (`LAMBE_STORE=1`, no `key`), checks both manifests and attaches the first one to the release.
 5. `wxt submit` uploads the store zip over the [CWS API v2](https://developer.chrome.com/docs/webstore/api) with `publishType` `DEFAULT_PUBLISH`: the version is [published right after approval](https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/publish).
 

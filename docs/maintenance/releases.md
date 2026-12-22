@@ -13,7 +13,7 @@ How `axelhamil/lambe` publishes a release, from a merged PR to the zip people in
 The `release` workflow runs on every push to `develop`, only when `github.repository` is `axelhamil/lambe`:
 
 1. [release-please](https://github.com/googleapis/release-please) keeps a release PR against `develop` that bumps the version in `package.json`, `apps/extension/package.json` (hence the manifest version) and `.release-please-manifest.json`, and writes `CHANGELOG.md` from the Conventional Commits. Its checks are the last proof before a release.
-2. Merging it tags the release (`v0.1.0`, no component in the tag) and publishes the GitHub Release as a pre-release. release-please writes the release notes alone.
+2. Merging it tags the release (`v0.1.0`, no component in the tag) and publishes the GitHub Release, marked as the latest. release-please writes the release notes alone.
 3. The workflow then moves `main` to the release with the App token.
 4. The `publish` job checks out the tag, runs `pnpm verify` and `tooling/ci/build-zips.sh`, which builds two zips and checks both manifests with `check:manifest`:
    - `*-chrome.zip`, a loadable unpacked build that keeps its `key`, so its id is `dccgcoohbalgmgkflpndagoallbcgnch`;
@@ -22,7 +22,7 @@ The `release` workflow runs on every push to `develop`, only when `github.reposi
 
 **Run workflow** on `release` with an existing tag (for example `v0.2.0`) reruns only the publish: it rebuilds that tag, replaces the release zip and submits again. The tag must hold `attach-zip.sh`, so it works for releases after `v0.1.2`. Publishes run one at a time. The one time store setup, the first upload by hand and the retry rules are in [`../store/publishing.md`](../store/publishing.md).
 
-Never set a version, edit `.release-please-manifest.json`, a `version` field or `CHANGELOG.md`, or create a tag by hand. The project stays in `0.x`, every release marked as a pre-release, until the maintainer decides on `1.0.0`.
+Never set a version, edit `.release-please-manifest.json`, a `version` field or `CHANGELOG.md`, or create a tag by hand. The project stays in `0.x` until the maintainer decides on `1.0.0`.
 
 ## What each commit releases
 
