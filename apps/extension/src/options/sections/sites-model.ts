@@ -51,6 +51,10 @@ const patternsOf = (origin: string): string[] =>
     .map((pattern) => [pattern])
     .unwrapOr([]);
 
+export function dotStaysOnListedSites(settings: Settings): boolean {
+  return settings.sites.some((rule) => !rule.hideBubble);
+}
+
 export function siteRows(settings: Settings, granted: string[]): SiteRow[] {
   return settings.sites.map((rule) => ({
     rule,

@@ -152,6 +152,10 @@ export function startContent(ctx: ContentScriptContext): void {
       translator.warmUp();
       await page.retry();
     }, "Lambë could not retry the page.");
+  const retryAsked = (): void => {
+    asked = true;
+    retry();
+  };
   let pageTarget = Option.none<LanguageCode>();
   const translateWith = (language: LanguageCode): void => {
     touched = true;
@@ -205,7 +209,7 @@ export function startContent(ctx: ContentScriptContext): void {
         hiding = true;
         site.hideOnSite();
       },
-      retry,
+      retry: retryAsked,
       openSettings,
     };
     const menu: PageControlDeps["menu"] = () => {

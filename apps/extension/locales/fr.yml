@@ -256,6 +256,8 @@ options:
     listEmpty: "Ajoutez-en un ci-dessus, ou passez par le menu de la pastille sur le site lui-même."
     autoTranslate: "Traduction auto"
     hideBubble: "Pastille cachée"
+    hiddenElsewhere: "La pastille est masquée, sauf sur les sites de votre liste qui l'affichent encore. Ailleurs, $1 et le bouton Lambë de la barre d'outils traduisent toujours la page."
+    hiddenElsewhereWithoutShortcut: "La pastille est masquée, sauf sur les sites de votre liste qui l'affichent encore. Ailleurs, le bouton Lambë de la barre d'outils traduit toujours la page."
     remove: "Retirer $1"
     removeTip: "Oublie ce site et ses règles."
     pendingTitle: "Traduire $1 automatiquement ?"
