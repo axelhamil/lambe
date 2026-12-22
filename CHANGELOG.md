@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.1](https://github.com/axelhamil/lambe/compare/v0.1.0...v0.1.1) (2026-12-22)
+
+
+### Features
+
+* **extension:** replace the side tab with a dot you can place anywhere ([47ebf7b](https://github.com/axelhamil/lambe/commit/47ebf7ba434eb175a99d8cdbe47a69ba27fd2eb9))
+* **extension:** say what is wrong on the page and how to fix it ([e280395](https://github.com/axelhamil/lambe/commit/e28039576b075b645eee8125c8cfd76eaa95167f))
+* **options:** redesign the settings page around the dot ([6088b1d](https://github.com/axelhamil/lambe/commit/6088b1ddb482fa81ed93f6da2e7b535aed10243d))
+
+
+### Bug fixes
+
+* **extension:** show failed retries and follow the pointer everywhere ([c54cfb8](https://github.com/axelhamil/lambe/commit/c54cfb81df8be4559a6b7ba587ad8623da3eba3c))
+* **options:** keep long channel names on screen and clear up messages ([f3921ed](https://github.com/axelhamil/lambe/commit/f3921edcac5b032e8edbca8bf490a6f2d3d57dda))
+* **options:** say why the consent could not be saved ([13597d2](https://github.com/axelhamil/lambe/commit/13597d22781050c73980d389e3d17bd9c3d7ca5c))
+* **translation:** count the blocks whose reply is refused ([710bd33](https://github.com/axelhamil/lambe/commit/710bd33fa85150b0ef1e20804d6c2a2840623d3a))
+* **translation:** forget removed blocks and stop chasing cut replies ([078b027](https://github.com/axelhamil/lambe/commit/078b027a05e963b45ce05a0212014b618bb8df74))
+* **translation:** never cache a reply cut by the length limit ([e5eb163](https://github.com/axelhamil/lambe/commit/e5eb16399979348ecfb883b7c55cda70da708d2d))
+
+
+### Documentation
+
+* rewrite the readmes around the dot and refresh the screenshots ([3a6de23](https://github.com/axelhamil/lambe/commit/3a6de239f8b36b2a1eac3c79a4cd58bdc4e9d1cd))
+* **roadmap:** bring the new control and the settings page forward ([5cc1aa8](https://github.com/axelhamil/lambe/commit/5cc1aa867f1ac0c464186a34543451d153f2c943))
+* **roadmap:** record the second release and its measures ([ed611be](https://github.com/axelhamil/lambe/commit/ed611be897b1d9066cec8ab1c87252eb269f1568))
+* test the connection before picking the model ([ab3546c](https://github.com/axelhamil/lambe/commit/ab3546cfa049ad66d33271a5beca96341265b6c6))
+
 ## 0.1.0 (2026-12-22)
 
 
