@@ -1,6 +1,5 @@
 import type { SentenceJump } from "@lambe/translation/domain/caption/sentence-jump";
 import type { MessageKey } from "../i18n/t";
-import type { UiText } from "../i18n/ui-text";
 
 export interface SentenceKey {
   key: string;
@@ -42,27 +41,4 @@ export function listenSentenceKeys(
   doc.addEventListener("keydown", onKeydown);
 
   return () => doc.removeEventListener("keydown", onKeydown);
-}
-
-export function createSentenceHint(doc: Document, text: UiText): HTMLElement {
-  const row = doc.createElement("div");
-  const name = doc.createElement("span");
-  const keys = doc.createElement("div");
-
-  row.className = "setting";
-  name.textContent = text.translate("youtube.sentence.label");
-  keys.className = "keys";
-
-  for (const { key, label } of SENTENCE_KEYS) {
-    const hint = doc.createElement("span");
-    const cap = doc.createElement("kbd");
-
-    cap.textContent = key;
-    hint.append(cap, text.translate(label));
-    keys.append(hint);
-  }
-
-  row.append(name, keys);
-
-  return row;
 }

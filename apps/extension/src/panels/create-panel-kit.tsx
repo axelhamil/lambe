@@ -5,6 +5,9 @@ import { DotMenuPanel } from "../dot/dot-menu-panel";
 import { DotNotePanel } from "../dot/dot-note-panel";
 import { SelectionCardPanel } from "../selection/selection-card-panel";
 import { PortalContainerProvider } from "../ui/portal-container";
+import { CaptionPanelView } from "../youtube/caption-panel-view";
+import { TranscriptView } from "../youtube/transcript/transcript-view";
+import { Notice } from "./notice";
 import type { PanelKit, PanelView } from "./panel-kit";
 
 interface Mounted {
@@ -15,12 +18,18 @@ interface Mounted {
 
 function contentOf(view: PanelView): ReactNode {
   switch (view.panel) {
+    case "captions":
+      return <CaptionPanelView {...view.props} />;
     case "dot-menu":
       return <DotMenuPanel {...view.props} />;
     case "dot-note":
       return <DotNotePanel {...view.props} />;
+    case "notice":
+      return <Notice {...view.props} />;
     case "selection-card":
       return <SelectionCardPanel key={view.props.opening} {...view.props} />;
+    case "transcript":
+      return <TranscriptView {...view.props} />;
   }
 }
 

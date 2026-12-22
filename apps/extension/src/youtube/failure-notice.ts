@@ -1,5 +1,4 @@
 import type { ViewState } from "@lambe/translation/application/view-state";
-import { crossIcon } from "../brand/cross-icon";
 import {
   type FailureAction,
   type FailureAdvice,
@@ -7,6 +6,7 @@ import {
   isExpected,
 } from "../i18n/failure-advice";
 import type { UiText } from "../i18n/ui-text";
+import { createPanel } from "../panels/panel";
 import { FAILURE_NOTICE_TAG } from "./controls-lift";
 import noticeCss from "./failure-notice.css?raw";
 import { keepFromPlayer } from "./keep-from-player";
@@ -22,31 +22,13 @@ export interface FailureNotice {
   destroy(): void;
 }
 
-function createButton(
-  doc: Document,
-  className: string,
-  content: string | SVGElement,
-  onClick: () => void,
-): HTMLButtonElement {
-  const button = doc.createElement("button");
-
-  button.type = "button";
-  button.className = className;
-  button.append(content);
-  button.addEventListener("click", onClick);
-
-  return button;
-}
-
 export function mountFailureNotice(
   doc: Document,
   events: FailureNoticeEvents,
   text: UiText,
 ): FailureNotice {
   const host = doc.createElement(FAILURE_NOTICE_TAG);
-  const root = host.attachShadow({ mode: "open" });
-  const style = doc.createElement("style");
-  const notice = doc.createElement("div");
+  const panel = createPanel(host, noticeCss);
   const run: Record<FailureAction, () => void> = {
     retry: () => events.onRetry(),
     settings: () => events.onSettings(),
@@ -54,8 +36,9 @@ export function mountFailureNotice(
 
   const hide = (): void => {
     const player = host.isConnected ? playerStage(doc)?.player : undefined;
-    const focused = root.activeElement !== null;
+    const focused = doc.activeElement === host;
 
+    panel.hide();
     host.remove();
 
     if (focused) player?.focus();
@@ -66,22 +49,22 @@ export function mountFailureNotice(
 
     if (stage === undefined) return;
 
-    const sentence = doc.createElement("p");
-    const close = createButton(doc, "close", crossIcon(doc), hide);
-    const actions = action
-      .map(({ kind, label }) => [createButton(doc, "action", label, run[kind])])
-      .unwrapOr([]);
-
-    sentence.setAttribute("role", calm ? "status" : "alert");
-    close.setAttribute("aria-label", text.translate("failure.close"));
-    notice.replaceChildren(sentence, ...actions, close);
     setOn(stage, host);
-    sentence.textContent = message;
+    panel.show(
+      {
+        panel: "notice",
+        props: {
+          role: calm ? "status" : "alert",
+          message,
+          actions: action.map(({ kind, label }) => [{ label, run: run[kind] }]).unwrapOr([]),
+          closeLabel: text.translate("failure.close"),
+          onClose: hide,
+        },
+      },
+      true,
+    );
   };
 
-  style.textContent = noticeCss;
-  notice.className = "notice";
-  root.append(style, notice);
   keepFromPlayer(host);
 
   return {
