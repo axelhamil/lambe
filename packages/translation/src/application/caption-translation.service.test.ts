@@ -973,4 +973,136 @@ describe("CaptionTranslationService", () => {
     expect(texts()[8]).toBe("fr Sentence 8.");
     expect(service.state()).toEqual({ kind: "translated" });
   });
+
+  describe("shortening", () => {
+    const fastTrack = (count: number): CaptionTrack => ({
+      videoId: VIDEO,
+      language: language("en"),
+      generated: false,
+      units: Array.from({ length: count }, (_, index) => ({
+        text: `Sentence number ${index}.`,
+        startMs: 1000 + index * 2000,
+        endMs: 3000 + index * 2000,
+      })),
+    });
+
+    const wordy = (id: string): string => `La phrase portant le nombre ${id} est vraiment longue.`;
+
+    const brief = (id: string): string => `Une longue phrase, nombre ${id}.`;
+
+    const outcomesWith = (
+      request: BatchRequest,
+      textOf: (id: string) => string,
+    ): Result<SegmentOutcome[], ProviderError> =>
+      Result.ok(
+        request.segments.map(({ id }) => ({
+          id,
+          status: "translated",
+          markup: textOf(id),
+          fromCache: false,
+        })),
+      );
+
+    const isShortening = (request: BatchRequest): boolean =>
+      request.segments.some(({ shortening }) => shortening !== undefined);
+
+    const answering =
+      (shorten: Translate): Translate =>
+      async (request, options) =>
+        isShortening(request) ? shorten(request, options) : outcomesWith(request, wordy);
+
+    const flat = (texts: string[]): string => texts.join(" ").replaceAll("\n", " ");
+
+    test("lines_too_fast_are_asked_again_once_in_batches_with_their_draft", async () => {
+      const { service, load, requests, texts, seek } = setup({
+        translate: answering(async (request) => outcomesWith(request, brief)),
+      });
+      load(fastTrack(4));
+
+      await service.toggle();
+      await service.whenIdle();
+      seek(0);
+      await service.whenIdle();
+      const asked = requests().filter(isShortening);
+
+      expect(asked.map(({ segments }) => segments.map(({ id }) => id))).toEqual([
+        ["0", "1", "2"],
+        ["3"],
+      ]);
+      expect(asked[0]?.segments[0]).toMatchObject({
+        shortening: { maxLength: 30, draft: wordy("0") },
+      });
+      expect(texts()).toEqual(["0", "1", "2", "3"].map(brief));
+      expect(service.state()).toEqual({ kind: "translated" });
+    });
+
+    test("full_translation_shows_while_the_short_one_is_awaited", async () => {
+      const waiting = Promise.withResolvers<Result<SegmentOutcome[], ProviderError>>();
+      const asked = Promise.withResolvers<BatchRequest>();
+      const { service, load, texts, surface } = setup({
+        translate: answering((request) => {
+          asked.resolve(request);
+
+          return waiting.promise;
+        }),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      const request = await asked.promise;
+      const meanwhile = flat(texts());
+      surface.playhead = Option.some(1500);
+      waiting.resolve(outcomesWith(request, brief));
+      await service.whenIdle();
+
+      expect(meanwhile).toBe(`${wordy("0")} ${wordy("1")}`);
+      expect(flat(texts())).toBe(`${wordy("0")} ${brief("1")}`);
+    });
+
+    test("short_text_that_loses_a_fact_is_not_shown", async () => {
+      const { service, load, texts } = setup({
+        translate: answering(async (request) => outcomesWith(request, () => "La phrase courte.")),
+      });
+      load(fastTrack(1));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(flat(texts())).toBe(wordy("0"));
+    });
+
+    test("failed_shortening_is_silent_and_not_repeated", async () => {
+      const { service, load, texts, requests } = setup({
+        translate: answering(async () => Result.fail(forbidden)),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(flat(texts())).toBe(`${wordy("0")} ${wordy("1")}`);
+      expect(service.state()).toEqual({ kind: "translated" });
+      expect(requests().filter(isShortening)).toHaveLength(1);
+    });
+
+    test("seek_aborts_the_shortening_to_free_the_model", async () => {
+      const signals: (AbortSignal | undefined)[] = [];
+      const asked = Promise.withResolvers<void>();
+      const { service, load, seek } = setup({
+        translate: answering((_request, options) => {
+          signals.push(options?.signal);
+          asked.resolve();
+
+          return new Promise(() => undefined);
+        }),
+      });
+      load(fastTrack(3));
+
+      await service.toggle();
+      await asked.promise;
+      seek(3500);
+
+      expect(signals[0]?.aborted).toBe(true);
+    });
+  });
 });

@@ -9,6 +9,7 @@ import {
   type TranslatedLines,
 } from "../domain/caption/caption-layout";
 import type { CaptionSentence } from "../domain/caption/caption-sentence";
+import { canCheckMeaning } from "../domain/caption/caption-shortening";
 import {
   type CaptionLine,
   currentIndex,
@@ -22,12 +23,13 @@ import type { LanguageCode } from "../domain/language/value-objects/language-cod
 import { plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { ProviderError } from "../domain/provider/provider-error";
 import { TranslationQueue } from "../domain/queue/translation-queue";
-import type { SegmentOutcome } from "./batch-translation.service";
+import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
 import {
   type CaptionLoadError,
   type CaptionLoadFailure,
   captionLoadError,
 } from "./caption-load-error";
+import { CaptionShortener, type ShownSentence } from "./caption-shortener";
 import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
@@ -88,6 +90,13 @@ function requestKey(serial: number, sentence: CaptionSentence): string {
   return `${serial}:${sentence.id.value}`;
 }
 
+function segmentOf(sentence: CaptionSentence): SegmentRequest {
+  return {
+    id: `${sentence.index}`,
+    markup: toMarkup([{ kind: "text", text: sentence.text }]),
+  };
+}
+
 function settlementOf(
   sentence: CaptionSentence,
   outcome: SegmentOutcome | undefined,
@@ -103,6 +112,7 @@ export class CaptionTranslationService extends ViewStateSource {
   private readonly tracks = new Map<string, CaptionTrack>();
   private readonly memory = new Map<string, Map<number, TranslatedLines>>();
   private readonly pump: RequestPump<CaptionSentence>;
+  private readonly shortener: CaptionShortener;
   private session: Session | undefined;
   private sessions = 0;
   private active = false;
@@ -127,6 +137,18 @@ export class CaptionTranslationService extends ViewStateSource {
         drained: (failure) => this.afterDrain(failure),
       },
       { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency, pause: deps.pause },
+    );
+    this.shortener = new CaptionShortener(
+      {
+        upcoming: () => this.upcoming(),
+        isUpcoming: (sentence) => this.isUpcoming(sentence),
+        requestFor: (sentences, segments) =>
+          Option.fromNullable(this.session).map((session) =>
+            this.requestOf(session, sentences, segments),
+          ),
+        replace: (sentence, lines) => this.replace(sentence, lines),
+      },
+      { translator: deps.translator, sentencesPerRequest: deps.sentencesPerRequest },
     );
   }
 
@@ -167,8 +189,9 @@ export class CaptionTranslationService extends ViewStateSource {
     this.turnOff(true);
   }
 
-  public whenIdle(): Promise<void> {
-    return this.pump.whenIdle();
+  public async whenIdle(): Promise<void> {
+    await this.pump.whenIdle();
+    await this.shortener.whenIdle();
   }
 
   private receiveTrack(track: CaptionTrack): void {
@@ -300,6 +323,7 @@ export class CaptionTranslationService extends ViewStateSource {
   private endSession(): void {
     this.stopWaiting();
     this.pump.cancelAll();
+    this.shortener.cancel();
 
     for (const sentence of this.session?.sentences ?? []) this.queue.drop(sentence.id);
 
@@ -360,9 +384,11 @@ export class CaptionTranslationService extends ViewStateSource {
     if (seeked) {
       this.pump.abortWhere((keys) => !keys.some((key) => session.placements.get(key)?.rank === 0));
       this.leadPending = true;
+      this.shortener.cancel();
     }
 
     this.pump.schedule();
+    this.shortener.schedule();
   }
 
   private rank(session: Session, playheadMs: number): void {
@@ -494,37 +520,40 @@ export class CaptionTranslationService extends ViewStateSource {
     const bySegment = new Map(sentences.map((sentence) => [`${sentence.index}`, sentence]));
 
     const result = await settle(
-      this.deps.translator.translate(
-        {
-          segments: sentences.map((sentence) => ({
-            id: `${sentence.index}`,
-            markup: toMarkup([{ kind: "text", text: sentence.text }]),
-          })),
-          source: Option.some(session.track.language),
-          target: this.target,
-          brief: this.briefFor(session, sentences),
-          cachePolicy: "use",
-        },
-        {
-          signal: scope.signal,
-          onOutcome: (outcome) => {
-            const sentence = bySegment.get(outcome.id);
+      this.deps.translator.translate(this.requestOf(session, sentences, sentences.map(segmentOf)), {
+        signal: scope.signal,
+        onOutcome: (outcome) => {
+          const sentence = bySegment.get(outcome.id);
 
-            if (!live() || sentence === undefined) return;
+          if (!live() || sentence === undefined) return;
 
-            this.pump.release(scope);
-            session.previews.set(sentence.index, settlementOf(sentence, outcome, this.target));
-            this.show(session);
-          },
+          this.pump.release(scope);
+          session.previews.set(sentence.index, settlementOf(sentence, outcome, this.target));
+          this.show(session);
         },
-      ),
+      }),
     );
 
     if (live() && result.isSuccess) this.settleSentences(session, sentences, result.getValue());
 
     this.dropPreviews(session, sentences);
+    this.shortener.schedule();
 
     return result.map(() => undefined);
+  }
+
+  private requestOf(
+    session: Session,
+    sentences: CaptionSentence[],
+    segments: SegmentRequest[],
+  ): BatchRequest {
+    return {
+      segments,
+      source: Option.some(session.track.language),
+      target: this.target,
+      brief: this.briefFor(session, sentences),
+      cachePolicy: "use",
+    };
   }
 
   private briefFor(session: Session, sentences: CaptionSentence[]): CaptionBrief {
@@ -556,6 +585,42 @@ export class CaptionTranslationService extends ViewStateSource {
     }
   }
 
+  private upcoming(): ShownSentence[] {
+    const { session } = this;
+
+    if (session === undefined || !this.canPump() || !canCheckMeaning(this.target)) return [];
+
+    if (this.isNearWindowPending(session)) return [];
+
+    return session.sentences.flatMap((sentence) => {
+      const lines = session.settled.get(sentence.index)?.toUndefined();
+
+      return lines !== undefined && this.isUpcoming(sentence) ? [{ sentence, lines }] : [];
+    });
+  }
+
+  private isUpcoming(sentence: CaptionSentence): boolean {
+    return sentence.slot.startMs > this.deps.surface.playheadMs().unwrapOr(0);
+  }
+
+  private isNearWindowPending(session: Session): boolean {
+    return session.sentences.some(
+      (sentence) =>
+        session.placements.get(requestKey(session.serial, sentence))?.rank === 0 &&
+        !session.settled.has(sentence.index) &&
+        !this.isLeftOriginal(session, sentence),
+    );
+  }
+
+  private replace(sentence: CaptionSentence, lines: CaptionLine[]): void {
+    const { session } = this;
+
+    if (session === undefined) return;
+
+    session.settled.set(sentence.index, Option.some(lines));
+    this.show(session);
+  }
+
   private dropPreviews(session: Session, sentences: CaptionSentence[]): void {
     for (const sentence of sentences) session.previews.delete(sentence.index);
 
@@ -563,6 +628,8 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private afterDrain(failure: Option<ProviderError>): void {
+    this.shortener.schedule();
+
     if (failure.isSome()) {
       if (this.active) this.views.set({ kind: "error", error: failure.unwrap() });
 

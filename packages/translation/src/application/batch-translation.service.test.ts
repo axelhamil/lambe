@@ -673,6 +673,24 @@ describe("BatchTranslationService", () => {
     expect(PROMPT_VERSION).not.toBe(CAPTION_PROMPT_VERSION);
   });
 
+  test("a_shorter_version_has_its_own_cache_key_and_is_asked_only_once", async () => {
+    const { provider, service, written } = setup();
+    const shortening = { maxLength: 9, draft: "Lancez-le donc maintenant." };
+
+    await service.translate(request([{ id: "a", markup: RUN }]));
+    provider.chat.mockImplementation(async () => Result.ok("nothing\nusable\nat all"));
+    const result = await service.translate(
+      request([
+        { id: "a", markup: RUN, shortening },
+        { id: "b", markup: RUN, shortening: { ...shortening, maxLength: 8 } },
+      ]),
+    );
+
+    expect(provider.chat).toHaveBeenCalledTimes(2);
+    expect(result.getValue().map(({ status }) => status)).toEqual(["failed", "failed"]);
+    expect(written().size).toBe(1);
+  });
+
   test("page_cache_key_is_unchanged_by_the_caption_version", async () => {
     const { written, service } = setup();
 

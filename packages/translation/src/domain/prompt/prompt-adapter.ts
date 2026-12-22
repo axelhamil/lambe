@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import { type BatchSegment, encodeBatch } from "../batch/batch-format";
+import { type BatchSegment, encodeBatch, type Shortening } from "../batch/batch-format";
 import { estimateTokens } from "../batch/budget";
 import type { CaptionBrief } from "../caption/caption-brief";
 import { languageName } from "../language/language-name";
@@ -43,10 +43,34 @@ function counted(count: number, noun: string): string {
   return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
 }
 
+const LENGTH_LIMIT_TOKENS = 12;
+
+export function shorteningTokens({ draft }: Shortening): number {
+  return LENGTH_LIMIT_TOKENS + estimateTokens(draft);
+}
+
+function shorteningRules(segments: BatchSegment[]): string[] {
+  const long = segments.flatMap(({ n, shortening }) =>
+    shortening === undefined ? [] : [{ n, ...shortening }],
+  );
+
+  if (long.length === 0) return [];
+
+  const drafts = long.map(({ n, draft }) => ({ n, markup: draft }));
+  const limits = long.map(({ n, maxLength }) => `line ${n}: ${counted(maxLength, "character")}`);
+
+  return [
+    `This translation is correct but too long to be read in time:\n${encodeBatch(drafts)}`,
+    "Translate again with fewer and shorter words. Drop filler words and repetitions, never an idea, a name, a number or a negation.",
+    `Maximum length: ${limits.join(", ")}.`,
+  ];
+}
+
 function captionRules({ segments, form }: PromptInput): string[] {
   if (form === "bare") return [];
 
   return [
+    ...shorteningRules(segments),
     `The text has ${counted(segments.length, "numbered line")}. Return exactly ${counted(segments.length, "line")}, each starting with the same number in square brackets, even when a sentence runs over several lines.`,
   ];
 }

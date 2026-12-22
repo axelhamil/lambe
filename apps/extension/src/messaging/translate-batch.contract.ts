@@ -12,7 +12,13 @@ import { z } from "zod";
 export const TRANSLATE_PORT_NAME = "lambe/translate";
 
 const batchRequestDtoSchema = z.object({
-  segments: z.array(z.object({ id: z.string(), markup: z.string() })),
+  segments: z.array(
+    z.object({
+      id: z.string(),
+      markup: z.string(),
+      shortening: z.object({ draft: z.string(), maxLength: z.int().positive() }).optional(),
+    }),
+  ),
   source: z.string().nullable(),
   target: z.string(),
   brief: z.discriminatedUnion("kind", [
@@ -151,7 +157,11 @@ function fromBriefDto(dto: BriefDto): Result<ContentBrief, string> {
 
 export function toBatchRequestDto(request: BatchRequest): BatchRequestDto {
   return {
-    segments: request.segments.map(({ id, markup }) => ({ id, markup })),
+    segments: request.segments.map(({ id, markup, shortening }) => ({
+      id,
+      markup,
+      shortening,
+    })),
     source: request.source.map((code) => code.value).toUndefined() ?? null,
     target: request.target.value,
     brief: toBriefDto(request.brief),

@@ -51,6 +51,13 @@ describe("translate batch contract", () => {
   test("caption_brief_survives_the_port_roundtrip", () => {
     const captions: BatchRequest = {
       ...request,
+      segments: [
+        {
+          id: "0",
+          markup: "So here it is.",
+          shortening: { maxLength: 12, draft: "Alors le voici donc." },
+        },
+      ],
       brief: {
         kind: "captions",
         host: "www.youtube.com",
@@ -66,6 +73,7 @@ describe("translate batch contract", () => {
     const restored = fromBatchRequestDto(translateMessageSchema.parse(message).payload).getValue();
 
     expect(restored.brief).toEqual(captions.brief);
+    expect(restored.segments).toEqual(captions.segments);
   });
 
   test("brief_without_kind_is_rejected", () => {
