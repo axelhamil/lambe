@@ -42,6 +42,8 @@ The title of the tab, the hints inside empty fields and the labels of old style 
 
 ### The bilingual view
 
+<img src="store/assets/screenshot-2-1280x800.png" alt="A French article in the bilingual view: each title and paragraph stands, dimmed, above its English translation" width="100%">
+
 Off by default. Choose **Bilingual** in the [panel of the dot](#the-panel-of-the-dot), or turn it on in the **Translation** settings: the original then stands above its translation, slightly dimmed, for each paragraph, title, list item and quote of the main text. Links work in both. Menus, buttons, labels, table cells and narrow columns show the translation alone, so the layout holds.
 
 The choice is kept for every page. The dot, the toolbar icon and `Alt+L` then switch between this view and the original, which comes back exactly. Going from one view to another asks the model nothing. YouTube does not offer it, neither for its pages nor for its captions.
@@ -49,6 +51,8 @@ The choice is kept for every page. The dot, the toolbar icon and `Alt+L` then sw
 Large images, videos and embedded content are not repeated in the copy of the original, and a button inside a paragraph is only text there.
 
 ### The glossary
+
+<img src="store/assets/screenshot-5-1280x800.png" alt="The Translation settings: the bilingual view turned on, and a glossary of 4 terms, 3 for one site and 1 kept as is on every site" width="100%">
 
 Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
 
@@ -84,6 +88,17 @@ A request that fails for a passing reason is tried again, and the page goes on. 
 
 ## The dot
 
+Its shape tells where the page stands:
+
+| The dot shows | Meaning |
+| --- | --- |
+| A pale disc | Original page |
+| An arc that grows | Translating |
+| A full ring | Page translated |
+| A dashed ring | Translated in part: the panel can try the missing passages again |
+| An exclamation mark | Failed: click to see what to do |
+| A crossed out glyph | Model unavailable: click to see what to do |
+
 - Drag it to any height on the left or right edge. The place is remembered and shared by every page.
 - With the keyboard: `Tab` to it, `Enter` to translate, the up and down arrows to move it, the left and right arrows to change edge.
 - Right click it, or press the context menu key on it, to open [its panel](#the-panel-of-the-dot).
@@ -92,6 +107,8 @@ A request that fails for a passing reason is tried again, and the page goes on. 
 - Once hidden on a site, the toolbar icon and the shortcut still translate there. Bring it back in **Sites**.
 
 ### The panel of the dot
+
+<img src="store/assets/screenshot-3-1280x800.png" alt="The panel of the dot, open beside a translated article, with its 3 views: Translation, Bilingual and Original" width="100%">
 
 What you change most often, without leaving the page. Translating never needs it: a click on the dot, the toolbar icon and `Alt+L` still translate at once.
 
@@ -121,6 +138,8 @@ When a translation failed, the panel opens on the cause with what to do; when pa
 Settings live in `chrome.storage.local` under `lambe:settings`; the API key is kept apart under `lambe:secrets` and never logged. If stored settings are invalid or come from a newer version, Lambë runs on defaults, leaves them untouched and shows an alert to reset or fix them.
 
 ## Providers
+
+<img src="store/assets/screenshot-4-1280x800.png" alt="The Provider settings: Ollama on localhost and a successful connection test" width="100%">
 
 - **Ollama** (default): `http://localhost:11434`, models listed from `/api/tags`. See [step 3 of the local AI guide](local-ai.md#3-let-lambë-talk-to-ollama).
 - **OpenAI-compatible**: any server that speaks `POST /v1/chat/completions` with streaming and `GET /v1/models` (LM Studio, vLLM, llama.cpp server, hosted APIs). Enter the base URL with or without `/v1` and the API key if the server needs one. Saving a base URL that is not on `localhost` asks Chrome for access to that origin only.
@@ -162,6 +181,23 @@ Hovering the dot or focusing it from the keyboard loads the model early, for abo
 Changing the mode or the model unloads the old one at once, or as soon as its last request ends, so that 2 models never stay in memory. A model that the connection test had to load is unloaded when the test ends. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, or right after it if you change the model, instead of after the time it asked for.
 
 Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
+
+## Limits
+
+- **Automatic captions.** Those without punctuation give no clear sentence ends. A translation can then spill over the next line or sound off.
+- **Reading speed.** Some translated captions stay too fast to read with ease: 28 to 32 % were over 17 characters per second on 4 test tracks, with `translategemma:12b`.
+- **Mistakes.** The model can pick the wrong word or gender. The [figures of both modes](#fast-or-quality) come from a fixed test set.
+- **Memory.** When the model does not fit in the graphics memory, translation is slower: `ollama ps` then shows something else than `100% GPU`.
+- **Out of reach.** Browser pages and the Chrome Web Store are closed to extensions. PDF files, text in images and videos without captions are not translated.
+
+## Something is missing
+
+| What you see | What to do |
+| --- | --- |
+| No dot on the page | Turn it on in **Sites**, and check the site is not set to hide it |
+| No button in the YouTube player | Turn captions on in **YouTube**, grant access, then reload the video |
+
+For a message about the model or the server, see the [local AI guide](local-ai.md#troubleshooting).
 
 ## Permissions
 

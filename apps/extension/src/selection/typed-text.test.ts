@@ -99,6 +99,25 @@ describe("reading and writing a whole field", () => {
     expect(readTyped()?.text).toBe("Un\n\nDeux\nTrois");
   });
 
+  test("an_editor_without_formatting_is_written_over", async () => {
+    const editor = show("<div contenteditable=true tabindex=0><p>Merci beaucoup</p></div>");
+
+    Object.assign(document, {
+      execCommand: (_: string, __: boolean, text: string) => {
+        const selection = document.getSelection();
+
+        if (selection?.toString() !== "Merci beaucoup") return false;
+
+        editor.innerHTML = `<p>${text}</p>`;
+
+        return true;
+      },
+    });
+
+    expect(await readTyped()?.replace?.("Thanks a lot")).toBe(true);
+    expect(editor.textContent).toBe("Thanks a lot");
+  });
+
   test.each([
     ["<p>Un <a href='https://a.dev/x'>lien</a></p>", false],
     ["<p>Un <span contenteditable=false>@Alice</span></p>", false],

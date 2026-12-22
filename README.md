@@ -4,7 +4,7 @@
 
 <h1 align="center">Lambë</h1>
 
-<p align="center">A free, open source Chrome extension that translates web pages and YouTube captions in place, for people who want a model on their own computer to do it.</p>
+<p align="center">A free, open source Chrome extension that translates web pages and YouTube captions in place, with a model that runs on your own computer.</p>
 
 <p align="center"><a href="README.fr.md">Français</a></p>
 
@@ -19,133 +19,78 @@
   <img src="docs/store/assets/screenshot-1-1280x800.png" alt="A French video with its captions translated into English by Lambë, and its transcript in English beside the player; the Lambë button is lit in the player controls" width="100%">
 </p>
 
-<p align="center"><sub>Demonstration: the real extension on a local page that imitates the player, with prepared translations. The other screenshots are made the same way.</sub></p>
-
-> [!NOTE]
-> Lambë is in `0.x`: behavior may still change between releases. It is not on the Chrome Web Store: you [install it from a zip](#install).
+<p align="center"><sub>Demonstration: the real extension on local pages made for this, with prepared translations. The other screenshots are made the same way.</sub></p>
 
 ## What it does
 
-### YouTube captions
-
-Lambë adds a button to the player, left of the subtitles button. Click it and the captions appear in your language; click again and the original ones are back.
-
-- **Whole sentences.** Captions that share a sentence are translated together, then laid out on 2 lines at most.
-- **Ahead of the video.** Only the next minute is translated. If a line is late, the original shows in its place.
-- **Your style.** Right click the button for text size and background. Drag the captions where you want them.
-- **Transcript.** Read the whole video beside the player, search it, click a sentence to go there, and save it as SRT or VTT.
-- **Shorts and embedded players too.** Live videos are not supported.
-- **By sentence.** `P` goes to the previous sentence, `R` replays, `N` goes to the next.
-- **On their own.** Captions can start translated on every video, or on the channels you pick. Off by default.
-
-### Web pages
-
-Press `Alt+L`, or click the toolbar icon or the dot. The visible part is translated first, then what you scroll to. Do it again to get the original back at once.
-
-To translate one paragraph alone, choose a key in the settings, then hold it over the text. Off by default.
-
-To translate a selection, right click it or press `Alt+Shift+L`: a small card shows the translation, to copy or to put in place of the text in a field. With the cursor in a field and nothing selected, the same shortcut replaces all you typed with its translation, and `Ctrl+Z` brings it back.
-
-<img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides translated from French into English, its code block unchanged, with the dot ringed on the right edge" width="100%">
-
-What you came to read goes first. On GitHub, the README, the descriptions and the comments are translated and the repository navigation is left alone. On Wikipedia, the article comes before the menus. Stack Overflow, Reddit, Hacker News, MDN and npm have their own rules too, and any other site gets its main text first.
-
-Code stays as it is, and the model is asked to keep terms such as `pull request` the way professionals write them.
-
-### The dot
-
-The dot is a small round control on the edge of the page. Its shape tells you where things stand:
-
-| The dot shows | Meaning |
-| --- | --- |
-| A pale disc | Original page |
-| An arc that grows | Translating |
-| A full ring | Page translated |
-| A dashed ring | Translated in part: the panel can try the missing passages again |
-| An exclamation mark | Failed: click to see what to do |
-| A crossed out glyph | Model unavailable: click to see what to do |
-
-Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its [panel](docs/usage.md#the-panel-of-the-dot): the languages, the translation or the original, the Fast or Quality mode, this site, and the last error with what to do.
-
-<img src="docs/store/assets/screenshot-3-1280x800.png" alt="The panel of the dot on a French article: the page language, the language to translate to, the translation or the original, the Fast or Quality mode, always translate this site, hide the dot here, open the settings" width="100%">
-
-### Settings
-
-Pick the model, your language, a rule per site, the caption style, the shortcut and the guidelines the model follows. The interface is in English and French.
+- **Web pages.** Press `Alt+L`, or click the dot on the edge of the page. The text is translated in place, what you see first, and code stays as it is. Press again to get the original back.
+- **Bilingual view.** Keep the original above each translated paragraph.
+- **YouTube captions.** One button in the player, on videos, Shorts and embedded players, with a transcript to search and to save as SRT or VTT.
+- **A selection.** Right click it, or press `Alt+Shift+L`, to read its translation in a small card.
+- **What you type.** With the cursor in a text field, `Alt+Shift+L` replaces your text with its translation. `Ctrl+Z` brings it back.
+- **Glossary.** Choose the terms to keep, or to always translate the same way, everywhere or on one site.
 
 | | |
 |---|---|
-| <img src="docs/store/assets/screenshot-4-1280x800.png" alt="The Provider settings: Ollama on localhost, a successful connection test and the translategemma:12b model"> | <img src="docs/store/assets/screenshot-5-1280x800.png" alt="The Sites settings: the dot on every site, its 6 states, and the rules of 2 example sites"> |
-| **Provider**: the server, a connection test, the model. | **Sites**: the dot, its states, and a rule per site. |
+| <img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides in the bilingual view: each French title and paragraph stands, dimmed, above its English translation; the code is unchanged"> | <img src="docs/store/assets/screenshot-3-1280x800.png" alt="The panel of the dot on the translated article: page language, language to translate to, 3 views (Translation, Bilingual, Original), Fast or Quality mode, always translate this site, hide the dot, settings"> |
+| **Bilingual view**: the original above its translation. | **Panel**: right click the dot for the language, the view and the mode. |
 
-Every gesture, key and setting is described in the [usage guide](docs/usage.md).
+The [usage guide](docs/usage.md) describes every gesture, key and setting. The interface is in English and French.
 
 ## Install
 
-You need Chrome 130 or newer, or a Chromium browser on the same base such as Brave.
+You need Chrome 130 or newer, or a browser on the same base such as Brave, and [Ollama](https://ollama.com) to run the model.
+
+### 1. The extension
 
 1. Open the [latest release](https://github.com/axelhamil/lambe/releases/latest) and download the file that ends in `-chrome.zip`.
 2. Unzip it in a folder you will keep: Chrome reads the extension from there.
-3. Open `chrome://extensions` and turn on **Developer mode**.
-4. Click **Load unpacked** and pick the unzipped folder.
-5. The settings open. Click **Agree and turn on translation**, then let Chrome give access to the sites you visit, for the dot and YouTube. If you decline, the toolbar icon and `Alt+L` still work.
+3. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick that folder.
+4. The settings open. Click **Agree and turn on translation**, then let Chrome give access to the sites you visit, for the dot and YouTube. If you decline, the toolbar icon and `Alt+L` still work.
 
 To update, replace the contents of the folder with the new zip, then click the reload icon of Lambë in `chrome://extensions`.
 
-## Start with Ollama
+### 2. The model
 
-[Ollama](https://ollama.com) runs the model on your computer. The [local AI guide](docs/local-ai.md) covers each system step by step, and the model that suits your hardware.
+Install Ollama, then download the model that fits your computer:
 
-1. Install Ollama, then download the default model (8.1 GB):
+| Your computer | Model | Download |
+| --- | --- | --- |
+| Graphics card with 12 GB of memory, or a Mac with Apple Silicon and 16 GB | `ollama pull translategemma:12b` (default) | 8.1 GB |
+| Anything smaller, from 8 GB of RAM | `ollama pull translategemma:4b`, then the **Fast** mode in **Provider** | 3.3 GB |
 
-   ```sh
-   ollama pull translategemma:12b
-   ```
+The small model is faster and [less accurate](docs/usage.md#fast-or-quality). Without a graphics card, expect to wait on long pages.
 
-   With 8 GB of memory, take `translategemma:4b` (3.3 GB) and choose the **Fast** mode in **Provider**: almost twice as fast, [less accurate](docs/usage.md#fast-or-quality).
+### 3. Connect them
 
-2. Let Lambë talk to Ollama, which refuses extensions it does not know. On Linux, run `sudo systemctl edit ollama` and add:
+Ollama refuses extensions it does not know. On Linux, run `sudo systemctl edit ollama`, add these 2 lines, then run `sudo systemctl restart ollama`:
 
-   ```ini
-   [Service]
-   Environment="OLLAMA_ORIGINS=chrome-extension://dccgcoohbalgmgkflpndagoallbcgnch"
-   ```
+```ini
+[Service]
+Environment="OLLAMA_ORIGINS=chrome-extension://dccgcoohbalgmgkflpndagoallbcgnch"
+```
 
-   Then run `sudo systemctl restart ollama`. For Windows and macOS, see [step 3 of the guide](docs/local-ai.md#3-let-lambë-talk-to-ollama).
+On Windows and macOS, it takes one command: see [step 3 of the local AI guide](docs/local-ai.md#3-let-lambë-talk-to-ollama).
 
-3. In the **Provider** settings, click **Test connection**. If something is missing, the result says what to do.
-4. Open a page and press `Alt+L`.
+In the **Provider** settings, click **Test connection**: if something is missing, it says what to do. Then open a page and press `Alt+L`.
 
 Lambë also works with any OpenAI-compatible server, such as LM Studio, llama.cpp, vLLM or a hosted API: see [providers](docs/usage.md#providers).
 
 ## Privacy
 
 - Page text and captions go to the provider you configure, and nowhere else. With Ollama on your computer, they stay on it.
-- Nothing is sent before you agree, and you can withdraw your consent at any time.
+- Nothing is sent before you agree, and what you type is read only when you press the shortcut.
 - No account, no analytics, no remote code. Nothing goes to the developer.
 
-The [privacy policy](docs/privacy-policy.md) lists every piece of data. The [usage guide](docs/usage.md#permissions) explains the permissions.
+The [privacy policy](docs/privacy-policy.md) lists every piece of data, and the usage guide explains the [permissions](docs/usage.md#permissions).
 
-## Limits
+## Good to know
 
-- **Automatic captions.** Those without punctuation give no clear sentence ends. A translation can then spill over the next line or sound off.
-- **Reading speed.** Some translated captions stay too fast to read with ease: 28 to 32 % were over 17 characters per second on 4 test tracks, with `translategemma:12b`.
-- **Memory.** The default model needs graphics memory: 10.3 GB measured with 4 parallel requests on an RTX 5070 Ti. When it does not fit, translation is slower.
-- **Speed depends on your machine.** On that same card, 120 blocks took 10.4 s and the first one 0.52 s (median of 3 runs).
-- **Mistakes.** The model can pick the wrong word or gender. In our test set of 72 segments, 62 of 66 technical terms came out as expected.
-- **Out of reach.** Browser pages and the Chrome Web Store are closed to extensions. PDF files, text in images and videos without captions are not translated.
+- Lambë is in `0.x`: behavior may still change between releases.
+- The model makes mistakes, and its speed depends on your computer. The guide gives the [measured figures](docs/usage.md#fast-or-quality) and the [limits](docs/usage.md#limits).
+- PDF files, text in images, live videos and videos without captions are not translated.
 
-## Troubleshooting
-
-| What you see | What to do |
-| --- | --- |
-| The model server is not answering | Start Ollama, then try again |
-| Ollama refuses requests from Lambë | Set `OLLAMA_ORIGINS` as above, then restart Ollama |
-| Translation is slow | Run `ollama ps`: if it does not say `100% GPU`, the model does not fit; try `translategemma:4b` |
-| No dot on the page | Turn it on in **Sites**, and check the site is not set to hide it |
-| No button in the YouTube player | Turn captions on in **YouTube**, grant access, then reload the video |
-
-More cases are in the [local AI guide](docs/local-ai.md#troubleshooting). For anything else, [open an issue](https://github.com/axelhamil/lambe/issues).
+Something does not work? See the [local AI guide](docs/local-ai.md#troubleshooting) for the model and the [usage guide](docs/usage.md#something-is-missing) for the rest, or [open an issue](https://github.com/axelhamil/lambe/issues).
 
 ## Development
 
