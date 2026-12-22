@@ -52,18 +52,32 @@ The main text on the screen is translated first and alone, then the main text of
 - **Wikipedia** and other MediaWiki sites: the body first; menus, info boxes, references and categories last.
 - **Stack Overflow** and Stack Exchange, **Reddit**, **Hacker News**, **MDN** and **npm**: the question, post, comments or reference first.
 
-Text left in the original on purpose does not count as missing. **Translate the menus too**, in the menu of the dot, translates it for the current page.
+Text left in the original on purpose does not count as missing. **Translate the menus too**, in the [panel of the dot](#the-panel-of-the-dot), translates it for the current page.
 
-A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its menu can try them again.
+A request that fails for a passing reason is tried again, and the page goes on. When some passages still have no translation, the dot shows a dashed ring and its panel can try them again.
 
 ## The dot
 
 - Drag it to any height on the left or right edge. The place is remembered and shared by every page.
 - With the keyboard: `Tab` to it, `Enter` to translate, the up and down arrows to move it, the left and right arrows to change edge.
-- Right click it, or press the context menu key on it: try the missing passages again, translate the menus too, translate this page into another language, always translate this site, hide the dot on this site, or open the settings.
+- Right click it, or press the context menu key on it, to open [its panel](#the-panel-of-the-dot).
 - When it shows an exclamation mark or a crossed out glyph, a click opens a note with the cause and what to do. A second click closes it.
 - It hides while a video is in fullscreen.
 - Once hidden on a site, the toolbar icon and the shortcut still translate there. Bring it back in **Sites**.
+
+### The panel of the dot
+
+What you change most often, without leaving the page. Translating never needs it: a click on the dot, the toolbar icon and `Alt+L` still translate at once.
+
+- **Page language**: the one the page declares, or else the one the browser recognizes in its titles. The model is not asked.
+- **Translate to**: your target language, English, French and the ones you use most. A choice applies to this page at once and leaves your default alone; **More languages…** opens the settings.
+- **View**: the translation or the original.
+- **Translate the menus too**, when the page has text left in the original on purpose.
+- **Mode**, with Ollama: [Fast or Quality](#fast-or-quality), saved at once for all your pages. If this page is translated, it is translated again by the new model, without the cache; pages open in other tabs keep their text. If the model is not installed, nothing changes and the panel gives the `ollama pull` command to copy. Another Ollama model is named and kept until you choose a mode; with another kind of server, the panel only names the model.
+- **Always translate this site**: on at once if Chrome already lets Lambë read the site, otherwise the settings open to ask for it.
+- **Hide the dot here**, and **Settings**.
+
+When a translation failed, the panel opens on the cause with what to do; when passages are missing, it can try them again. `Tab` and the arrows move in the panel, `Esc` or a click elsewhere closes it.
 
 ## Settings
 
@@ -89,7 +103,7 @@ Provider requests leave from the background worker or the settings page, never f
 
 ### Fast or Quality
 
-With Ollama, the **Provider** settings offer 2 modes. Quality is the default. Choose one, then **Save provider**; if its model is not installed, the screen gives the `ollama pull` command to copy.
+With Ollama, the **Provider** settings offer 2 modes. Quality is the default. Choose one, then **Save provider**; if its model is not installed, the screen gives the `ollama pull` command to copy. The [panel of the dot](#the-panel-of-the-dot) changes the mode from any page.
 
 | Measured on an RTX 5070 Ti, 4 slots, English to French | Fast, `translategemma:4b` | Quality, `translategemma:12b` |
 | --- | --- | --- |
@@ -120,7 +134,7 @@ Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), 
 
 Hovering the dot or focusing it from the keyboard loads the model early, for about 1 minute, so the first translation does not wait for it. Scrolling or clicking again does not stop a load that has begun. Nothing is loaded before you agree to the data disclosure, on a page already translated, for an Ollama cloud model or for another kind of server.
 
-Changing the mode or the model in the settings unloads the old one at once, or as soon as its last request ends, so that 2 models never stay in memory. A model that the connection test had to load is unloaded when the test ends. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, or right after it if you change the model, instead of after the time it asked for.
+Changing the mode or the model unloads the old one at once, or as soon as its last request ends, so that 2 models never stay in memory. A model that the connection test had to load is unloaded when the test ends. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, or right after it if you change the model, instead of after the time it asked for.
 
 Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
 

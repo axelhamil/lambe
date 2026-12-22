@@ -4,8 +4,7 @@ import { providerError } from "@lambe/translation/domain/provider/provider-error
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { installPanels, removePanels, settled } from "../panels/testing/install-panels";
 import { mountPageControl, type PageControl } from "./page-control";
-
-const SITE = "https://news.example";
+import { fakePanelActions, PANEL_STATE } from "./testing/fake-quick-panel";
 
 const failure = (code: "PROVIDER_UNREACHABLE" | "PROVIDER_MODEL_MISSING"): ViewState => ({
   kind: "error",
@@ -21,23 +20,10 @@ function setup() {
 
   const shadow = host.attachShadow({ mode: "open" });
   const deps = {
-    actions: {
-      translateTo: mock(() => {}),
-      autoTranslateSite: mock(() => {}),
-      hideOnSite: mock(() => {}),
-      retry: mock(() => {}),
-      translateMenus: mock(() => {}),
-      chooseLanguage: mock(() => {}),
-      openSettings: mock(() => {}),
-    },
-    menu: () => ({
-      origin: SITE,
-      siteRule: { origin: SITE, autoTranslate: false, hideBubble: false },
-      languages: [],
-      menusLeftOut: false,
-    }),
+    actions: fakePanelActions(),
+    panel: () => PANEL_STATE,
+    onOpen: mock(() => {}),
     onReach: mock(() => {}),
-    onToggle: mock(() => {}),
     onRetranslate: mock(() => {}),
     onPlace: mock(() => {}),
     groundAt: () => ({ color: "white", dark: false }),
@@ -53,7 +39,7 @@ function setup() {
   if (button === null) throw new Error("The control did not mount.");
 
   const find = (selector: string): HTMLElement[] =>
-    [...document.querySelectorAll("lambe-note, lambe-menu")].flatMap((panel) => [
+    [...document.querySelectorAll("lambe-note, lambe-panel")].flatMap((panel) => [
       ...(panel.shadowRoot?.querySelectorAll<HTMLElement>(selector) ?? []),
     ]);
   const click = (): void => {
@@ -61,16 +47,16 @@ function setup() {
   };
   const labels = (): (string | null)[] => find("button").map(({ textContent }) => textContent);
   const press = (label: string): void =>
-    find("button, [role=menuitem]")
+    find("button")
       .find((found) => found.textContent === label)
       ?.click();
   const noted = (): string | null | undefined =>
     find("[data-slot=alert-description] p")[0]?.textContent;
-  const openMenu = (): void => {
+  const openPanel = (): void => {
     button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   };
 
-  return { control: mounted, deps, button, find, noted, click, labels, press, openMenu, shadow };
+  return { control: mounted, deps, button, find, noted, click, labels, press, openPanel, shadow };
 }
 
 beforeEach(installPanels);
@@ -93,7 +79,7 @@ describe("page control", () => {
     expect(noted()).toBeDefined();
     expect(find("[role=alert]")[0]?.textContent).toBe("No model server at http://localhost:11434.");
     expect(labels()).toEqual(["<failure.retry>", ""]);
-    expect(deps.onToggle).not.toHaveBeenCalled();
+    expect(deps.actions.toggleView).not.toHaveBeenCalled();
 
     press("<failure.retry>");
 
@@ -126,8 +112,8 @@ describe("page control", () => {
     expect(noted()).toBeUndefined();
   });
 
-  test("a_page_with_missing_passages_says_so_and_can_retry_them_from_the_note_or_the_menu", async () => {
-    const { control, deps, find, press, openMenu } = setup();
+  test("a_page_with_missing_passages_says_so_and_can_retry_them_from_the_note_or_the_panel", async () => {
+    const { control, deps, find, press, openPanel } = setup();
 
     control.render({ kind: "translating" }, true);
     control.render({ kind: "translated", untranslated: 2 }, true);
@@ -137,10 +123,24 @@ describe("page control", () => {
     expect(find("[role=status]")[0]?.textContent).toBe("<note.untranslated 2>");
 
     press("<failure.retry>");
-    openMenu();
-    press("<menu.retryUntranslated 2>");
+    openPanel();
+    press("<failure.retry>");
 
     expect(deps.actions.retry).toHaveBeenCalledTimes(2);
+  });
+
+  test("a_failure_shows_in_the_open_panel_instead_of_a_note_over_it", () => {
+    const { control, deps, find, openPanel, press } = setup();
+
+    openPanel();
+    control.render(failure("PROVIDER_UNREACHABLE"), true);
+
+    expect(document.querySelector("lambe-note")).toBeNull();
+    expect(find("[role=alert]")[0]?.textContent).toBe("No model server at http://localhost:11434.");
+
+    press("<failure.retry>");
+
+    expect(deps.actions.retry).toHaveBeenCalledTimes(1);
   });
 
   test("the_shortcut_reminder_shows_once_the_dot_is_hidden", () => {

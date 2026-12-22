@@ -61,11 +61,11 @@ The dot is a small round control on the edge of the page. Its shape tells you wh
 | A pale disc | Original page |
 | An arc that grows | Translating |
 | A full ring | Page translated |
-| A dashed ring | Translated in part: the menu can try the missing passages again |
+| A dashed ring | Translated in part: the panel can try the missing passages again |
 | An exclamation mark | Failed: click to see what to do |
 | A crossed out glyph | Model unavailable: click to see what to do |
 
-Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its menu:
+Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its [panel](docs/usage.md#the-panel-of-the-dot): the languages, the translation or the original, the Fast or Quality mode, this site, and the last error with what to do.
 
 <img src="docs/store/assets/screenshot-3-1280x800.png" alt="The menu of the dot: translate this page to English, French, German or Japanese, always translate this site, hide the dot on this site, open the settings" width="100%">
 

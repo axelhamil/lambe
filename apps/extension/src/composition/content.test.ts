@@ -8,7 +8,7 @@ import { translateSelectionMessage } from "../messaging/translate-selection.cont
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { HOLD_MS } from "../passage/passage-hold";
 import { defaultSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY } from "../settings/settings-store";
+import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { startContent } from "./content";
 
@@ -55,9 +55,13 @@ const startContentWith = async (
   settings: Partial<Settings>,
   answer: (request: SentRequest) => unknown,
 ) => {
-  const { area } = fakeStorageArea({
+  const { area, changeFromElsewhere } = fakeStorageArea({
     [SETTINGS_KEY]: { ...defaultSettings("fr"), consentAt: 1, ...settings },
   });
+  const set = async (next: Record<string, unknown>): Promise<void> =>
+    changeFromElsewhere(
+      Object.fromEntries(Object.entries(next).map(([key, newValue]) => [key, { newValue }])),
+    );
   const connect = mock(() => {
     const port = fakeRuntimePort();
 
@@ -75,7 +79,7 @@ const startContentWith = async (
   });
 
   Object.assign(chrome, {
-    storage: { local: area },
+    storage: { local: { ...area, set } },
     i18n: { ...extensionApis.i18n, detectLanguage: async () => ({ languages: [] }) },
     runtime: {
       ...extensionApis.runtime,
@@ -192,5 +196,79 @@ describe("page content", () => {
 
     expect(card?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
     expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
+  });
+
+  const texts = (): (string | null)[] =>
+    [...document.querySelectorAll("p")].map(({ textContent }) => textContent);
+
+  const pressInPanel = async (label: string): Promise<void> => {
+    const pressed = [
+      ...(document.querySelector("lambe-panel")?.shadowRoot?.querySelectorAll("button") ?? []),
+    ].find(({ textContent }) => textContent === label);
+
+    if (pressed === undefined) throw new Error(`No button ${label} in the panel.`);
+
+    pressed.click();
+    await settled();
+    await settled();
+  };
+
+  const openPanel = async (): Promise<void> => {
+    shadow()
+      .querySelector("button")
+      ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await settled();
+  };
+
+  test("a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked", async () => {
+    let answers = 0;
+
+    await startContentWith({}, ({ segments }) => {
+      answers += 1;
+
+      return {
+        ok: true,
+        outcomes: segments.map(({ id }) => ({
+          id,
+          status: "translated",
+          markup: `Answer ${answers}`,
+          fromCache: false,
+        })),
+      };
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const first = texts();
+    await pressInPanel(t("options.provider.mode.fast"));
+    const remade = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+    await pressInPanel(t("options.provider.mode.quality"));
+    const original = texts();
+    await pressInPanel(t("panel.viewTranslation"));
+    const last = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect({ first, remade, original, last }).toEqual({
+      first: ["Answer 1"],
+      remade: ["Answer 2"],
+      original: ["Forks share code with upstream."],
+      last: ["Answer 3"],
+    });
+  });
+
+  test("a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule", async () => {
+    const site = { origin: ORIGIN, autoTranslate: true, hideBubble: false };
+
+    await startContentWith({ sites: [site] }, inCapitals);
+    await openPanel();
+    await pressInPanel(t("panel.hideOnSite"));
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect(settings.sites).toEqual([{ ...site, hideBubble: true }]);
+    expect(shadow().querySelector("button")?.hidden).toBe(true);
+    expect(document.querySelector("lambe-panel")).toBeNull();
+
+    await click(shadow().querySelector("button"));
   });
 });

@@ -3,7 +3,7 @@ import { useId } from "react";
 import type { UiText } from "../i18n/ui-text";
 import { FieldLabel } from "../ui/components/field";
 import { Switch } from "../ui/components/switch";
-import { CaptionRow } from "./caption-row";
+import { LabeledRow } from "../ui/labeled-row";
 
 export interface CaptionStartEvents {
   onStartAlways(on: boolean): void;
@@ -43,7 +43,7 @@ export function CaptionStartRow(props: CaptionStartRowProps) {
   const { view, text, onStartAlways, onStartChannel } = props;
 
   return (
-    <CaptionRow label={text.translate("youtube.start.label")}>
+    <LabeledRow label={text.translate("youtube.start.label")}>
       <div className="flex flex-wrap gap-x-4">
         {view.channel.isSome() && (
           <StartSwitch
@@ -58,6 +58,6 @@ export function CaptionStartRow(props: CaptionStartRowProps) {
           onChange={onStartAlways}
         />
       </div>
-    </CaptionRow>
+    </LabeledRow>
   );
 }

@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import { languageName } from "@lambe/translation/domain/language/language-name";
+import { languageLabel } from "../i18n/language-label";
 
 export interface LanguageOption {
   code: string;
@@ -78,24 +78,16 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(MARKS, "").toLowerCase().trim();
 }
 
-function capitalized(label: string, locale: string): string {
-  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
-}
-
-export function labelOf(code: string, uiLanguage: string): string {
-  return capitalized(languageName(code, [uiLanguage, "en"]), uiLanguage);
-}
-
 function nativeLabelOf(code: string): string {
-  const native = labelOf(code, code);
+  const native = languageLabel(code, code);
 
-  return code !== "en" && native === labelOf(code, "en") ? "" : native;
+  return code !== "en" && native === languageLabel(code, "en") ? "" : native;
 }
 
 export function languageOptions(uiLanguage: string): LanguageOption[] {
   return TARGET_CODES.map((code) => ({
     code,
-    label: labelOf(code, uiLanguage),
+    label: languageLabel(code, uiLanguage),
     native: nativeLabelOf(code),
   })).toSorted((a, b) => a.label.localeCompare(b.label, uiLanguage));
 }

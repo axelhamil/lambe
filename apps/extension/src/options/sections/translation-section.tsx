@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import { languageLabel } from "../../i18n/language-label";
 import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import {
@@ -15,7 +16,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../ui/components/pop
 import {
   browserLanguage,
   type LanguageOption,
-  labelOf,
   languageOptions,
   searchLanguages,
 } from "../languages";
@@ -57,7 +57,7 @@ export function TranslationSection() {
     setOpen(false);
     setQuery("");
     void update((current) => ({ ...current, target: code })).then((saved) =>
-      toastSaved(saved, t("options.translation.saved", labelOf(code, uiLanguage))),
+      toastSaved(saved, t("options.translation.saved", languageLabel(code, uiLanguage))),
     );
   };
 
@@ -78,7 +78,7 @@ export function TranslationSection() {
               aria-describedby={hintIdOf(ID)}
               className="justify-between"
             >
-              {labelOf(target, uiLanguage)}
+              {languageLabel(target, uiLanguage)}
               <ChevronsUpDownIcon />
             </Button>
           </PopoverTrigger>

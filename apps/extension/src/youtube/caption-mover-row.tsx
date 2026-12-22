@@ -10,8 +10,8 @@ import type { MessageKey } from "../i18n/t";
 import type { UiText } from "../i18n/ui-text";
 import { Button } from "../ui/components/button";
 import { ButtonGroup } from "../ui/components/button-group";
+import { LabeledRow } from "../ui/labeled-row";
 import type { Direction } from "./caption-place";
-import { CaptionRow } from "./caption-row";
 
 export interface CaptionMoverRowProps {
   moved: boolean;
@@ -69,7 +69,7 @@ export function CaptionMoverRow({ moved, text, onNudge, onHome }: CaptionMoverRo
   };
 
   return (
-    <CaptionRow label={label}>
+    <LabeledRow label={label}>
       <div className="flex items-center gap-2">
         {moved && (
           <Button variant="ghost" size="sm" onClick={reset}>
@@ -91,6 +91,6 @@ export function CaptionMoverRow({ moved, text, onNudge, onHome }: CaptionMoverRo
           ))}
         </ButtonGroup>
       </div>
-    </CaptionRow>
+    </LabeledRow>
   );
 }

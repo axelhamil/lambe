@@ -1,0 +1,51 @@
+import type { ViewState } from "@lambe/translation/application/view-state";
+import { CircleAlertIcon, InfoIcon } from "lucide-react";
+import type { UiText } from "../i18n/ui-text";
+import { NoticeBody } from "../panels/notice-body";
+import type { ModelChoice } from "../settings/translation-mode";
+import { Alert } from "../ui/components/alert";
+import type { NoteContent } from "./note";
+import { failureNote, type NoteEvents, untranslatedNote } from "./note-content";
+import { PullCommand } from "./pull-command";
+
+export interface PanelProblemProps {
+  view: ViewState;
+  model: ModelChoice;
+  events: NoteEvents;
+  text: UiText;
+  copy(text: string): Promise<boolean>;
+}
+
+function problemOf(view: ViewState, events: NoteEvents, text: UiText): NoteContent | undefined {
+  if (view.kind === "error") return failureNote(view.error, events, text);
+
+  if (view.kind === "translated" && view.untranslated !== undefined)
+    return untranslatedNote(view.untranslated, events, text);
+
+  return undefined;
+}
+
+function missingModelOf(view: ViewState, { kind, model }: ModelChoice): string | undefined {
+  const missing = view.kind === "error" && view.error.code === "PROVIDER_MODEL_MISSING";
+
+  return missing && kind === "ollama" ? model : undefined;
+}
+
+export function PanelProblem({ view, model, events, text, copy }: PanelProblemProps) {
+  const problem = problemOf(view, events, text);
+  const missing = missingModelOf(view, model);
+
+  if (problem === undefined) return null;
+
+  const failed = problem.role === "alert";
+
+  return (
+    <>
+      <Alert role="group" variant={failed ? "destructive" : "default"}>
+        {failed ? <CircleAlertIcon /> : <InfoIcon />}
+        <NoticeBody failed={failed} message={problem.message} actions={problem.actions} />
+      </Alert>
+      {missing !== undefined && <PullCommand model={missing} text={text} copy={copy} />}
+    </>
+  );
+}

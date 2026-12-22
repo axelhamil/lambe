@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { Field, FieldTitle } from "../ui/components/field";
+import { Field, FieldTitle } from "./components/field";
 
-export interface CaptionRowProps {
+export interface LabeledRowProps {
   label: string;
   children: ReactNode;
 }
 
-export function CaptionRow({ label, children }: CaptionRowProps) {
+export function LabeledRow({ label, children }: LabeledRowProps) {
   return (
     <Field
       aria-label={label}
