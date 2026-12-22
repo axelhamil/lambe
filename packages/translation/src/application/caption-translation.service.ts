@@ -2,9 +2,13 @@ import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { CaptionBrief } from "../domain/caption/caption-brief";
 import { noCaptions } from "../domain/caption/caption-error";
+import {
+  captionLines,
+  spreadTranslation,
+  type TranslatedLines,
+} from "../domain/caption/caption-layout";
 import type { CaptionSentence } from "../domain/caption/caption-sentence";
 import {
-  type CaptionLine,
   currentIndex,
   type RankedSentence,
   rankSentences,
@@ -36,8 +40,6 @@ export interface CaptionTranslationDeps {
   captionWaitMs?: number;
 }
 
-type Settlement = Option<string>;
-
 interface Session {
   serial: number;
   track: CaptionTrack;
@@ -45,8 +47,7 @@ interface Session {
   sentences: CaptionSentence[];
   byKey: Map<string, CaptionSentence>;
   placements: Map<string, RankedSentence>;
-  settled: Map<number, Settlement>;
-  lines: CaptionLine[];
+  settled: Map<number, TranslatedLines>;
   current: number;
 }
 
@@ -71,28 +72,19 @@ function requestKey(serial: number, sentence: CaptionSentence): string {
   return `${serial}:${sentence.id.value}`;
 }
 
-function lineOf(sentence: CaptionSentence, settlement: Settlement | undefined): CaptionLine {
-  const translated = settlement ?? Option.none();
-
-  return {
-    startMs: sentence.startMs,
-    endMs: sentence.endMs,
-    original: sentence.text,
-    text: translated.unwrapOr(sentence.text),
-    translated: translated.isSome(),
-  };
-}
-
-function settlementOf(outcome: SegmentOutcome | undefined): Settlement {
+function settlementOf(
+  sentence: CaptionSentence,
+  outcome: SegmentOutcome | undefined,
+): TranslatedLines {
   if (outcome?.status !== "translated") return Option.none();
 
-  return plainTextOf(outcome.markup);
+  return plainTextOf(outcome.markup).map((text) => spreadTranslation(sentence, text));
 }
 
 export class CaptionTranslationService extends ViewStateSource {
   private readonly queue = new TranslationQueue();
   private readonly tracks = new Map<string, CaptionTrack>();
-  private readonly memory = new Map<string, Map<number, Settlement>>();
+  private readonly memory = new Map<string, Map<number, TranslatedLines>>();
   private readonly pump: RequestPump<CaptionSentence>;
   private session: Session | undefined;
   private sessions = 0;
@@ -228,7 +220,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     const sentences = segmentSentences(track);
     const signature = trackSignature(track);
-    const settled = this.memory.get(signature) ?? new Map<number, Settlement>();
+    const settled = this.memory.get(signature) ?? new Map<number, TranslatedLines>();
 
     remember(this.memory, signature, settled);
 
@@ -248,13 +240,12 @@ export class CaptionTranslationService extends ViewStateSource {
       byKey: new Map(sentences.map((sentence) => [sentence.id.value, sentence])),
       placements: new Map(),
       settled,
-      lines: sentences.map((sentence) => lineOf(sentence, settled.get(sentence.index))),
       current: 0,
     };
 
     this.session = session;
     this.deps.surface.hideNative(true);
-    this.deps.display.update([...session.lines]);
+    this.show(session);
     this.rank(session, this.deps.surface.playheadMs().unwrapOr(0));
     this.leadPending = true;
     this.views.set({ kind: this.isComplete(session) ? "translated" : "translating" });
@@ -304,6 +295,10 @@ export class CaptionTranslationService extends ViewStateSource {
     if (session.settled.has(sentence.index)) return;
 
     this.queue.enqueue(sentence.id, placement.rank, "content", placement.position);
+  }
+
+  private show(session: Session): void {
+    this.deps.display.update(captionLines(session.sentences, session.settled));
   }
 
   private isComplete(session: Session): boolean {
@@ -387,7 +382,7 @@ export class CaptionTranslationService extends ViewStateSource {
             if (!live() || sentence === undefined) return;
 
             this.pump.release(scope);
-            this.settleSentence(session, sentence, settlementOf(outcome));
+            this.settleSentence(session, sentence, settlementOf(sentence, outcome));
           },
         },
       ),
@@ -397,7 +392,7 @@ export class CaptionTranslationService extends ViewStateSource {
       const outcomes = new Map(result.getValue().map((outcome) => [outcome.id, outcome]));
 
       for (const [id, sentence] of bySegment)
-        this.settleSentence(session, sentence, settlementOf(outcomes.get(id)));
+        this.settleSentence(session, sentence, settlementOf(sentence, outcomes.get(id)));
     }
 
     for (const sentence of sentences) this.enqueue(session, sentence);
@@ -420,13 +415,12 @@ export class CaptionTranslationService extends ViewStateSource {
   private settleSentence(
     session: Session,
     sentence: CaptionSentence,
-    settlement: Settlement,
+    settlement: TranslatedLines,
   ): void {
     if (session.settled.has(sentence.index)) return;
 
     session.settled.set(sentence.index, settlement);
-    session.lines[sentence.index] = lineOf(sentence, settlement);
-    this.deps.display.update([...session.lines]);
+    this.show(session);
   }
 
   private afterDrain(failure: Option<ProviderError>): void {
