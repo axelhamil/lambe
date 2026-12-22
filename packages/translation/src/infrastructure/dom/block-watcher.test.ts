@@ -573,6 +573,38 @@ describe("BlockWatcher on a burst", () => {
     expect(Math.max(...slices.map(({ length }) => length))).toBeLessThanOrEqual(10);
     expect(slices.flat()).toEqual(texts);
   });
+
+  test("text_removed_while_the_page_is_read_is_left_out_and_the_order_of_the_site_is_kept", async () => {
+    const doc = new DOMParser().parseFromString(
+      "<!doctype html><html><body><main></main></body></html>",
+      "text/html",
+    );
+    const { ports } = harness(true, 5);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    const read: Block[] = [];
+    const added = doc.createElement("div");
+    surface.scan();
+    const stop = surface.watch({ ...listener(), onBlocks: (blocks) => read.push(...blocks) });
+
+    added.innerHTML = `${"<p>Filler</p>".repeat(6)}Tail <span>draft</span><p>First</p><p>Second</p>`;
+    doc.querySelector("main")?.append(added);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const readBefore = read.map(textOf);
+    added.querySelector("span")?.remove();
+    for (let frame = 0; frame < 10; frame += 1) await settle();
+    const tail = read.find((block) => textOf(block).startsWith("Tail"));
+
+    if (tail) surface.commit({ blockId: tail.id, kind: "structured", nodes: tail.nodes });
+
+    added.querySelector("p:last-child")?.before("Inserted");
+    const order = added.textContent;
+    surface.show("original");
+    stop();
+
+    expect(readBefore.some((text) => text.startsWith("Tail"))).toBe(false);
+    expect(tail && textOf(tail)).toBe("Tail");
+    expect(added.textContent).toBe(order);
+  });
 });
 
 describe("BlockWatcher on a page that changes its own text", () => {
@@ -636,8 +668,13 @@ describe("BlockWatcher on a page that changes its own text", () => {
     ["extended", (doc) => paragraphOf(doc).append(" and more"), "Read me and more"],
     [
       "streamed_into_the_same_node",
-      (doc) => setText(paragraphOf(doc).firstChild, `${paragraphOf(doc).textContent} and more`),
+      (doc) => setText(paragraphOf(doc).firstChild, "Read me and more"),
       "Read me and more",
+    ],
+    [
+      "that_begins_like_the_translation",
+      (doc) => setText(paragraphOf(doc).firstChild, "READ MEmoirs"),
+      "READ MEmoirs",
     ],
     [
       "removed_then_put_back",

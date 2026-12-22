@@ -45,17 +45,17 @@ interface Patch {
 const NO_EXTRAS: ReadonlySet<Node> = new Set();
 
 function rangeOf(scope: Node[]): Node[] {
-  const first = scope[0];
-  const last = scope[scope.length - 1];
+  const [first] = scope;
+  const last = scope.at(-1);
   const nodes: Node[] = [];
 
   for (let node: Node | null = first ?? null; node; node = node.nextSibling) {
     nodes.push(node);
 
-    if (node === last) break;
+    if (node === last) return nodes;
   }
 
-  return nodes;
+  return [...(first?.parentNode?.childNodes ?? [])].filter((node) => scope.includes(node));
 }
 
 function snapshot(read: ReadBlock): Layout {
@@ -285,11 +285,7 @@ function siteText({ original, translated, shown }: Patch, text: Text): string {
   const source = original.data.get(text) ?? "";
   const written = shown === "translated" ? (translated.data.get(text) ?? source) : source;
 
-  if (text.data === written) return source;
-
-  return written !== "" && text.data.startsWith(written)
-    ? `${source}${text.data.slice(written.length)}`
-    : text.data;
+  return text.data === written ? source : text.data;
 }
 
 function keepSiteTexts(patch: Patch): void {

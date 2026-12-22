@@ -70,6 +70,10 @@ type ChatChunk = z.infer<typeof chatChunkSchema>;
 
 type ContentChunk = Exclude<ChatChunk, { error: string }>;
 
+const LONGEST_LIST_WAIT_MS = 3000;
+
+const LIST_SHARE_OF_THE_DELAY = 0.1;
+
 const NANOS_PER_MS = 1_000_000;
 
 const CLOUD_MODEL = /[:-]cloud$/i;
@@ -259,6 +263,7 @@ export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelM
   public async loadedModel(): Promise<Result<Option<LoadedModel>, ProviderError>> {
     const running = await fetchJson({
       ...this.request("/api/ps", undefined),
+      timeoutMs: Math.min(LONGEST_LIST_WAIT_MS, this.config.timeoutMs * LIST_SHARE_OF_THE_DELAY),
       init: { method: "GET" },
       schema: runningSchema,
     });

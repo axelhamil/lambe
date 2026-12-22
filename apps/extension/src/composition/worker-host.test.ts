@@ -283,6 +283,34 @@ describe("WorkerHost", () => {
     expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
   });
 
+  test.each([
+    ["everything", (_isList: boolean) => false],
+    ["the_load", (isList: boolean) => isList],
+  ])("ollama_that_never_answers_%s_fails_after_a_single_delay", async (_case, answers) => {
+    const timeoutMs = 400;
+    const settings = consented();
+    const provider = { ...settings.provider, timeoutMs };
+    const ollama = fakeOllama(ENV.now);
+    const fetch: WorkerEnv["fetch"] = (input, init) => {
+      if (answers(String(input).endsWith("/api/ps"))) return ollama.fetch(input, init);
+
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    };
+    const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
+      toRuntimeConfig({ ...settings, provider }),
+      Option.none(),
+    );
+    const startedAt = performance.now();
+
+    const translated = await service.translate(request);
+    const elapsed = performance.now() - startedAt;
+
+    expect(translated.isFailure && translated.getError().code).toBe("PROVIDER_TIMEOUT");
+    expect(elapsed).toBeLessThan(timeoutMs * 1.5);
+  });
+
   test("a_model_that_runs_in_the_cloud_is_never_loaded_early", async () => {
     const settings = consented();
     const given = hostOver({

@@ -66,14 +66,17 @@ function consentRequired(): ProviderError {
 
 function loadingFirst(
   provider: TranslationProvider,
-  load: () => Promise<void>,
+  load: () => Promise<Result<void, ProviderError>>,
 ): TranslationProvider {
   return {
     id: provider.id,
     model: provider.model,
     memory: provider.memory,
     chat: async (messages, options) => {
-      await load();
+      const loaded = await load();
+
+      if (loaded.isFailure && loaded.getError().code === "PROVIDER_TIMEOUT")
+        return Result.fail(loaded.getError());
 
       return provider.chat(messages, options);
     },
@@ -83,12 +86,12 @@ function loadingFirst(
 export function workerBuilder(env: WorkerEnv): BuildWorker {
   return (config, apiKey) => {
     const provider: TranslationProvider = providerFor(config.provider, { ...env, apiKey });
-    const warmUp = async (): Promise<void> => {
-      if (provider.memory === undefined) return;
+    const load = async (): Promise<Result<void, ProviderError>> => {
+      if (provider.memory === undefined) return Result.ok();
 
-      await env.keeper.prepare(config.provider, config.contextTokens);
+      return env.keeper.prepare(config.provider, config.contextTokens);
     };
-    const adaptive = new AdaptiveConcurrencyProvider(loadingFirst(provider, warmUp), {
+    const adaptive = new AdaptiveConcurrencyProvider(loadingFirst(provider, load), {
       maxConcurrency: config.provider.concurrency,
       forgetAfterIdleMs: MODEL_KEEP_ALIVE_MS,
       now: env.now,
@@ -117,7 +120,9 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
           env.keeper.during(config.provider, () => service.translate(request, options)),
       },
       capacity: adaptive,
-      warmUp,
+      warmUp: async () => {
+        await load();
+      },
     };
   };
 }

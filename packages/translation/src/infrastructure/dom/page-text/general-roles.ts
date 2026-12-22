@@ -7,8 +7,6 @@ const MAIN_SELECTOR = 'main, [role~="main"]';
 const ARTICLE_SELECTOR =
   'article, [role~="article"], .markdown-body, [itemprop~="text"], [itemprop~="articleBody"]';
 
-const LANDMARK_SELECTOR = `${MAIN_SELECTOR}, ${ARTICLE_SELECTOR}`;
-
 const INTERACTIVE_SELECTOR = "a, button";
 
 type MainText =
@@ -18,6 +16,10 @@ type MainText =
 
 export const holds = (root: ParentNode, selector: string): boolean =>
   (root instanceof Element && root.matches(selector)) || root.querySelector(selector) !== null;
+
+const articlesIn = (root: ParentNode): number =>
+  root.querySelectorAll(ARTICLE_SELECTOR).length +
+  (root instanceof Element && root.matches(ARTICLE_SELECTOR) ? 1 : 0);
 
 function articlesHoldMostText(doc: Document): boolean {
   const all = [...doc.querySelectorAll("p")];
@@ -55,14 +57,33 @@ function isWithin(el: Element, matches: (el: Element) => boolean): boolean {
 
 export class GeneralRoles {
   private mainText: MainText;
+  private articles: number;
+  private articlesWhenRead: number;
 
   public constructor(private readonly doc: Document) {
     this.mainText = mainTextOf(doc);
+    this.articles = articlesIn(doc);
+    this.articlesWhenRead = this.articles;
   }
 
   public learn(root: ParentNode): void {
-    if (this.mainText.kind !== "landmarks" && holds(root, LANDMARK_SELECTOR))
-      this.mainText = mainTextOf(this.doc);
+    if (this.mainText.kind === "landmarks") return;
+
+    const added = articlesIn(root);
+
+    this.articles += added;
+
+    if (holds(root, MAIN_SELECTOR) || (added > 0 && this.hasTwiceTheArticles())) this.readPage();
+  }
+
+  private hasTwiceTheArticles(): boolean {
+    return this.articles >= this.articlesWhenRead * 2;
+  }
+
+  private readPage(): void {
+    this.mainText = mainTextOf(this.doc);
+    this.articles = Math.max(this.articles, articlesIn(this.doc));
+    this.articlesWhenRead = this.articles;
   }
 
   public roleOf(el: Element, texts: Text[]): TranslatedRole {

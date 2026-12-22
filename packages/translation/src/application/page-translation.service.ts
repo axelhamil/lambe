@@ -152,6 +152,7 @@ export class PageTranslationService extends ViewStateSource {
   private readonly reported = new Set<string>();
   private readonly settled = new Set<string>();
   private readonly refused = new Set<string>();
+  private readonly menusToFinish = new Set<string>();
   private readonly pump: RequestPump<Block>;
   private session: Session | undefined;
   private started = false;
@@ -326,6 +327,7 @@ export class PageTranslationService extends ViewStateSource {
     this.deps.surface.show("original");
     this.settled.clear();
     this.refused.clear();
+    this.menusToFinish.clear();
     this.enqueuePending();
     this.views.set({ kind: "translating" });
     this.schedule();
@@ -420,6 +422,7 @@ export class PageTranslationService extends ViewStateSource {
     this.ranks.delete(key);
     this.positions.delete(key);
     this.reported.delete(key);
+    this.menusToFinish.delete(key);
     this.reopen(key);
     this.refreshing.delete(key);
   }
@@ -493,9 +496,23 @@ export class PageTranslationService extends ViewStateSource {
 
   private schedule(): void {
     if (this.canPump() && this.queue.holds(VISIBLE_MAIN_TEXT))
-      this.pump.makeRoom((keys) => !keys.some((key) => this.isVisibleText(key)));
+      this.keepMenusRunning(
+        this.pump.makeRoom((keys) => keys.every((key) => this.givesPlace(key))),
+      );
 
     this.pump.schedule();
+  }
+
+  private givesPlace(key: string): boolean {
+    return !this.isVisibleText(key) && !this.menusToFinish.has(key);
+  }
+
+  private keepMenusRunning(keys: string[]): void {
+    for (const key of keys) {
+      const block = this.blocks.get(key);
+
+      if (block !== undefined && this.isMenu(block)) this.menusToFinish.add(key);
+    }
   }
 
   private afterDrain(failure: Option<ProviderError>): void {
@@ -659,7 +676,10 @@ export class PageTranslationService extends ViewStateSource {
 
           if (!this.pump.isCurrent(scope) || block === undefined) return;
 
-          if (outcome.status === "translated") this.pump.release(scope);
+          if (outcome.status === "translated") {
+            this.pump.release(scope);
+            this.keepMenusRunning(batch.map(({ id }) => id.value));
+          }
 
           this.preview(block, outcome, previewed);
         },
