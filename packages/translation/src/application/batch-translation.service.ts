@@ -632,7 +632,7 @@ export class BatchTranslationService {
     request: BatchRequest,
     options: BatchTranslateOptions = {},
   ): Promise<Result<SegmentOutcome[], ProviderError>> {
-    const glossary = glossaryFor(this.deps.glossary, request.brief.host);
+    const glossary = glossaryFor(this.deps.glossary, request.brief.host, request.target);
     const groups = await this.groupsOf(request, glossary);
     const cached = await this.readCache(groups, request.cachePolicy);
     const run = new BatchRun(

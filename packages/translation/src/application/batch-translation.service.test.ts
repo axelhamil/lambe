@@ -1174,8 +1174,8 @@ describe("BatchTranslationService", () => {
         [keyOf(RUN), "Lancez <x1/>."],
       ]),
       glossary: [
-        { term: "fork", translation: "bifurcation", site: "" },
-        { term: "branch", translation: "", site: "" },
+        { term: "fork", translation: "bifurcation", target: "fr", site: "" },
+        { term: "branch", translation: "", target: "", site: "" },
       ],
     });
     const asked = request([

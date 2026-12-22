@@ -355,7 +355,7 @@ describe("page content", () => {
     const addTerm = async (site: string): Promise<number> => {
       await store.update((current) => ({
         ...current,
-        glossary: [...current.glossary, { term: "fork", translation: "", site }],
+        glossary: [...current.glossary, { term: "fork", translation: "", target: "", site }],
       }));
       await settled();
 

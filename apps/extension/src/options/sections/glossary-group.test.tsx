@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { t } from "../../i18n/t";
+import { defaultSettings } from "../../settings/settings";
+import { SETTINGS_KEY } from "../../settings/settings-store";
 import { buttonNamed, renderWithSettings } from "../testing/render";
 import { GlossaryGroup } from "./glossary-group";
 
@@ -39,10 +41,29 @@ describe("glossary group", () => {
     await type(container, "glossary-site", "https://github.com/lambe");
     await click(buttonNamed(container, t("options.translation.glossary.add")));
 
-    expect(await saved()).toEqual([{ term: "fork", translation: "", site: "github.com" }]);
+    expect(await saved()).toEqual([
+      { term: "fork", translation: "", target: "", site: "github.com" },
+    ]);
 
     await click(container.querySelector<HTMLElement>("[data-remove]"));
 
     expect(await saved()).toEqual([]);
+  });
+
+  test("a_translation_keeps_the_language_chosen_when_it_was_added", async () => {
+    const settings = { ...defaultSettings("en"), target: "de" };
+    const { container, store, unmount } = await renderWithSettings(<GlossaryGroup />, {
+      [SETTINGS_KEY]: settings,
+    });
+    cleanup = unmount;
+
+    await type(container, "glossary-term", "fork");
+    await type(container, "glossary-translation", "Gabel");
+    await click(buttonNamed(container, t("options.translation.glossary.add")));
+
+    expect((await store.load()).settings.glossary).toEqual([
+      { term: "fork", translation: "Gabel", target: "de", site: "" },
+    ]);
+    expect(container.querySelector("li")?.textContent).toContain("German");
   });
 });

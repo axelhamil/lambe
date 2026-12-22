@@ -321,7 +321,7 @@ options:
     bilingualOff: "Les pages montrent désormais la traduction seule."
     glossary:
       title: "Glossaire"
-      hint: "Des termes à garder tels quels ou à traduire toujours de la même façon, sur les pages et dans les sous-titres YouTube. Un terme propre à un site l'emporte sur le même terme pour tous les sites."
+      hint: "Des termes à garder tels quels ou à traduire toujours de la même façon, sur les pages et dans les sous-titres YouTube. Une traduction vaut pour la langue cible choisie au moment de l'ajout. Un terme propre à un site l'emporte sur le même terme pour tous les sites."
       term: "Terme"
       translation: "Traduction"
       kept: "Garder tel quel"

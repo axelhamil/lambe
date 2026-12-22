@@ -24,7 +24,7 @@ export interface PageRules {
   siteRule: SiteRule;
   model: ModelChoice;
   languages: LanguageCode[];
-  glossaryId: string;
+  glossaryIdIn(target: LanguageCode): string;
 }
 
 const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
@@ -49,7 +49,8 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
     siteRule: rule,
     model: { kind: settings.provider.kind, model: settings.provider.model },
     languages: menuLanguages(target.value, settings.recentTargets),
-    glossaryId: glossaryIdOf(glossaryFor(settings.glossary, URL.parse(origin)?.host ?? "")),
+    glossaryIdIn: (language) =>
+      glossaryIdOf(glossaryFor(settings.glossary, URL.parse(origin)?.host ?? "", language)),
   };
 }
 

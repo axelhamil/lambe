@@ -321,7 +321,7 @@ options:
     bilingualOff: "Pages now show the translation alone."
     glossary:
       title: "Glossary"
-      hint: "Terms to keep as they are, or to always translate the same way, on pages and in YouTube captions. A term set for one site wins over the same term for every site."
+      hint: "Terms to keep as they are, or to always translate the same way, on pages and in YouTube captions. A translation holds for the target language you have when you add it. A term set for one site wins over the same term for every site."
       term: "Term"
       translation: "Translation"
       kept: "Keep as is"

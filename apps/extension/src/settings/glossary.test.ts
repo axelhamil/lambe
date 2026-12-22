@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { glossarySiteOf, withTerm } from "./glossary";
+import { glossarySiteOf, withoutTerm, withTerm } from "./glossary";
 import { defaultSettings } from "./settings";
 import { SETTINGS_KEY, SettingsStore } from "./settings-store";
 import { fakeStorageArea } from "./testing/fake-storage-area";
@@ -22,10 +22,20 @@ describe("glossary settings", () => {
   });
 
   test("adding_a_term_again_replaces_it_for_its_site_only", () => {
-    const everywhere = { term: "Fork", translation: "", site: "" };
-    const onSite = { term: "fork", translation: "copie", site: "github.com" };
-    const changed = { term: "fork", translation: "fourche", site: "" };
+    const everywhere = { term: "Fork", translation: "", target: "", site: "" };
+    const onSite = { term: "fork", translation: "copie", target: "fr", site: "github.com" };
+    const changed = { term: "fork", translation: "fourche", target: "fr", site: "" };
 
     expect(withTerm(withTerm([everywhere], onSite), changed)).toEqual([changed, onSite]);
+  });
+
+  test("a_term_has_one_translation_per_language_until_it_is_kept_everywhere", () => {
+    const french = { term: "fork", translation: "fourche", target: "fr", site: "" };
+    const german = { term: "fork", translation: "Gabel", target: "de", site: "" };
+    const kept = { term: "fork", translation: "", target: "", site: "" };
+
+    expect(withTerm(withTerm([], french), german)).toEqual([german, french]);
+    expect(withoutTerm([german, french], french)).toEqual([german]);
+    expect(withTerm([german, french], kept)).toEqual([kept]);
   });
 });

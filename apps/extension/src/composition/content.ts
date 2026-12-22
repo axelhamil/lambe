@@ -344,12 +344,13 @@ export function startContent(ctx: ContentScriptContext): void {
         .catch((cause: unknown) => console.error("Lambë could not read its shortcut.", cause));
     };
     const apply = (rules: PageRules): void => {
+      const target = pageTarget.unwrapOr(rules.target);
       const glossaryChanged = latest
-        .filter(({ glossaryId }) => glossaryId !== rules.glossaryId)
+        .filter((previous) => previous.glossaryIdIn(target) !== rules.glossaryIdIn(target))
         .isSome();
 
       latest = Option.some(rules);
-      page.retarget(pageTarget.unwrapOr(rules.target));
+      page.retarget(target);
       page.pair(rules.pageView === "bilingual");
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);

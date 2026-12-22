@@ -50,7 +50,7 @@ Les grandes images, les vidéos et les contenus intégrés ne sont pas répété
 
 ### Le glossaire
 
-Vide par défaut. Dans les réglages **Traduction**, ajoutez un terme et la traduction voulue, ou laissez-la vide pour le garder tel quel. Il vaut pour tous les sites, ou pour un seul et ses sous-domaines ; un terme propre à un site l'emporte sur le même terme pour tous les sites. Pour changer une traduction, ajoutez de nouveau le terme.
+Vide par défaut. Dans les réglages **Traduction**, ajoutez un terme et la traduction voulue, ou laissez-la vide pour le garder tel quel. Une traduction vaut pour la langue cible choisie au moment de l'ajout, indiquée dans la liste : un terme peut donc en avoir une par langue, et un terme gardé tel quel vaut pour toutes. Il vaut pour tous les sites, ou pour un seul et ses sous-domaines ; un terme propre à un site l'emporte sur le même terme pour tous les sites. Pour changer une traduction, ajoutez de nouveau le terme.
 
 Lambë reconnaît un terme sans tenir compte des majuscules, au singulier comme au pluriel en « s », et n'envoie au modèle que ceux que contient le texte à traduire. Quand vous changez le glossaire, une page déjà traduite se met à jour : seuls les passages qui contiennent le terme sont redemandés, le reste vient du cache. Les sous-titres YouTube le suivent aussi, mais pour une vidéo déjà ouverte, rechargez la page. C'est le modèle qui l'applique, il peut donc encore manquer un terme de temps en temps.
 

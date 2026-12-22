@@ -50,7 +50,7 @@ Large images, videos and embedded content are not repeated in the copy of the or
 
 ### The glossary
 
-Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
+Empty by default. In the **Translation** settings, add a term and the translation you want, or leave it empty to keep the term as it is. A translation holds for the target language you have when you add it, shown in the list, so a term can have one per language; a term kept as it is holds for all of them. It applies to every site, or to one site and its subdomains; a term set for one site wins over the same term for every site. To change a translation, add the term again.
 
 Lambë finds a term whatever its capitals, in the singular or in a plural in "s", and sends the model only the terms that the text to translate holds. When you change the glossary, a page already translated updates: only the passages that hold the term are asked again, the rest comes from the cache. YouTube captions follow it too, but for a video already open, reload the page. The model applies it, so it can still miss a term now and then.
 
