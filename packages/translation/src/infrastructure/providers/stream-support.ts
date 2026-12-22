@@ -1,5 +1,5 @@
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { ChatReply, GenerationStats } from "../../application/ports/translation-provider";
 import {
   type ProviderError,
@@ -46,7 +46,7 @@ interface StreamRequest extends ProviderRequest {
 }
 
 interface JsonRequest<T> extends ProviderRequest {
-  schema: z.ZodType<T>;
+  schema: z.ZodMiniType<T>;
 }
 
 interface IdleTimer {

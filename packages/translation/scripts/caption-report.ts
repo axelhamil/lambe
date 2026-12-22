@@ -8,7 +8,6 @@ import { ProviderCheckService } from "../src/application/provider-check.service"
 import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
 import type { VideoBrief } from "../src/domain/caption/caption-brief";
 import { spreadOriginal, textOfLines } from "../src/domain/caption/caption-layout";
-import { type CaptionQuality, measureCaptions } from "../src/domain/caption/caption-quality";
 import type { CaptionLine } from "../src/domain/caption/caption-timeline";
 import type { CaptionTrack } from "../src/domain/caption/caption-track";
 import { segmentSentences } from "../src/domain/caption/segmentation";
@@ -19,6 +18,7 @@ import { sha256Hasher } from "../src/infrastructure/hashing/sha256-hasher";
 import { AdaptiveConcurrencyProvider } from "../src/infrastructure/providers/adaptive-concurrency-provider";
 import { OllamaProvider } from "../src/infrastructure/providers/ollama-provider";
 import { parseTimedtext } from "../src/infrastructure/youtube/json3-track";
+import { type CaptionQuality, measureCaptions } from "./captions/caption-quality";
 
 const OLLAMA_URL = "http://localhost:11434";
 

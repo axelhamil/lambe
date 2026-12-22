@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { z } from "zod/mini";
 import { t } from "../../src/i18n/t";
 import { App } from "../../src/options/app";
 import { SettingsProvider } from "../../src/options/use-settings";
@@ -7,6 +8,8 @@ import { SecretsStore } from "../../src/settings/secrets-store";
 import { defaultSettings } from "../../src/settings/settings";
 import { SettingsStore } from "../../src/settings/settings-store";
 import "./options.css";
+
+z.config(z.locales.en());
 
 async function start(container: HTMLElement): Promise<void> {
   const uiLanguage = chrome.i18n.getUILanguage();

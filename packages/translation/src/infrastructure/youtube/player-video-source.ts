@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { WatchedVideoSource } from "../../application/ports/watched-video-source";
 import { ChannelId } from "../../domain/caption/value-objects/channel-id.vo";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
@@ -13,22 +13,23 @@ const GENERATED = "asr";
 const ORIGINAL_AUDIO = /^(.+)\.4$/;
 
 const tracksSchema = z.object({
-  captionTracks: z
-    .array(z.object({ languageCode: z.string(), kind: z.string().optional() }))
-    .default([]),
-  audioTracks: z.array(z.object({ audioTrackId: z.string().optional() })).default([]),
+  captionTracks: z._default(
+    z.array(z.object({ languageCode: z.string(), kind: z.optional(z.string()) })),
+    [],
+  ),
+  audioTracks: z._default(z.array(z.object({ audioTrackId: z.optional(z.string()) })), []),
 });
 
 const playerSchema = z.object({
   videoDetails: z.object({
     videoId: z.string(),
-    channelId: z.string().default(""),
-    author: z.string().default(""),
-    title: z.string().default(""),
-    shortDescription: z.string().default(""),
-    isLive: z.boolean().default(false),
+    channelId: z._default(z.string(), ""),
+    author: z._default(z.string(), ""),
+    title: z._default(z.string(), ""),
+    shortDescription: z._default(z.string(), ""),
+    isLive: z._default(z.boolean(), false),
   }),
-  captions: z.object({ playerCaptionsTracklistRenderer: tracksSchema.optional() }).optional(),
+  captions: z.optional(z.object({ playerCaptionsTracklistRenderer: z.optional(tracksSchema) })),
 });
 
 type Tracks = z.output<typeof tracksSchema>;

@@ -56,6 +56,14 @@
         "noParameterAssign": "error",
         "noUselessElse": "error",
         "noInferrableTypes": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "zod": "Use zod/mini: the full zod adds about 60 kB to every page script."
+            }
+          }
+        },
         "useConsistentArrayType": {
           "level": "error",
           "options": {

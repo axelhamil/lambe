@@ -1,3 +1,4 @@
+import { z } from "zod/mini";
 import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../../i18n/caption-style-labels";
 import { t } from "../../i18n/t";
 import {
@@ -20,8 +21,8 @@ export function CaptionStyleGroup() {
     save(
       (current) => ({
         ...current,
-        captionStyle: captionStyleSchema
-          .catch(current.captionStyle)
+        captionStyle: z
+          .catch(captionStyleSchema, current.captionStyle)
           .parse({ ...current.captionStyle, ...next }),
       }),
       t("options.youtube.styleSaved"),

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { textSlots } from "../../src/domain/block/block-translation";
 import { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
 import { parseMarkup } from "../../src/domain/markup/markup";
@@ -7,20 +7,21 @@ const TAG_KINDS = ["link", "code", "bold", "nested", "note", "image"] as const;
 
 const TRAPS = ["unit", "name", "you", "french", "instruction"] as const;
 
-const text = z.string().min(1);
+const text = z.string().check(z.minLength(1));
 
-const languageSchema = text.transform((value, context) =>
-  LanguageCode.create(value).match({
-    ok: (language) => language,
-    fail: () => {
-      context.addIssue(`${value} is not a language code.`);
-
-      return z.NEVER;
-    },
-  }),
+const languageSchema = z.pipe(
+  text.check(
+    z.refine((value) => LanguageCode.create(value).isSuccess, {
+      error: ({ input }) => `${input} is not a language code.`,
+    }),
+  ),
+  z.transform((value) => LanguageCode.create(value).getValue()),
 );
 
-const expectationSchema = z.strictObject({ term: text, accepted: z.array(text).min(1) });
+const expectationSchema = z.strictObject({
+  term: text,
+  accepted: z.array(text).check(z.minLength(1)),
+});
 
 export type Expectation = z.infer<typeof expectationSchema>;
 
@@ -31,31 +32,37 @@ export function plainTextOf(markup: string): string {
 const segmentSchema = z
   .strictObject({
     id: text,
-    markup: text.refine((markup) => parseMarkup(markup).isSuccess, "The markup is malformed."),
-    tags: z.array(z.enum(TAG_KINDS)).default([]),
-    terms: z.array(expectationSchema).default([]),
-    numbers: z.array(expectationSchema).default([]),
-    negation: z.boolean().default(false),
-    canStaySame: z.boolean().default(false),
-    traps: z.array(z.enum(TRAPS)).default([]),
+    markup: text.check(
+      z.refine((markup) => parseMarkup(markup).isSuccess, "The markup is malformed."),
+    ),
+    tags: z._default(z.array(z.enum(TAG_KINDS)), []),
+    terms: z._default(z.array(expectationSchema), []),
+    numbers: z._default(z.array(expectationSchema), []),
+    negation: z._default(z.boolean(), false),
+    canStaySame: z._default(z.boolean(), false),
+    traps: z._default(z.array(z.enum(TRAPS)), []),
   })
-  .refine(({ markup, tags }) => /<[gx]\d/.test(markup) === tags.length > 0, {
-    message: "The kinds of tags do not match the markup.",
-  })
-  .superRefine(({ markup, terms, numbers }, context) => {
-    const source = plainTextOf(markup);
+  .check(
+    z.refine(({ markup, tags }) => /<[gx]\d/.test(markup) === tags.length > 0, {
+      message: "The kinds of tags do not match the markup.",
+    }),
+  )
+  .check(
+    z.superRefine(({ markup, terms, numbers }, context) => {
+      const source = plainTextOf(markup);
 
-    for (const { term } of [...terms, ...numbers]) {
-      if (!source.includes(term)) context.addIssue(`"${term}" is not in the segment.`);
-    }
-  });
+      for (const { term } of [...terms, ...numbers]) {
+        if (!source.includes(term)) context.addIssue(`"${term}" is not in the segment.`);
+      }
+    }),
+  );
 
 export type QualitySegment = z.infer<typeof segmentSchema>;
 
 const glossaryEntrySchema = z.strictObject({
   term: text,
-  translation: z.string().default(""),
-  site: z.string().default(""),
+  translation: z._default(z.string(), ""),
+  site: z._default(z.string(), ""),
 });
 
 const pageSchema = z.strictObject({
@@ -63,8 +70,8 @@ const pageSchema = z.strictObject({
   title: text,
   description: text,
   headings: z.array(text),
-  surroundings: z.strictObject({ section: z.string(), previous: z.string() }).optional(),
-  segments: z.array(segmentSchema).min(1),
+  surroundings: z.optional(z.strictObject({ section: z.string(), previous: z.string() })),
+  segments: z.array(segmentSchema).check(z.minLength(1)),
 });
 
 export type QualityPage = z.infer<typeof pageSchema>;
@@ -81,13 +88,15 @@ export const qualitySetSchema = z
   .strictObject({
     source: languageSchema,
     target: languageSchema,
-    glossary: z.array(glossaryEntrySchema).default([]),
-    pages: z.array(pageSchema).min(1),
+    glossary: z._default(z.array(glossaryEntrySchema), []),
+    pages: z.array(pageSchema).check(z.minLength(1)),
   })
-  .refine((set) => areUnique(segmentsOf(set).map(({ id }) => id)), "Two segments share an id.")
-  .refine(
-    (set) => areUnique(segmentsOf(set).map(({ markup }) => plainTextOf(markup))),
-    "Two segments share a text.",
+  .check(
+    z.refine((set) => areUnique(segmentsOf(set).map(({ id }) => id)), "Two segments share an id."),
+    z.refine(
+      (set) => areUnique(segmentsOf(set).map(({ markup }) => plainTextOf(markup))),
+      "Two segments share a text.",
+    ),
   );
 
 export type QualitySet = z.infer<typeof qualitySetSchema>;

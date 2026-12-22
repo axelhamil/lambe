@@ -3,13 +3,14 @@ import {
   columnsOf,
   LINE_COLUMNS,
   MAX_DURATION_MS,
-  MAX_LINES,
   MIN_DURATION_MS,
   MIN_GAP_MS,
-} from "./caption-limits";
-import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "./caption-marks";
-import type { TimedText } from "./caption-track";
-import { charsPerSecond, MAX_CHARS_PER_SECOND } from "./reading-speed";
+} from "../../src/domain/caption/caption-limits";
+import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "../../src/domain/caption/caption-marks";
+import type { TimedText } from "../../src/domain/caption/caption-track";
+import { charsPerSecond, MAX_CHARS_PER_SECOND } from "../../src/domain/caption/reading-speed";
+
+const MAX_LINES = 2;
 
 export interface SentenceCuts {
   total: number;

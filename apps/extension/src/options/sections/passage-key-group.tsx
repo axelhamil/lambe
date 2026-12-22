@@ -1,3 +1,4 @@
+import { z } from "zod/mini";
 import type { MessageKey } from "../../i18n/t";
 import { t } from "../../i18n/t";
 import { PASSAGE_KEYS, type PassageKey, passageKeySchema } from "../../settings/passage-key";
@@ -21,7 +22,7 @@ export function PassageKeyGroup() {
     save(
       (current) => ({
         ...current,
-        passageKey: passageKeySchema.catch(current.passageKey).parse(key),
+        passageKey: z.catch(passageKeySchema, current.passageKey).parse(key),
       }),
       t("options.shortcut.passageSaved"),
     );

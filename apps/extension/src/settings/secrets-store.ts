@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { webOriginOf } from "../access/web-origin";
 import type { SettingsArea, StorageChanges } from "./settings-store";
 
@@ -9,7 +9,10 @@ export interface SecretsArea extends SettingsArea {
   remove(key: string): Promise<void>;
 }
 
-const credentialSchema = z.object({ apiKey: z.string().min(1), origin: z.string().min(1) });
+const credentialSchema = z.object({
+  apiKey: z.string().check(z.minLength(1)),
+  origin: z.string().check(z.minLength(1)),
+});
 
 export type Credential = z.output<typeof credentialSchema>;
 

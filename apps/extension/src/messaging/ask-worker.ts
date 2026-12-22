@@ -1,10 +1,10 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { SettingsChange } from "../settings/settings-change";
 import type { WorkerMessage } from "./worker-messages";
 
-const shortcutSchema = z.string().catch("");
+const shortcutSchema = z.catch(z.string(), "");
 
-const modelsSchema = z.array(z.string()).optional().catch(undefined);
+const modelsSchema = z.catch(z.optional(z.array(z.string())), undefined);
 
 export async function askWorker(message: WorkerMessage): Promise<unknown> {
   return chrome.runtime.sendMessage(message);

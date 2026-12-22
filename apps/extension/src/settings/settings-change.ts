@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { startChannelSchema, withChannel, withoutChannel } from "./caption-start";
 import { captionStyleSchema } from "./caption-style";
 import { dotPlaceSchema } from "./dot-place";
@@ -19,11 +19,11 @@ export const settingsChangeSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("site-rule"),
     origin,
-    rule: z.object({ autoTranslate, hideBubble }).partial(),
+    rule: z.partial(z.object({ autoTranslate, hideBubble })),
   }),
   z.object({
     kind: z.literal("caption-style"),
-    style: z.object({ size, background }).partial(),
+    style: z.partial(z.object({ size, background })),
   }),
   z.object({ kind: z.literal("caption-place"), place }),
   z.object({ kind: z.literal("start-always"), on: z.boolean() }),

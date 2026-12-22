@@ -1,6 +1,6 @@
 import type { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { ModelCatalog } from "../../application/ports/model-catalog";
 import type {
   ChatOptions,
@@ -29,18 +29,18 @@ export interface OpenAiCompatibleConfig {
   now: () => number;
 }
 
-const counter = z.number().nonnegative().default(0);
+const counter = z._default(z.number().check(z.nonnegative()), 0);
 
 const streamEventSchema = z.union([
   z.object({ error: z.union([z.string(), z.object({ message: z.string() })]) }),
   z.object({
     choices: z.array(
       z.object({
-        delta: z.object({ content: z.string().nullish() }).default({}),
-        finish_reason: z.string().nullish().catch(null),
+        delta: z._default(z.object({ content: z.nullish(z.string()) }), {}),
+        finish_reason: z.catch(z.nullish(z.string()), null),
       }),
     ),
-    usage: z.object({ prompt_tokens: counter, completion_tokens: counter }).nullish(),
+    usage: z.nullish(z.object({ prompt_tokens: counter, completion_tokens: counter })),
   }),
 ]);
 
