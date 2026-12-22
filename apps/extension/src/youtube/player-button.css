@@ -1,6 +1,9 @@
+@import "../brand/palette.css";
+
 .lambe-ytp-button {
-  --lambe-ytp-error: #ff7b72;
   --lambe-ytp-pulse: 0.5s ease-in-out infinite alternate;
+
+  color-scheme: dark;
 }
 
 .lambe-ytp-button .lambe-ytp-on,
@@ -17,11 +20,11 @@
 }
 
 .lambe-ytp-button[data-state="error"] svg > path {
-  fill: var(--lambe-ytp-error);
+  fill: var(--lambe-alarm);
 }
 
 .lambe-ytp-button[data-state="error"] svg > .lambe-ytp-glyph {
-  stroke: var(--lambe-ytp-error);
+  stroke: var(--lambe-alarm);
 }
 
 .lambe-ytp-tooltip {

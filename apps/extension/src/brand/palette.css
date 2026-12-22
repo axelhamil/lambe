@@ -1,0 +1,7 @@
+:root,
+:host {
+  --lambe-lit: light-dark(#4a6fc4, #a9c4ff);
+  --lambe-plate: light-dark(#1d2740, #cfdeff);
+  --lambe-glyph: light-dark(#cfe0ff, #1a2440);
+  --lambe-alarm: light-dark(#c8453b, #ff8f87);
+}

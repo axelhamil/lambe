@@ -9,6 +9,7 @@ import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { runWithConsent } from "../activation/consent-gate";
 import { ChromeLanguageDetector } from "../adapters/chrome/chrome-language-detector";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
+import paletteCss from "../brand/palette.css?raw";
 import bubbleCss from "../bubble/bubble.css?raw";
 import {
   type BubbleMenu,
@@ -90,7 +91,7 @@ async function bubbleSlot(
 ): Promise<BubbleSlot> {
   const ui = await createShadowRootUi<MountedBubble>(ctx, {
     name: "lambe-bubble",
-    css: `${bubbleCss}\n${bubbleMenuCss}`,
+    css: `${paletteCss}\n${bubbleCss}\n${bubbleMenuCss}`,
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,
