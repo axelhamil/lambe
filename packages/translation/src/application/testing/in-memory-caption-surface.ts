@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import type { CaptionBrief } from "../../domain/caption/caption-brief";
+import type { VideoBrief } from "../../domain/caption/caption-brief";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { CaptionSurface, CaptionSurfaceListener } from "../ports/caption-surface";
 
@@ -16,7 +16,7 @@ export class InMemoryCaptionSurface implements CaptionSurface {
   public constructor(
     public video: Option<VideoId>,
     public playhead: Option<number>,
-    public brief: Omit<CaptionBrief, "generated" | "preceding">,
+    public brief: VideoBrief,
   ) {}
 
   public videoId(): Option<VideoId> {
@@ -32,7 +32,7 @@ export class InMemoryCaptionSurface implements CaptionSurface {
     this.playhead = Option.some(ms);
   }
 
-  public readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {
+  public readBrief(): VideoBrief {
     return this.brief;
   }
 

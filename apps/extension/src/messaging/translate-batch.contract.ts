@@ -33,13 +33,12 @@ const batchRequestDtoSchema = z.object({
     }),
     z.object({
       kind: z.literal("captions"),
+      videoId: z.string(),
       host: z.string(),
-      url: z.string(),
-      title: z.string(),
-      channel: z.string(),
-      description: z.string(),
+      topics: z.array(z.string()),
       generated: z.boolean(),
       preceding: z.array(z.string()),
+      known: z.array(z.object({ source: z.string(), translation: z.string() })),
     }),
   ]),
   cachePolicy: z.enum(["use", "refresh"]),
@@ -140,7 +139,7 @@ function optionalCode(value: string | null): Result<Option<LanguageCode>, string
 type BriefDto = BatchRequestDto["brief"];
 
 function toBriefDto(brief: ContentBrief): BriefDto {
-  if (brief.kind === "captions") return { ...brief, preceding: [...brief.preceding] };
+  if (brief.kind === "captions") return brief;
 
   return {
     ...brief,

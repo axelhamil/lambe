@@ -1,12 +1,13 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { CaptionBrief, KnownLine } from "../domain/caption/caption-brief";
 import { type CaptionError, noCaptions } from "../domain/caption/caption-error";
 import {
   captionLines,
   spreadOriginal,
   spreadTranslation,
   type TranslatedLines,
+  textOfLines,
 } from "../domain/caption/caption-layout";
 import type { CaptionSentence } from "../domain/caption/caption-sentence";
 import { canCheckMeaning } from "../domain/caption/caption-shortening";
@@ -20,6 +21,7 @@ import { type CaptionTrack, trackSignature } from "../domain/caption/caption-tra
 import { segmentSentences } from "../domain/caption/segmentation";
 import { jumpTarget, type SentenceJump } from "../domain/caption/sentence-jump";
 import type { VideoId } from "../domain/caption/value-objects/video-id.vo";
+import { knownLinesFor, spokenWordsOf, topicsOf } from "../domain/caption/video-terms";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { ProviderError } from "../domain/provider/provider-error";
@@ -58,6 +60,7 @@ interface Session {
   track: CaptionTrack;
   signature: string;
   sentences: CaptionSentence[];
+  spoken: ReadonlySet<string>;
   originals: CaptionLine[][];
   byKey: Map<string, CaptionSentence>;
   placements: Map<string, RankedSentence>;
@@ -65,6 +68,8 @@ interface Session {
   previews: Map<number, TranslatedLines>;
   current: number;
 }
+
+type CaptionRequest = BatchRequest & { brief: CaptionBrief };
 
 const PRECEDING_SENTENCES = 2;
 
@@ -106,6 +111,16 @@ function settlementOf(
   if (outcome?.status !== "translated") return Option.none();
 
   return plainTextOf(outcome.markup).map((text) => spreadTranslation(sentence, text, target));
+}
+
+function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLine[] {
+  return session.sentences
+    .filter((sentence) => !asked.includes(sentence))
+    .flatMap(({ index, text }) => {
+      const lines = session.settled.get(index)?.toUndefined();
+
+      return lines === undefined ? [] : [{ source: text, translation: textOfLines(lines) }];
+    });
 }
 
 export class CaptionTranslationService extends ViewStateSource {
@@ -399,6 +414,7 @@ export class CaptionTranslationService extends ViewStateSource {
       track,
       signature,
       sentences,
+      spoken: spokenWordsOf(sentences.map(({ text }) => text)),
       originals: sentences.map((sentence) => spreadOriginal(sentence, track.language)),
       byKey: new Map(sentences.map((sentence) => [sentence.id.value, sentence])),
       placements: new Map(),
@@ -566,7 +582,7 @@ export class CaptionTranslationService extends ViewStateSource {
     const bySegment = new Map(sentences.map((sentence) => [`${sentence.index}`, sentence]));
 
     const result = await settle(
-      this.deps.translator.translate(this.requestOf(session, sentences, sentences.map(segmentOf)), {
+      this.deps.translator.translate(this.firstRequestOf(session, sentences), {
         signal: scope.signal,
         onOutcome: (outcome) => {
           const sentence = bySegment.get(outcome.id);
@@ -588,11 +604,22 @@ export class CaptionTranslationService extends ViewStateSource {
     return result.map(() => undefined);
   }
 
+  private firstRequestOf(session: Session, sentences: CaptionSentence[]): BatchRequest {
+    const request = this.requestOf(session, sentences, sentences.map(segmentOf));
+    const known = knownLinesFor({
+      asked: sentences.map(({ text }) => text),
+      topics: request.brief.topics,
+      known: translatedLinesOf(session, sentences),
+    });
+
+    return { ...request, brief: { ...request.brief, known } };
+  }
+
   private requestOf(
     session: Session,
     sentences: CaptionSentence[],
     segments: SegmentRequest[],
-  ): BatchRequest {
+  ): CaptionRequest {
     return {
       segments,
       source: Option.some(session.track.language),
@@ -604,13 +631,18 @@ export class CaptionTranslationService extends ViewStateSource {
 
   private briefFor(session: Session, sentences: CaptionSentence[]): CaptionBrief {
     const first = sentences[0]?.index ?? 0;
+    const video = this.deps.surface.readBrief();
 
     return {
-      ...this.deps.surface.readBrief(),
+      kind: "captions",
+      videoId: session.track.videoId.value,
+      host: video.host,
       generated: session.track.generated,
+      topics: topicsOf(video, session.spoken),
       preceding: session.sentences
         .slice(Math.max(0, first - PRECEDING_SENTENCES), first)
         .map((sentence) => sentence.text),
+      known: [],
     };
   }
 

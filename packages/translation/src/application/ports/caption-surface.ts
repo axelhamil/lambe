@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import type { CaptionBrief } from "../../domain/caption/caption-brief";
+import type { VideoBrief } from "../../domain/caption/caption-brief";
 import type { CaptionTrack } from "../../domain/caption/caption-track";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { CaptionLoadFailure } from "../caption-load-error";
@@ -17,7 +17,7 @@ export interface CaptionSurface {
   videoId(): Option<VideoId>;
   playheadMs(): Option<number>;
   seekTo(ms: number): void;
-  readBrief(): Omit<CaptionBrief, "generated" | "preceding">;
+  readBrief(): VideoBrief;
   watch(listener: CaptionSurfaceListener): () => void;
   loadCaptions(): boolean;
   reloadCaptions(): boolean;

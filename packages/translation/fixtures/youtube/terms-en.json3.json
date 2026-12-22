@@ -1,0 +1,266 @@
+{
+ "wireMagic": "pb3",
+ "pens": [
+  {}
+ ],
+ "wsWinStyles": [
+  {}
+ ],
+ "wpWinPositions": [
+  {}
+ ],
+ "events": [
+  {
+   "tStartMs": 1000,
+   "dDurationMs": 2914,
+   "segs": [
+    {
+     "utf8": "Iris Calder has spent ten years at Tern Bridge."
+    }
+   ]
+  },
+  {
+   "tStartMs": 4014,
+   "dDurationMs": 2170,
+   "segs": [
+    {
+     "utf8": "She knows every stone of this lock."
+    }
+   ]
+  },
+  {
+   "tStartMs": 6284,
+   "dDurationMs": 3596,
+   "segs": [
+    {
+     "utf8": "The old gate was rotten, so the team took it out in March."
+    }
+   ]
+  },
+  {
+   "tStartMs": 9980,
+   "dDurationMs": 2418,
+   "segs": [
+    {
+     "utf8": "They laid it on the bank to measure it."
+    }
+   ]
+  },
+  {
+   "tStartMs": 12498,
+   "dDurationMs": 2976,
+   "segs": [
+    {
+     "utf8": "The bank was so soft that the crane nearly sank."
+    }
+   ]
+  },
+  {
+   "tStartMs": 15574,
+   "dDurationMs": 2294,
+   "segs": [
+    {
+     "utf8": "Each paddle weighs about forty kilos."
+    }
+   ]
+  },
+  {
+   "tStartMs": 17968,
+   "dDurationMs": 2170,
+   "segs": [
+    {
+     "utf8": "A paddle lets the water in, slowly."
+    }
+   ]
+  },
+  {
+   "tStartMs": 20238,
+   "dDurationMs": 2108,
+   "segs": [
+    {
+     "utf8": "If one paddle jams, nothing moves."
+    }
+   ]
+  },
+  {
+   "tStartMs": 22446,
+   "dDurationMs": 2418,
+   "segs": [
+    {
+     "utf8": "So Iris Calder checks them twice a day."
+    }
+   ]
+  },
+  {
+   "tStartMs": 24964,
+   "dDurationMs": 2728,
+   "segs": [
+    {
+     "utf8": "The new gate came by boat from Marlow Basin."
+    }
+   ]
+  },
+  {
+   "tStartMs": 27792,
+   "dDurationMs": 2418,
+   "segs": [
+    {
+     "utf8": "It took two days to leave Marlow Basin."
+    }
+   ]
+  },
+  {
+   "tStartMs": 30310,
+   "dDurationMs": 2170,
+   "segs": [
+    {
+     "utf8": "There was ice everywhere that week."
+    }
+   ]
+  },
+  {
+   "tStartMs": 32580,
+   "dDurationMs": 2046,
+   "segs": [
+    {
+     "utf8": "Now look at the bank on the left."
+    }
+   ]
+  },
+  {
+   "tStartMs": 34726,
+   "dDurationMs": 2542,
+   "segs": [
+    {
+     "utf8": "You can see where the boats used to wait."
+    }
+   ]
+  },
+  {
+   "tStartMs": 37368,
+   "dDurationMs": 2976,
+   "segs": [
+    {
+     "utf8": "People would sit on the bank and talk for hours."
+    }
+   ]
+  },
+  {
+   "tStartMs": 40444,
+   "dDurationMs": 2480,
+   "segs": [
+    {
+     "utf8": "Then the lock closed, and everyone left."
+    }
+   ]
+  },
+  {
+   "tStartMs": 43024,
+   "dDurationMs": 2356,
+   "segs": [
+    {
+     "utf8": "The lock stayed shut for thirty years."
+    }
+   ]
+  },
+  {
+   "tStartMs": 45480,
+   "dDurationMs": 2170,
+   "segs": [
+    {
+     "utf8": "Nobody thought it would open again."
+    }
+   ]
+  },
+  {
+   "tStartMs": 47750,
+   "dDurationMs": 2046,
+   "segs": [
+    {
+     "utf8": "Tern Bridge almost lost its name."
+    }
+   ]
+  },
+  {
+   "tStartMs": 49896,
+   "dDurationMs": 1800,
+   "segs": [
+    {
+     "utf8": "But look at the gate today."
+    }
+   ]
+  },
+  {
+   "tStartMs": 51796,
+   "dDurationMs": 1860,
+   "segs": [
+    {
+     "utf8": "The gate swings with one hand."
+    }
+   ]
+  },
+  {
+   "tStartMs": 53756,
+   "dDurationMs": 2418,
+   "segs": [
+    {
+     "utf8": "Iris Calder still smiles when it moves."
+    }
+   ]
+  },
+  {
+   "tStartMs": 56274,
+   "dDurationMs": 2480,
+   "segs": [
+    {
+     "utf8": "She keeps a broken paddle in her office."
+    }
+   ]
+  },
+  {
+   "tStartMs": 58854,
+   "dDurationMs": 2046,
+   "segs": [
+    {
+     "utf8": "That paddle is older than she is."
+    }
+   ]
+  },
+  {
+   "tStartMs": 61000,
+   "dDurationMs": 3286,
+   "segs": [
+    {
+     "utf8": "Next month, the first boats arrive from Marlow Basin."
+    }
+   ]
+  },
+  {
+   "tStartMs": 64386,
+   "dDurationMs": 2418,
+   "segs": [
+    {
+     "utf8": "They will stop at the bank, right here."
+    }
+   ]
+  },
+  {
+   "tStartMs": 66904,
+   "dDurationMs": 2170,
+   "segs": [
+    {
+     "utf8": "And the lock will be full of water."
+    }
+   ]
+  },
+  {
+   "tStartMs": 69174,
+   "dDurationMs": 1922,
+   "segs": [
+    {
+     "utf8": "Come and see us at Tern Bridge."
+    }
+   ]
+  }
+ ]
+}

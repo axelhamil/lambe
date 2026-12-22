@@ -129,7 +129,7 @@ const keyOf = (markup: string): string =>
     sourceMarkup: markup,
     source,
     target,
-    host: brief.host,
+    scope: brief.host,
     providerId: "ollama",
     model: "translategemma:12b",
     promptVersion: PROMPT_VERSION,
@@ -655,13 +655,12 @@ describe("BatchTranslationService", () => {
     const { provider, service, written } = setup();
     const captionBrief: CaptionBrief = {
       kind: "captions",
+      videoId: "dQw4w9WgXcQ",
       host: brief.host,
-      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      title: "About forks",
-      channel: "Git Weekly",
-      description: "",
+      topics: ["forks", "Git Weekly"],
       generated: false,
       preceding: [],
+      known: [],
     };
     const segments = [{ id: "a", markup: "Sign in" }];
 
@@ -671,6 +670,34 @@ describe("BatchTranslationService", () => {
     expect(provider.chat).toHaveBeenCalledTimes(2);
     expect([...written().keys()]).toHaveLength(2);
     expect(PROMPT_VERSION).not.toBe(CAPTION_PROMPT_VERSION);
+  });
+
+  test("a_caption_is_reused_within_its_video_whatever_the_lines_around_it", async () => {
+    const { provider, service } = setup();
+    const captionBrief: CaptionBrief = {
+      kind: "captions",
+      videoId: "dQw4w9WgXcQ",
+      host: "www.youtube.com",
+      topics: ["forks", "Git Weekly"],
+      generated: false,
+      preceding: [],
+      known: [],
+    };
+    const translateIn = (changes: Partial<CaptionBrief>) =>
+      service.translate({
+        ...request([{ id: "a", markup: "Sign in" }]),
+        brief: { ...captionBrief, ...changes },
+      });
+
+    await translateIn({});
+    await translateIn({
+      preceding: ["Look."],
+      known: [{ source: "Sign here.", translation: "Signez ici." }],
+    });
+    expect(provider.chat).toHaveBeenCalledTimes(1);
+
+    await translateIn({ videoId: "9bZkp7q19f0" });
+    expect(provider.chat).toHaveBeenCalledTimes(2);
   });
 
   test("a_shorter_version_has_its_own_cache_key_and_is_asked_only_once", async () => {
@@ -904,7 +931,7 @@ describe("BatchTranslationService", () => {
       sourceMarkup: RUN,
       source,
       target,
-      host: brief.host,
+      scope: brief.host,
       providerId: "ollama",
       model: "translategemma:12b",
       promptVersion: "5",

@@ -33,13 +33,12 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
 
 const captionBrief: CaptionBrief = {
   kind: "captions",
+  videoId: "dQw4w9WgXcQ",
   host: "www.youtube.com",
-  url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-  title: "t".repeat(100),
-  channel: "Git Weekly",
-  description: "d".repeat(200),
+  topics: ["forks", "Git Weekly"],
   generated: true,
   preceding: ["p".repeat(120), "q".repeat(120)],
+  known: [],
 };
 
 const CUSTOM = "Use formal French and translate every technical term.";
@@ -131,7 +130,7 @@ describe("translateGemmaPrompt", () => {
   test("caption_brief_replaces_the_page_context_line", () => {
     const content = contentOf(input({ brief: captionBrief }));
 
-    expect(content).toContain(`Video: "${captionBrief.title}" by Git Weekly on www.youtube.com.`);
+    expect(content).toContain("Subjects of the video: forks, Git Weekly.");
     expect(content).toContain("Each line is one sentence of the video's spoken captions");
     expect(content).toContain("The captions come from speech recognition");
     expect(content).toContain("Previous lines, for context only, do not translate them:");

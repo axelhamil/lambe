@@ -673,7 +673,7 @@ describe("PageTranslationService", () => {
     await service.whenIdle();
 
     const last = requests().at(-1);
-    expect(last?.brief.title).toBe("フォークについて");
+    expect(last?.brief).toMatchObject({ title: "フォークについて" });
     expect(last?.source.map((code) => code.value).unwrapOr("")).toBe("ja");
   });
 
