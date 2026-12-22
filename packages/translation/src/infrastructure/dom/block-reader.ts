@@ -3,6 +3,7 @@ import { letterCount } from "../../domain/block/block-translation";
 import type { InlineNode } from "../../domain/block/inline-node";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { splitCommentMarker } from "../../domain/markup/comment-marker";
+import { declaredLanguageOf } from "./declared-language";
 import { PageRoles } from "./page-text/page-roles";
 import {
   EXCLUDED_SELECTOR,
@@ -450,7 +451,12 @@ export class BlockReader {
     if (letterCount(nodes) === 0) return NOTHING;
 
     return this.take(first.parentElement, builder.textNodes, () => ({
-      block: { id: this.ids(), nodes, role: this.roles.roleOf(builder.textNodes) },
+      block: {
+        id: this.ids(),
+        nodes,
+        role: this.roles.roleOf(builder.textNodes),
+        language: declaredLanguageOf(builder.textNodes),
+      },
       scope,
       atoms: builder.atoms,
       groups: builder.groups,
@@ -520,7 +526,12 @@ export class BlockReader {
     const role = this.roles.roleOf(textNodes);
 
     return this.take(comment, textNodes, () => ({
-      block: { id: this.ids(), nodes, role: role === "main" ? "side" : role },
+      block: {
+        id: this.ids(),
+        nodes,
+        role: role === "main" ? "side" : role,
+        language: declaredLanguageOf(textNodes),
+      },
       scope: [comment],
       atoms: new Map(),
       groups: new Map(),

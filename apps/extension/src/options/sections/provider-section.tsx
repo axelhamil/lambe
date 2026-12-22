@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { CircleXIcon } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
 import { defaultSettings } from "../../settings/settings";
@@ -46,6 +46,7 @@ export function ProviderSection() {
   const [view, setView] = useState<ConnectionView>();
   const [testing, setTesting] = useState(false);
   const [saved, setSaved] = useState<SaveResult>();
+  const repliesCheck = useRef(new AbortController());
   const savedBaseUrl = loaded.settings.provider.baseUrl;
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export function ProviderSection() {
       setDraft((current) => ({ ...current, apiKey: apiKey.unwrapOr(current.apiKey) }));
     });
   }, [secrets, savedBaseUrl]);
+
+  useEffect(() => () => repliesCheck.current.abort(), []);
 
   const model = () =>
     providerModel({
@@ -78,13 +81,35 @@ export function ProviderSection() {
     setSaved(undefined);
   };
 
+  const checkReplies = async (connected: ConnectionView): Promise<void> => {
+    if (connected.kind !== "ok" || !connected.modelInstalled || draft.kind !== "ollama") return;
+
+    const checking: ConnectionView = { ...connected, replies: "checking" };
+
+    setView(checking);
+
+    const oneByOne = await model().answersOneByOne(draft, repliesCheck.current.signal);
+
+    setView((current) => {
+      if (current !== checking) return current;
+
+      return oneByOne ? { ...connected, replies: "oneByOne" } : connected;
+    });
+  };
+
   const test = (): void => {
+    repliesCheck.current.abort();
+    repliesCheck.current = new AbortController();
     setTesting(true);
     setSaved(undefined);
     void model()
       .testConnection(draft)
-      .then(setView)
-      .finally(() => setTesting(false));
+      .finally(() => setTesting(false))
+      .then((tested) => {
+        setView(tested);
+
+        return checkReplies(tested);
+      });
   };
 
   const models = view?.kind === "ok" ? view.models : [];

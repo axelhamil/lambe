@@ -101,6 +101,24 @@ describe("provider model", () => {
     );
   });
 
+  test("only_a_local_ollama_model_is_asked_for_two_replies_at_once", async () => {
+    const asked: string[] = [];
+    const { model } = setup((url) => {
+      asked.push(url);
+
+      return json({ error: "busy" }, 500);
+    });
+    const { signal } = new AbortController();
+
+    await model.answersOneByOne(cloudDraft, signal);
+    await model.answersOneByOne(ollamaDraft("gpt-oss:120b-cloud"), signal);
+    const askedElsewhere = asked.length;
+    await model.answersOneByOne(ollamaDraft("gemma3"), signal);
+
+    expect(askedElsewhere).toBe(0);
+    expect(asked).toEqual(["http://localhost:11434/api/chat", "http://localhost:11434/api/chat"]);
+  });
+
   test("unreachable_error_carries_the_base_url", async () => {
     const { model } = setup(unreachable);
 

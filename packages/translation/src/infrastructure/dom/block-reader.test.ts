@@ -485,3 +485,34 @@ describe("BlockReader markup weight", () => {
     );
   });
 });
+
+describe("BlockReader languages", () => {
+  test("a_block_carries_the_language_its_element_declares_only_when_it_can_be_trusted", () => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html lang="en"><body>
+        <p>Page language</p>
+        <p lang="fr-CA">Texte cité</p>
+        <ul><li><a lang="de">Deutsch</a></li></ul>
+        <p lang="en-GB">Same as the page</p>
+        <p lang="not a code">Broken value</p>
+        <p>Mixed <i lang="fr">bonjour</i> sentence</p>
+        <main lang="es"><p>Whole page wrapper</p></main>
+      </body></html>`,
+      "text/html",
+    );
+
+    const languages = readerFor(doc)
+      .read(doc)
+      .map(({ block }) => block.language.map(({ value }) => value).toUndefined());
+
+    expect(languages).toEqual([
+      undefined,
+      "fr-CA",
+      "de",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+});

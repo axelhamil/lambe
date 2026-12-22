@@ -18,23 +18,31 @@ const note = (fix: FixNote, line = Option.none<string>()): FixStep => ({
   line,
 });
 
-export function ollamaOriginsFix(origin: string): FixGuide[] {
+const PARALLEL_REPLIES = "4";
+
+function ollamaVariableFix(name: string, value: string): FixGuide[] {
   return [
     {
       os: "linux",
       steps: [
         command("sudo systemctl edit ollama"),
-        note("linuxEdit", Option.some(`Environment="OLLAMA_ORIGINS=${origin}"`)),
+        note("linuxEdit", Option.some(`Environment="${name}=${value}"`)),
         command("sudo systemctl restart ollama"),
       ],
     },
     {
       os: "macos",
-      steps: [command(`launchctl setenv OLLAMA_ORIGINS "${origin}"`), note("macosRestart")],
+      steps: [command(`launchctl setenv ${name} "${value}"`), note("macosRestart")],
     },
     {
       os: "windows",
-      steps: [command(`setx OLLAMA_ORIGINS "${origin}"`), note("windowsRestart")],
+      steps: [command(`setx ${name} "${value}"`), note("windowsRestart")],
     },
   ];
 }
+
+export const ollamaOriginsFix = (origin: string): FixGuide[] =>
+  ollamaVariableFix("OLLAMA_ORIGINS", origin);
+
+export const ollamaParallelFix = (): FixGuide[] =>
+  ollamaVariableFix("OLLAMA_NUM_PARALLEL", PARALLEL_REPLIES);

@@ -172,7 +172,7 @@ options:
     test: "Tester la connexion"
     testing: "Test en cours…"
     untestedTitle: "Pas encore testée"
-    untested: "Le test demande au serveur la liste de ses modèles. Aucun texte de page n'est envoyé."
+    untested: "Le test demande au serveur la liste de ses modèles. Avec Ollama, le modèle traduit aussi 2 phrases d'exemple. Aucun texte de page n'est envoyé."
     connectedTitle: "Connecté"
     modelInstalled: "Le serveur répond et le modèle est installé."
     modelMissing: "Le serveur répond, mais ce modèle n'est pas installé. Choisissez-en un dans la liste ci-dessous."
@@ -184,6 +184,8 @@ options:
     denied: "Chrome n'a pas donné accès à cette adresse. Testez à nouveau et autorisez l'accès quand Chrome le demande."
     startHint: "Pour démarrer Ollama, ouvrez l'application ou lancez cette commande\u00a0:"
     fixIntro: "Ollama ne répond qu'aux origines qu'il connaît. Suivez les étapes pour votre système, puis testez à nouveau."
+    repliesChecking: "Vérification\u00a0: Ollama peut-il répondre à plusieurs demandes à la fois\u00a0? Si le modèle doit se charger, cela peut prendre une minute."
+    repliesOneByOne: "Ollama répond à une demande à la fois, ce qui ralentit les pages. Suivez les étapes du système qui fait tourner Ollama pour qu'il réponde à 4 demandes à la fois, puis testez à nouveau. Il utilise un peu plus de mémoire."
     os:
       linux: "Linux"
       macos: "macOS"

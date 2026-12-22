@@ -13,7 +13,7 @@ import {
 } from "../components/ui/input-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { DotFace } from "../dot-face";
-import type { FixGuide } from "../ollama-origins-fix";
+import { type FixGuide, ollamaParallelFix } from "../ollama-fix";
 import { Tipped } from "../tipped";
 import type { ConnectionView, ProviderKind } from "./provider-model";
 
@@ -43,14 +43,15 @@ function CommandLine({ text }: CommandLineProps) {
   );
 }
 
-export interface OriginFixProps {
+export interface StepsBySystemProps {
+  intro: string;
   fix: FixGuide[];
 }
 
-function OriginFix({ fix }: OriginFixProps) {
+function StepsBySystem({ intro, fix }: StepsBySystemProps) {
   return (
     <Tabs defaultValue="linux" className="w-full">
-      <p>{t("options.provider.fixIntro")}</p>
+      <p>{intro}</p>
       <TabsList>
         {fix.map(({ os }) => (
           <TabsTrigger key={os} value={os}>
@@ -155,6 +156,7 @@ function StartOllama() {
 export function Connection({ view, kind, installed, testing, onTest }: ConnectionProps) {
   const notice = testing ? testingNotice() : noticeOf(view, installed);
   const failed = view?.kind === "error" && !testing ? view : undefined;
+  const replies = view?.kind === "ok" && !testing ? view.replies : undefined;
   const stopped = failed?.error.code === "PROVIDER_UNREACHABLE" && kind === "ollama";
 
   return (
@@ -172,7 +174,15 @@ export function Connection({ view, kind, installed, testing, onTest }: Connectio
         </Button>
       </Field>
       {stopped && <StartOllama />}
-      {failed && failed.fix.length > 0 && <OriginFix fix={failed.fix} />}
+      {failed && failed.fix.length > 0 && (
+        <StepsBySystem intro={t("options.provider.fixIntro")} fix={failed.fix} />
+      )}
+      {replies === "checking" && (
+        <FieldDescription role="status">{t("options.provider.repliesChecking")}</FieldDescription>
+      )}
+      {replies === "oneByOne" && (
+        <StepsBySystem intro={t("options.provider.repliesOneByOne")} fix={ollamaParallelFix()} />
+      )}
     </>
   );
 }

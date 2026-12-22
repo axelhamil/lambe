@@ -28,7 +28,7 @@ Lambë stores, in the extension storage of your browser (`chrome.storage.local`,
 ### Where data goes
 
 - To the provider you configured, and nowhere else. By default this is Ollama on your own computer (`http://localhost:11434`), so the text never leaves your machine. If you enter a remote OpenAI-compatible server, its own privacy policy applies to what it receives.
-- The settings page also contacts that provider to test the connection and list its models.
+- The settings page also contacts that provider to test the connection and list its models. With Ollama, the test also has the model translate 2 fixed sample sentences.
 - Nothing is sent to the developer. Lambë has no server, no analytics, no ads, no tracking and no telemetry.
 - No remote code: every script ships in the extension package.
 
@@ -75,7 +75,7 @@ Lambë stocke, dans l'espace de stockage de l'extension de votre navigateur (`ch
 ### Destination des données
 
 - Le fournisseur que vous avez configuré, et aucun autre. Par défaut, c'est Ollama sur votre propre ordinateur (`http://localhost:11434`) : le texte ne quitte pas votre machine. Si vous indiquez un serveur distant compatible OpenAI, ses propres règles de confidentialité s'appliquent à ce qu'il reçoit.
-- La page des réglages contacte aussi ce fournisseur pour tester la connexion et lister ses modèles.
+- La page des réglages contacte aussi ce fournisseur pour tester la connexion et lister ses modèles. Avec Ollama, le test fait aussi traduire au modèle 2 phrases d'exemple fixes.
 - Rien n'est envoyé au développeur. Lambë n'a ni serveur, ni statistiques d'usage, ni publicité, ni pistage, ni télémétrie.
 - Aucun code distant : tous les scripts sont livrés dans le paquet de l'extension.
 
