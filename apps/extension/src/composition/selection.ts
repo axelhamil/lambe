@@ -26,6 +26,7 @@ import {
   type SelectionCard,
   type SelectionCardDeps,
 } from "../selection/selection-card";
+import { rememberHiddenFields } from "../selection/sensitive-field";
 import { readTyped } from "../selection/typed-text";
 import type { SettingsStore } from "../settings/settings-store";
 
@@ -98,6 +99,8 @@ export function selectionTranslator(
   ctx: ContentScriptContext,
   deps: SelectionDeps,
 ): (sent?: string) => Promise<void> {
+  rememberHiddenFields(ctx.signal);
+
   const translator = new PortBatchTranslator(connectWorker);
   let card: SelectionCard | undefined;
   let current: SelectionTranslation | undefined;

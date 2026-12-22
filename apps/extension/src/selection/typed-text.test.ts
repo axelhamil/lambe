@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readSelection } from "./selected-text";
+import { rememberHiddenFields } from "./sensitive-field";
 import { readTyped } from "./typed-text";
 
 const show = (html: string): HTMLElement => {
@@ -77,11 +78,52 @@ describe("reading and writing a whole field", () => {
     "name=cardNumber",
     "id=cvc",
     "aria-label='Mot de passe'",
+    "name=securityCode",
+    "name=pass",
+    "id=user_pass",
+    "name=csc",
+    "placeholder='Code de sécurité'",
   ])("a_secret_is_never_read: %s", (attributes) => {
     show(`<input ${attributes} value="4242 4242">`);
 
     expect(readTyped()).toBeUndefined();
     expect(readSelection()).toEqual({ kind: "private" });
+  });
+
+  test("a_field_with_a_telling_label_only_is_never_read", () => {
+    show("<label>Cryptogramme <input value='4242'></label>");
+    document.querySelector("input")?.focus();
+
+    expect(readTyped()).toBeUndefined();
+  });
+
+  test("a_password_the_site_shows_is_still_a_password", () => {
+    const listening = new AbortController();
+
+    rememberHiddenFields(listening.signal);
+    const field = show("<input type=password name=field1 value='hunter22 hunter22'>");
+    field.setAttribute("type", "text");
+
+    expect(readTyped()).toBeUndefined();
+    listening.abort();
+  });
+
+  test.each([
+    "name=passage",
+    "id=compass-notes",
+    "aria-label='Texte de la carte de visite'",
+    "placeholder='Never write your password here'",
+  ])("an_ordinary_comment_is_read: %s", (attributes) => {
+    area(attributes);
+
+    expect(readTyped()?.text).toBe("Merci beaucoup");
+  });
+
+  test("a_label_around_a_comment_is_read_without_the_comment", () => {
+    show("<label>Comment <textarea>My password is lost</textarea></label>");
+    document.querySelector("textarea")?.focus();
+
+    expect(readTyped()?.text).toBe("My password is lost");
   });
 
   test.each(["type=email", "type=url", "type=tel", "type=number"])(
