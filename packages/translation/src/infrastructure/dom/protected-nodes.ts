@@ -1,5 +1,6 @@
 import { isAnchoredPath, isDottedPath, isUrl } from "../../domain/plain-text/address-text";
 import { isFieldMirror, isInFieldMirror } from "./field-mirror";
+import { flatClosest } from "./flat-tree";
 
 const EXCLUDED_TAGS = new Set([
   "script",
@@ -106,7 +107,7 @@ export function isExcluded(el: Element): boolean {
 }
 
 export function isInsideExcluded(el: Element): boolean {
-  return el.closest(EXCLUDED_SELECTOR) !== null || isInFieldMirror(el);
+  return flatClosest(el, EXCLUDED_SELECTOR) !== null || isInFieldMirror(el);
 }
 
 export function isProtectedInline(el: Element): boolean {

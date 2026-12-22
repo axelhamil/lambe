@@ -1,5 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
+import { closestAround } from "./flat-tree";
 
 const WHOLE_PAGE_SELECTOR = "html, body, body > div, main, [role=main]";
 
@@ -15,7 +16,7 @@ export function languageOf(element: Element): Option<LanguageCode> {
 function declaringElement(texts: Text[]): Element | undefined {
   const [first, ...others] = texts
     .filter((text) => LETTER.test(text.data))
-    .map((text) => text.parentElement?.closest("[lang]"));
+    .map((text) => closestAround(text, "[lang]"));
 
   return first && others.every((element) => element === first) ? first : undefined;
 }

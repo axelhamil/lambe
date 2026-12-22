@@ -6,11 +6,14 @@ import {
   type BlockReader,
   hasLetters,
   holdsBlocks,
+  isReadAlone,
   type ReadBlock,
   type ReadStep,
   textsUnder,
 } from "./block-reader";
 import { ChangePace } from "./change-pace";
+import { flatParent, innerSlots } from "./flat-tree";
+import { boundariesIn } from "./shadow-content";
 import { watchTarget } from "./watch-target";
 
 export interface ProximityEntry {
@@ -123,7 +126,7 @@ function replacedWhole(records: MutationRecord[]): Set<Node> {
 }
 
 function isInside(roots: ReadonlySet<Element>, element: Element | null): boolean {
-  for (let el = element; el; el = el.parentElement) if (roots.has(el)) return true;
+  for (let el = element; el; el = flatParent(el)) if (roots.has(el)) return true;
 
   return false;
 }
@@ -167,7 +170,13 @@ export class BlockWatcher {
 
   public start(initial: ReadBlock[]): void {
     this.mutations.observe(this.deps.root, MUTATION_OPTIONS);
+    this.observeOpened();
     this.track(initial.map((read) => ({ read, target: watchTarget(read) })));
+  }
+
+  private observeOpened(): void {
+    for (const root of this.deps.reader.takeOpened())
+      this.mutations.observe(root, MUTATION_OPTIONS);
   }
 
   public stop(): void {
@@ -229,7 +238,7 @@ export class BlockWatcher {
     const owner = this.deps.reader.ownerOf(node);
 
     if (!owner) {
-      if (hasLetters(node.data)) this.touch(node.parentNode, false);
+      if (hasLetters(node.data)) this.touch(flatParent(node) ?? node.parentNode, false);
 
       return;
     }
@@ -237,18 +246,25 @@ export class BlockWatcher {
     if (!this.deps.isRewritten(owner, node)) return;
 
     this.rewritten.set(owner.value, owner);
-    this.touch(node.parentNode, true);
+    this.touch(flatParent(node) ?? node.parentNode, true);
   }
 
   private noteChildren(record: MutationRecord, wholeContent: boolean): void {
     for (const node of record.removedNodes) this.noteRemoved(node, record.target);
 
     for (const node of record.addedNodes) {
-      if (!(node instanceof Element && holdsBlocks(node))) {
-        if (hasLetters(node.textContent ?? "")) this.touch(record.target, false);
-      } else if (wholeContent) this.touch(record.target, false, node);
+      if (!(node instanceof Element && isReadAlone(node))) this.noteInline(node, record.target);
+      else if (wholeContent) this.touch(record.target, false, node);
       else this.addedRoots.add(node);
     }
+  }
+
+  private noteInline(node: Node, target: Node): void {
+    const parent = flatParent(node) ?? target;
+
+    if (hasLetters(node.textContent ?? "")) this.touch(parent, false);
+
+    for (const boundary of boundariesIn(node)) this.touch(parent, false, boundary);
   }
 
   private noteRemoved(node: Node, from: Node): void {
@@ -261,6 +277,8 @@ export class BlockWatcher {
 
       this.rewritten.set(owner.value, owner);
       this.touch(from, true);
+
+      for (const slot of innerSlots(from)) this.touch(slot, true);
     }
   }
 
@@ -311,7 +329,7 @@ export class BlockWatcher {
     this.addedRoots.clear();
 
     return new Set(
-      [...added].filter((root) => root.isConnected && !isInside(added, root.parentElement)),
+      [...added].filter((root) => root.isConnected && !isInside(added, flatParent(root))),
     );
   }
 
@@ -402,6 +420,7 @@ export class BlockWatcher {
       if (now() >= deadline) break;
     }
 
+    this.observeOpened();
     this.announce(found);
 
     if (this.jobs.length > 0) this.requestRead();

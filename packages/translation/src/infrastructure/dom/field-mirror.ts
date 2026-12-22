@@ -1,3 +1,5 @@
+import { flatClosest, flatParent } from "./flat-tree";
+
 const HIDDEN_COPY_SELECTOR = '[aria-hidden="true"]';
 
 const TYPED_FIELD_SELECTOR =
@@ -54,12 +56,13 @@ export function isFieldMirror(el: Element): boolean {
 }
 
 export function isInFieldMirror(el: Element): boolean {
-  for (
-    let hidden = el.closest(HIDDEN_COPY_SELECTOR);
-    hidden;
-    hidden = hidden.parentElement?.closest(HIDDEN_COPY_SELECTOR) ?? null
-  )
-    if (isFieldMirror(hidden)) return true;
+  const hidden = flatClosest(el, HIDDEN_COPY_SELECTOR);
 
-  return false;
+  if (!hidden) return false;
+
+  if (isFieldMirror(hidden)) return true;
+
+  const around = flatParent(hidden);
+
+  return around !== null && isInFieldMirror(around);
 }
