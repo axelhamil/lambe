@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { Option } from "@lambe/kernel/option";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import type { CaptionStyle } from "../settings/caption-style";
@@ -48,13 +49,15 @@ const mountOpen = () => {
   const onToggle = mock((_open: boolean) => {});
   const onNudge = mock((_direction: Direction) => {});
   const onHome = mock(() => {});
-  const events = { onChange, onToggle, onNudge, onHome };
+  const onStartAlways = mock((_on: boolean) => {});
+  const onStartChannel = mock((_on: boolean) => {});
+  const events = { onChange, onToggle, onNudge, onHome, onStartAlways, onStartChannel };
   const panel = mountCaptionPanel(document, events, fakeUiText);
 
   panel.render({ size: "large", background: "none" });
   panel.toggle(element(YOUTUBE_SELECTORS.subtitlesButton));
 
-  return { panel, onChange, onToggle, onNudge, onHome };
+  return { panel, onChange, onToggle, onNudge, onHome, onStartAlways, onStartChannel };
 };
 
 beforeEach(() => {
@@ -150,6 +153,34 @@ describe("caption panel", () => {
     reset.click();
 
     expect(onHome).toHaveBeenCalledTimes(1);
+
+    panel.destroy();
+  });
+
+  test("the_automatic_start_is_chosen_for_every_video_or_for_a_known_channel", () => {
+    const { panel, onStartAlways, onStartChannel } = mountOpen();
+    const box = (label: string): HTMLInputElement | undefined =>
+      steps().find((step) => step.getAttribute("aria-label") === label);
+    const channel = box("<youtube.start.channel>");
+    const always = box("<youtube.start.always>");
+
+    panel.renderStart({ always: false, channel: Option.none() });
+
+    expect(channel?.parentElement?.hidden).toBe(true);
+
+    panel.renderStart({ always: false, channel: Option.some(true) });
+
+    expect([channel?.parentElement?.hidden, channel?.checked, always?.checked]).toEqual([
+      false,
+      true,
+      false,
+    ]);
+
+    channel?.click();
+    always?.click();
+
+    expect(onStartChannel.mock.calls).toEqual([[false]]);
+    expect(onStartAlways.mock.calls).toEqual([[true]]);
 
     panel.destroy();
   });

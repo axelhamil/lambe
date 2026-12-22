@@ -5,6 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { SwitchField } from "../switch-field";
 import { useGrantedOrigins } from "../use-granted-origins";
 import { useSettings } from "../use-settings";
+import { CaptionStartCards } from "./caption-start-cards";
 import { CaptionStyleCard } from "./caption-style-card";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
 import { SentenceKeysCard } from "./sentence-keys-card";
@@ -37,8 +38,13 @@ export function YoutubeSection() {
           </SwitchField>
         </CardContent>
       </Card>
-      {state.on && <CaptionStyleCard />}
-      {state.on && <SentenceKeysCard />}
+      {state.on && (
+        <>
+          <CaptionStartCards />
+          <CaptionStyleCard />
+          <SentenceKeysCard />
+        </>
+      )}
     </>
   );
 }

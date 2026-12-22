@@ -34,7 +34,7 @@ import { CaptionShortener, type ShownSentence } from "./caption-shortener";
 import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
-import type { CaptionSurface } from "./ports/caption-surface";
+import type { CaptionSurface, CaptionSurfaceListener } from "./ports/caption-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 import { RequestPump, type RequestScope, settle } from "./request-pump";
 import { ViewStateSource } from "./view-state";
@@ -117,6 +117,7 @@ export class CaptionTranslationService extends ViewStateSource {
   private session: Session | undefined;
   private sessions = 0;
   private active = false;
+  private automatic = false;
   private leadPending = false;
   private wait: ReturnType<typeof setTimeout> | undefined;
   private failures = 0;
@@ -154,25 +155,46 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   public attach(): () => void {
-    return this.deps.surface.watch({
+    return this.deps.surface.watch(this.listener());
+  }
+
+  public listener(): CaptionSurfaceListener {
+    return {
       onTrack: (track) => this.receiveTrack(track),
       onTrackFailure: (failure) => this.retryTrack(failure),
       onAd: (showing) => this.followAd(showing),
       onPlayhead: (ms, seeked) => this.followPlayhead(ms, seeked),
       onNavigate: (videoId) => this.navigate(videoId),
       onCaptionsOff: () => this.turnOff(false),
-    });
+    };
   }
 
   public async toggle(): Promise<void> {
     if (this.active) return this.turnOff(true);
 
     this.active = true;
+    this.automatic = false;
     this.begin(this.deps.surface.videoId(), this.deps.surface.loadCaptions());
+  }
+
+  public start(): boolean {
+    if (this.active || !this.deps.surface.loadCaptions()) return false;
+
+    this.active = true;
+    this.automatic = true;
+    this.begin(this.deps.surface.videoId(), true);
+
+    return true;
+  }
+
+  public stop(): void {
+    this.turnOff(true);
   }
 
   public retry(): void {
     if (!this.active || this.views.current().kind !== "error") return;
+
+    this.automatic = false;
 
     const track = this.session?.track;
 
@@ -204,10 +226,6 @@ export class CaptionTranslationService extends ViewStateSource {
     const track = this.session?.track;
 
     if (track !== undefined) this.startSession(track);
-  }
-
-  public dispose(): void {
-    this.turnOff(true);
   }
 
   public async whenIdle(): Promise<void> {
@@ -324,6 +342,12 @@ export class CaptionTranslationService extends ViewStateSource {
 
   private giveUp(error: CaptionError | CaptionLoadError = noCaptions()): void {
     if (!this.active || this.session !== undefined) return;
+
+    if (this.automatic && error.code === "NO_CAPTIONS") {
+      this.stop();
+
+      return;
+    }
 
     this.stopWaiting();
     this.deps.surface.hideNative(false);

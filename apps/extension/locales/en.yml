@@ -44,7 +44,7 @@ youtube:
   button: "Translated captions (Lambë)"
   buttonOn: "Hide the translated captions (Lambë)"
   translating: "Translating the captions…"
-  style: "Caption style"
+  style: "Caption settings"
   size:
     label: "Text size"
     small: "Small"
@@ -70,6 +70,10 @@ youtube:
     previous: "Previous"
     replay: "Replay"
     next: "Next"
+  start:
+    label: "Start on its own"
+    channel: "This channel"
+    always: "Always"
 
 menu:
   label: "Lambë menu"
@@ -272,6 +276,18 @@ options:
     styleSaved: "Caption style saved."
     sentenceTitle: "Move by sentence"
     sentenceHint: "In the player, while the translated captions are on. The video keeps playing, or stays paused."
+    alwaysLabel: "Start the translated captions on their own"
+    alwaysHint: "On every video with captions in another language than yours. Turn them off on a video and they stay off for that video."
+    alwaysTip: "Default: off. Videos already in your language, videos without captions and ads never start it."
+    alwaysOn: "The translated captions now start on their own."
+    alwaysOff: "The translated captions no longer start on every video."
+    channelsTitle: "Channels that start on their own"
+    channelsHint: "Their videos start with the translated captions, even when the switch above is off."
+    channelsEmpty: "No channel yet"
+    channelsEmptyHint: "On a video, right click the Lambë button in the player, then choose This channel."
+    channelRemove: "Remove $1"
+    channelRemoveTip: "Its videos no longer start on their own."
+    channelRemoved: "$1 removed."
 
 onboarding:
   title: "Before Lambë translates anything"

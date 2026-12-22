@@ -1,3 +1,4 @@
+import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
 import { installTimedtextHook } from "@lambe/translation/infrastructure/youtube/timedtext-hook";
 import { createTimedtextRelay } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
 import { defineContentScript } from "wxt/utils/define-content-script";
@@ -8,5 +9,6 @@ export default defineContentScript({
   world: "MAIN",
   main() {
     installTimedtextHook(window, createTimedtextRelay(document).publish);
+    answerVideoQuestions(document);
   },
 });
