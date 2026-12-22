@@ -20,6 +20,7 @@ const sentences: CaptionSentence[] = spans.map(([startMs, endMs], index) => ({
   endMs,
   text: `sentence ${index}`,
   sound: false,
+  cues: [],
 }));
 
 const line = (startMs: number, endMs: number, text: string): CaptionLine => ({

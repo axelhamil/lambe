@@ -5,6 +5,7 @@ import { BatchTranslationService } from "../src/application/batch-translation.se
 import { CaptionTranslationService } from "../src/application/caption-translation.service";
 import { ProviderCheckService } from "../src/application/provider-check.service";
 import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
+import { captionLines } from "../src/domain/caption/caption-layout";
 import { type CaptionQuality, measureCaptions } from "../src/domain/caption/caption-quality";
 import type { CaptionLine } from "../src/domain/caption/caption-timeline";
 import type { CaptionTrack } from "../src/domain/caption/caption-track";
@@ -61,13 +62,19 @@ function percent(part: number, total: number): string {
   return `${Math.round((part * 100) / total)} %`;
 }
 
-function rowOf(name: string, quality: CaptionQuality): Record<string, string | number> {
-  const { captions, sentences, readingSpeed, wrapping, durations, shortGaps } = quality;
+function cutsOf({ sentences }: CaptionQuality): string {
+  return sentences.map(({ cut, total }) => `${cut}/${total}`).unwrapOr("n/a");
+}
+
+function rowOf({ name, track }: NamedTrack, lines: CaptionLine[]): Record<string, string | number> {
+  const quality = measureCaptions(lines);
+  const { captions, readingSpeed, wrapping, durations, shortGaps } = quality;
 
   return {
     track: name,
     captions,
-    "cut sentences": sentences.map(({ cut, total }) => `${cut}/${total}`).unwrapOr("n/a"),
+    "translated in pieces": cutsOf(measureCaptions(segmentSentences(track))),
+    "cut sentences": cutsOf(quality),
     "median cps": readingSpeed.median.toFixed(1),
     "over 17 cps": percent(readingSpeed.aboveLimit, captions),
     "42 char lines": wrapping.total,
@@ -192,13 +199,13 @@ async function reportModel(model: string, tracks: NamedTrack[]): Promise<void> {
 
   const rows = [];
 
-  for (const { name, track } of tracks) {
-    const { lines, firstLineMs } = await translate(model, track);
+  for (const named of tracks) {
+    const { lines, firstLineMs } = await translate(model, named.track);
 
     rows.push({
-      ...rowOf(name, measureCaptions(lines)),
+      ...rowOf(named, lines),
       "first line": `${Math.round(firstLineMs)} ms`,
-      "left in source": lines.filter((line) => !line.translated).length - soundCount(track),
+      "left in source": lines.filter((line) => !line.translated).length - soundCount(named.track),
     });
   }
 
@@ -209,9 +216,9 @@ async function reportModel(model: string, tracks: NamedTrack[]): Promise<void> {
 const { values } = parseArgs({ options: { model: { type: "string" } } });
 const tracks = await Promise.all(TRACKS.map(loadTrack));
 
-console.log("Source text, as the extension shows it today");
+console.log("Source text, as the extension shows it before the translation");
 console.table(
-  tracks.map(({ name, track }) => rowOf(name, measureCaptions(segmentSentences(track)))),
+  tracks.map((named) => rowOf(named, captionLines(segmentSentences(named.track), new Map()))),
 );
 
 if (values.model === undefined)

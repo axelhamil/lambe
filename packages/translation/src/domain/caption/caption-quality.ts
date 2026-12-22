@@ -1,4 +1,5 @@
 import { Option } from "@lambe/kernel/option";
+import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "./caption-marks";
 import type { TimedText } from "./caption-track";
 
 export interface SentenceCuts {
@@ -26,10 +27,6 @@ const MIN_DURATION_MS = (5 / 6) * 1000;
 const MAX_DURATION_MS = 7000;
 
 const MIN_GAP_MS = 500;
-
-const TERMINAL_MARK = /[.?!…]["'”’»)\]]*$/;
-
-const SOUND_CAPTION = /^(\[[^\]]*\]|\([^)]*\))$/;
 
 function wordsOf(text: string): string[] {
   return text.split(/\s+/).filter((word) => word !== "");
@@ -60,7 +57,7 @@ function sentenceCuts(captions: TimedText[]): Option<SentenceCuts> {
     for (const word of wordsOf(text)) {
       openedAt ??= caption;
 
-      if (!TERMINAL_MARK.test(word)) continue;
+      if (!CLOSED_TERMINAL_MARK.test(word)) continue;
 
       punctuated = true;
       close(caption);

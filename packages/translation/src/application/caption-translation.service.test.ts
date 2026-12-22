@@ -596,6 +596,46 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "[Applause]"]);
   });
 
+  test("sentence_over_several_cues_is_sent_once_and_shown_over_their_times", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts, flags } = setup({ translate: controlled.translate });
+    const track: CaptionTrack = {
+      ...manualTrack(0),
+      units: [
+        { text: "There are three themes", startMs: 0, endMs: 2000 },
+        { text: "running through the talk.", startMs: 2000, endMs: 4000 },
+        { text: "They matter a lot. They last.", startMs: 4000, endMs: 7000 },
+      ],
+    };
+    load(track);
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const pending = texts();
+    controlled.autoFinish();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await service.whenIdle();
+    const translated = texts();
+    const calls = controlled.calls.length;
+    await service.toggle();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(segmentsOf(controlled.call(0))).toEqual([
+      "There are three themes running through the talk.",
+    ]);
+    expect(pending).toEqual(track.units.map((unit) => unit.text));
+    expect(translated).toEqual([
+      "fr There are three themes",
+      "running through the talk.",
+      "fr They matter a lot. They last.",
+    ]);
+    expect(flags()).toEqual([true, true, true]);
+    expect(texts()).toEqual(translated);
+    expect(controlled.calls.length).toBe(calls);
+  });
+
   test("toggle_off_restores_native_captions_and_cc_state", async () => {
     const controlled = controlledTranslator();
     const { service, surface, load, texts } = setup({ translate: controlled.translate });
