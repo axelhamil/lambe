@@ -15,10 +15,6 @@
   }
 }
 
-:host([data-video-fullscreen]) :is(.dot, .menu, .note) {
-  display: none;
-}
-
 .dot {
   --lambe-dot-inset: calc(
     var(--lambe-dot-edge) -
@@ -81,4 +77,8 @@
 .dot:active:not(.dragging) .face {
   opacity: 1;
   transform: scale(var(--lambe-dot-press));
+}
+
+:host([data-video-fullscreen]) .dot {
+  display: none;
 }

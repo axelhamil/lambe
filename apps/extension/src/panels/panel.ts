@@ -11,6 +11,10 @@ export const PAGE_HOST_CSS = `:host {
   position: fixed !important;
   inset: 0 auto auto 0 !important;
   z-index: 2147483646 !important;
+}
+
+:host([data-video-fullscreen]) {
+  display: none !important;
 }`;
 
 export function createPanel(host: HTMLElement, hostCss: string): Panel {

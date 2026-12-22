@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ViewState } from "@lambe/translation/application/view-state";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
-import { mountPageControl } from "./page-control";
+import { installPanels, removePanels, settled } from "../panels/testing/install-panels";
+import { mountPageControl, type PageControl } from "./page-control";
 
 const SITE = "https://news.example";
 
@@ -10,6 +11,8 @@ const failure = (code: "PROVIDER_UNREACHABLE" | "PROVIDER_MODEL_MISSING"): ViewS
   kind: "error",
   error: providerError(code, "Failed.", { baseUrl: "http://localhost:11434" }),
 });
+
+let mountedControl: PageControl | undefined;
 
 function setup() {
   const host = document.createElement("div");
@@ -40,52 +43,62 @@ function setup() {
     groundAt: () => ({ color: "white", dark: false }),
     text: fakeUiText,
   };
-  const control = mountPageControl(shadow, deps);
-  control.show(true);
+  const mounted = mountPageControl(shadow, deps);
+
+  mountedControl = mounted;
+  mounted.show(true);
 
   const button = shadow.querySelector("button");
-  const note = shadow.querySelector<HTMLElement>(".note");
 
-  if (button === null || note === null) throw new Error("The control did not mount.");
+  if (button === null) throw new Error("The control did not mount.");
 
+  const find = (selector: string): HTMLElement[] =>
+    [...document.querySelectorAll("lambe-note, lambe-menu")].flatMap((panel) => [
+      ...(panel.shadowRoot?.querySelectorAll<HTMLElement>(selector) ?? []),
+    ]);
   const click = (): void => {
     button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
   };
-  const labels = (): (string | null)[] =>
-    [...note.querySelectorAll("button")].map(({ textContent }) => textContent);
+  const labels = (): (string | null)[] => find("button").map(({ textContent }) => textContent);
   const press = (label: string): void =>
-    [...shadow.querySelectorAll("button")].find((found) => found.textContent === label)?.click();
+    find("button, [role=menuitem]")
+      .find((found) => found.textContent === label)
+      ?.click();
+  const noted = (): string | null | undefined =>
+    find("[data-slot=alert-description] p")[0]?.textContent;
   const openMenu = (): void => {
     button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   };
 
-  return { control, deps, button, note, click, labels, press, openMenu, shadow };
+  return { control: mounted, deps, button, find, noted, click, labels, press, openMenu, shadow };
 }
 
+beforeEach(installPanels);
+
 afterEach(() => {
+  mountedControl?.destroy();
+  removePanels();
   document.body.replaceChildren();
 });
 
 describe("page control", () => {
   test("a_click_on_a_failed_page_shows_the_remedy_instead_of_toggling", () => {
-    const { control, deps, note, click, labels, press } = setup();
+    const { control, deps, find, noted, click, labels, press } = setup();
 
     control.render(failure("PROVIDER_UNREACHABLE"), false);
-    const quiet = note.hidden;
+    const quiet = noted() === undefined;
     click();
 
     expect(quiet).toBe(true);
-    expect(note.hidden).toBe(false);
-    expect(note.querySelector("[role=alert]")?.textContent).toBe(
-      "No model server at http://localhost:11434.",
-    );
+    expect(noted()).toBeDefined();
+    expect(find("[role=alert]")[0]?.textContent).toBe("No model server at http://localhost:11434.");
     expect(labels()).toEqual(["<failure.retry>", ""]);
     expect(deps.onToggle).not.toHaveBeenCalled();
 
     press("<failure.retry>");
 
     expect(deps.actions.retry).toHaveBeenCalledTimes(1);
-    expect(note.hidden).toBe(true);
+    expect(noted()).toBeUndefined();
   });
 
   test("a_missing_model_offers_the_settings_first_then_a_retry", () => {
@@ -102,24 +115,26 @@ describe("page control", () => {
   });
 
   test("a_failure_the_user_asked_for_shows_its_remedy_until_the_page_translates_again", () => {
-    const { control, note } = setup();
+    const { control, noted } = setup();
 
     control.render({ kind: "translating" }, true);
     control.render(failure("PROVIDER_UNREACHABLE"), true);
-    const shown = !note.hidden;
+    const shown = noted() !== undefined;
     control.render({ kind: "translating" }, true);
 
     expect(shown).toBe(true);
-    expect(note.hidden).toBe(true);
+    expect(noted()).toBeUndefined();
   });
 
-  test("a_page_with_missing_passages_says_so_and_can_retry_them_from_the_note_or_the_menu", () => {
-    const { control, deps, note, press, openMenu } = setup();
+  test("a_page_with_missing_passages_says_so_and_can_retry_them_from_the_note_or_the_menu", async () => {
+    const { control, deps, find, press, openMenu } = setup();
 
     control.render({ kind: "translating" }, true);
     control.render({ kind: "translated", untranslated: 2 }, true);
 
-    expect(note.querySelector("[role=status]")?.textContent).toBe("<note.untranslated 2>");
+    await settled();
+
+    expect(find("[role=status]")[0]?.textContent).toBe("<note.untranslated 2>");
 
     press("<failure.retry>");
     openMenu();
@@ -129,15 +144,15 @@ describe("page control", () => {
   });
 
   test("the_shortcut_reminder_shows_once_the_dot_is_hidden", () => {
-    const { control, note } = setup();
+    const { control, noted } = setup();
 
     control.show(false);
     control.remindShortcut("Alt+L");
-    const withKey = note.querySelector("p")?.textContent;
+    const withKey = noted();
     control.remindShortcut("");
 
     expect(withKey).toBe("<note.hidden Alt+L>");
-    expect(note.querySelector("p")?.textContent).toBe("<note.hiddenWithoutShortcut>");
+    expect(noted()).toBe("<note.hiddenWithoutShortcut>");
   });
 
   test("the_control_hides_only_while_a_video_is_fullscreen", () => {
@@ -157,16 +172,16 @@ describe("page control", () => {
   });
 
   test("escape_closes_the_note_and_gives_the_focus_back", () => {
-    const { control, button, note, click, shadow } = setup();
+    const { button, control, find, noted, click, shadow } = setup();
 
     control.render(failure("PROVIDER_UNREACHABLE"), false);
     click();
-    note.querySelector("button")?.focus();
-    shadow.activeElement?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    find("button")[0]?.focus();
+    find("button")[0]?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }),
     );
 
-    expect(note.hidden).toBe(true);
-    expect(shadow.activeElement).toBe(button);
+    expect(noted()).toBeUndefined();
+    expect(shadow.activeElement === button).toBe(true);
   });
 });

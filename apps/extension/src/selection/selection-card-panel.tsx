@@ -1,6 +1,6 @@
 import { CircleAlertIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { NoteAction } from "../dot/dot-note";
+import type { NoteAction } from "../dot/note";
 import { failureNote } from "../dot/note-content";
 import type { UiText } from "../i18n/ui-text";
 import { Announcement } from "../panels/announcement";

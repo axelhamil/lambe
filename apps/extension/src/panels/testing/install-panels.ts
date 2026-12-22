@@ -2,7 +2,7 @@ import { createPanelKit } from "../create-panel-kit";
 
 const ACT_ENVIRONMENT = "IS_REACT_ACT_ENVIRONMENT";
 
-const RENDER_MS = 10;
+const RENDER_MS = 70;
 
 let actEnvironment: unknown;
 

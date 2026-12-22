@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { DotMenuPanel } from "../dot/dot-menu-panel";
+import { DotNotePanel } from "../dot/dot-note-panel";
 import { SelectionCardPanel } from "../selection/selection-card-panel";
+import { PortalContainerProvider } from "../ui/portal-container";
 import type { PanelKit, PanelView } from "./panel-kit";
 
 interface Mounted {
@@ -12,6 +15,10 @@ interface Mounted {
 
 function contentOf(view: PanelView): ReactNode {
   switch (view.panel) {
+    case "dot-menu":
+      return <DotMenuPanel {...view.props} />;
+    case "dot-note":
+      return <DotNotePanel {...view.props} />;
     case "selection-card":
       return <SelectionCardPanel key={view.props.opening} {...view.props} />;
   }
@@ -33,7 +40,10 @@ export function createPanelKit(css: string): PanelKit {
 
     return {
       frame,
-      draw: (content) => flushSync(() => root.render(content)),
+      draw: (content) =>
+        flushSync(() =>
+          root.render(<PortalContainerProvider value={frame}>{content}</PortalContainerProvider>),
+        ),
       unmount() {
         root.unmount();
         frame.remove();

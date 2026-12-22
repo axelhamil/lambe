@@ -1,12 +1,14 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { menuActions } from "../composition/menu-actions";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
+import { installPanels, removePanels, settled } from "../panels/testing/install-panels";
 import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { type MenuActions, type MenuState, mountDotMenu } from "./dot-menu";
-import { mountDot } from "./dot-view";
+import { type DotMenu, mountDotMenu } from "./dot-menu";
+import { type Dot, mountDot } from "./dot-view";
+import type { MenuActions, MenuState } from "./menu-state";
 
 const SITE = "https://news.example";
 
@@ -32,14 +34,25 @@ function fakeActions(): MenuActions {
   };
 }
 
+let mountedMenu: DotMenu | undefined;
+
 function setup(actions: MenuActions = fakeActions()) {
   const host = document.createElement("div");
 
   document.body.append(host);
 
   const shadow = host.attachShadow({ mode: "open" });
-  const menu = mountDotMenu(shadow, actions, fakeUiText);
-  const dot = mountDot(
+  const groundAt = () => ({ color: "white", dark: false });
+  const menu: DotMenu = mountDotMenu({
+    actions,
+    text: fakeUiText,
+    groundAt,
+    focusDot: () => dot.focus(),
+  });
+
+  mountedMenu = menu;
+
+  const dot: Dot = mountDot(
     shadow,
     {
       onReach: () => {},
@@ -50,7 +63,7 @@ function setup(actions: MenuActions = fakeActions()) {
       onPlace: () => {},
     },
     fakeUiText,
-    () => ({ color: "white", dark: false }),
+    groundAt,
   );
   const button = shadow.querySelector<HTMLButtonElement>("button.dot");
 
@@ -61,20 +74,19 @@ function setup(actions: MenuActions = fakeActions()) {
   return { shadow, menu, button, actions };
 }
 
-function menuOf(shadow: ShadowRoot): HTMLElement {
-  const menu = shadow.querySelector<HTMLElement>("[role=menu]");
+const menuRoot = (): ShadowRoot | null | undefined =>
+  document.querySelector("lambe-menu")?.shadowRoot;
 
-  if (menu === null) throw new Error("The menu did not mount.");
+const items = (): HTMLElement[] => [
+  ...(menuRoot()?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? []),
+];
 
-  return menu;
-}
+const focused = (): Element | null => menuRoot()?.activeElement ?? null;
 
-function items(shadow: ShadowRoot): HTMLButtonElement[] {
-  return [...menuOf(shadow).querySelectorAll<HTMLButtonElement>("button")];
-}
+const focusedIndex = (): number => items().findIndex((item) => item.isSameNode(focused()));
 
-function item(shadow: ShadowRoot, label: string): HTMLButtonElement {
-  const found = items(shadow).find((candidate) => candidate.textContent === label);
+function item(label: string): HTMLElement {
+  const found = items().find((candidate) => candidate.textContent === label);
 
   if (found === undefined) throw new Error(`No menu item ${label}.`);
 
@@ -90,12 +102,12 @@ function rightClick(target: HTMLElement): MouseEvent {
 }
 
 function key(target: Element | null, name: string): void {
-  target?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+  target?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: name, bubbles: true, composed: true, cancelable: true }),
+  );
 }
 
-const isOpen = (shadow: ShadowRoot): boolean => !menuOf(shadow).hidden;
-
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const isOpen = (): boolean => items().length > 0;
 
 const consented = (change: Partial<Settings> = {}): Settings => ({
   ...defaultSettings("en"),
@@ -121,13 +133,17 @@ function wired() {
   return { storage, translateWith, sendToWorker, ...setup(actions) };
 }
 
+beforeEach(installPanels);
+
 afterEach(() => {
+  mountedMenu?.destroy();
+  removePanels();
   document.body.replaceChildren();
 });
 
 describe("dot menu", () => {
   test("right_click_opens_the_menu_without_the_page_context_menu", () => {
-    const { shadow, button } = setup();
+    const { button } = setup();
     const pageListener = mock(() => {});
 
     document.addEventListener("contextmenu", pageListener);
@@ -138,71 +154,72 @@ describe("dot menu", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(pageListener).not.toHaveBeenCalled();
-    expect(isOpen(shadow)).toBe(true);
-    expect(shadow.activeElement).toBe(items(shadow)[0] ?? null);
+    expect(isOpen()).toBe(true);
+    expect(focusedIndex()).toBe(0);
   });
 
   test("escape_closes_and_returns_focus_to_the_dot", () => {
     const { shadow, button } = setup();
 
     rightClick(button);
-    key(shadow.activeElement, "Escape");
+    key(focused(), "Escape");
 
-    expect(isOpen(shadow)).toBe(false);
-    expect(shadow.activeElement).toBe(button);
+    expect(isOpen()).toBe(false);
+    expect(shadow.activeElement === button).toBe(true);
   });
 
-  test("arrow_keys_move_between_items", () => {
-    const { shadow, button } = setup();
+  test("arrow_keys_move_between_items", async () => {
+    const { button } = setup();
 
     rightClick(button);
 
-    const all = items(shadow);
+    key(focused(), "ArrowDown");
+    await settled();
 
-    key(shadow.activeElement, "ArrowDown");
+    expect(focusedIndex()).toBe(1);
 
-    expect(shadow.activeElement).toBe(all[1] ?? null);
+    key(focused(), "ArrowUp");
+    await settled();
+    key(focused(), "ArrowUp");
+    await settled();
 
-    key(shadow.activeElement, "ArrowUp");
-    key(shadow.activeElement, "ArrowUp");
-
-    expect(shadow.activeElement).toBe(all.at(-1) ?? null);
+    expect(focusedIndex()).toBe(items().length - 1);
   });
 
   test("outside_click_closes", () => {
-    const { shadow, button } = setup();
+    const { button } = setup();
 
     rightClick(button);
-    item(shadow, "<menu.settings>").dispatchEvent(
+    item("<menu.settings>").dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, composed: true }),
     );
 
-    expect(isOpen(shadow)).toBe(true);
+    expect(isOpen()).toBe(true);
 
     document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 
-    expect(isOpen(shadow)).toBe(false);
+    expect(isOpen()).toBe(false);
   });
 
   test("hide_on_site_saves_the_rule_and_closes", async () => {
-    const { shadow, button, storage } = wired();
+    const { button, storage } = wired();
 
     rightClick(button);
-    item(shadow, "<menu.hideOnSite>").click();
-    await flush();
+    item("<menu.hideOnSite>").click();
+    await settled();
 
     const { settings } = await new SettingsStore(storage.area, "en").load();
 
     expect(settings.sites).toEqual([{ origin: SITE, autoTranslate: false, hideBubble: true }]);
-    expect(isOpen(shadow)).toBe(false);
+    expect(isOpen()).toBe(false);
   });
 
   test("translate_to_uses_a_page_scoped_target", async () => {
-    const { shadow, button, storage, translateWith } = wired();
+    const { button, storage, translateWith } = wired();
 
     rightClick(button);
-    item(shadow, new Intl.DisplayNames(undefined, { type: "language" }).of("de") ?? "de").click();
-    await flush();
+    item(new Intl.DisplayNames(undefined, { type: "language" }).of("de") ?? "de").click();
+    await settled();
 
     const { settings } = await new SettingsStore(storage.area, "en").load();
 
@@ -212,10 +229,10 @@ describe("dot menu", () => {
   });
 
   test("auto_translate_asks_the_worker_to_open_the_sites_section", () => {
-    const { shadow, button, sendToWorker } = wired();
+    const { button, sendToWorker } = wired();
 
     rightClick(button);
-    item(shadow, "<menu.autoTranslateSite>").click();
+    item("<menu.autoTranslateSite>").click();
 
     expect(sendToWorker.mock.calls).toEqual([
       [{ type: "lambe/open-options", section: "sites", origin: SITE }],
@@ -223,25 +240,27 @@ describe("dot menu", () => {
   });
 
   test("menus_left_out_of_the_page_can_be_translated_from_the_menu", () => {
-    const { shadow, menu, actions } = setup();
+    const { menu, actions } = setup();
 
     menu.open(new DOMRect(), MENU_STATE);
-    const withoutThem = items(shadow).map(({ textContent }) => textContent);
+    const withoutThem = items().map(({ textContent }) => textContent);
     menu.open(new DOMRect(), { ...MENU_STATE, menusLeftOut: true });
-    item(shadow, "<menu.translateMenus>").click();
+    item("<menu.translateMenus>").click();
 
     expect(withoutThem).not.toContain("<menu.translateMenus>");
     expect(actions.translateMenus).toHaveBeenCalledTimes(1);
   });
 
   test("labels_come_from_the_catalog", () => {
-    const { shadow, button } = setup();
+    const { button } = setup();
 
     rightClick(button);
 
-    const labels = items(shadow).map((candidate) => candidate.textContent);
+    const labels = items().map((candidate) => candidate.textContent);
 
-    expect(menuOf(shadow).getAttribute("aria-label")).toBe("<menu.label>");
+    expect(menuRoot()?.querySelector("[role=menu]")?.getAttribute("aria-label")).toBe(
+      "<menu.label>",
+    );
     expect(labels).toContain("<menu.moreLanguages>");
     expect(labels).toContain("<menu.autoTranslateSite>");
     expect(labels).toContain("<menu.hideOnSite>");

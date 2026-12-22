@@ -30,7 +30,7 @@ function shadow(): ShadowRoot {
   return root;
 }
 
-const noteShown = (): boolean => shadow().querySelector<HTMLElement>(".note")?.hidden === false;
+const noteShown = (): boolean => document.querySelector("lambe-note") !== null;
 
 const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") };
 
@@ -144,9 +144,9 @@ describe("page content", () => {
 
     await click(shadow().querySelector("button"));
     const opened = noteShown();
-    const retry = [...shadow().querySelectorAll(".note button")].find(
-      ({ textContent }) => textContent === t("failure.retry"),
-    );
+    const retry = [
+      ...(document.querySelector("lambe-note")?.shadowRoot?.querySelectorAll("button") ?? []),
+    ].find(({ textContent }) => textContent === t("failure.retry"));
     await click(retry);
 
     expect({ quiet, opened, again: noteShown() }).toEqual({
