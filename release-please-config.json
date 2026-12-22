@@ -4,6 +4,7 @@
   "include-component-in-tag": false,
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
+  "prerelease": true,
   "initial-version": "0.1.0",
   "pull-request-title-pattern": "chore: release ${version}",
   "pull-request-header": "Merging this PR publishes the release below on GitHub, with the zip to install and how to install it.",
