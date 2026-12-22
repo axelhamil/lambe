@@ -1,7 +1,7 @@
 import type { UiText } from "../i18n/ui-text";
-import { createPanel, PAGE_HOST_CSS } from "../panels/panel";
+import { createPagePanel } from "../panels/panel";
 import type { NoteContent } from "./note";
-import type { GroundAt } from "./page-ground";
+import { type GroundAt, isDarkUnder } from "./page-ground";
 
 export interface DotNoteDeps {
   text: UiText;
@@ -23,11 +23,8 @@ export const BRIEF_MS = 8000;
 
 const NOTE_TAG = "lambe-note";
 
-const KEPT_FROM_PAGE = ["pointerdown", "click", "keydown"];
-
 export function mountDotNote({ text, groundAt, dot, dotHost }: DotNoteDeps): DotNote {
-  const host = document.createElement(NOTE_TAG);
-  const panel = createPanel(host, PAGE_HOST_CSS);
+  const { host, panel } = createPagePanel(NOTE_TAG);
   const listeners = new AbortController();
   const { signal } = listeners;
   let shown: NoteContent | undefined;
@@ -87,9 +84,6 @@ export function mountDotNote({ text, groundAt, dot, dotHost }: DotNoteDeps): Dot
   host.addEventListener("pointerleave", closeSoon);
   host.addEventListener("focusout", closeSoon);
 
-  for (const type of KEPT_FROM_PAGE)
-    host.addEventListener(type, (event) => event.stopPropagation());
-
   window.addEventListener(
     "keydown",
     (event) => {
@@ -109,10 +103,8 @@ export function mountDotNote({ text, groundAt, dot, dotHost }: DotNoteDeps): Dot
   return {
     host,
     open(content) {
-      const { x, y, width, height } = dot.anchor();
-
       shown = content;
-      dark = groundAt(x + width / 2, y + height / 2).dark;
+      dark = isDarkUnder(dot.anchor(), groundAt);
       document.documentElement.append(host);
       draw();
       closeSoon();

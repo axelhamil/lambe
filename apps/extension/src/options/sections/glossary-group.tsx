@@ -13,7 +13,7 @@ import { Button } from "../../ui/components/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
 import { RemoveButton } from "../remove-button";
-import { toastSaved } from "../saved-toast";
+import { toastSaved, useSavedChange } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
@@ -82,6 +82,7 @@ function GlossaryItem({ entry, uiLanguage, onRemove }: GlossaryItemProps) {
 
 export function GlossaryGroup() {
   const { loaded, update, uiLanguage } = useSettings();
+  const save = useSavedChange();
   const [draft, setDraft] = useState(EMPTY);
   const [invalid, setInvalid] = useState(false);
   const { glossary, target } = loaded.settings;
@@ -113,12 +114,9 @@ export function GlossaryGroup() {
     if (saved.isSuccess) setDraft({ ...EMPTY, site: draft.site });
   };
 
-  const remove = async (entry: GlossaryEntry): Promise<void> =>
-    toastSaved(
-      await update((current) => ({
-        ...current,
-        glossary: withoutTerm(current.glossary, entry),
-      })),
+  const remove = (entry: GlossaryEntry): void =>
+    save(
+      (current) => ({ ...current, glossary: withoutTerm(current.glossary, entry) }),
       t("options.translation.glossary.removed", entry.term),
     );
 
@@ -179,7 +177,7 @@ export function GlossaryGroup() {
               key={`${entry.site} ${entry.target} ${entry.term}`}
               entry={entry}
               uiLanguage={uiLanguage}
-              onRemove={() => void remove(entry)}
+              onRemove={() => remove(entry)}
             />
           ))}
         </ul>

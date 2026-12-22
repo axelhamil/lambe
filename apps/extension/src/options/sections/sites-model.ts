@@ -8,6 +8,7 @@ import {
   type Change,
   grantThenSave,
   type PermissionDeps,
+  patternsOf,
   saveThenRelease,
   type ToggleState,
   toggleState,
@@ -46,11 +47,6 @@ export function bubbleEverywhereState(settings: Settings, granted: string[]): To
   return toggleState(settings.bubbleEverywhere, granted, OPTIONAL_HOSTS);
 }
 
-const patternsOf = (origin: string): string[] =>
-  sitePatternOf(origin)
-    .map((pattern) => [pattern])
-    .unwrapOr([]);
-
 export function dotStaysOnListedSites(settings: Settings): boolean {
   return settings.sites.some((rule) => !rule.hideBubble);
 }
@@ -58,7 +54,8 @@ export function dotStaysOnListedSites(settings: Settings): boolean {
 export function siteRows(settings: Settings, granted: string[]): SiteRow[] {
   return settings.sites.map((rule) => ({
     rule,
-    permissionMissing: toggleState(true, granted, patternsOf(rule.origin)).permissionMissing,
+    permissionMissing: toggleState(true, granted, patternsOf(sitePatternOf(rule.origin)))
+      .permissionMissing,
   }));
 }
 
@@ -70,20 +67,20 @@ export function sitesModel(deps: PermissionDeps) {
         ...current,
         sites: current.sites.filter((rule) => rule.origin !== origin),
       }),
-      patternsOf(origin),
+      patternsOf(sitePatternOf(origin)),
     );
 
   const setRule = (rule: SiteRule): Promise<Change> => {
     if (!rule.autoTranslate && !rule.hideBubble) return removeRule(rule.origin);
 
-    return grantThenSave(deps, patternsOf(rule.origin), (current) => ({
+    return grantThenSave(deps, patternsOf(sitePatternOf(rule.origin)), (current) => ({
       ...current,
       sites: withSiteRule(current.sites, rule),
     }));
   };
 
   const addSite = (origin: string): Promise<Change> =>
-    grantThenSave(deps, patternsOf(origin), (current) => ({
+    grantThenSave(deps, patternsOf(sitePatternOf(origin)), (current) => ({
       ...current,
       sites: changeSiteRule(current.sites, origin, { autoTranslate: true }),
     }));
