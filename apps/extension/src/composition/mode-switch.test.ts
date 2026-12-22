@@ -3,7 +3,12 @@ import { createModeSwitch } from "./mode-switch";
 
 function setup(models: string[] | undefined) {
   const save = mock(async (_model: string) => true);
-  const modes = createModeSwitch({ installedModels: async () => models, save, changed: () => {} });
+  const modes = createModeSwitch({
+    installedModels: async () => models,
+    currentModel: () => "translategemma:12b",
+    save,
+    changed: () => {},
+  });
 
   return { modes, save };
 }
@@ -45,6 +50,7 @@ describe("mode switch", () => {
     const save = mock(async (_model: string) => true);
     const modes = createModeSwitch({
       installedModels: () => new Promise((resolve) => answers.push(resolve)),
+      currentModel: () => "translategemma:12b",
       save,
       changed: () => {},
     });
@@ -55,5 +61,7 @@ describe("mode switch", () => {
     await Promise.all(both);
 
     expect(save.mock.calls).toEqual([["translategemma:12b"]]);
+    expect(modes.view().asked.isNone()).toBe(true);
+    expect(modes.settle("translategemma:12b")).toBe(false);
   });
 });

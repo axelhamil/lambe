@@ -268,6 +268,7 @@ export function startContent(ctx: ContentScriptContext): void {
     });
     const modes = createModeSwitch({
       installedModels: askInstalledModels,
+      currentModel: () => latest.unwrap().model.model,
       save: site.useModel,
       changed: () => control.refresh(),
     });
