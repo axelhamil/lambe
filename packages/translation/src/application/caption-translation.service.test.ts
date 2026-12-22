@@ -378,6 +378,35 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("stopping_the_whole_video_keeps_the_sentences_already_shown_translated", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({
+      translate: controlled.translate,
+      aheadMs: 6000,
+      sentencesPerRequest: 3,
+    });
+    load(manualTrack(8));
+    await service.toggle();
+    service.translateWhole();
+    await flush();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await flush();
+    const far = controlled.call(2);
+    far.options.onOutcome?.(streamed("4", "Sentence 4."));
+    far.options.onOutcome?.({ id: "5", status: "failed", code: "TRANSLATION_EMPTY" });
+    const shown = texts()[4];
+    service.stopWhole();
+    far.finish(Result.fail(requestCancelled()));
+    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    await service.whenIdle();
+    const statuses = statusesOf(service);
+
+    expect(far.request.segments.map(({ id }) => id)).toContain("4");
+    expect(far.options.signal?.aborted).toBe(true);
+    expect([shown, texts()[4]]).toEqual(["fr Sentence 4.", "fr Sentence 4."]);
+    expect([statuses[4], statuses[5]]).toEqual(["translated", "pending"]);
+  });
+
   test("the_file_carries_what_the_captions_show", async () => {
     const { service, load } = setup({ aheadMs: 6000, sentencesPerRequest: 1 });
     load(manualTrack(3));

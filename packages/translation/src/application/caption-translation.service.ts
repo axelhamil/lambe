@@ -557,7 +557,19 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private abortFar(session: Session): void {
-    this.pump.abortWhere((keys) => !keys.some((key) => session.placements.get(key)?.rank === 0));
+    const aborted = this.pump.abortWhere(
+      (keys) => !keys.some((key) => session.placements.get(key)?.rank === 0),
+    );
+
+    for (const key of aborted) this.keepShown(session, session.placements.get(key)?.index);
+  }
+
+  private keepShown({ settled, previews }: Session, index: number | undefined): void {
+    if (index === undefined || settled.has(index)) return;
+
+    const shown = previews.get(index);
+
+    if (shown?.isSome()) settled.set(index, shown);
   }
 
   private rank(session: Session, playheadMs: number): void {
