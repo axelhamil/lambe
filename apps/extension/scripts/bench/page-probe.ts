@@ -1,6 +1,14 @@
+export interface PageTexts {
+  main: string[];
+  menus: string[];
+}
+
 export interface ProbeReport {
   firstBlockAt: number | null;
   screenDoneAt: number | null;
+  mainDoneAt: number | null;
+  mainBlocks: number;
+  mainLeft: number;
   screenBlocks: number;
   screenLeft: number;
   blocks: number;
@@ -15,6 +23,7 @@ export interface AheadReport {
 
 export interface Probe {
   lastChangeAt(): number;
+  texts(): PageTexts;
   ahead(): AheadReport;
   scrollSteps(): number;
   scrollTo(step: number): void;
@@ -27,7 +36,7 @@ declare global {
   }
 }
 
-export function installProbe(excluded: string): void {
+export function installProbe(excluded: string, mainText: string, menus: string): void {
   const before = new Map<Element, string>();
   const onScreen = new Set<Element>();
   const nextScreen = new Set<Element>();
@@ -179,6 +188,10 @@ export function installProbe(excluded: string): void {
 
   window.lambeBench = {
     lastChangeAt: () => lastChangeAt,
+    texts: () => ({
+      main: [...before].filter(([block]) => block.matches(mainText)).map(([, text]) => text),
+      menus: [...before].filter(([block]) => block.closest(menus)).map(([, text]) => text),
+    }),
     ahead: () => ({
       aheadBlocks: nextScreen.size,
       aheadLeft: [...nextScreen].filter((block) => !changedAt.has(block)).length,
@@ -202,10 +215,15 @@ export function installProbe(excluded: string): void {
       );
       const left = visible.filter(([block]) => !changedAt.has(block));
       const screenTimes = [...onScreen].flatMap((block) => changedAt.get(block) ?? []);
+      const mainBlocks = [...onScreen].filter((block) => block.matches(mainText));
+      const mainTimes = mainBlocks.flatMap((block) => changedAt.get(block) ?? []);
 
       return {
         firstBlockAt: screenTimes.length > 0 ? Math.min(...screenTimes) : null,
         screenDoneAt: screenTimes.length > 0 ? Math.max(...screenTimes) : null,
+        mainDoneAt: mainTimes.length > 0 ? Math.max(...mainTimes) : null,
+        mainBlocks: mainBlocks.length,
+        mainLeft: mainBlocks.length - mainTimes.length,
         screenBlocks: onScreen.size,
         screenLeft: onScreen.size - screenTimes.length,
         blocks: visible.length,

@@ -3,7 +3,7 @@ import { letterCount } from "../../domain/block/block-translation";
 import type { InlineNode } from "../../domain/block/inline-node";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { splitCommentMarker } from "../../domain/markup/comment-marker";
-import { blockRole } from "./block-role";
+import { PageRoles } from "./page-text/page-roles";
 import {
   EXCLUDED_SELECTOR,
   HARD_EXCLUDED_SELECTOR,
@@ -336,6 +336,7 @@ export class BlockReader {
   public constructor(
     private readonly doc: Document,
     private readonly ids: () => BlockId,
+    private readonly roles: PageRoles = new PageRoles(doc),
   ) {}
 
   public read(root: ParentNode): ReadBlock[] {
@@ -343,6 +344,8 @@ export class BlockReader {
   }
 
   public *walk(root: ParentNode): Generator<ReadStep> {
+    this.roles.learn(root);
+
     if (root instanceof Element && root.closest(SKIPPED_SELECTOR)) return;
 
     if (root instanceof Element && root.closest(EXCLUDED_SELECTOR)) {
@@ -355,6 +358,8 @@ export class BlockReader {
   }
 
   public *walkOwnText(container: Element): Generator<ReadStep> {
+    this.roles.learn(container);
+
     if (container.closest(SKIPPED_SELECTOR)) return;
 
     if (container.closest(EXCLUDED_SELECTOR)) {
@@ -445,7 +450,7 @@ export class BlockReader {
     if (letterCount(nodes) === 0) return NOTHING;
 
     return this.take(first.parentElement, builder.textNodes, () => ({
-      block: { id: this.ids(), nodes, role: blockRole(first, builder.textNodes) },
+      block: { id: this.ids(), nodes, role: this.roles.roleOf(builder.textNodes) },
       scope,
       atoms: builder.atoms,
       groups: builder.groups,
@@ -512,8 +517,10 @@ export class BlockReader {
 
     if (letterCount(nodes) === 0) return NOTHING;
 
+    const role = this.roles.roleOf(textNodes);
+
     return this.take(comment, textNodes, () => ({
-      block: { id: this.ids(), nodes, role: "content" },
+      block: { id: this.ids(), nodes, role: role === "main" ? "side" : role },
       scope: [comment],
       atoms: new Map(),
       groups: new Map(),

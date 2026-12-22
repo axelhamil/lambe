@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home · acme/widget Wiki</title>
+<style>
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+.bar ul { display: flex; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #ccc; }
+.columns { display: grid; grid-template-columns: 1fr 296px; gap: 24px; max-width: 1230px; margin: 16px auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
+.markdown-body { padding: 24px 32px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header role="banner" class="bar" data-expect="never">
+<nav aria-label="Global"><ul>
+<li><button type="button">Products</button></li>
+<li><a href="/features/actions"><span>Actions</span><span>CI/CD and automation</span></a></li>
+<li><button type="button">Resources</button></li>
+<li><a href="/pricing">Pricing</a></li>
+<li><a href="/login">Sign in</a></li>
+</ul></nav>
+</header>
+<main id="js-repo-pjax-container">
+<header aria-label="Global navigation menu" class="bar" data-expect="never">
+<nav aria-label="Breadcrumbs"><ol><li><a href="/acme">acme</a></li><li><a href="/acme/widget">widget</a></li></ol></nav>
+<nav aria-label="Repository"><ul role="list">
+<li><a href="/acme/widget">Code</a></li>
+<li><a href="/acme/widget/issues"><span>Issues</span><span data-component="CounterLabel">42</span></a></li>
+<li><a href="/acme/widget/pulls">Pull requests</a></li>
+<li><a href="/acme/widget/actions">Actions</a></li>
+<li><a href="/acme/widget/security">Security and quality</a></li>
+</ul></nav>
+</header>
+<div id="wiki-wrapper">
+<h1 class="gh-header-title" data-expect="first">Home</h1>
+<div data-expect="side"><a href="/octo-reader">octo-reader</a> edited this page in April</div>
+<div class="columns">
+<div id="wiki-body" data-expect="first"><div class="markdown-body"><p>Welcome to the wiki. These pages explain how a board is drawn and how to add your own shapes.</p></div></div>
+<div class="wiki-rightbar" data-expect="last"><div id="wiki-pages-box"><h3>Pages of this wiki</h3><p>Clone this wiki locally</p></div></div>
+</div>
+</div>
+</main>
+<footer role="contentinfo" data-expect="last"><p>Terms, privacy and status of the service</p></footer>
+</body>
+</html>

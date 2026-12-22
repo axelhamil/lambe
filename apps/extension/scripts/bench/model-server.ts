@@ -1,5 +1,6 @@
 import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
 import { z } from "zod";
+import type { PageTexts } from "./page-probe";
 
 const SHORT_SEGMENT = 12;
 
@@ -60,8 +61,12 @@ export function fakeReply(segments: string[]): string {
   );
 }
 
+function withoutTags(markup: string): string {
+  return markup.replaceAll(new RegExp(TAG, "g"), "");
+}
+
 function visibleLength(markup: string): number {
-  return markup.replaceAll(new RegExp(TAG, "g"), "").replaceAll(/&\w+;/g, "_").trim().length;
+  return withoutTags(markup).replaceAll(/&\w+;/g, "_").trim().length;
 }
 
 export function segmentTotals(segments: string[]): SegmentTotals {
@@ -71,7 +76,50 @@ export function segmentTotals(segments: string[]): SegmentTotals {
   };
 }
 
+const plain = (text: string): string =>
+  text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
+    .replaceAll(/\s+/g, " ")
+    .trim();
+
+export interface RequestLevels {
+  main: number;
+  side: number;
+  menu: number;
+}
+
+export function requestLevels(requests: string[][], texts: PageTexts): RequestLevels {
+  const main = texts.main.map(plain);
+  const mainTexts = new Set(main);
+  const menuTexts = new Set(texts.menus.map(plain));
+  const wholeMain = main.join("\n");
+  const levels: RequestLevels = { main: 0, side: 0, menu: 0 };
+
+  const levelOf = (markup: string): keyof RequestLevels => {
+    const text = plain(withoutTags(markup));
+
+    if (mainTexts.has(text)) return "main";
+
+    if (menuTexts.has(text)) return "menu";
+
+    return text.length >= SHORT_SEGMENT && wholeMain.includes(text) ? "main" : "side";
+  };
+
+  for (const segments of requests) {
+    const found = new Set(segments.map(levelOf));
+
+    if (found.has("main")) levels.main += 1;
+    else if (found.has("side")) levels.side += 1;
+    else levels.menu += 1;
+  }
+
+  return levels;
+}
+
 export class ModelRecorder {
+  private readonly received: string[][] = [];
   private requests = 0;
   private segments = 0;
   private short = 0;
@@ -83,6 +131,7 @@ export class ModelRecorder {
   public receive(segments: string[]): { mustFail: boolean } {
     const totals = segmentTotals(segments);
 
+    this.received.push(segments);
     this.requests += 1;
     this.segments += totals.segments;
     this.short += totals.short;
@@ -107,6 +156,10 @@ export class ModelRecorder {
 
   public totals(): ModelTotals {
     return { requests: this.requests, segments: this.segments, short: this.short };
+  }
+
+  public sent(): string[][] {
+    return [...this.received];
   }
 
   public quietFor(ms: number): boolean {

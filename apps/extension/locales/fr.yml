@@ -118,6 +118,7 @@ menu:
   translateTo: "Traduire cette page en"
   moreLanguages: "Plus de langues…"
   retryUntranslated: "Réessayer les passages manquants ($1)"
+  translateMenus: "Traduire aussi les menus"
   autoTranslateSite: "Toujours traduire ce site"
   hideOnSite: "Masquer la pastille sur ce site"
   settings: "Réglages de Lambë"

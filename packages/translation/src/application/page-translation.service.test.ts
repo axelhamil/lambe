@@ -20,6 +20,7 @@ import type {
 import { PageTranslationService } from "./page-translation.service";
 import type { Pause } from "./pause";
 import { InMemoryPageSurface } from "./testing/in-memory-page-surface";
+import type { ViewState } from "./view-state";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -40,7 +41,7 @@ const blockId = (value: string): BlockId => BlockId.create(value).getValue();
 const block = (id: string, ...nodes: InlineNode[]): Block => ({
   id: blockId(id),
   nodes,
-  role: "content",
+  role: "main",
 });
 
 const text = (value: string): InlineNode => ({ kind: "text", text: value });
@@ -53,7 +54,11 @@ const group = (key: number, ...children: InlineNode[]): InlineNode => ({
 
 const paragraph = (id: string, sentence: string): Block => block(id, text(sentence));
 
-const chrome = (id: string, label: string): Block => ({ ...paragraph(id, label), role: "chrome" });
+const menu = (id: string, label: string): Block => ({ ...paragraph(id, label), role: "menu" });
+
+const side = (id: string, label: string): Block => ({ ...paragraph(id, label), role: "side" });
+
+const never = (id: string, label: string): Block => ({ ...paragraph(id, label), role: "never" });
 
 type Translate = (
   request: BatchRequest,
@@ -573,13 +578,13 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
   });
 
-  test("chrome_and_next_screen_wait_for_visible_content_and_its_fallback", async () => {
+  test("menus_and_next_screen_wait_for_visible_content_and_its_fallback", async () => {
     const control = controlledTranslator();
     const linkFails = translatedWith((markup) =>
       markup.includes("<") ? undefined : `fr ${markup}`,
     );
     const { service, near, committed } = setup({
-      blocks: [LINKED, chrome("navbar", "Pricing"), ALPHA, BETA],
+      blocks: [LINKED, menu("navbar", "Pricing"), ALPHA, BETA],
       translate: control.translate,
       maxSegmentsPerRequest: 3,
       firstRequestSegments: 1,
@@ -604,6 +609,7 @@ describe("PageTranslationService", () => {
     const whileFallbackInFlight = sentBlocks(control.calls);
     await finish(1);
     await finish(2);
+    await finish(3);
     await service.whenIdle();
 
     expect(whileVisibleInFlight).toBe(1);
@@ -611,10 +617,9 @@ describe("PageTranslationService", () => {
       ["Read <g1>the docs</g1> before forking."],
       ["Read", "the docs", "before forking."],
     ]);
-    expect(sentBlocks(control.calls).at(2)).toEqual([
-      "Forks share code with upstream.",
-      "A fork keeps its own history.",
-      "Pricing",
+    expect(sentBlocks(control.calls).slice(2)).toEqual([
+      ["Forks share code with upstream.", "A fork keeps its own history."],
+      ["Pricing"],
     ]);
     expect(committed("linked")).toEqual({
       blockId: LINKED.id,
@@ -1108,9 +1113,9 @@ describe("PageTranslationService", () => {
     ]);
   });
 
-  test("first_request_takes_visible_content_before_visible_chrome", async () => {
+  test("first_request_takes_main_text_before_visible_menus", async () => {
     const { service, near, sentMarkup } = setup({
-      blocks: [chrome("navbar", "Pricing"), chrome("search", "Search docs"), ALPHA, BETA, GAMMA],
+      blocks: [menu("navbar", "Pricing"), menu("search", "Search docs"), ALPHA, BETA, GAMMA],
       firstRequestSegments: 2,
     });
 
@@ -1123,13 +1128,14 @@ describe("PageTranslationService", () => {
 
     expect(sentMarkup()).toEqual([
       ["Forks share code with upstream.", "A fork keeps its own history."],
-      ["Pull requests flow back upstream.", "Pricing", "Search docs"],
+      ["Pull requests flow back upstream."],
+      ["Pricing", "Search docs"],
     ]);
   });
 
-  test("near_content_goes_before_visible_chrome_when_nothing_visible_is_content", async () => {
+  test("main_text_of_the_next_screen_goes_before_visible_menus", async () => {
     const { service, near, sentMarkup } = setup({
-      blocks: [chrome("navbar", "Pricing"), chrome("search", "Search docs"), GAMMA],
+      blocks: [menu("navbar", "Pricing"), menu("search", "Search docs"), GAMMA],
       firstRequestSegments: 1,
       maxSegmentsPerRequest: 1,
       concurrency: () => Option.some(2),
@@ -1143,6 +1149,114 @@ describe("PageTranslationService", () => {
     await service.whenIdle();
 
     expect(sentMarkup()[0]).toEqual(["Pull requests flow back upstream."]);
+  });
+
+  test("menus_wait_until_no_text_is_queued_then_use_the_free_places", async () => {
+    const control = controlledTranslator();
+    const { service, near } = setup({
+      blocks: [menu("navbar", "Pricing"), side("info", "Updated last week"), ALPHA],
+      translate: control.translate,
+      firstRequestSegments: 1,
+      concurrency: () => Option.some(4),
+    });
+
+    await service.toggle();
+    near("navbar", 0);
+    near("info", 1);
+    near("alpha", 0);
+    await flush();
+    const whileMainTextIsInFlight = sentBlocks(control.calls);
+    const first = control.calls[0];
+
+    if (first !== undefined) first.finish(await french(first.request));
+    await flush();
+
+    expect(whileMainTextIsInFlight).toEqual([["Forks share code with upstream."]]);
+    expect(sentBlocks(control.calls).slice(1)).toEqual([["Updated last week"], ["Pricing"]]);
+  });
+
+  test("requests_ahead_give_their_place_to_main_text_that_comes_on_screen", async () => {
+    const control = controlledTranslator();
+    const { service, near } = setup({
+      blocks: [ALPHA, BETA, GAMMA],
+      translate: control.translate,
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+      concurrency: () => Option.none(),
+      maxConcurrency: 1,
+    });
+
+    await service.toggle();
+    near("alpha", 1);
+    near("beta", 1);
+    await flush();
+    near("gamma", 0);
+    const ahead = control.calls.map(({ options }) => options.signal?.aborted);
+    for (const call of control.calls) call.finish(Result.fail(requestCancelled()));
+    await flush();
+
+    expect(ahead).toEqual([true, true]);
+    expect(sentBlocks(control.calls).slice(2)).toEqual([["Pull requests flow back upstream."]]);
+  });
+
+  test("a_free_place_leaves_the_requests_ahead_alone", async () => {
+    const control = controlledTranslator();
+    const { service, near } = setup({
+      blocks: [ALPHA, GAMMA],
+      translate: control.translate,
+      concurrency: () => Option.none(),
+      maxConcurrency: 2,
+    });
+
+    await service.toggle();
+    near("alpha", 1);
+    await flush();
+    near("gamma", 0);
+    await flush();
+
+    expect(control.calls[0]?.options.signal?.aborted).toBe(false);
+    expect(sentBlocks(control.calls).at(1)).toEqual(["Pull requests flow back upstream."]);
+  });
+
+  test("text_left_out_on_purpose_is_neither_sent_nor_missing_nor_in_the_progress", async () => {
+    const { service, near, sentMarkup } = setup({ blocks: [never("tabs", "Issues"), ALPHA, BETA] });
+    const states: ViewState[] = [];
+
+    service.subscribe((state) => states.push(state));
+    await service.toggle();
+    near("tabs", 0);
+    near("alpha", 0);
+    await service.whenIdle();
+    near("beta", 0);
+    await service.whenIdle();
+
+    expect(sentMarkup().flat()).not.toContain("Issues");
+    expect(states).toContainEqual({ kind: "translating", progress: { done: 1, total: 1 } });
+    expect(service.state()).toEqual({ kind: "translated" });
+    expect(service.leavesTextOut()).toBe(true);
+  });
+
+  test("asking_for_the_menus_translates_them_on_this_page_only", async () => {
+    const { service, surface, near, discover, sentMarkup, committed } = setup({
+      blocks: [never("tabs", "Issues"), ALPHA],
+    });
+
+    await service.toggle();
+    near("tabs", 0);
+    near("alpha", 0);
+    await service.whenIdle();
+    await service.translateMenus();
+    await service.whenIdle();
+    const leftOut = service.leavesTextOut();
+    surface.brief = { ...brief, url: "https://github.com/another-page" };
+    discover(never("other-tabs", "Actions"));
+    near("other-tabs", 0);
+    await service.whenIdle();
+
+    expect(sentMarkup()).toEqual([["Forks share code with upstream."], ["Issues"]]);
+    expect(committed("tabs")).toBeDefined();
+    expect(leftOut).toBe(false);
+    expect(service.state()).toEqual({ kind: "translated" });
   });
 
   test("streamed_outcome_is_committed_before_the_request_ends_and_not_twice", async () => {

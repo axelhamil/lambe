@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A small tool that explains a build failure : r/programming</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+.container { display: grid; grid-template-columns: 160px 1fr 300px; gap: 24px; }
+</style>
+</head>
+<body>
+<header data-expect="last"><nav><a href="/">Open navigation</a></nav></header>
+<div class="container">
+<div id="left-sidebar-container" data-expect="last"><nav><a href="/r/popular">Popular</a></nav></div>
+<main id="main-content">
+<shreddit-post>
+<div slot="credit-bar" data-expect="never"><a href="/r/programming/">r/programming</a><span slot="authorName"><a href="/user/octo-reader">octo-reader</a></span></div>
+<h1 slot="title" data-expect="first">A small tool that explains a build failure</h1>
+<div slot="post-flair" data-expect="last"><span>Show and tell</span></div>
+<div slot="text-body" data-expect="first"><p>It reads the log, finds the first real error and says what to try next.</p></div>
+</shreddit-post>
+<shreddit-comment>
+<div slot="commentMeta" data-expect="never"><a href="/user/sample-helper">sample-helper</a></div>
+<div slot="comment" data-expect="first"><p>I would have loved this last week, thank you.</p></div>
+<div data-expect="last"><button type="button">Reply</button></div>
+</shreddit-comment>
+</main>
+<div id="right-sidebar-container" data-expect="last"><h2>Rules of the community</h2><p>Be kind to one another.</p></div>
+</div>
+</body>
+</html>

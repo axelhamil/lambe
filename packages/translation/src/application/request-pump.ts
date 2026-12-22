@@ -114,6 +114,10 @@ export class RequestPump<Unit> {
     for (const [controller, keys] of requests) if (stale(keys)) controller.abort();
   }
 
+  public makeRoom(yields: (keys: string[]) => boolean): void {
+    if (new Set(this.inFlight.values()).size >= this.concurrency()) this.abortWhere(yields);
+  }
+
   public isInFlight(key: string): boolean {
     return this.inFlight.has(key);
   }

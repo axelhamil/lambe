@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
-import { fakeReply, ModelRecorder, promptSegments, segmentTotals } from "./model-server";
+import {
+  fakeReply,
+  ModelRecorder,
+  promptSegments,
+  requestLevels,
+  segmentTotals,
+} from "./model-server";
 
 const prompt = (markups: string[]): string =>
   `Translate the following English text into French:\n\n\n${encodeBatch(
@@ -18,6 +24,17 @@ describe("bench fake model", () => {
     const totals = segmentTotals(["<g1>Reply</g1>", "A &amp; B", "A much longer sentence"]);
 
     expect(totals).toEqual({ segments: 3, short: 2 });
+  });
+
+  test("a request has the level of its most important text", () => {
+    const texts = { main: ["Read the manual & start"], menus: ["Pricing"] };
+
+    const levels = requestLevels(
+      [["<g1>Read the</g1> manual &amp; start", "Pricing"], ["Pricing"], ["Updated"]],
+      texts,
+    );
+
+    expect(levels).toEqual({ main: 1, side: 1, menu: 1 });
   });
 
   test("fails the chosen request and only that one", () => {

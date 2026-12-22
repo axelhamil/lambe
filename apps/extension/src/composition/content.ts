@@ -146,6 +146,13 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not translate the page again.",
     );
   };
+  const translateMenus = (): void => {
+    touched = true;
+    run(
+      translating((page) => page.translateMenus()),
+      "Lambë could not translate the menus of the page.",
+    );
+  };
   const retry = (): void =>
     run(async ({ page, translator }) => {
       if (page.state().kind === "original") return;
@@ -216,12 +223,18 @@ export function startContent(ctx: ContentScriptContext): void {
         site.hideOnSite();
       },
       retry: retryAsked,
+      translateMenus: () => withConsent(translateMenus),
       openSettings,
     };
     const menu: PageControlDeps["menu"] = () => {
       const rules = latest.unwrap();
 
-      return { origin: location.origin, siteRule: rules.siteRule, languages: rules.languages };
+      return {
+        origin: location.origin,
+        siteRule: rules.siteRule,
+        languages: rules.languages,
+        menusLeftOut: page.leavesTextOut(),
+      };
     };
     const control = await pageControl(
       ctx,
