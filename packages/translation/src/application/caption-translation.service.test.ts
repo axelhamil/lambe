@@ -1526,6 +1526,88 @@ describe("CaptionTranslationService", () => {
       expect(requests().filter(isShortening)).toEqual([]);
     });
 
+    test("the_whole_video_is_finished_only_once_nothing_changes_any_more", async () => {
+      const shortenings: ControlledCall[] = [];
+      const { service, load, seek, texts } = setup({
+        playhead: 3500,
+        translate: answering(
+          (request, options = {}) =>
+            new Promise((finish) => {
+              shortenings.push({ request, options, finish });
+            }),
+        ),
+      });
+      load(fastTrack(4));
+      const told: (boolean | undefined)[] = [];
+      service.watchTranscript(() => told.push(service.transcript().toUndefined()?.finishing));
+
+      await service.toggle();
+      service.translateWhole();
+      await flush();
+      await flush();
+      const whileShortening = {
+        pending: statusesOf(service).includes("pending"),
+        finishing: service.transcript().unwrap().finishing,
+      };
+      const [asked] = shortenings;
+      asked?.finish(outcomesWith(asked.request, brief));
+      await service.whenIdle();
+      const atTheEnd = texts();
+      const toldLast = told.at(-1);
+      seek(0);
+      await flush();
+
+      expect(whileShortening).toEqual({ pending: false, finishing: true });
+      expect(toldLast).toBe(false);
+      expect(service.transcript().unwrap().finishing).toBe(false);
+      expect(shortenings).toHaveLength(1);
+      expect(texts()).toEqual(atTheEnd);
+    });
+
+    test("a_video_translated_as_it_plays_is_not_complete_while_a_sentence_is_shortened", async () => {
+      const shortenings: ControlledCall[] = [];
+      const { service, load, seek } = setup({
+        translate: answering(
+          (request, options = {}) =>
+            new Promise((finish) => {
+              shortenings.push({ request, options, finish });
+            }),
+        ),
+      });
+      load(fastTrack(3));
+      const told: (boolean | undefined)[] = [];
+      service.watchTranscript(() => told.push(service.transcript().toUndefined()?.finishing));
+
+      await service.toggle();
+      await flush();
+      await flush();
+      const whileShortening = service.transcript().unwrap().finishing;
+      seek(60_000);
+
+      expect(statusesOf(service)).not.toContain("pending");
+      expect(whileShortening).toBe(true);
+      expect(shortenings[0]?.options.signal?.aborted).toBe(true);
+      expect(told.at(-1)).toBe(false);
+    });
+
+    test("stopping_while_only_the_shortening_is_left_ends_at_once", async () => {
+      const { service, load, texts } = setup({
+        translate: answering(() => new Promise(() => undefined)),
+      });
+      load(fastTrack(3));
+
+      await service.toggle();
+      service.translateWhole();
+      await flush();
+      await flush();
+      const before = { finishing: service.transcript().unwrap().finishing, texts: texts() };
+      service.stopWhole();
+
+      expect(before.finishing).toBe(true);
+      expect(service.transcript().unwrap().finishing).toBe(false);
+      expect(texts()).toEqual(before.texts);
+    });
+
     test("an_ad_never_sends_the_sentences_already_played", async () => {
       const { service, surface, load, requests, texts, seek } = setup({
         playhead: 21500,

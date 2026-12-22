@@ -19,6 +19,8 @@ export interface TranscriptExport {
   cancel(): void;
 }
 
+const isComplete = ({ missing, finishing }: ExportView): boolean => missing === 0 && !finishing;
+
 const FORMATS: CaptionFileFormat[] = ["srt", "vtt"];
 
 export function createTranscriptExport(
@@ -51,7 +53,10 @@ export function createTranscriptExport(
     element.hidden = shown === undefined;
     choice.hidden = asked !== undefined;
     question.hidden = asked === undefined;
-    sentence.textContent = text.translate("youtube.transcript.missing", text.number(missing));
+    sentence.textContent =
+      missing === 0
+        ? text.translate("youtube.transcript.changing")
+        : text.translate("youtube.transcript.missing", text.number(missing));
     finish.textContent = text.translate(
       finishing ? "youtube.transcript.wait" : "youtube.transcript.finishFirst",
     );
@@ -80,7 +85,7 @@ export function createTranscriptExport(
   const ask = (format: CaptionFileFormat, from: HTMLElement): void => {
     if (shown === undefined) return;
 
-    if (shown.missing === 0) {
+    if (isComplete(shown)) {
       events.download(format);
 
       return;
@@ -118,7 +123,7 @@ export function createTranscriptExport(
     render(view) {
       shown = view;
 
-      if (asked !== undefined && (view === undefined || view.missing === 0)) close();
+      if (asked !== undefined && (view === undefined || isComplete(view))) close();
       else paint();
     },
     isAsking: () => asked !== undefined,

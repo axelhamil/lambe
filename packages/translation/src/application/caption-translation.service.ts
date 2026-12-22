@@ -74,6 +74,7 @@ interface Session {
   previews: Map<number, TranslatedLines>;
   current: number;
   whole: boolean;
+  final: boolean;
 }
 
 type CaptionRequest = BatchRequest & { brief: CaptionBrief };
@@ -143,6 +144,9 @@ function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLin
     });
 }
 
+const hasPending = (lines: TranscriptLine[]): boolean =>
+  lines.some(({ status }) => status === "pending");
+
 export class CaptionTranslationService extends ViewStateSource {
   private readonly queue = new TranslationQueue();
   private readonly tracks = new Map<string, CaptionTrack>();
@@ -185,6 +189,9 @@ export class CaptionTranslationService extends ViewStateSource {
             this.requestOf(session, sentences, segments),
           ),
         replace: (sentence, lines) => this.replace(sentence, lines),
+        finished: () => {
+          if (this.session !== undefined) this.settleTranscript(this.session);
+        },
       },
       { translator: deps.translator, sentencesPerRequest: deps.sentencesPerRequest },
     );
@@ -266,7 +273,7 @@ export class CaptionTranslationService extends ViewStateSource {
         source: session.track.language,
         target: this.target,
         lines,
-        finishing: session.whole && lines.some(({ status }) => status === "pending"),
+        finishing: this.isFinishing(session, lines),
       };
     });
   }
@@ -299,6 +306,7 @@ export class CaptionTranslationService extends ViewStateSource {
     if (session === undefined || !this.canPump()) return;
 
     session.whole = true;
+    session.final = false;
     this.forgiveMissed(session);
     this.rank(session, this.deps.surface.playheadMs().unwrapOr(0));
     this.pump.schedule();
@@ -308,13 +316,14 @@ export class CaptionTranslationService extends ViewStateSource {
   public stopWhole(): void {
     const { session } = this;
 
-    if (session === undefined || !session.whole) return;
+    if (session === undefined) return;
 
     session.whole = false;
+    session.final ||= !hasPending(this.transcriptLinesOf(session));
     this.abortFar(session);
     this.shortener.cancel();
     this.shortener.schedule();
-    this.tellTranscript();
+    this.settleTranscript(session);
   }
 
   public retarget(target: LanguageCode): void {
@@ -520,6 +529,7 @@ export class CaptionTranslationService extends ViewStateSource {
       previews: new Map(),
       current: 0,
       whole,
+      final: false,
     };
 
     this.session = session;
@@ -554,6 +564,8 @@ export class CaptionTranslationService extends ViewStateSource {
 
     this.pump.schedule();
     this.shortener.schedule();
+
+    if (seeked) this.settleTranscript(session);
   }
 
   private abortFar(session: Session): void {
@@ -570,6 +582,21 @@ export class CaptionTranslationService extends ViewStateSource {
     const shown = previews.get(index);
 
     if (shown?.isSome()) settled.set(index, shown);
+  }
+
+  private isFinishing(session: Session, lines: TranscriptLine[]): boolean {
+    return hasPending(lines) ? session.whole : this.isStillChanging(session);
+  }
+
+  private isStillChanging({ previews }: Session): boolean {
+    return previews.size > 0 || this.shortener.hasWork();
+  }
+
+  private settleTranscript(session: Session): void {
+    const isDone = !hasPending(this.transcriptLinesOf(session)) && !this.isStillChanging(session);
+
+    session.final ||= isDone && this.deps.surface.playheadMs().isSome();
+    this.tellTranscript();
   }
 
   private rank(session: Session, playheadMs: number): void {
@@ -832,7 +859,9 @@ export class CaptionTranslationService extends ViewStateSource {
   private upcoming(): ShownSentence[] {
     const { session } = this;
 
-    if (session === undefined || !this.canPump() || !canCheckMeaning(this.target)) return [];
+    if (session === undefined || session.final) return [];
+
+    if (!this.canPump() || !canCheckMeaning(this.target)) return [];
 
     if (this.pump.hasStopped() || this.isNearWindowPending(session)) return [];
 
@@ -900,6 +929,6 @@ export class CaptionTranslationService extends ViewStateSource {
     }
 
     this.views.complete(this.untranslatedCount(session));
-    this.tellTranscript();
+    this.settleTranscript(session);
   }
 }
