@@ -1,10 +1,12 @@
 import type { Option } from "@lambe/kernel/option";
+import { Result } from "@lambe/kernel/result";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 import {
   type LoadedModel,
   MODEL_KEEP_ALIVE_MS,
   type ModelMemory,
 } from "@lambe/translation/application/ports/model-memory";
+import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
 import type { RuntimePort } from "../messaging/runtime-port";
 import { type LeaseStore, type LeaseTarget, leaseKey, type ModelLease } from "./model-lease";
 
@@ -28,7 +30,7 @@ const UNLOADING_SOON_MS = 5000;
 export class ModelKeeper {
   private readonly leases = new Map<string, ModelLease>();
   private readonly jobs = new Map<string, number>();
-  private readonly loading = new Map<string, Promise<void>>();
+  private readonly loading = new Map<string, Promise<Result<void, ProviderError>>>();
   private tabs = 0;
   private restored = false;
   private work: Promise<void> = Promise.resolve();
@@ -44,14 +46,18 @@ export class ModelKeeper {
     this.review();
   }
 
-  public prepare(target: LeaseTarget, contextTokens: number): Promise<void> {
+  public prepare(target: LeaseTarget, contextTokens: number): Promise<Result<void, ProviderError>> {
     const key = leaseKey(target);
     const running = this.loading.get(key);
 
     if (running) return running;
 
     const loading = this.loadIfAbsent(target, contextTokens)
-      .catch((cause: unknown) => this.report(cause))
+      .catch((cause: unknown): Result<void, ProviderError> => {
+        this.report(cause);
+
+        return Result.ok();
+      })
       .finally(() => this.loading.delete(key));
 
     this.loading.set(key, loading);
@@ -103,28 +109,39 @@ export class ModelKeeper {
     await this.work;
   }
 
-  private async loadIfAbsent(target: LeaseTarget, contextTokens: number): Promise<void> {
-    const knownUntil = this.leases.get(leaseKey(target))?.expiresAt ?? 0;
-
-    if (knownUntil >= this.deps.now() + UNLOADING_SOON_MS) return;
-
+  private async loadIfAbsent(
+    target: LeaseTarget,
+    contextTokens: number,
+  ): Promise<Result<void, ProviderError>> {
     const memory = this.deps.memoryOf(target);
 
-    if (memory.isNone()) return;
-
-    const loaded = await memory.unwrap().loadedModel();
-
-    if (loaded.isFailure) return this.report(loaded.getError());
-
-    if (loaded.getValue().isSome()) return;
+    if (memory.isNone() || !(await this.isAbsent(target, memory.unwrap()))) return Result.ok();
 
     const kept = await memory.unwrap().keepLoadedFor(RELEASE_AFTER_MS, contextTokens);
 
-    if (kept.isFailure) return this.report(kept.getError());
+    if (kept.isFailure) {
+      this.report(kept.getError());
+
+      return kept;
+    }
 
     const expiresAt = this.deps.now() + RELEASE_AFTER_MS;
 
     this.enqueue(() => this.keep({ target, contextTokens, released: true, expiresAt }));
+
+    return Result.ok();
+  }
+
+  private async isAbsent(target: LeaseTarget, memory: ModelMemory): Promise<boolean> {
+    const knownUntil = this.leases.get(leaseKey(target))?.expiresAt ?? 0;
+
+    if (knownUntil >= this.deps.now() + UNLOADING_SOON_MS) return false;
+
+    const loaded = await memory.loadedModel();
+
+    if (loaded.isFailure) this.report(loaded.getError());
+
+    return loaded.isSuccess && loaded.getValue().isNone();
   }
 
   private enqueue(step: () => Promise<void>): void {
