@@ -1,4 +1,6 @@
+import { CaptionAutostartService } from "@lambe/translation/application/caption-autostart.service";
 import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
+import { PlayerVideoSource } from "@lambe/translation/infrastructure/youtube/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/translation/infrastructure/youtube/youtube-player-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
@@ -15,11 +17,14 @@ import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notic
 import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
 import { followSettings } from "./follow-settings";
 import { invalidateWhenOrphaned } from "./orphan-watch";
+import { createStartChoice, type StartChoice } from "./start-choice";
 
 interface YoutubeApp {
   captions: CaptionTranslationService;
+  autostart: CaptionAutostartService;
   translator: PortBatchTranslator;
   overlay: CaptionOverlay;
+  start: StartChoice;
   restyle(change: Partial<CaptionStyle>): Promise<void>;
   release(): void;
 }
@@ -38,12 +43,14 @@ async function buildApp(
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
   const overlay = mountCaptionOverlay(document, onMove);
+  const surface = new YoutubePlayerSurface({
+    doc: document,
+    window,
+    log: createLogger(debugSetting(store)),
+  });
+  const videos = new PlayerVideoSource(document);
   const captions = new CaptionTranslationService({
-    surface: new YoutubePlayerSurface({
-      doc: document,
-      window,
-      log: createLogger(debugSetting(store)),
-    }),
+    surface,
     display: overlay,
     translator,
     capacity: translator,
@@ -52,7 +59,14 @@ async function buildApp(
     sentencesPerRequest: config.captionSentencesPerRequest,
     aheadMs: config.captionAheadMs,
   });
-  const detach = captions.attach();
+  const autostart = new CaptionAutostartService({
+    surface,
+    captions,
+    videos,
+    warmUp: () => translator.warmUp(),
+  });
+  const start = createStartChoice({ store, autostart, videos, panel });
+  const detach = autostart.attach();
   const unsubscribe = captions.subscribe((state) => {
     button.render(state);
     notice.render(state);
@@ -60,14 +74,17 @@ async function buildApp(
 
   const unfollow = await followSettings(store, (settings) => {
     captions.retarget(toRuntimeConfig(settings).target);
+    start.follow(settings);
     overlay.restyle(settings.captionStyle);
     panel.render(settings.captionStyle);
   });
 
   return {
     captions,
+    autostart,
     translator,
     overlay,
+    start,
     async restyle(change) {
       const saved = await store.update((current) => ({
         ...current,
@@ -80,7 +97,7 @@ async function buildApp(
       unfollow();
       unsubscribe();
       detach();
-      captions.dispose();
+      captions.stop();
       overlay.destroy();
     },
   };
@@ -93,9 +110,15 @@ export function startYoutube(ctx: ContentScriptContext): void {
     document,
     {
       onChange: (change) => restyle(change),
-      onToggle: (open) => button.showStyleOpen(open),
+      onToggle: (open) => {
+        button.showStyleOpen(open);
+
+        if (open) changeStart((start) => start.show());
+      },
       onNudge: (direction) => move((overlay) => overlay.nudge(direction)),
       onHome: () => move((overlay) => overlay.goHome()),
+      onStartAlways: (on) => changeStart((start) => start.setAlways(on)),
+      onStartChannel: (on) => changeStart((start) => start.setChannel(on)),
     },
     catalogUiText,
   );
@@ -120,12 +143,17 @@ export function startYoutube(ctx: ContentScriptContext): void {
       .then(({ overlay }) => change(overlay))
       .catch((cause: unknown) => console.error("Lambë could not move the captions.", cause));
   };
+  const changeStart = (change: (start: StartChoice) => void | Promise<void>): void => {
+    void app
+      .then(({ start }) => change(start))
+      .catch((cause: unknown) => console.error("Lambë could not change the start.", cause));
+  };
   const toggle = (): void => {
     void app
-      .then(({ captions, translator }) => {
+      .then(({ autostart, translator }) => {
         translator.warmUp();
 
-        return captions.toggle();
+        return autostart.toggle();
       })
       .catch((cause: unknown) => console.error("Lambë could not toggle the captions.", cause));
   };

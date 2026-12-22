@@ -755,7 +755,7 @@ describe("CaptionTranslationService", () => {
     expect(after.every((request) => request.target.value === "es")).toBe(true);
   });
 
-  test("dispose_turns_off_restores_native_captions_and_cancels_requests", async () => {
+  test("stop_turns_off_restores_native_captions_and_cancels_requests", async () => {
     const controlled = controlledTranslator();
     const { service, surface, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
@@ -763,8 +763,8 @@ describe("CaptionTranslationService", () => {
     await service.toggle();
     await first;
 
-    service.dispose();
-    service.dispose();
+    service.stop();
+    service.stop();
 
     expect(controlled.call(0).options.signal?.aborted).toBe(true);
     expect(texts()).toEqual([]);

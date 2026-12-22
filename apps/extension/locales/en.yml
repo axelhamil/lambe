@@ -65,6 +65,10 @@ youtube:
     up: "Move up"
     down: "Move down"
     right: "Move right"
+  start:
+    label: "Start on its own"
+    channel: "This channel"
+    always: "Always"
 
 menu:
   label: "Lambë menu"
@@ -265,6 +269,18 @@ options:
     sizeTip: "Default: normal. On a small player, the size stops where a full line still fits."
     backgroundTip: "Default: strong. With a light background or none, an outline keeps the text readable."
     styleSaved: "Caption style saved."
+    alwaysLabel: "Start the translated captions on their own"
+    alwaysHint: "On every video with captions in another language than yours. Turn them off on a video and they stay off for that video."
+    alwaysTip: "Default: off. Videos already in your language, videos without captions and ads never start it."
+    alwaysOn: "The translated captions now start on their own."
+    alwaysOff: "The translated captions no longer start on every video."
+    channelsTitle: "Channels that start on their own"
+    channelsHint: "Their videos start with the translated captions, even when the switch above is off."
+    channelsEmpty: "No channel yet"
+    channelsEmptyHint: "On a video, right click the Lambë button in the player, then choose This channel."
+    channelRemove: "Remove $1"
+    channelRemoveTip: "Its videos no longer start on their own."
+    channelRemoved: "$1 removed."
 
 onboarding:
   title: "Before Lambë translates anything"

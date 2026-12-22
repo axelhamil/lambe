@@ -20,14 +20,17 @@ describe("SettingsStore", () => {
     expect(storage.writes).toEqual([]);
   });
 
-  test("settings_saved_before_the_caption_style_existed_keep_loading", async () => {
-    const { captionStyle, ...older } = { ...defaultSettings("en"), prompt: "Stay formal." };
+  test("settings_saved_before_the_caption_choices_existed_keep_loading", async () => {
+    const { captionStyle, captionStart, ...older } = {
+      ...defaultSettings("en"),
+      prompt: "Stay formal.",
+    };
     const { store } = storeOver({ [SETTINGS_KEY]: older });
 
     const loaded = await store.load();
 
     expect(loaded.problem.isNone()).toBe(true);
-    expect(loaded.settings).toEqual({ ...older, captionStyle });
+    expect(loaded.settings).toEqual({ ...older, captionStyle, captionStart });
   });
 
   test("invalid_stored_settings_are_reported_not_dropped", async () => {

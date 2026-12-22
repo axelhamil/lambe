@@ -65,6 +65,10 @@ youtube:
     up: "Vers le haut"
     down: "Vers le bas"
     right: "Vers la droite"
+  start:
+    label: "Démarrage automatique"
+    channel: "Cette chaîne"
+    always: "Toujours"
 
 menu:
   label: "Menu de Lambë"
@@ -265,6 +269,18 @@ options:
     sizeTip: "Par défaut : normale. Dans un petit lecteur, la taille s'arrête là où une ligne pleine tient encore."
     backgroundTip: "Par défaut : fort. Avec un fond léger ou aucun, un contour garde le texte lisible."
     styleSaved: "Style des sous-titres enregistré."
+    alwaysLabel: "Démarrer les sous-titres traduits automatiquement"
+    alwaysHint: "Sur chaque vidéo sous-titrée dans une autre langue que la vôtre. Coupez-les sur une vidéo : ils restent coupés pour elle."
+    alwaysTip: "Par défaut : désactivé. Rien ne démarre sur une vidéo déjà dans votre langue ou sans sous-titres, ni pendant une publicité."
+    alwaysOn: "Les sous-titres traduits démarrent désormais automatiquement."
+    alwaysOff: "Les sous-titres traduits ne démarrent plus sur chaque vidéo."
+    channelsTitle: "Chaînes à démarrage automatique"
+    channelsHint: "Leurs vidéos démarrent avec les sous-titres traduits, même si l'interrupteur ci-dessus est coupé."
+    channelsEmpty: "Aucune chaîne pour l'instant"
+    channelsEmptyHint: "Sur une vidéo, faites un clic droit sur le bouton Lambë du lecteur, puis choisissez Cette chaîne."
+    channelRemove: "Retirer $1"
+    channelRemoveTip: "Ses vidéos ne démarrent plus automatiquement."
+    channelRemoved: "$1 retirée."
 
 onboarding:
   title: "Avant que Lambë ne traduise quoi que ce soit"

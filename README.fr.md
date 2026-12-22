@@ -118,7 +118,7 @@ Il vous faut Chrome 130 ou plus récent (ou un navigateur Chromium de même base
 | Fournisseur | Ollama ou compatible OpenAI, URL de base, modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
 | Traduction | La langue cible, par défaut celle du navigateur |
 | Sites | La languette sur tous les sites, et des règles par site : traduction automatique, languette masquée |
-| YouTube | Les sous-titres traduits dans le lecteur, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
+| YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Prompt | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |
 | Cache | La taille des traductions gardées sur l'appareil, et un bouton pour le vider |
 | Raccourci | La touche actuelle de la commande de bascule (`Alt+L` par défaut) et un lien pour la changer |
@@ -155,6 +155,8 @@ YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://ww
 Tant qu'une ligne attend sa traduction, la ligne d'origine s'affiche à sa place. Si quelque chose arrête la traduction, un message en haut du lecteur dit quoi faire, avec un bouton pour réessayer ou ouvrir les réglages.
 
 Un clic droit sur le bouton, ou la flèche à côté, règle la taille du texte et le fond des sous-titres. Le choix se voit aussitôt, est retenu et s'applique à tous les onglets ouverts.
+
+Le même panneau peut démarrer les sous-titres traduits automatiquement, ce qui est désactivé par défaut : **Toujours**, ou seulement pour **Cette chaîne**. Ils démarrent dès que la vidéo joue et que la publicité éventuelle est finie, et seulement si ses sous-titres d'origine sont dans une autre langue que la vôtre. Coupez-les sur une vidéo : ils restent coupés pour elle, et la suivante suit votre choix. Les réglages YouTube listent les chaînes, où vous pouvez les retirer.
 
 Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est retenue en proportion du lecteur, donc valable en vue normale, en mode cinéma et en plein écran, et ils s'écartent toujours des commandes. Un double clic les remet à leur place d'origine. Le même panneau les déplace avec les flèches du clavier et propose **Rétablir** dès qu'ils ont bougé.
 

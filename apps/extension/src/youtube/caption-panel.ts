@@ -10,11 +10,16 @@ import {
 } from "../settings/caption-style";
 import panelCss from "./caption-panel.css?raw";
 import type { Direction } from "./caption-place";
+import {
+  type CaptionStartEvents,
+  type CaptionStartView,
+  createStartRow,
+} from "./caption-start-row";
 import { CAPTION_PANEL_TAG, controlsLift } from "./controls-lift";
 import { keepFromPlayer } from "./keep-from-player";
 import { svgElement } from "./svg-element";
 
-export interface CaptionPanelEvents {
+export interface CaptionPanelEvents extends CaptionStartEvents {
   onChange(change: Partial<CaptionStyle>): void;
   onToggle(open: boolean): void;
   onNudge(direction: Direction): void;
@@ -24,6 +29,7 @@ export interface CaptionPanelEvents {
 export interface CaptionPanel {
   toggle(opener: HTMLElement): void;
   render(style: CaptionStyle): void;
+  renderStart(view: CaptionStartView): void;
   destroy(): void;
 }
 
@@ -51,6 +57,8 @@ const ARROWS: { direction: Direction; key: string; label: MessageKey }[] = [
   { direction: "down", key: "ArrowDown", label: "youtube.position.down" },
   { direction: "right", key: "ArrowRight", label: "youtube.position.right" },
 ];
+const TAB_STOPS =
+  "input[type=radio]:checked, .step:not([hidden]) > input[type=checkbox], button:not([hidden])";
 const OUTSIDE_EVENTS = ["click", "contextmenu"];
 
 function createSetting<T extends string>(
@@ -202,19 +210,18 @@ export function mountCaptionPanel(
     (value) => events.onChange({ background: value }),
   );
   const mover = createMover(doc, text, events);
+  const start = createStartRow(doc, text, events);
   let opener: HTMLElement | undefined;
   let listeners: AbortController | undefined;
 
   style.textContent = panelCss;
   settings.className = "settings";
-  settings.append(size.row, background.row, mover.row);
+  settings.append(size.row, background.row, mover.row, start.row);
   root.append(style, settings);
   host.setAttribute("role", "dialog");
   host.setAttribute("aria-label", text.translate("youtube.style"));
 
-  const tabStops = (): HTMLElement[] => [
-    ...settings.querySelectorAll<HTMLElement>("input:checked, button:not([hidden])"),
-  ];
+  const tabStops = (): HTMLElement[] => [...settings.querySelectorAll<HTMLElement>(TAB_STOPS)];
 
   const close = (returnFocus: boolean): void => {
     if (listeners === undefined) return;
@@ -299,6 +306,7 @@ export function mountCaptionPanel(
       else close(true);
     },
     render,
+    renderStart: start.render,
     destroy() {
       close(false);
     },

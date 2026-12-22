@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const MAIN_WORLD_MODULES = ["./timedtext-relay.ts", "./timedtext-hook.ts"].map((path) =>
-  fileURLToPath(new URL(path, import.meta.url)),
-);
+const MAIN_WORLD_MODULES = [
+  "./timedtext-relay.ts",
+  "./timedtext-hook.ts",
+  "./player-video-relay.ts",
+].map((path) => fileURLToPath(new URL(path, import.meta.url)));
 
 const COUNT_CODE_FROM_STRINGS = `
 let built = 0;
