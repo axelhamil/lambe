@@ -12,11 +12,19 @@ import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
 import type { PageBrief } from "../../domain/page/page-brief";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
-import { BlockWatcher, browserWatcherPorts, type WatcherPorts } from "./block-watcher";
+import {
+  BlockWatcher,
+  browserWatcherPorts,
+  type Followed,
+  type WatcherPorts,
+} from "./block-watcher";
 import { cleanText } from "./clean-text";
 import { boxParent, deepElementAt, flatClosest, flatParent } from "./flat-tree";
 import { HeldHeights } from "./held-heights";
 import { readPageBrief } from "./page-brief-reader";
+import { LabelWatcher } from "./page-labels/label-watcher";
+import { type PageLabel, PageLabels } from "./page-labels/page-labels";
+import { PageRoles } from "./page-text/page-roles";
 
 export interface DomPageSurfaceDeps {
   doc: Document;
@@ -338,6 +346,11 @@ function boxOf(read: ReadBlock): DOMRect | undefined {
   return range?.getBoundingClientRect();
 }
 
+const followedLabel = ({ block, element, place }: PageLabel): Followed =>
+  place === "title"
+    ? { id: block.id, target: element.ownerDocument.documentElement, alwaysVisible: true }
+    : { id: block.id, target: element };
+
 function holds(box: DOMRect | undefined, { x, y }: PagePoint): boolean {
   if (!box) return false;
 
@@ -346,6 +359,7 @@ function holds(box: DOMRect | undefined, { x, y }: PagePoint): boolean {
 
 export class DomPageSurface implements PageSurface {
   private readonly reader: BlockReader;
+  private readonly labels: PageLabels;
   private readonly reads = new Map<string, ReadBlock>();
   private readonly originals = new Map<string, Layout>();
   private readonly patches = new Map<string, Patch>();
@@ -359,11 +373,17 @@ export class DomPageSurface implements PageSurface {
   public constructor(private readonly deps: DomPageSurfaceDeps) {
     this.ports = deps.observers ?? browserWatcherPorts(deps.window);
     this.heights = new HeldHeights(deps.window);
-    this.reader = new BlockReader(deps.doc, deps.ids);
+
+    const roles = new PageRoles(deps.doc);
+
+    this.reader = new BlockReader(deps.doc, deps.ids, roles);
+    this.labels = new PageLabels({ doc: deps.doc, ids: deps.ids, roles });
   }
 
   public readBrief(): PageBrief {
-    return readPageBrief(this.deps.doc, (element) => this.originalText(element));
+    const brief = readPageBrief(this.deps.doc, (element) => this.originalText(element));
+
+    return { ...brief, title: this.labels.siteTitle() };
   }
 
   public scan(): Block[] {
@@ -371,12 +391,21 @@ export class DomPageSurface implements PageSurface {
 
     this.remember(reads);
 
-    return reads.map((read) => read.block);
+    return [...reads, ...this.labels.scan()].map(({ block }) => block);
   }
 
   public watch(listener: SurfaceListener): () => void {
     this.watcher?.stop();
 
+    const labels = new LabelWatcher({
+      labels: this.labels,
+      ports: this.ports,
+      onFound: (found) => {
+        listener.onBlocks(found.map(({ block }) => block));
+        watcher.follow(found.map(followedLabel));
+      },
+      onLost: (lost) => watcher.forget(lost.map(({ block }) => block.id)),
+    });
     const watcher = new BlockWatcher({
       root: this.deps.doc,
       reader: this.reader,
@@ -385,12 +414,16 @@ export class DomPageSurface implements PageSurface {
       onRead: (reads) => this.remember(reads),
       onDetached: (ids) => this.drop(ids),
       isRewritten: (id, text) => this.isRewritten(id.value, text),
+      onRecords: (records) => labels.note(records),
+      onOpened: (root) => labels.look(root),
     });
 
     this.watcher = watcher;
     watcher.start([...this.reads.values()]);
+    watcher.follow(this.labels.all().map(followedLabel));
 
     return () => {
+      labels.stop();
       watcher.stop();
 
       if (this.watcher === watcher) this.watcher = undefined;
@@ -407,6 +440,9 @@ export class DomPageSurface implements PageSurface {
 
   private write(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {
     this.watcher?.catchUp();
+
+    if (this.labels.holds(translation.blockId))
+      return this.mutate(() => this.labels.commit(translation));
 
     const key = translation.blockId.value;
     const read = this.reads.get(key);
@@ -441,6 +477,8 @@ export class DomPageSurface implements PageSurface {
     this.drafts.delete(id.value);
     this.heights.release(id.value);
 
+    if (this.labels.holds(id)) this.mutate(() => this.labels.revert(id));
+
     const patch = this.patches.get(id.value);
 
     if (patch === undefined) return;
@@ -458,6 +496,8 @@ export class DomPageSurface implements PageSurface {
         if (view === "original") restore(patch);
         else translate(patch);
       }
+
+      this.labels.show(view);
     });
   }
 
@@ -640,13 +680,7 @@ export class DomPageSurface implements PageSurface {
     this.patches.delete(key);
   }
 
-  private mutate(change: () => void): void {
-    if (this.watcher) {
-      this.watcher.suppress(change);
-
-      return;
-    }
-
-    change();
+  private mutate<T>(change: () => T): T {
+    return this.watcher ? this.watcher.suppress(change) : change();
   }
 }

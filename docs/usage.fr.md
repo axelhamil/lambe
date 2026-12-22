@@ -38,6 +38,8 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 
 Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les autres. Un long paragraphe sans lien ni mise en forme se remplit pendant que le modèle l'écrit : la traduction remplace l'original depuis le début, mot après mot. Si la requête s'arrête en route, l'original revient. Si votre système demande de réduire les animations, et dans les parties d'une page qu'un lecteur d'écran annonce de lui-même, les passages ne s'affichent qu'entiers.
 
+Le titre de l'onglet, les indications dans les champs vides et le libellé des boutons de formulaire à l'ancienne (`<input>`) sont traduits aussi, après le texte de la page, et reviennent exactement avec l'original. Ce que vous tapez n'est jamais lu pour cela, ni modifié. Un bouton dont le formulaire envoie le libellé au site reste dans la langue d'origine : le site reçoit ce qu'il attend. Si le site change son titre ou une indication, son nouveau texte l'emporte et est traduit à son tour ; s'il réécrit sans cesse son propre texte, Lambë n'y touche plus.
+
 ### Une sélection
 
 Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ne sont jamais lus.

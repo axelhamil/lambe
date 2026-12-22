@@ -38,6 +38,8 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 
 Each passage shows as soon as the model has finished its line, without waiting for the others. A long paragraph with no link or formatting fills in while the model writes it: the translation replaces the original from the start, word by word. If the request stops half way, the original comes back. With reduced motion set in your system, and in the parts of a page that a screen reader announces on its own, passages only show whole.
 
+The title of the tab, the hints inside empty fields and the labels of old style form buttons (`<input>`) are translated too, after the text of the page, and come back exactly with the original. What you type is never read for this, nor changed. A button whose label the form sends to the site stays in the original, so the site receives what it expects. When the site changes its title or a hint, its new text wins and is translated in turn; if it keeps writing its own text back, Lambë leaves it alone.
+
 ### A selection
 
 Select words, a sentence or several paragraphs, then right click and choose **Translate the selection with Lambë**, or press `Alt+Shift+L`. A small card opens beside the text with the translation and a button to copy it. In a text field that can be edited, **Replace** writes the translation over the selection, and `Ctrl+Z` undoes it. `Esc` or a click elsewhere closes the card. No button ever pops up on its own when you select text, and password fields are never read.

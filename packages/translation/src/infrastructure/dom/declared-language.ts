@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
-import { closestAround } from "./flat-tree";
+import { closestAround, flatClosest } from "./flat-tree";
 
 const WHOLE_PAGE_SELECTOR = "html, body, body > div, main, [role=main]";
 
@@ -21,9 +21,13 @@ function declaringElement(texts: Text[]): Element | undefined {
   return first && others.every((element) => element === first) ? first : undefined;
 }
 
-export function declaredLanguageOf(texts: Text[]): Option<LanguageCode> {
-  const element = declaringElement(texts);
+export const declaredLanguageOf = (texts: Text[]): Option<LanguageCode> =>
+  ownLanguageOf(declaringElement(texts));
 
+export const declaredLanguageAt = (element: Element): Option<LanguageCode> =>
+  ownLanguageOf(flatClosest(element, "[lang]"));
+
+function ownLanguageOf(element: Element | null | undefined): Option<LanguageCode> {
   if (!element || element.matches(WHOLE_PAGE_SELECTOR)) return Option.none();
 
   const page = languageOf(element.ownerDocument.documentElement);
