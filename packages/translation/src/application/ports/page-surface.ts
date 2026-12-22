@@ -19,6 +19,7 @@ export interface PageSurface {
   scan(): Block[];
   watch(listener: SurfaceListener): () => void;
   commit(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }>;
+  draft(translation: BlockTranslation): void;
   revert(id: BlockId): void;
   show(view: SurfaceView): void;
 }

@@ -1,3 +1,5 @@
+import { Option } from "@lambe/kernel/option";
+
 export interface Shortening {
   draft: string;
   maxLength: number;
@@ -7,6 +9,12 @@ export interface BatchSegment {
   n: number;
   markup: string;
   shortening?: Shortening;
+}
+
+export interface WrittenLine {
+  n: number;
+  text: string;
+  isWhole: boolean;
 }
 
 interface NumberedLines {
@@ -20,6 +28,8 @@ const NUMBERED_LINE = /^[ \t`]*\[(\d+)\][ \t]?(.*)$/;
 const COPIED_PLACEHOLDER = /^[ \t`]*\[N\][ \t]*/;
 
 const ORDINAL = /^(\d+)[.)][ \t]+/;
+
+const STARTED_NUMBER = /\n[ \t`]*(?:\[\d*)?$/;
 
 const CLOSING_LINE = /^[ \t]*(`{3}.*)?$/;
 
@@ -117,13 +127,26 @@ export function decodeBatch(response: string, sources: string[]): Map<number, st
   return new Map([[1, [...texts.values()].join(" ")]]);
 }
 
+function isOutOfStep(numbers: number[], sources: string[]): boolean {
+  return !countsUp(numbers) || (sources.length > 1 && numbers.length > sources.length);
+}
+
 export function decodeStreamedBatch(partial: string, sources: string[]): Map<number, string> {
   const { texts, numbers, last } = numberedLines(partial);
-  const overflows = sources.length > 1 && numbers.length > sources.length;
 
-  if (!countsUp(numbers) || overflows) return new Map();
+  if (isOutOfStep(numbers, sources)) return new Map();
 
   if (last !== undefined) texts.delete(last);
 
   return textsBySource(texts, sources);
+}
+
+export function lineBeingWritten(partial: string, sources: string[]): Option<WrittenLine> {
+  const written = partial.replace(STARTED_NUMBER, "");
+  const { texts, numbers, last: n } = numberedLines(written);
+  const text = n === undefined ? undefined : textsBySource(texts, sources).get(n);
+
+  if (n === undefined || text === undefined || isOutOfStep(numbers, sources)) return Option.none();
+
+  return Option.some({ n, text, isWhole: written !== partial });
 }

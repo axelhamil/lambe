@@ -22,6 +22,7 @@ import {
 } from "../domain/queue/translation-queue";
 import type {
   BatchTranslateOptions,
+  SegmentDraft,
   SegmentOutcome,
   SegmentRequest,
 } from "./batch-translation.service";
@@ -63,15 +64,22 @@ interface BatchPlan {
   refused: Block[];
 }
 
+interface Shown {
+  whole: Map<string, Block>;
+  drafts: Map<string, Block>;
+}
+
 type Outcomes = Map<string, SegmentOutcome>;
 
-function structuredNodes(outcome: SegmentOutcome | undefined): Option<InlineNode[]> {
-  if (outcome?.status !== "translated") return Option.none();
-
-  return parseMarkup(outcome.markup).match({
+function nodesOf(markup: string): Option<InlineNode[]> {
+  return parseMarkup(markup).match({
     ok: (nodes) => Option.some(nodes),
     fail: () => Option.none(),
   });
+}
+
+function structuredNodes(outcome: SegmentOutcome | undefined): Option<InlineNode[]> {
+  return outcome?.status === "translated" ? nodesOf(outcome.markup) : Option.none();
 }
 
 function plainText(outcome: SegmentOutcome | undefined): Option<string> {
@@ -628,14 +636,18 @@ export class PageTranslationService extends ViewStateSource {
 
     if (session === undefined) return Result.ok();
 
-    const previewed = new Map<string, Block>();
-    const plan = await settle(this.translateBatch(batch, session, scope, previewed));
+    const shown: Shown = { whole: new Map(), drafts: new Map() };
+    const plan = await settle(this.translateBatch(batch, session, scope, shown));
     const stale = !this.pump.isCurrent(scope) || scope.signal.aborted;
 
     if (!stale && plan.isSuccess) this.apply(plan.getValue());
-    else for (const block of previewed.values()) this.deps.surface.revert(block.id);
+    else this.takeBack(shown);
 
     return plan.map(() => undefined);
+  }
+
+  private takeBack({ whole, drafts }: Shown): void {
+    for (const block of [...whole.values(), ...drafts.values()]) this.deps.surface.revert(block.id);
   }
 
   private apply(plan: BatchPlan): void {
@@ -661,24 +673,40 @@ export class PageTranslationService extends ViewStateSource {
     if (committed.isFailure) this.forget(translation.blockId.value);
   }
 
-  private preview(block: Block, outcome: SegmentOutcome, previewed: Map<string, Block>): void {
+  private draft(block: Block, draft: SegmentDraft, { drafts }: Shown): void {
+    if (draft.status === "withdrawn") {
+      if (drafts.delete(draft.id)) this.deps.surface.revert(block.id);
+
+      return;
+    }
+
+    const nodes = nodesOf(draft.markup);
+
+    if (nodes.isNone() || this.ranks.get(block.id.value) !== 0) return;
+
+    drafts.set(draft.id, block);
+    this.deps.surface.draft({ blockId: block.id, kind: "structured", nodes: nodes.unwrap() });
+  }
+
+  private preview(block: Block, outcome: SegmentOutcome, { whole, drafts }: Shown): void {
     const nodes = structuredNodes(outcome);
+    const wasDrafted = drafts.delete(outcome.id);
 
     if (nodes.isSome()) {
-      previewed.set(outcome.id, block);
+      whole.set(outcome.id, block);
       this.commit({ blockId: block.id, kind: "structured", nodes: nodes.unwrap() });
 
       return;
     }
 
-    if (previewed.delete(outcome.id)) this.deps.surface.revert(block.id);
+    if (whole.delete(outcome.id) || wasDrafted) this.deps.surface.revert(block.id);
   }
 
   private async translateBatch(
     batch: Block[],
     session: Session,
     scope: RequestScope,
-    previewed: Map<string, Block>,
+    shown: Shown,
   ): Promise<Result<BatchPlan, ProviderError>> {
     const sendable = await this.inTurn(this.withoutTargetLanguage(batch));
 
@@ -703,7 +731,15 @@ export class PageTranslationService extends ViewStateSource {
             this.keepMenusRunning(batch.map(({ id }) => id.value));
           }
 
-          this.preview(block, outcome, previewed);
+          this.preview(block, outcome, shown);
+        },
+        onDraft: (draft) => {
+          const block = sendable[Number(draft.id)];
+
+          if (!this.pump.isCurrent(scope) || block === undefined) return;
+
+          this.draft(block, draft, shown);
+          this.keepMenusRunning([...shown.drafts.values()].map(({ id }) => id.value));
         },
       },
     );
@@ -714,7 +750,7 @@ export class PageTranslationService extends ViewStateSource {
     const fallback: Block[] = [];
 
     sendable.forEach((block, index) => {
-      if (previewed.has(`${index}`)) return;
+      if (shown.whole.has(`${index}`)) return;
 
       const nodes = structuredNodes(structured.getValue().get(`${index}`));
 

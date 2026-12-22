@@ -110,6 +110,7 @@ export function serveTranslatePort(
     void respond(parsed.data.payload, {
       signal: controller.signal,
       onOutcome: (outcome) => post({ type: "outcome", requestId, outcome }),
+      onDraft: (draft) => post({ type: "draft", requestId, draft }),
     })
       .catch(unexpectedFailure)
       .then((response) => {

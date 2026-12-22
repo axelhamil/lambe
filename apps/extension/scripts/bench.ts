@@ -77,6 +77,11 @@ const QUIET_MS = 1000;
 const PAGE_TIMEOUT_MS = 180_000;
 
 const reportSchema = z.object({
+  firstWordsAt: z.number().nullable(),
+  meanWordsAt: z.number().nullable(),
+  longestTaskMs: z.number(),
+  layoutShift: z.number(),
+  heightFlips: z.number(),
   firstBlockAt: z.number().nullable(),
   screenDoneAt: z.number().nullable(),
   mainDoneAt: z.number().nullable(),
@@ -259,9 +264,14 @@ async function measure(page: BenchPage) {
 
     return {
       page: page.name,
+      firstWordsMs: sinceClick(report.firstWordsAt),
+      meanWordsMs: sinceClick(report.meanWordsAt),
       firstBlockMs: sinceClick(report.firstBlockAt),
       mainTextMs: sinceClick(report.mainDoneAt),
       fullScreenMs: sinceClick(report.screenDoneAt),
+      longestTaskMs: report.longestTaskMs,
+      layoutShift: report.layoutShift,
+      heightFlips: report.heightFlips,
       screenRequests: firstScreen.requests,
       mainRequests: levels.main,
       sideRequests: levels.side,
@@ -312,9 +322,14 @@ console.table(
   results.map(({ leftSamples, shortSegments, ...row }) => ({ ...row })),
   [
     "page",
+    "firstWordsMs",
+    "meanWordsMs",
     "firstBlockMs",
     "mainTextMs",
     "fullScreenMs",
+    "longestTaskMs",
+    "layoutShift",
+    "heightFlips",
     "screenRequests",
     "mainRequests",
     "sideRequests",

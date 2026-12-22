@@ -13,6 +13,7 @@ import type { PageBrief } from "../../domain/page/page-brief";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import { BlockWatcher, browserWatcherPorts, type WatcherPorts } from "./block-watcher";
 import { cleanText } from "./clean-text";
+import { HeldHeights } from "./held-heights";
 import { readPageBrief } from "./page-brief-reader";
 
 export interface DomPageSurfaceDeps {
@@ -41,6 +42,14 @@ interface Patch {
   parked: WeakSet<Node>;
   shown: SurfaceView;
 }
+
+const ANNOUNCED = [
+  "[aria-live]:not([aria-live=off])",
+  "[role=alert]",
+  "[role=log]",
+  "[role=status]",
+  "output",
+].join(", ");
 
 const NO_EXTRAS: ReadonlySet<Node> = new Set();
 
@@ -313,9 +322,14 @@ export class DomPageSurface implements PageSurface {
   private readonly patches = new Map<string, Patch>();
   private readonly originalData = new WeakMap<Node, string>();
   private readonly addedTexts = new WeakSet<Node>();
+  private readonly drafts = new Map<string, BlockTranslation>();
+  private readonly heights: HeldHeights;
+  private readonly ports: WatcherPorts;
   private watcher: BlockWatcher | undefined;
 
   public constructor(private readonly deps: DomPageSurfaceDeps) {
+    this.ports = deps.observers ?? browserWatcherPorts(deps.window);
+    this.heights = new HeldHeights(deps.window);
     this.reader = new BlockReader(deps.doc, deps.ids);
   }
 
@@ -337,7 +351,7 @@ export class DomPageSurface implements PageSurface {
     const watcher = new BlockWatcher({
       root: this.deps.doc,
       reader: this.reader,
-      ports: this.deps.observers ?? browserWatcherPorts(this.deps.window),
+      ports: this.ports,
       listener,
       onRead: (reads) => this.remember(reads),
       onDetached: (ids) => this.drop(ids),
@@ -355,10 +369,20 @@ export class DomPageSurface implements PageSurface {
   }
 
   public commit(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {
+    const written = this.write(translation);
+
+    this.heights.release(translation.blockId.value);
+
+    return written;
+  }
+
+  private write(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {
     this.watcher?.catchUp();
 
     const key = translation.blockId.value;
     const read = this.reads.get(key);
+
+    this.drafts.delete(key);
 
     if (!read?.scope[0]?.isConnected) {
       this.forget(key);
@@ -371,8 +395,22 @@ export class DomPageSurface implements PageSurface {
     return Result.ok();
   }
 
+  public draft(translation: BlockTranslation): void {
+    const key = translation.blockId.value;
+
+    if (!this.takesDrafts(key)) return;
+
+    const isFirst = this.drafts.size === 0;
+
+    this.drafts.set(key, translation);
+
+    if (isFirst) this.ports.nextFrame(() => this.showDrafts());
+  }
+
   public revert(id: BlockId): void {
     this.watcher?.catchUp();
+    this.drafts.delete(id.value);
+    this.heights.release(id.value);
 
     const patch = this.patches.get(id.value);
 
@@ -384,12 +422,34 @@ export class DomPageSurface implements PageSurface {
 
   public show(view: SurfaceView): void {
     this.watcher?.catchUp();
+    this.drafts.clear();
+    this.heights.releaseAll();
     this.mutate(() => {
       for (const patch of this.patches.values()) {
         if (view === "original") restore(patch);
         else translate(patch);
       }
     });
+  }
+
+  private takesDrafts(key: string): boolean {
+    const parent = this.containerOf(key);
+
+    if (!parent || parent.closest(ANNOUNCED)) return false;
+
+    return !this.deps.window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  private containerOf(key: string): Element | null | undefined {
+    return this.reads.get(key)?.scope[0]?.parentElement;
+  }
+
+  private showDrafts(): void {
+    for (const key of this.drafts.keys()) this.heights.hold(key, this.containerOf(key));
+
+    for (const translation of [...this.drafts.values()]) {
+      if (this.drafts.has(translation.blockId.value)) this.write(translation);
+    }
   }
 
   private patch(key: string, read: ReadBlock, translation: BlockTranslation): void {
@@ -503,6 +563,8 @@ export class DomPageSurface implements PageSurface {
 
     for (const text of this.originals.get(key)?.data.keys() ?? []) this.originalData.delete(text);
 
+    this.drafts.delete(key);
+    this.heights.release(key);
     this.reads.delete(key);
     this.originals.delete(key);
     this.patches.delete(key);
