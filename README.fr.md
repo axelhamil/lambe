@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="Une vidéo en français dont Lambë traduit les sous-titres en anglais ; le bouton Lambë est allumé dans les commandes du lecteur" width="100%">
+  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="Une vidéo en français dont Lambë traduit les sous-titres en anglais, avec sa transcription en anglais à côté du lecteur ; le bouton Lambë est allumé dans les commandes du lecteur" width="100%">
 </p>
 
 <p align="center"><sub>Démonstration : la vraie extension sur une page locale qui imite le lecteur, avec des traductions préparées. Les autres captures sont faites de la même façon, avec l'interface en anglais.</sub></p>
@@ -67,7 +67,7 @@ La pastille est une petite commande ronde au bord de la page. Sa forme dit où e
 
 Glissez-la le long du bord gauche ou droit, ou déplacez-la avec les flèches du clavier. Un double clic traduit la page de nouveau. Un clic droit ouvre son [panneau](docs/usage.fr.md#le-panneau-de-la-pastille) : les langues, la traduction ou l'original, le mode Rapide ou Qualité, ce site, et la dernière erreur avec la marche à suivre.
 
-<img src="docs/store/assets/screenshot-3-1280x800.png" alt="Le menu de la pastille : traduire la page en anglais, français, allemand ou japonais, toujours traduire ce site, masquer la pastille sur ce site, ouvrir les réglages" width="100%">
+<img src="docs/store/assets/screenshot-3-1280x800.png" alt="Le panneau de la pastille sur un article en français : la langue de la page, celle de la traduction, la traduction ou l'original, le mode Rapide ou Qualité, toujours traduire ce site, masquer la pastille ici, ouvrir les réglages" width="100%">
 
 ### Réglages
 

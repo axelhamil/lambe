@@ -21,18 +21,21 @@ What it does:
 - Translates the visible part of the page first, then what you scroll to.
 - Toggles between the translation and the original with a click on the dot, the toolbar icon or Alt+L, with no new request.
 - Double click on the dot translates again and refreshes the cache.
+- Right click on the dot opens a small panel: the language, the translation or the original, the Fast or Quality mode with Ollama, and this site.
+- Translates a selection in a small card, or one paragraph when you hold a key of your choice over it.
 - Translates YouTube captions in the player, on videos, Shorts and players embedded in other sites, a few sentences ahead of the playhead, styled like the native captions.
+- Shows the transcript of the video beside the player, to search and to save as SRT or VTT.
 - Keeps translations on your device so pages you revisit open at once.
 
 Settings:
 
-- Provider: Ollama or an OpenAI-compatible server, model picker and a connection test.
+- Provider: Ollama or an OpenAI-compatible server, Fast or Quality mode, model picker and a connection test.
 - Translation: the language you read in.
 - Sites: show the dot on every site, or translate some sites automatically and hide the dot on others.
 - YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
-- Shortcut: see and change the keys that translate the page and the selection.
+- Shortcut: see and change the keys that translate the page and the selection, and pick the one for a paragraph.
 - Privacy: read what leaves your browser and withdraw your consent.
 
 Privacy first: Lambë asks for your consent before it sends any text. Page text and captions go only to the provider you configure. Nothing goes to the developer, there are no analytics and no remote code. Lambë asks for access to a site only when you turn on a feature that needs it.
@@ -121,9 +124,9 @@ Manual step: make the repository public so this URL resolves, then paste it in t
 - Store icon: `apps/extension/public/icon/128.png` (128x128).
 - Small promo tile: `docs/store/assets/promo-440x280.png` (440x280), rendered by `bun apps/extension/scripts/render-promo.ts`.
 - Screenshots, 1280x800, in `docs/store/assets/`:
-  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English.
+  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English, in the Large size, with the transcript beside the player.
   2. `screenshot-2-1280x800.png`: "The page in your language, the code untouched." A translated article, with the dot on the right.
-  3. `screenshot-3-1280x800.png`: "Pick a language, always translate a site, or hide the dot." The menu of the dot.
+  3. `screenshot-3-1280x800.png`: "Language, view and mode, without leaving the page." The panel of the dot, on the same article before its translation.
   4. `screenshot-4-1280x800.png`: "Your model, on your computer." The Provider settings, connected.
   5. `screenshot-5-1280x800.png`: "Decide site by site." The Sites settings, with the states of the dot.
 
