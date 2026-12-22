@@ -27,13 +27,13 @@ function StepsBySystem({ intro, fix }: StepsBySystemProps) {
       </TabsList>
       {fix.map(({ os, steps }) => (
         <TabsContent key={os} value={os}>
-          <ol className="flex flex-col gap-list">
+          <ol className="list-decimal pl-5 flex flex-col gap-3">
             {steps.map((step) => (
               <li key={step.kind === "command" ? step.text : step.note}>
                 {step.kind === "command" ? (
                   <CommandLine text={step.text} />
                 ) : (
-                  <span className="flex flex-col gap-inline">
+                  <span className="flex flex-col gap-2">
                     {t(`options.provider.fix.${step.note}`)}
                     {step.line.map((line) => <CommandLine key={line} text={line} />).toUndefined()}
                   </span>
@@ -112,7 +112,7 @@ function testingNotice(): ConnectionNotice {
 
 function StartOllama() {
   return (
-    <div className="flex flex-col gap-inline">
+    <div className="flex flex-col gap-2">
       <p>{t("options.provider.startHint")}</p>
       <CommandLine text="ollama serve" />
     </div>
@@ -128,7 +128,7 @@ export function Connection({ view, kind, installed, testing, onTest }: Connectio
   return (
     <>
       <Field orientation="responsive">
-        <div data-slot="connection" className="flex flex-1 items-center gap-gutter">
+        <div className="flex flex-1 items-center gap-4">
           <DotFace status={notice.status} size="medium" />
           <FieldContent role="status">
             <FieldTitle>{notice.title}</FieldTitle>

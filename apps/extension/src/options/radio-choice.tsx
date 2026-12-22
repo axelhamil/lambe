@@ -35,7 +35,7 @@ export function RadioChoice<T extends string>({
   return (
     <FieldSet>
       <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup value={value ?? ""} onValueChange={onChange} className="gap-gutter">
+      <RadioGroup value={value ?? ""} onValueChange={onChange} className="gap-4">
         {choices.map((choice) => {
           const choiceId = `${id}-${choice}`;
 

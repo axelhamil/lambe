@@ -34,7 +34,7 @@ export async function hiddenToast(): Promise<string> {
 
 function RuleSwitch({ id, siteId, label, checked, onCheckedChange }: RuleSwitchProps) {
   return (
-    <span data-slot="site-rule" className="flex items-center gap-inline">
+    <span className="flex items-center gap-2">
       <Switch
         id={id}
         aria-labelledby={`${id}-label ${siteId}`}
@@ -54,8 +54,8 @@ export function SiteItem({ row, missing, model, follow }: SiteItemProps) {
   const id = useId();
 
   return (
-    <li data-slot="site">
-      <span id={id} data-slot="site-name">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 *:data-remove:col-start-3 *:data-remove:row-start-1 *:data-[slot=item]:col-span-full @md/field-group:col-span-full @md/field-group:grid-cols-subgrid @md/field-group:*:data-remove:col-start-4">
+      <span id={id} className="col-span-2 wrap-anywhere @md/field-group:col-span-1">
         {siteLabel(rule.origin)}
       </span>
       <RuleSwitch

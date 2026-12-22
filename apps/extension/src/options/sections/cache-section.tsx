@@ -26,14 +26,18 @@ function CacheFigures({ size }: CacheFiguresProps) {
     <>
       <SettingRow label={t("options.cache.entries")} hint={t("options.cache.entriesHint")}>
         {size ? (
-          <data value={size.entries}>{formatCount(size.entries, locale)}</data>
+          <data className="text-2xl font-semibold tabular-nums" value={size.entries}>
+            {formatCount(size.entries, locale)}
+          </data>
         ) : (
           <Skeleton className="h-8 w-20" />
         )}
       </SettingRow>
       <SettingRow label={t("options.cache.bytes")} hint={t("options.cache.bytesHint")}>
         {size ? (
-          <data value={size.bytes}>{formatBytes(size.bytes, locale)}</data>
+          <data className="text-2xl font-semibold tabular-nums" value={size.bytes}>
+            {formatBytes(size.bytes, locale)}
+          </data>
         ) : (
           <Skeleton className="h-8 w-20" />
         )}

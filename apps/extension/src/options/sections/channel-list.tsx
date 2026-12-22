@@ -38,9 +38,9 @@ export function ChannelList({ channels, onRemove }: ChannelListProps) {
       {found.length === 0 ? (
         <FieldDescription role="status">{t("options.youtube.channelNotFound")}</FieldDescription>
       ) : (
-        <ul className="grid gap-x-block @md/field-group:grid-cols-2">
+        <ul className="grid gap-x-6 @md/field-group:grid-cols-2">
           {found.map((channel) => (
-            <li key={channel.id} className="flex items-center justify-between gap-inline">
+            <li key={channel.id} className="flex items-center justify-between gap-2">
               <bdi className="min-w-0 wrap-anywhere">{channelLabel(channel)}</bdi>
               <RemoveButton
                 label={t("options.youtube.channelRemove", channelLabel(channel))}

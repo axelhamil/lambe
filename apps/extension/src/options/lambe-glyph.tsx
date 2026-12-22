@@ -1,4 +1,5 @@
 import { GLYPH_PATH } from "../brand/glyph-path";
+import { cn } from "../ui/cn";
 
 export interface LambeGlyphProps {
   className?: string;
@@ -7,8 +8,7 @@ export interface LambeGlyphProps {
 export function LambeGlyph({ className }: LambeGlyphProps) {
   return (
     <svg
-      data-slot="glyph"
-      className={className}
+      className={cn("text-brand", className)}
       viewBox="2.5 16 28.5 29"
       fill="currentColor"
       aria-hidden="true"

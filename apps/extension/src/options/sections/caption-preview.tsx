@@ -24,12 +24,17 @@ function drawPlayer(host: HTMLElement | null): void {
 export function CaptionPreview({ style: { size, background } }: CaptionPreviewProps) {
   return (
     <figure
-      data-slot="caption-preview"
       role="img"
       aria-label={t("options.youtube.previewLabel")}
-      className="relative h-44 overflow-hidden"
+      className="relative h-44 overflow-hidden rounded-md bg-linear-to-b from-neutral-900 to-neutral-400 scheme-dark"
     >
-      <div ref={drawPlayer} data-size={size} data-background={background} data-controls="hidden" />
+      <div
+        ref={drawPlayer}
+        data-size={size}
+        data-background={background}
+        data-controls="hidden"
+        className="[--lambe-caption-largest:max(24px,4cqw)] [--lambe-caption-normal:max(15px,2.4cqw)] [--lambe-caption-x:0.5] [--lambe-caption-y:0.86]"
+      />
     </figure>
   );
 }

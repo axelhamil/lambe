@@ -52,7 +52,9 @@ export function PermissionMissing({ site, onRegrant }: PermissionMissingProps) {
       <ItemContent>
         <ItemTitle>{t("options.sites.permissionMissing")}</ItemTitle>
         {site === undefined && (
-          <ItemDescription>{t("options.sites.permissionMissingBody")}</ItemDescription>
+          <ItemDescription className="line-clamp-none">
+            {t("options.sites.permissionMissingBody")}
+          </ItemDescription>
         )}
       </ItemContent>
       <ItemActions>

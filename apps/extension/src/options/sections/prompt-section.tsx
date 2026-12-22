@@ -47,11 +47,11 @@ function PromptEditor({ model }: PromptEditorProps) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <div className="flex flex-wrap items-center gap-inline">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" role="status">
             {t(changed ? "options.prompt.unsaved" : saved)}
           </Badge>
-          <span className="flex flex-1 flex-wrap justify-end gap-inline">
+          <span className="flex flex-1 flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={!custom} onClick={() => void reset()}>
               <RotateCcwIcon />
               {t("options.prompt.reset")}

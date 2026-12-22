@@ -24,7 +24,7 @@ export function PrivacySection() {
   return (
     <>
       <SettingsGroup title={t("options.privacy.dataTitle")}>
-        <div className="flex flex-col gap-list">
+        <div className="flex flex-col gap-3">
           <p>{t("onboarding.disclosure")}</p>
           <p>{t("onboarding.local")}</p>
         </div>

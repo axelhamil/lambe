@@ -12,9 +12,9 @@ export function DotLegend() {
         <FieldTitle>{t("options.sites.legendTitle")}</FieldTitle>
         <FieldDescription>{t("options.sites.legendHint")}</FieldDescription>
       </FieldContent>
-      <ul className="grid grid-cols-2 gap-inline @md/field-group:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2 @md/field-group:grid-cols-3">
         {LEGEND.map((status) => (
-          <li key={status} className="flex items-center gap-inline">
+          <li key={status} className="flex items-center gap-2">
             <DotFace status={status} />
             {t(`options.sites.legend.${status}`)}
           </li>

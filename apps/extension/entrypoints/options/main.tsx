@@ -31,6 +31,18 @@ async function start(container: HTMLElement): Promise<void> {
   );
 }
 
+function followScheme(): void {
+  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const apply = (): void => {
+    document.documentElement.classList.toggle("dark", scheme.matches);
+  };
+
+  apply();
+  scheme.addEventListener("change", apply);
+}
+
+followScheme();
+
 const container = document.getElementById("root");
 
 if (container) void start(container);

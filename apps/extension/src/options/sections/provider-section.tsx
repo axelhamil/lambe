@@ -141,7 +141,7 @@ export function ProviderSection() {
   const failure = saved?.isFailure ? saveMessage(saved.getError()) : undefined;
 
   return (
-    <form className="flex flex-col gap-section" onSubmit={save} noValidate>
+    <form className="flex flex-col gap-6" onSubmit={save} noValidate>
       <SettingsGroup title={t("options.provider.serverTitle")}>
         <KindChoice value={draft.kind} onChange={changeKind} />
         <SettingRow

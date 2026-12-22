@@ -21,9 +21,9 @@ function SentenceKeysGroup() {
         label={t("options.youtube.sentenceTitle")}
         hint={t("options.youtube.sentenceHint")}
       >
-        <ul className="flex flex-wrap gap-x-gutter gap-y-inline">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {SENTENCE_KEYS.map(({ key, label }) => (
-            <li key={key} className="flex items-center gap-inline">
+            <li key={key} className="flex items-center gap-2">
               <Kbd>{key}</Kbd>
               {t(label)}
             </li>

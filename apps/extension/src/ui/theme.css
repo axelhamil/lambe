@@ -105,9 +105,27 @@
 }
 
 @media (pointer: coarse) {
-  [data-slot="button"] {
+  :is(
+    [data-slot="button"],
+    [data-slot="input"],
+    [data-slot="select-trigger"],
+    [data-slot="select-item"],
+    [data-slot="command-item"],
+    [data-slot="tabs-trigger"],
+    [data-slot="sidebar-menu-button"]
+  ) {
     min-width: 2.75rem;
     min-height: 2.75rem;
+  }
+
+  :is([data-slot="switch"], [data-slot="radio-group-item"]) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.8rem -0.5rem;
+    }
   }
 }
 
