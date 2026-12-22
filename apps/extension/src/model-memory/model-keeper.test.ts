@@ -155,7 +155,7 @@ describe("ModelKeeper", () => {
     expect(ollama.state.loads).toBe(0);
   });
 
-  test("changing_the_model_releases_the_old_one_while_tabs_stay_open", async () => {
+  test("changing_the_model_unloads_the_old_one_while_tabs_stay_open", async () => {
     const { ollama, settings, startWorker, openTab, translate } = setup();
     const keeper = startWorker();
     openTab(keeper);
@@ -166,7 +166,49 @@ describe("ModelKeeper", () => {
     await translate(keeper, qwen);
     await keeper.whenIdle();
 
-    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 0s"]);
+  });
+
+  test("changing_the_model_during_its_last_minute_unloads_it_at_once", async () => {
+    const { ollama, settings, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    settings.target = qwen;
+    keeper.review();
+    keeper.review();
+    await keeper.whenIdle();
+
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s", "translategemma:12b 0s"]);
+  });
+
+  test("the_old_model_finishes_its_request_before_it_is_unloaded", async () => {
+    const { ollama, settings, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    openTab(keeper);
+    await translate(keeper);
+    let finish = (): void => undefined;
+    const running = keeper.during(
+      gemma,
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    settings.target = qwen;
+    keeper.review();
+    await keeper.whenIdle();
+    const whileRunning = [...ollama.deadlines];
+    finish();
+    await running;
+    await keeper.whenIdle();
+
+    expect(whileRunning).toEqual([]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 0s"]);
   });
 
   test("reaching_loads_an_absent_model_once_and_for_one_minute_only", async () => {

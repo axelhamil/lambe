@@ -1,47 +1,13 @@
-import { CheckIcon, CopyIcon } from "lucide-react";
-import { useState } from "react";
 import type { DotStatus } from "../../dot/dot-state";
 import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
+import { CommandLine } from "../command-line";
 import { Button } from "../components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldTitle } from "../components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "../components/ui/input-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { DotFace } from "../dot-face";
 import { type FixGuide, ollamaParallelFix } from "../ollama-fix";
-import { Tipped } from "../tipped";
 import type { ConnectionView, ProviderKind } from "./provider-model";
-
-export interface CommandLineProps {
-  text: string;
-}
-
-function CommandLine({ text }: CommandLineProps) {
-  const [copied, setCopied] = useState(false);
-  const label = copied ? t("options.provider.copied") : t("common.copy");
-
-  const copy = (): void => {
-    void navigator.clipboard.writeText(text).then(() => setCopied(true));
-  };
-
-  return (
-    <InputGroup>
-      <InputGroupInput readOnly value={text} aria-label={t("options.provider.command")} />
-      <InputGroupAddon align="inline-end">
-        <Tipped tip={label}>
-          <InputGroupButton size="icon-xs" aria-label={label} onClick={copy}>
-            {copied ? <CheckIcon /> : <CopyIcon />}
-          </InputGroupButton>
-        </Tipped>
-      </InputGroupAddon>
-    </InputGroup>
-  );
-}
 
 export interface StepsBySystemProps {
   intro: string;

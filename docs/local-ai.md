@@ -68,6 +68,8 @@ The download takes a while (see the table above for the size). On a weaker compu
 ollama pull translategemma:4b
 ```
 
+On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 47 to 48 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
+
 Check the list of installed models:
 
 ```sh
@@ -118,7 +120,7 @@ sudo systemctl restart ollama
 1. Install Lambë. The settings page opens on its own; otherwise right click the Lambë icon in the toolbar and pick **Options**.
 2. Read the welcome screen and click **Agree and turn on translation**. Lambë sends nothing before you agree.
 3. Open the **Provider** section. Keep **Ollama** as the server type and `http://localhost:11434` as the server address, then click **Test connection**. It either confirms the connection or explains what to fix.
-4. The model list is now filled in. Pick `translategemma:12b` (or the model you downloaded), then click **Save provider**.
+4. Choose a mode: **Quality** uses `translategemma:12b`, **Fast** uses `translategemma:4b`. For another model, pick it in the list below, now filled in. Then click **Save provider**.
 5. Open any page and click the Lambë icon in the toolbar, or press `Alt+L`. To keep the dot on every page, turn it on in the **Sites** section.
 
 ## Other option: an OpenAI-compatible server

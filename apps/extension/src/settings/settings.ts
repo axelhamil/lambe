@@ -6,6 +6,7 @@ import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";
 import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./passage-key";
 import { siteRuleSchema } from "./site-rule";
+import { MODE_MODEL } from "./translation-mode";
 
 export const SETTINGS_VERSION = 1;
 
@@ -71,7 +72,7 @@ export function defaultSettings(uiLanguage: string): Settings {
     provider: {
       kind: "ollama",
       baseUrl: "http://localhost:11434",
-      model: "translategemma:12b",
+      model: MODE_MODEL.quality,
       concurrency: 8,
       timeoutMs: 120000,
     },

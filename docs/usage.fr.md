@@ -67,7 +67,7 @@ Une requête qui échoue pour une raison passagère est retentée, et la page co
 
 | Section | Ce que vous réglez |
 | --- | --- |
-| Fournisseur | Ollama ou compatible OpenAI, URL de base, modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
+| Fournisseur | Ollama ou compatible OpenAI, URL de base, mode ([Rapide ou Qualité](#rapide-ou-qualité)) ou tout autre modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
 | Traduction | La langue cible, par défaut celle du navigateur |
 | Sites | La pastille sur tous les sites, et des règles par site : traduction automatique, pastille masquée |
 | YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
@@ -85,6 +85,25 @@ Les réglages sont dans `chrome.storage.local` sous `lambe:settings` ; la clé d
 
 Les requêtes vers le fournisseur partent du service worker ou de la page des réglages, jamais d'un script de contenu.
 
+### Rapide ou Qualité
+
+Avec Ollama, les réglages **Fournisseur** proposent 2 modes. Qualité est le mode par défaut. Choisissez-en un, puis **Enregistrer le fournisseur** ; si son modèle n'est pas installé, l'écran donne la commande `ollama pull` à copier.
+
+| Mesuré sur une RTX 5070 Ti, 4 emplacements, de l'anglais au français | Rapide, `translategemma:4b` | Qualité, `translategemma:12b` |
+| --- | --- | --- |
+| Dernier texte principal de l'écran, moyenne de 7 pages | 1,1 s (1,1 à 1,2) | 2,0 s (1,8 à 2,2) |
+| Écran complet, moyenne de 7 pages | 3,4 s (3,4 à 3,4) | 6,2 s (5,9 à 6,7) |
+| Termes techniques comme attendu | 47 à 48 sur 66 | 62 sur 66 |
+| Nombres gardés | 41 sur 49 | 49 sur 49 |
+| Liens, gras et code perdus | 28 sur 108 | 1 sur 108 |
+| Passages à retraduire par morceaux | 10 sur 72 | 0 sur 72 |
+| Mémoire, selon `ollama ps` | 4,8 Go | 11 Go |
+| Téléchargement | 3,3 Go | 8,1 Go |
+
+3 passages chacun ; entre parenthèses, le plus bas et le plus haut. Les lignes de qualité viennent d'un jeu fixe de 72 textes. Un texte à retraduire par morceaux compte comme ayant tout perdu ; sur une page, Lambë remet alors ses liens en place, mais la phrase se lit moins bien.
+
+Les modes ne sont qu'un raccourci vers ces 2 modèles. Tout autre modèle ou serveur que vous choisissez reste utilisé : aucun mode n'est alors sélectionné. Chaque modèle a ses propres traductions dans le cache : changer de mode ne montre jamais le texte de l'autre, et revenir en arrière retrouve les premières.
+
 ### Facultatif : requêtes en parallèle
 
 Rien n'est requis en dehors d'`OLLAMA_ORIGINS`. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais. Si vous ajoutez aussi `Environment="OLLAMA_NUM_PARALLEL=4"` dans le bloc `[Service]` qui contient `OLLAMA_ORIGINS`, Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé 5 minutes après la dernière réponse, puis Lambë repart de 1.
@@ -99,7 +118,7 @@ Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_
 
 Survoler la pastille ou lui donner le focus au clavier charge le modèle à l'avance, pour environ 1 minute, afin que la première traduction ne l'attende pas. Faire défiler ou recliquer n'arrête pas un chargement commencé. Rien n'est chargé avant votre accord sur les données, sur une page déjà traduite, pour un modèle cloud d'Ollama ou pour un autre type de serveur.
 
-Changer de modèle dans les réglages laisse la même minute à l'ancien. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, au lieu du délai qu'il avait demandé.
+Changer de mode ou de modèle dans les réglages décharge aussitôt l'ancien, ou dès la fin de sa dernière requête, pour ne jamais garder 2 modèles en mémoire. Un modèle que le test de connexion a dû charger est déchargé à la fin du test. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, ou juste après si vous changez de modèle, au lieu du délai qu'il avait demandé.
 
 Comme Lambë envoie son propre `keep_alive`, `OLLAMA_KEEP_ALIVE` n'a pas d'effet sur ses requêtes. Les autres fournisseurs gèrent eux-mêmes leur mémoire.
 
