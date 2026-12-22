@@ -5,6 +5,8 @@
 
 ### Features
 
+* **translation:** show the original above its translation on demand ([ec5728e](https://github.com/axelhamil/lambe/commit/ec5728e6dce404a88cbcf20c422a7bd13aa07415))
+* **translation:** repair a lost link without redoing its paragraph ([70c37be](https://github.com/axelhamil/lambe/commit/70c37be65139b53eb7d885817423352dace905fe))
 * **extension:** translate what you type with one shortcut ([ffb3fa4](https://github.com/axelhamil/lambe/commit/ffb3fa45c8b34e5b80e7328486cedf08279b9a88))
 * **translation:** give short texts their context and own language ([19d7505](https://github.com/axelhamil/lambe/commit/19d75053d9cf3f595bb36c7a0413fc98afe75b19))
 * **translation:** keep or force the terms you choose with a glossary ([9a3d813](https://github.com/axelhamil/lambe/commit/9a3d81327f700855317b12b63c20e2c972f8dc06))
