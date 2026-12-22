@@ -29,7 +29,7 @@ Settings:
 - Provider: Ollama or an OpenAI-compatible server, model picker and a connection test.
 - Translation: the language you read in.
 - Sites: show the dot on every site, or translate some sites automatically and hide the dot on others.
-- YouTube: turn translated captions on or off.
+- YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
 - Shortcut: see and change the Alt+L binding.
@@ -116,4 +116,11 @@ Manual step: make the repository public so this URL resolves, then paste it in t
 
 - Store icon: `apps/extension/public/icon/128.png` (128x128).
 - Small promo tile: `docs/store/assets/promo-440x280.png` (440x280), rendered by `bun apps/extension/scripts/render-promo.ts`.
-- Screenshots: 1280x800, to capture from a real session (options page, a translated page, YouTube captions).
+- Screenshots, 1280x800, in `docs/store/assets/`:
+  1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English.
+  2. `screenshot-2-1280x800.png`: "The page in your language, the code untouched." A translated article, with the dot on the right.
+  3. `screenshot-3-1280x800.png`: "Pick a language, always translate a site, or hide the dot." The menu of the dot.
+  4. `screenshot-4-1280x800.png`: "Your model, on your computer." The Provider settings, connected.
+  5. `screenshot-5-1280x800.png`: "Decide site by site." The Sites settings, with the states of the dot.
+
+The screenshots are a demonstration: the built extension runs in a browser on a local article and a local page that imitates the player, both made for this, and a local stand-in for Ollama returns translations written in advance. They do not show the output of a real model or a page of youtube.com.

@@ -9,6 +9,7 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 ## Guides
 
 - [Run a local AI for Lambë](local-ai.md) ([Faire tourner une IA locale pour Lambë](local-ai.fr.md)): the hardware, Ollama, the model and the setup, for a newcomer, no coding needed.
+- [Using Lambë](usage.md) ([Utiliser Lambë](usage.fr.md)): every gesture, key and setting, the providers, the memory of the model and the permissions.
 
 ## Reference
 
@@ -19,10 +20,11 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 
 - [Listing (English)](store/listing.en.md) and [fiche (français)](store/listing.fr.md): the text, single purpose, permission justifications and data disclosures pasted in the developer dashboard.
 - [Publishing](store/publishing.md) ([Publier](store/publishing.fr.md)): the one time store setup, the secrets, retrying a publish, and the store id for Ollama.
-- `store/assets/`: the promo tile and the 1280x800 screenshots.
+- `store/assets/`: the promo tile and the 1280x800 screenshots, also shown in the README.
 
-## Maintenance
+## Development and maintenance
 
+- [Development](development.md): commands, layout, fixtures, extension id and store build.
 - [Releases](maintenance/releases.md): branches, the release flow from `develop` to the Chrome Web Store, what each commit releases, the workflows and the repository settings.
 
 ## Design and plans

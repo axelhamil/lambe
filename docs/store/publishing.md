@@ -8,7 +8,7 @@ The API only updates an item that already exists, so the first version goes thro
 
 1. Download the `*-chrome-store.zip` asset of a GitHub release, or build it with `pnpm zip`.
 2. In the dashboard, click **New item** and upload the zip.
-3. Fill the **Store listing** and **Privacy** tabs from [`listing.en.md`](listing.en.md) and [`listing.fr.md`](listing.fr.md), with the promo tile in `assets/`.
+3. Fill the **Store listing** and **Privacy** tabs from [`listing.en.md`](listing.en.md) and [`listing.fr.md`](listing.fr.md), with the promo tile and the screenshots in `assets/`.
 4. Submit for review.
 
 ## 2. Extension id and publisher id
