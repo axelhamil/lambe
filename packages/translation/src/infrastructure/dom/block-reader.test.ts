@@ -485,3 +485,53 @@ describe("BlockReader markup weight", () => {
     );
   });
 });
+
+describe("text typed by the reader", () => {
+  const textsOf = (reads: ReadBlock[]): string[] => reads.map(textOf);
+
+  const searchField = (mirror: string): string =>
+    `<div class="box"><div aria-hidden="true" id="mirror">${mirror}</div><div><input value="is:issue label:ideas crash"></div></div>`;
+
+  test("the_hidden_copy_of_a_field_is_never_read", () => {
+    const doc = htmlDocument(
+      `${searchField("<span>is</span><span>:</span><span>issue</span> <span>label:ideas crash</span>")}<p>Open issues</p>`,
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual(["Open issues"]);
+  });
+
+  test("the_copy_stays_unread_while_it_is_one_word_behind_the_field", () => {
+    const doc = htmlDocument(searchField("is:issue label:ideas"));
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual([]);
+  });
+
+  test("a_copy_once_found_stays_unread_whatever_is_typed_next", () => {
+    const doc = htmlDocument(searchField("is:issue label:ideas crash"));
+    const reader = readerFor(doc);
+    const mirror = doc.querySelector("#mirror");
+    reader.read(doc);
+
+    if (mirror) mirror.innerHTML = "<span>something else entirely</span>";
+
+    const kinds = mirror ? [...reader.walkOwnText(mirror)].map(({ kind }) => kind) : ["no mirror"];
+
+    expect(kinds.filter((kind) => kind !== "nothing")).toEqual([]);
+  });
+
+  test("the_hidden_copy_of_a_text_area_is_never_read", () => {
+    const doc = htmlDocument(
+      '<div><div aria-hidden="true">Dear team, the build is broken</div><textarea>Dear team, the build is broken</textarea></div>',
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual([]);
+  });
+
+  test("visible_text_marked_aria_hidden_is_still_read_even_beside_a_field", () => {
+    const doc = htmlDocument(
+      '<div><span aria-hidden="true">Email address</span><input value="ada@example.org"></div><section><h2 aria-hidden="true">Our prices</h2><form><input type="radio" value="Our prices"></form></section>',
+    );
+
+    expect(textsOf(readerFor(doc).read(doc))).toEqual(["Email address", "Our prices"]);
+  });
+});

@@ -5,9 +5,9 @@ import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { splitCommentMarker } from "../../domain/markup/comment-marker";
 import { PageRoles } from "./page-text/page-roles";
 import {
-  EXCLUDED_SELECTOR,
   HARD_EXCLUDED_SELECTOR,
   isExcluded,
+  isInsideExcluded,
   isProtectedInline,
 } from "./protected-nodes";
 
@@ -348,7 +348,7 @@ export class BlockReader {
 
     if (root instanceof Element && root.closest(SKIPPED_SELECTOR)) return;
 
-    if (root instanceof Element && root.closest(EXCLUDED_SELECTOR)) {
+    if (root instanceof Element && isInsideExcluded(root)) {
       yield* this.readComments(root);
 
       return;
@@ -362,7 +362,7 @@ export class BlockReader {
 
     if (container.closest(SKIPPED_SELECTOR)) return;
 
-    if (container.closest(EXCLUDED_SELECTOR)) {
+    if (isInsideExcluded(container)) {
       yield* this.readComments(container);
 
       return;
