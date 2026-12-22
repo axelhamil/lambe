@@ -17,13 +17,18 @@ const SENTENCE_GAP = /(?:\s|[。！？])$/u;
 
 const SHORT_FORM_END = /(?<!\p{L})(?:\p{Lu}|Jr|Sr|St|Dr|Mr|Mrs|Ms|Prof|No|vs|ca|cf|c|r)\.\s+$/u;
 
+const ERA_END = /(?:J\.-|(?<!\p{L})[ad]\.)C\.\s+$/u;
+
+const endsWithShortForm = (text: string): boolean =>
+  SHORT_FORM_END.test(text) && !ERA_END.test(text);
+
 function textSentences(text: string): string[] {
   const sentences: string[] = [];
 
   for (const { segment } of sentenceSegmenter.segment(text)) {
     const previous = sentences.at(-1);
 
-    if (previous === undefined || !SHORT_FORM_END.test(previous)) sentences.push(segment);
+    if (previous === undefined || !endsWithShortForm(previous)) sentences.push(segment);
     else sentences[sentences.length - 1] = previous + segment;
   }
 
