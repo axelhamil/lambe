@@ -3,7 +3,7 @@ ext:
   description: "Translates web pages in place with a local LLM."
   actionTitle: "Translate this page with Lambë"
   commandToggle: "Toggle the translation of the current page"
-  commandSelection: "Translate the selected text"
+  commandSelection: "Translate the selected text, or the field you are typing in"
   menuSelection: "Translate the selection with Lambë"
   unavailableTitle: "Lambë cannot run on this page"
 
@@ -122,10 +122,11 @@ card:
   copied: "Copied"
   copyFailed: "The browser refused the copy. Select the text and copy it by hand."
   replace: "Replace"
-  replaceFailed: "The text of the field has changed. Copy the translation instead."
+  replaceFailed: "Lambë could not replace the text: it has changed, or this field does not allow it. Copy the translation instead."
+  rich: "Replacing here would lose links, mentions or formatting. Copy the translation instead."
   nothing: "Nothing to translate: this text is already in $1, or has no words to translate."
-  private: "Lambë does not read password fields."
-  empty: "Select some text first, then try again."
+  private: "Lambë does not read password or payment fields."
+  empty: "Select some text, or click in a text field that is not empty, then try again."
   close: "Close the translation"
 
 panel:
@@ -276,7 +277,7 @@ options:
     action: "Translate the page, or go back to the original"
     actionHint: "Default: Alt+L. Chrome leaves it unset when another extension already uses the same keys."
     selection: "Translate the selected text"
-    selectionHint: "In a small card beside it, also from the right click menu. Default: Alt+Shift+L."
+    selectionHint: "In a small card beside it, also from the right click menu. In a text field with nothing selected, replaces all you typed with its translation. Default: Alt+Shift+L."
     notSet: "Not set"
     changeLabel: "Pick other keys"
     changeHint: "Chrome manages shortcuts on its own page, chrome://extensions/shortcuts. You can also remove these there."

@@ -23,6 +23,7 @@ Ce qu'il fait :
 - Un double clic sur la pastille relance la traduction et rafraîchit le cache.
 - Un clic droit sur la pastille ouvre un petit panneau : la langue, la traduction ou l'original, le mode Rapide ou Qualité avec Ollama, et ce site.
 - Traduit une sélection dans une petite carte, ou un seul paragraphe quand vous maintenez dessus la touche de votre choix.
+- Traduit ce que vous avez écrit dans un champ quand vous appuyez sur le raccourci, et l'annulation rend votre texte.
 - Traduit les sous-titres YouTube dans le lecteur, sur les vidéos, les Shorts et les lecteurs intégrés à d'autres sites, quelques phrases avant la tête de lecture, avec le style des sous-titres natifs.
 - Affiche la transcription de la vidéo à côté du lecteur, pour y chercher et l'enregistrer en SRT ou VTT.
 - Garde les traductions sur votre appareil : les pages déjà vues s'ouvrent aussitôt.
@@ -100,7 +101,7 @@ Non, je n'utilise pas de code distant. Tous les scripts sont dans le paquet.
 
 Types de données à cocher dans le tableau de bord :
 
-- Contenu de site web : le texte des pages que l'utilisateur demande de traduire, celui qu'il sélectionne et demande de traduire, et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le titre, la description et les intertitres de la page ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
+- Contenu de site web : le texte des pages que l'utilisateur demande de traduire, celui qu'il sélectionne ou écrit dans un champ et demande de traduire, et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le titre, la description et les intertitres de la page ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
 - Informations d'authentification : la clé d'API facultative d'un fournisseur compatible OpenAI. Stockée sur l'appareil et envoyée uniquement à ce fournisseur, dans l'en-tête `Authorization`.
 
 Aucun autre type n'est collecté. Les réglages et le cache des traductions restent sur l'appareil. Rien n'est envoyé au développeur : aucune statistique d'usage, aucune publicité, aucun pistage. Avant la première traduction, un écran d'accueil explique ce qui est envoyé et où, puis demande le consentement ; l'utilisateur peut le retirer à tout moment dans les réglages.

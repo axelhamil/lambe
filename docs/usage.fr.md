@@ -50,7 +50,17 @@ Les grandes images, les vidéos et les contenus intégrés ne sont pas répété
 
 ### Une sélection
 
-Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ne sont jamais lus.
+Sélectionnez des mots, une phrase ou plusieurs paragraphes, puis faites un clic droit et choisissez **Traduire la sélection avec Lambë**, ou appuyez sur `Alt+Maj+L`. Une petite carte s'ouvre près du texte avec la traduction et un bouton pour la copier. Dans un champ de texte modifiable, **Remplacer** écrit la traduction à la place de la sélection, et `Ctrl+Z` l'annule. `Échap` ou un clic ailleurs ferme la carte. Aucun bouton ne surgit de lui-même quand vous sélectionnez du texte, et les champs de mot de passe ou de paiement ne sont jamais lus.
+
+### Ce que vous écrivez
+
+Le curseur dans un champ de texte et sans rien sélectionner, `Alt+Maj+L` traduit tout le champ et met la traduction à la place de votre texte. `Ctrl+Z` rend votre texte. Une petite carte montre que le travail est en cours ; `Échap` annule. Rien de ce que vous écrivez n'est lu ni envoyé avant l'appui sur le raccourci.
+
+- **Langue** : celle de la page. Si votre texte est déjà dans cette langue, ou si le site est seulement affiché dans votre langue autour de textes étrangers, Lambë suit le texte de la page, puis votre langue cible. Un texte trop court pour être reconnu est considéré comme écrit dans votre langue cible. La même règle vaut pour une sélection dans un champ.
+- **Gardés tels quels** : les sauts de ligne, les marques de liste et de citation, le code entre accents graves, les liens, les adresses, les `@mentions` et les codes `:emoji:`.
+- **Jamais écrasé** : si vous continuez d'écrire, ou si la traduction dépasse la longueur permise par le champ, votre texte reste et la carte propose de copier la traduction. Si vous passez à un autre champ, la carte attend que vous appuyiez sur **Remplacer**.
+- **Éditeurs avec mise en forme** : quand le texte contient des liens, des mentions, des listes, du gras ou une autre mise en forme qu'un remplacement ferait perdre, la carte propose seulement de copier.
+- **Exclus** : les champs de mot de passe, de code à usage unique et de paiement, les champs d'e-mail, de téléphone ou d'adresse web, les éditeurs de code comme Monaco, et les champs placés dans un cadre.
 
 ### Ce qui passe en premier
 
@@ -97,7 +107,7 @@ Quand une traduction a échoué, le panneau s'ouvre sur la cause et la marche à
 | YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
 | Consignes | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |
 | Cache | La taille des traductions gardées sur l'appareil, et un bouton pour le vider |
-| Raccourci | Les touches qui traduisent la page (`Alt+L` par défaut) et la sélection (`Alt+Maj+L` par défaut), un lien pour les changer, et la touche à maintenir sur un paragraphe |
+| Raccourci | Les touches qui traduisent la page (`Alt+L` par défaut) et la sélection ou le champ en cours de saisie (`Alt+Maj+L` par défaut), un lien pour les changer, et la touche à maintenir sur un paragraphe |
 | Confidentialité et à propos | Ce qui est envoyé et où, le consentement, la version, les règles de confidentialité |
 
 Les réglages sont dans `chrome.storage.local` sous `lambe:settings` ; la clé d'API est rangée à part sous `lambe:secrets` et n'apparaît jamais dans les journaux. Si les réglages enregistrés sont invalides ou viennent d'une version plus récente, Lambë tourne avec les valeurs par défaut, n'y touche pas et affiche une alerte pour les réinitialiser ou les corriger.
