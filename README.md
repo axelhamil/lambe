@@ -33,6 +33,7 @@ Lambë adds a button to the player, left of the subtitles button. Click it and t
 - **Whole sentences.** Captions that share a sentence are translated together, then laid out on 2 lines at most.
 - **Ahead of the video.** Only the next minute is translated. If a line is late, the original shows in its place.
 - **Your style.** Right click the button for text size and background. Drag the captions where you want them.
+- **Transcript.** Read the whole video beside the player, search it, click a sentence to go there, and save it as SRT or VTT.
 - **Shorts and embedded players too.** Live videos are not supported.
 - **By sentence.** `P` goes to the previous sentence, `R` replays, `N` goes to the next.
 - **On their own.** Captions can start translated on every video, or on the channels you pick. Off by default.
@@ -42,6 +43,8 @@ Lambë adds a button to the player, left of the subtitles button. Click it and t
 Press `Alt+L`, or click the toolbar icon or the dot. The visible part is translated first, then what you scroll to. Do it again to get the original back at once.
 
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides translated from French into English, its code block unchanged, with the dot ringed on the right edge" width="100%">
+
+What you came to read goes first. On GitHub, the README, the descriptions and the comments are translated and the repository navigation is left alone. On Wikipedia, the article comes before the menus. Stack Overflow, Reddit, Hacker News, MDN and npm have their own rules too, and any other site gets its main text first.
 
 Code stays as it is, and the model is asked to keep terms such as `pull request` the way professionals write them.
 
