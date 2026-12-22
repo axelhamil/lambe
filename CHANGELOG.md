@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.1.3](https://github.com/axelhamil/lambe/compare/v0.1.2...v0.1.3) (2026-12-22)
+
+
+### Features
+
+* **dot:** change language, view, mode and site from one panel ([4a62b8e](https://github.com/axelhamil/lambe/commit/4a62b8e249b55f588d0f6e50bc31cb089c0bb7ce))
+* **options:** choose between a fast and a quality mode ([1ec8516](https://github.com/axelhamil/lambe/commit/1ec8516ef2b36ee29ff7e6828f918311825bc59f))
+* **translation:** translate the tab title, placeholders and input buttons ([85a6e05](https://github.com/axelhamil/lambe/commit/85a6e0537a5d409a31dd047a321b5549196e238b))
+* **translation:** translate the text inside open shadow doms ([268f8a1](https://github.com/axelhamil/lambe/commit/268f8a1885531dcef1e61bef51d88bdd197ad73f))
+* **ui:** bring the settings back to standard shadcn and geist ([78e07d4](https://github.com/axelhamil/lambe/commit/78e07d4b9ef2630d26c4bf481246ae148c4841bd))
+* **ui:** draw the dot menu and its notes with shadcn ([d6b8d8a](https://github.com/axelhamil/lambe/commit/d6b8d8a812c6c9afada9f4c8a9680577cdbc7e1e))
+* **ui:** draw the selection card with shadcn, loaded when it opens ([43dbf98](https://github.com/axelhamil/lambe/commit/43dbf988755e24cc50715ac2b09900ddd684def1))
+* **ui:** draw the youtube panels with shadcn ([0c15fab](https://github.com/axelhamil/lambe/commit/0c15fab9ff82ea4923e4440eb5c84c126c6d784a))
+
+
+### Bug fixes
+
+* **dot:** forget a mode choice that changes nothing ([88d7584](https://github.com/axelhamil/lambe/commit/88d75848be75f0fef1fe852810f6183ca821c2a7))
+* **extension:** unload the old model before the new one loads ([22dc2fb](https://github.com/axelhamil/lambe/commit/22dc2fbb51415bd82f462b8c47b206bb07ec01f3))
+* **translation:** bring back links dropped at the start of a block ([5e74908](https://github.com/axelhamil/lambe/commit/5e74908cd9e9470564a237494395b206a71e6a23))
+* **translation:** give the page back when the extension is updated ([b076bcd](https://github.com/axelhamil/lambe/commit/b076bcd9c69d0021e044ae621e12cb64d539d2ef))
+* **translation:** keep the github tab title and searches as written ([1b0c4cf](https://github.com/axelhamil/lambe/commit/1b0c4cf1037a8cbc5f31788570efd1fcd9642327))
+* **translation:** keep typed text private across shadow roots ([85f671c](https://github.com/axelhamil/lambe/commit/85f671c413bad0979c94d9cbad31ee0e2f050910))
+* **translation:** never show the previous model after a mode change ([bb105bb](https://github.com/axelhamil/lambe/commit/bb105bb6549cfc5ec27bb5ec886a03f558adfe04))
+* **ui:** make the chosen option of a panel easy to tell ([1fbac18](https://github.com/axelhamil/lambe/commit/1fbac18a527038f1c5d522289a3708fb96f27341))
+
+
+### Documentation
+
+* refresh the screenshots with the quick panel and transcript ([262d949](https://github.com/axelhamil/lambe/commit/262d94976c9cdec087e63a6e4b48d317dbe1ee84))
+* **roadmap:** plan the panels on standard shadcn ([590bc28](https://github.com/axelhamil/lambe/commit/590bc284cf2877f0714dd933536d69f0cd873aae))
+* **roadmap:** record the open shadow dom ([8cbd6e0](https://github.com/axelhamil/lambe/commit/8cbd6e02058af1ed17c98e04b24df8d705fdf26a))
+* **roadmap:** record the panels on standard shadcn ([b02cd1c](https://github.com/axelhamil/lambe/commit/b02cd1cad8ac8640787bc5e738d5b7550094172d))
+* **roadmap:** record the quick panel ([45a09cb](https://github.com/axelhamil/lambe/commit/45a09cb8d57018bd1f837e938396b5933b205bd3))
+* **roadmap:** record the real test of the fast release ([aaef08b](https://github.com/axelhamil/lambe/commit/aaef08b5b007f26a734f00afb752700f0fec0584))
+* show the clearer chosen option in the panel screenshot ([37cb3d0](https://github.com/axelhamil/lambe/commit/37cb3d0625240906cae6b3972b723c78b1378a5b))
+* **translation:** keep 12 segments and 4 slots after measuring 9 pairs ([9621195](https://github.com/axelhamil/lambe/commit/9621195d22c4f92eef96af883e372b0052cf39a6))
+
 ## [0.1.2](https://github.com/axelhamil/lambe/compare/v0.1.1...v0.1.2) (2026-12-22)
 
 
