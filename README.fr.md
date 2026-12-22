@@ -44,7 +44,7 @@ Appuyez sur `Alt+L`, ou cliquez sur l'icône de la barre d'outils ou sur la past
 
 Pour traduire un seul paragraphe, choisissez une touche dans les réglages, puis maintenez-la sur le texte. Désactivé par défaut.
 
-Pour traduire une sélection, faites un clic droit dessus ou appuyez sur `Alt+Maj+L` : une petite carte montre la traduction, à copier ou à mettre à la place du texte dans un champ.
+Pour traduire une sélection, faites un clic droit dessus ou appuyez sur `Alt+Maj+L` : une petite carte montre la traduction, à copier ou à mettre à la place du texte dans un champ. Le curseur dans un champ et sans rien sélectionner, le même raccourci remplace tout ce que vous avez écrit par sa traduction, et `Ctrl+Z` le rend.
 
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="Un article sur les marées traduit du français vers l'anglais, son bloc de code inchangé, avec la pastille cerclée sur le bord droit" width="100%">
 

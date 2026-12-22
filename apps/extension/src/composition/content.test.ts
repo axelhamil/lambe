@@ -135,6 +135,7 @@ afterEach(async () => {
   Reflect.deleteProperty(document, "elementsFromPoint");
   Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
+  document.documentElement.removeAttribute("lang");
   window.location.href = "about:blank";
 });
 
@@ -196,6 +197,62 @@ describe("page content", () => {
 
     expect(card?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
     expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
+  });
+
+  const typeInField = (text: string): HTMLTextAreaElement => {
+    const field = document.createElement("textarea");
+
+    field.value = text;
+    document.documentElement.lang = "en";
+    document.getSelection()?.removeAllRanges();
+    document.body.append(field);
+    field.focus();
+    Object.assign(document, {
+      execCommand: (_: string, __: boolean, written: string) => {
+        field.setRangeText(written, field.selectionStart, field.selectionEnd, "end");
+
+        return true;
+      },
+    });
+
+    return field;
+  };
+
+  const written = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+
+  test("the_shortcut_in_a_field_writes_the_translation_and_leaves_the_caret_there", async () => {
+    await startContentWith({}, inCapitals);
+    const field = typeInField("Merci à tous.\nÀ demain.");
+
+    deliver(translateSelectionMessage());
+    await written();
+
+    expect(field.value).toBe("MERCI À TOUS.\nÀ DEMAIN.");
+    expect(document.activeElement).toBe(field);
+    expect(document.querySelector("lambe-card")).toBeNull();
+  });
+
+  test("a_field_changed_or_closed_while_waiting_keeps_what_was_typed", async () => {
+    await startContentWith({}, inCapitals);
+    const field = typeInField("Merci à tous.");
+
+    deliver(translateSelectionMessage());
+    field.value = "Merci à tous, et bravo.";
+    await written();
+    const card = document.querySelector("lambe-card")?.shadowRoot;
+    const offered = card?.querySelector("[data-translation]")?.textContent;
+    const changed = field.value;
+
+    field.focus();
+    deliver(translateSelectionMessage());
+    await Promise.resolve();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await written();
+
+    expect({ offered, changed }).toEqual({
+      offered: "MERCI À TOUS.",
+      changed: "Merci à tous, et bravo.",
+    });
   });
 
   const texts = (): (string | null)[] =>

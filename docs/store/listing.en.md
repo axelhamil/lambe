@@ -23,6 +23,7 @@ What it does:
 - Double click on the dot translates again and refreshes the cache.
 - Right click on the dot opens a small panel: the language, the translation or the original, the Fast or Quality mode with Ollama, and this site.
 - Translates a selection in a small card, or one paragraph when you hold a key of your choice over it.
+- Translates what you typed in a field when you press the shortcut, and undo brings your text back.
 - Translates YouTube captions in the player, on videos, Shorts and players embedded in other sites, a few sentences ahead of the playhead, styled like the native captions.
 - Shows the transcript of the video beside the player, to search and to save as SRT or VTT.
 - Keeps translations on your device so pages you revisit open at once.
@@ -100,7 +101,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate, the text they select and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate, the text they select or type in a field and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.

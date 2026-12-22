@@ -44,7 +44,7 @@ Press `Alt+L`, or click the toolbar icon or the dot. The visible part is transla
 
 To translate one paragraph alone, choose a key in the settings, then hold it over the text. Off by default.
 
-To translate a selection, right click it or press `Alt+Shift+L`: a small card shows the translation, to copy or to put in place of the text in a field.
+To translate a selection, right click it or press `Alt+Shift+L`: a small card shows the translation, to copy or to put in place of the text in a field. With the cursor in a field and nothing selected, the same shortcut replaces all you typed with its translation, and `Ctrl+Z` brings it back.
 
 <img src="docs/store/assets/screenshot-2-1280x800.png" alt="An article about tides translated from French into English, its code block unchanged, with the dot ringed on the right edge" width="100%">
 

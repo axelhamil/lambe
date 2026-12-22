@@ -43,7 +43,11 @@ const french: Translate = async ({ segments }) =>
 
 function setup(
   text: string,
-  options: { translate?: Translate; detect?: (text: string) => string | undefined } = {},
+  options: {
+    translate?: Translate;
+    detect?: (text: string) => string | undefined;
+    typedIn?: string;
+  } = {},
 ) {
   const views: SelectionView[] = [];
   const translate = mock(options.translate ?? french);
@@ -56,6 +60,7 @@ function setup(
       },
       brief,
       target: language("fr"),
+      typedIn: options.typedIn === undefined ? undefined : language(options.typedIn),
       maxConcurrency: 1,
       maxSegmentsPerRequest: 8,
       pause: async () => undefined,
@@ -195,6 +200,24 @@ describe("translating a selection", () => {
     expect({ stopped, views }).toEqual({
       stopped: true,
       views: [{ kind: "translating", text: "" }],
+    });
+  });
+
+  test("typed_text_goes_with_its_own_language_and_without_its_code_links_and_mentions", async () => {
+    const { selection, translate, last } = setup("- @bob, run `npm test`\n```\nnpm ci\n```", {
+      typedIn: "de",
+    });
+
+    await selection.start();
+
+    const [request] = translate.mock.calls[0] ?? [];
+
+    expect(request?.segments).toEqual([{ id: "0", markup: "<x0/>, run <x1/>" }]);
+    expect(request?.source.map(({ value }) => value).toUndefined()).toBe("de");
+    expect(last()).toEqual({
+      kind: "translated",
+      text: "- fr @bob, run `npm test`\n```\nnpm ci\n```",
+      untranslated: 0,
     });
   });
 });

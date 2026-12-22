@@ -3,7 +3,7 @@ ext:
   description: "Traduit les pages web sur place avec un LLM local."
   actionTitle: "Traduire cette page avec Lambë"
   commandToggle: "Activer ou désactiver la traduction de la page"
-  commandSelection: "Traduire le texte sélectionné"
+  commandSelection: "Traduire le texte sélectionné, ou le champ en cours de saisie"
   menuSelection: "Traduire la sélection avec Lambë"
   unavailableTitle: "Lambë ne peut pas fonctionner sur cette page"
 
@@ -122,10 +122,11 @@ card:
   copied: "Copié"
   copyFailed: "Le navigateur a refusé la copie. Sélectionnez le texte et copiez-le à la main."
   replace: "Remplacer"
-  replaceFailed: "Le texte du champ a changé. Copiez plutôt la traduction."
+  replaceFailed: "Lambë n'a pas pu remplacer le texte\u00a0: il a changé, ou ce champ ne le permet pas. Copiez plutôt la traduction."
+  rich: "Remplacer ici ferait perdre des liens, des mentions ou la mise en forme. Copiez plutôt la traduction."
   nothing: "Rien à traduire\u00a0: ce texte est déjà en $1, ou ne contient aucun mot à traduire."
-  private: "Lambë ne lit pas les champs de mot de passe."
-  empty: "Sélectionnez d'abord du texte, puis réessayez."
+  private: "Lambë ne lit pas les champs de mot de passe ou de paiement."
+  empty: "Sélectionnez du texte, ou cliquez dans un champ de texte déjà rempli, puis réessayez."
   close: "Fermer la traduction"
 
 panel:
@@ -276,7 +277,7 @@ options:
     action: "Traduire la page, ou revenir à l'original"
     actionHint: "Par défaut\u00a0: Alt+L. Chrome le laisse vide quand une autre extension utilise déjà ces touches."
     selection: "Traduire le texte sélectionné"
-    selectionHint: "Dans une petite carte à côté, aussi par le menu du clic droit. Par défaut\u00a0: Alt+Maj+L."
+    selectionHint: "Dans une petite carte à côté, aussi par le menu du clic droit. Dans un champ de texte sans sélection, remplace tout ce que vous avez écrit par sa traduction. Par défaut\u00a0: Alt+Maj+L."
     notSet: "Aucun raccourci"
     changeLabel: "Choisir d'autres touches"
     changeHint: "Chrome gère les raccourcis sur sa propre page, chrome://extensions/shortcuts. Vous pouvez aussi les y retirer."

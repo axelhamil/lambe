@@ -11,7 +11,8 @@ Lambë is a Chrome extension that translates the web page or YouTube video you a
 ### Data processed
 
 - Page text: the text of the pages you ask Lambë to translate, either with a click or because you turned on automatic translation for that site. Code blocks, form fields and text marked not to translate are left out.
-- Selected text: the words you select, only when you choose Lambë in the right click menu or press its shortcut, form fields included. Password fields are never read.
+- Selected text: the words you select, only when you choose Lambë in the right click menu or press its shortcut, form fields included. Password, one time code and payment fields are never read.
+- Text you type: all the text of the field you are typing in, only when you press that same shortcut with nothing selected. Lambë never reads or sends what you type before that, and keeps the same fields out. The translation is kept in the translation cache like any other.
 - YouTube captions: the captions of the videos you translate, on YouTube or in a YouTube player embedded in another site, with a click or because you turned on their automatic start, read from the player.
 - Context sent with that text, so the model picks the right terms: the site name, the page title, its meta description and headings; for YouTube, the site name, the names and words of the video title, channel and description that its captions also say, the 2 caption sentences before the ones to translate, and up to 4 sentences of the video already translated, with their translation. The title, channel and description of a video are not sent as they are.
 - Translations to shorten: when a translated caption is too long to read in time, Lambë sends it back to the provider with its original sentence to get a shorter one.
@@ -59,7 +60,8 @@ Lambë est une extension Chrome qui traduit la page web ou la vidéo YouTube que
 ### Données traitées
 
 - Texte des pages : le texte des pages que vous demandez à Lambë de traduire, d'un clic ou parce que vous avez activé la traduction automatique de ce site. Les blocs de code, les champs de formulaire et le texte marqué à ne pas traduire sont exclus.
-- Texte sélectionné : les mots que vous sélectionnez, seulement quand vous choisissez Lambë dans le menu du clic droit ou utilisez son raccourci, y compris dans un champ de formulaire. Les champs de mot de passe ne sont jamais lus.
+- Texte sélectionné : les mots que vous sélectionnez, seulement quand vous choisissez Lambë dans le menu du clic droit ou utilisez son raccourci, y compris dans un champ de formulaire. Les champs de mot de passe, de code à usage unique et de paiement ne sont jamais lus.
+- Texte que vous écrivez : tout le texte du champ en cours de saisie, seulement quand vous appuyez sur ce même raccourci sans rien sélectionner. Lambë ne lit ni n'envoie jamais ce que vous écrivez avant ce geste, et les mêmes champs restent exclus. La traduction est gardée dans le cache des traductions, comme les autres.
 - Sous-titres YouTube : les sous-titres des vidéos que vous traduisez, sur YouTube ou dans un lecteur YouTube intégré à un autre site, d'un clic ou parce que vous avez activé leur démarrage automatique, lus dans le lecteur.
 - Contexte joint à ce texte, pour que le modèle choisisse les bons termes : le nom du site, le titre de la page, sa description et ses intertitres ; pour YouTube, le nom du site, les noms et les mots du titre, de la chaîne et de la description de la vidéo que ses sous-titres disent aussi, les 2 phrases de sous-titres qui précèdent celles à traduire, et jusqu'à 4 phrases de la vidéo déjà traduites, avec leur traduction. Le titre, la chaîne et la description d'une vidéo ne sont pas envoyés tels quels.
 - Traductions à raccourcir : quand un sous-titre traduit est trop long pour être lu à temps, Lambë le renvoie au fournisseur avec sa phrase d'origine pour en obtenir un plus court.
