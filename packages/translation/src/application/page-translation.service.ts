@@ -57,6 +57,7 @@ interface Session {
 interface BatchPlan {
   translations: BlockTranslation[];
   settled: Block[];
+  refused: Block[];
 }
 
 type Outcomes = Map<string, SegmentOutcome>;
@@ -144,6 +145,7 @@ export class PageTranslationService extends ViewStateSource {
   private readonly positions = new Map<string, number>();
   private readonly reported = new Set<string>();
   private readonly settled = new Set<string>();
+  private readonly refused = new Set<string>();
   private readonly pump: RequestPump<Block>;
   private session: Session | undefined;
   private started = false;
@@ -193,7 +195,10 @@ export class PageTranslationService extends ViewStateSource {
 
     if (kind !== "translated") return;
 
-    for (const key of this.leftOriginal()) this.pump.forgive(key);
+    for (const key of this.leftOriginal()) {
+      this.reopen(key);
+      this.pump.forgive(key);
+    }
 
     this.resume();
   }
@@ -295,6 +300,7 @@ export class PageTranslationService extends ViewStateSource {
     this.firstRequestPending = true;
     this.deps.surface.show("original");
     this.settled.clear();
+    this.refused.clear();
     this.enqueuePending();
     this.views.set({ kind: "translating" });
     this.schedule();
@@ -326,7 +332,7 @@ export class PageTranslationService extends ViewStateSource {
     if (this.queue.size() > 0) return [];
 
     return [...this.ranks]
-      .filter(([key]) => this.isLeftOriginal(key))
+      .filter(([key]) => this.isSetAside(key))
       .sort(([, left], [, right]) => left - right)
       .flatMap(([key]) => this.blocks.get(key) ?? []);
   }
@@ -342,7 +348,16 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private isLeftOriginal(key: string): boolean {
+    return this.refused.has(key) || this.isSetAside(key);
+  }
+
+  private isSetAside(key: string): boolean {
     return !this.settled.has(key) && this.pump.gaveUpOn(key);
+  }
+
+  private reopen(key: string): void {
+    this.settled.delete(key);
+    this.refused.delete(key);
   }
 
   private addBlocks(blocks: Block[]): void {
@@ -351,7 +366,7 @@ export class PageTranslationService extends ViewStateSource {
 
       this.blocks.set(key, block);
       this.positions.set(key, this.positions.get(key) ?? this.nextPosition++);
-      this.settled.delete(key);
+      this.reopen(key);
       this.pump.forgive(key);
       this.enqueueIfPending(key);
     }
@@ -362,7 +377,7 @@ export class PageTranslationService extends ViewStateSource {
     this.ranks.delete(key);
     this.positions.delete(key);
     this.reported.delete(key);
-    this.settled.delete(key);
+    this.reopen(key);
     this.refreshing.delete(key);
   }
 
@@ -520,6 +535,8 @@ export class PageTranslationService extends ViewStateSource {
       this.refreshing.delete(block.id.value);
     }
 
+    for (const block of plan.refused) this.refused.add(block.id.value);
+
     for (const translation of plan.translations) this.commit(translation);
 
     this.views.advance(this.progress());
@@ -553,7 +570,9 @@ export class PageTranslationService extends ViewStateSource {
     const skips = await Promise.all(batch.map((block) => this.isInTargetLanguage(block)));
     const sendable = batch.filter((_, index) => skips[index] !== true);
 
-    if (sendable.length === 0) return Result.ok({ translations: [], settled: batch });
+    if (sendable.length === 0) {
+      return Result.ok({ translations: [], settled: batch, refused: [] });
+    }
 
     const policy = this.policyFor(batch);
     const structured = await this.request(
@@ -602,10 +621,15 @@ export class PageTranslationService extends ViewStateSource {
       scope.signal,
     );
 
-    return slotted.map((slotTranslations) => ({
-      translations: [...translations, ...slotTranslations],
-      settled: batch.filter((block) => !far.has(block)),
-    }));
+    return slotted.map((slotTranslations) => {
+      const repaired = new Set(slotTranslations.map(({ blockId }) => blockId.value));
+
+      return {
+        translations: [...translations, ...slotTranslations],
+        settled: batch.filter((block) => !far.has(block)),
+        refused: near.filter((block) => !repaired.has(block.id.value)),
+      };
+    });
   }
 
   private async translateSlots(

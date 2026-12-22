@@ -547,7 +547,7 @@ describe("PageTranslationService", () => {
     expect(requests()).toHaveLength(1);
   });
 
-  test("failed_text_slots_leave_the_block_original_and_state_translated", async () => {
+  test("failed_text_slots_leave_the_block_original_and_counted", async () => {
     const { service, near, requests, committed } = setup({
       blocks: [LINKED],
       translate: translatedWith(() => undefined),
@@ -561,7 +561,7 @@ describe("PageTranslationService", () => {
 
     expect(requests()).toHaveLength(2);
     expect(committed("linked")).toBeUndefined();
-    expect(service.state()).toEqual({ kind: "translated" });
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
   });
 
   test("chrome_and_next_screen_wait_for_visible_content_and_its_fallback", async () => {
@@ -1499,6 +1499,27 @@ describe("PageTranslationService", () => {
       { done: 2, total: 3 },
       { done: 3, total: 3 },
     ]);
+  });
+
+  test("a_block_whose_reply_is_refused_is_counted_and_sent_again_on_retry", async () => {
+    const { service, near, translator, committed } = setup({
+      blocks: [ALPHA, BETA],
+      translate: translatedWith((markup) =>
+        markup.startsWith("Forks") ? undefined : `fr ${markup}`,
+      ),
+    });
+
+    await service.toggle();
+    for (const id of ["alpha", "beta"]) near(id, 0);
+    await service.whenIdle();
+    const before = service.state();
+    translator.translate.mockImplementation(french);
+    await service.retry();
+    await service.whenIdle();
+
+    expect(before).toEqual({ kind: "translated", untranslated: 1 });
+    expect(service.state()).toEqual({ kind: "translated" });
+    expect(committed("beta")).toBeDefined();
   });
 
   test("retry_sends_only_the_blocks_left_in_the_original", async () => {
