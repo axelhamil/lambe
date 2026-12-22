@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.5](https://github.com/axelhamil/lambe/compare/v0.1.4...v0.1.5) (2026-12-22)
+
+
+### Bug fixes
+
+* **settings:** keep both settings when two tabs save at once ([1a4a820](https://github.com/axelhamil/lambe/commit/1a4a820e771196435f31ad6e156a36456c5cdab2))
+
+
+### Performance
+
+* **extension:** take 60 kb off the scripts loaded on every page ([f8c4dae](https://github.com/axelhamil/lambe/commit/f8c4dae6582d4a494c8bd7eabd2ed6a6dd1ec251))
+* **translation:** show a translated paragraph before its link repairs ([813b140](https://github.com/axelhamil/lambe/commit/813b14053c02379033b025b31dd05e5c8a5b235b))
+
+
+### Documentation
+
+* **roadmap:** close the roadmap with the last real test ([2e11864](https://github.com/axelhamil/lambe/commit/2e11864e0a5c0e8eb244cfff61f98f5151b4f54f))
+
 ## [0.1.4](https://github.com/axelhamil/lambe/compare/v0.1.3...v0.1.4) (2026-12-22)
 
 
