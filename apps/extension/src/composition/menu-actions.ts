@@ -1,5 +1,5 @@
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { MenuActions } from "../dot/dot-menu";
+import type { MenuActions } from "../dot/menu-state";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { withRecentTarget } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";

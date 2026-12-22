@@ -5,6 +5,7 @@ import { z } from "zod";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { translateSelectionMessage } from "../messaging/translate-selection.contract";
+import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { HOLD_MS } from "../passage/passage-hold";
 import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY } from "../settings/settings-store";
@@ -29,7 +30,7 @@ function shadow(): ShadowRoot {
   return root;
 }
 
-const noteShown = (): boolean => shadow().querySelector<HTMLElement>(".note")?.hidden === false;
+const noteShown = (): boolean => document.querySelector("lambe-note") !== null;
 
 const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No key.") };
 
@@ -114,6 +115,7 @@ class VisibleObserver {
 const BrowserObserver = globalThis.IntersectionObserver;
 
 beforeEach(() => {
+  installPanels();
   window.location.href = `${ORIGIN}/story`;
   document.body.innerHTML = "<p>Forks share code with upstream.</p>";
   Object.assign(globalThis, { IntersectionObserver: VisibleObserver });
@@ -124,6 +126,7 @@ beforeEach(() => {
 afterEach(async () => {
   ctx.abort("test over");
   await settled();
+  removePanels();
   Object.assign(globalThis, { IntersectionObserver: BrowserObserver });
   Reflect.deleteProperty(document, "elementsFromPoint");
   Object.assign(chrome, extensionApis);
@@ -141,9 +144,9 @@ describe("page content", () => {
 
     await click(shadow().querySelector("button"));
     const opened = noteShown();
-    const retry = [...shadow().querySelectorAll(".note button")].find(
-      ({ textContent }) => textContent === t("failure.retry"),
-    );
+    const retry = [
+      ...(document.querySelector("lambe-note")?.shadowRoot?.querySelectorAll("button") ?? []),
+    ].find(({ textContent }) => textContent === t("failure.retry"));
     await click(retry);
 
     expect({ quiet, opened, again: noteShown() }).toEqual({
@@ -187,7 +190,7 @@ describe("page content", () => {
 
     const card = document.querySelector("lambe-card")?.shadowRoot;
 
-    expect(card?.querySelector(".card-text")?.textContent).toBe("FORKS SHARE CODE.");
+    expect(card?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
     expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
   });
 });

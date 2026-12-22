@@ -7,8 +7,8 @@ import {
   StorageTranslationCache,
 } from "../../adapters/chrome/storage-translation-cache";
 import { t } from "../../i18n/t";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Skeleton } from "../components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
+import { Skeleton } from "../../ui/components/skeleton";
 import { ConfirmAction } from "../confirm-action";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
@@ -26,14 +26,18 @@ function CacheFigures({ size }: CacheFiguresProps) {
     <>
       <SettingRow label={t("options.cache.entries")} hint={t("options.cache.entriesHint")}>
         {size ? (
-          <data value={size.entries}>{formatCount(size.entries, locale)}</data>
+          <data className="text-2xl font-semibold tabular-nums" value={size.entries}>
+            {formatCount(size.entries, locale)}
+          </data>
         ) : (
           <Skeleton className="h-8 w-20" />
         )}
       </SettingRow>
       <SettingRow label={t("options.cache.bytes")} hint={t("options.cache.bytesHint")}>
         {size ? (
-          <data value={size.bytes}>{formatBytes(size.bytes, locale)}</data>
+          <data className="text-2xl font-semibold tabular-nums" value={size.bytes}>
+            {formatBytes(size.bytes, locale)}
+          </data>
         ) : (
           <Skeleton className="h-8 w-20" />
         )}

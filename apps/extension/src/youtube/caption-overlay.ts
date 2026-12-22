@@ -14,6 +14,7 @@ import {
   captionsLift,
   changingControls,
   controlsShown,
+  FAILURE_NOTICE_TAG,
   noticeDrop,
 } from "./controls-lift";
 import { type PlayerStage, playerStage, setOn } from "./player-stage";
@@ -37,6 +38,7 @@ const STILL_EVENTS = ["pause", "seeked"];
 const LIFT_PROPERTY = "--lambe-controls-lift";
 const DROP_PROPERTY = "--lambe-notice-drop";
 const FIT_PROPERTY = "--lambe-caption-fit";
+const PANELS = `${CAPTION_PANEL_TAG}, ${FAILURE_NOTICE_TAG}`;
 const AD_CLASS = "lambe-ad";
 const WIDEST_SHARE = 0.98;
 
@@ -130,13 +132,15 @@ export function mountCaptionOverlay(
     let current = stage;
     let controls: Element | null = null;
     const changes = { attributes: true, attributeFilter: ["class"] };
-    const observer = new MutationObserver(() => {
-      mirror(current);
-      setOn(current, host);
-    });
     const resizes = new ResizeObserver(() => {
       mirror(current);
       fit();
+    });
+    const observer = new MutationObserver(() => {
+      mirror(current);
+      setOn(current, host);
+
+      for (const panel of element.querySelectorAll(PANELS)) resizes.observe(panel);
     });
 
     for (const type of PLAY_EVENTS) player.addEventListener(type, startLoop, options);

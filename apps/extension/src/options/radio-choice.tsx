@@ -7,8 +7,8 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "./components/ui/field";
-import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
+} from "../ui/components/field";
+import { RadioGroup, RadioGroupItem } from "../ui/components/radio-group";
 import { hintIdOf } from "./setting-row";
 
 export interface RadioChoiceProps<T extends string> {
@@ -35,7 +35,7 @@ export function RadioChoice<T extends string>({
   return (
     <FieldSet>
       <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup value={value ?? ""} onValueChange={onChange} className="gap-gutter">
+      <RadioGroup value={value ?? ""} onValueChange={onChange} className="gap-4">
         {choices.map((choice) => {
           const choiceId = `${id}-${choice}`;
 

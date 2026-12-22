@@ -5,10 +5,10 @@ import { currentShortcut } from "../../activation/shortcut";
 import { t } from "../../i18n/t";
 import type { Settings } from "../../settings/settings";
 import { siteRuleOf } from "../../settings/site-rule";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Button } from "../components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "../components/ui/field";
-import { Input } from "../components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
+import { Button } from "../../ui/components/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
 import { hashOf } from "../section-model";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
@@ -66,7 +66,7 @@ function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
       <AlertTitle>{t("options.sites.pendingTitle", host)}</AlertTitle>
       <AlertDescription>
         <p>{t("options.sites.pendingBody")}</p>
-        <span className="flex flex-wrap gap-inline">
+        <span className="flex flex-wrap gap-2">
           <Button size="sm" onClick={confirm}>
             {t("options.sites.pendingConfirm")}
           </Button>
@@ -143,7 +143,7 @@ export function SitesSection() {
         <form onSubmit={addSite} noValidate>
           <Field data-invalid={invalid}>
             <FieldLabel htmlFor={ADD_ID}>{t("options.sites.addLabel")}</FieldLabel>
-            <span className="flex gap-inline">
+            <span className="flex gap-2">
               <Input
                 id={ADD_ID}
                 value={draft}
@@ -172,7 +172,7 @@ export function SitesSection() {
         {rows.length === 0 ? (
           <SettingRow label={t("options.sites.emptyTitle")} hint={t("options.sites.listEmpty")} />
         ) : (
-          <ul data-slot="sites">
+          <ul className="grid divide-y @md/field-group:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
             {rows.map((row) => (
               <SiteItem
                 key={row.rule.origin}

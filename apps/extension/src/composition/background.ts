@@ -15,6 +15,7 @@ import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
+import { loadPanelsMessageSchema } from "../messaging/load-panels.contract";
 import {
   type OpenOptionsMessage,
   openOptionsMessageSchema,
@@ -34,6 +35,7 @@ import {
 import { translateSelectionMessage } from "../messaging/translate-selection.contract";
 import { warmUpMessageSchema } from "../messaging/warm-up.contract";
 import { ModelKeeper } from "../model-memory/model-keeper";
+import { PANELS_SCRIPT } from "../permissions";
 import { SecretsStore } from "../settings/secrets-store";
 import { SettingsStore } from "../settings/settings-store";
 import { memoryOf } from "./provider-factory";
@@ -149,6 +151,27 @@ function serveShortcut(): void {
   });
 }
 
+async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): Promise<void> {
+  if (tab?.id === undefined || documentId === undefined) return;
+
+  await chrome.scripting.executeScript({
+    target: { tabId: tab.id, documentIds: [documentId] },
+    files: [PANELS_SCRIPT],
+  });
+}
+
+function servePanels(): void {
+  chrome.runtime.onMessage.addListener((payload, sender, reply) => {
+    if (!loadPanelsMessageSchema.safeParse(payload).success) return false;
+
+    void injectPanels(sender)
+      .catch((cause: unknown) => console.error("Lambë could not load its panels.", cause))
+      .then(() => reply());
+
+    return true;
+  });
+}
+
 function serveWarmUp(host: WorkerHost): void {
   chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
     if (!warmUpMessageSchema.safeParse(payload).success) return false;
@@ -202,6 +225,7 @@ export function startBackground(): void {
   syncScriptRegistrations();
   serveOpenOptions();
   serveShortcut();
+  servePanels();
   serveSelectionMenu();
 
   const env = workerEnv();

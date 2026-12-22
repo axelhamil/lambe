@@ -7,12 +7,15 @@ import {
 } from "@lambe/translation/domain/provider/provider-error";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
+import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { type FailureNotice, mountFailureNotice } from "./failure-notice";
 
 const FIXTURE = readFileSync(
   new URL("../../../../packages/translation/fixtures/youtube/watch-player.html", import.meta.url),
   "utf8",
 );
+
+const ACTION = "[data-slot=alert-description] button";
 
 const onRetry = mock(() => {});
 const onSettings = mock(() => {});
@@ -35,6 +38,7 @@ function failure(code: ProviderErrorCode): ViewState {
 }
 
 beforeEach(() => {
+  installPanels();
   document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
   onRetry.mockClear();
   onSettings.mockClear();
@@ -43,6 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
   notice.destroy();
+  removePanels();
   document.body.replaceChildren();
 });
 
@@ -61,16 +66,16 @@ describe("failure notice", () => {
 
   test("each_failure_offers_the_action_that_fixes_it", () => {
     notice.render(failure("PROVIDER_UNREACHABLE"));
-    click(".action");
+    click(ACTION);
     notice.render(failure("PROVIDER_UNAUTHORIZED"));
-    click(".action");
+    click(ACTION);
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onSettings).toHaveBeenCalledTimes(1);
 
     notice.render({ kind: "error", error: { code: "NO_CAPTIONS", message: "" } });
 
-    expect(shadow()?.querySelector(".action")).toBeNull();
+    expect(shadow()?.querySelector(ACTION)).toBeNull();
   });
 
   test("closing_the_notice_never_reaches_the_player", () => {
@@ -78,7 +83,7 @@ describe("failure notice", () => {
 
     document.querySelector(YOUTUBE_SELECTORS.player)?.addEventListener("click", onPlayer);
     notice.render(failure("PROVIDER_UNREACHABLE"));
-    click(".close");
+    click("[aria-label='<failure.close>']");
 
     expect(shadow()).toBeUndefined();
     expect(onPlayer).not.toHaveBeenCalled();

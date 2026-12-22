@@ -1,6 +1,6 @@
 import { Trash2Icon } from "lucide-react";
 import type { MouseEvent } from "react";
-import { Button } from "./components/ui/button";
+import { Button } from "../ui/components/button";
 import { Tipped } from "./tipped";
 
 export interface RemoveButtonProps {

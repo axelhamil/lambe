@@ -5,7 +5,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./components/ui/select";
+} from "../ui/components/select";
 import { hintIdOf, SettingRow } from "./setting-row";
 
 export interface StepSelectProps<T extends string> {

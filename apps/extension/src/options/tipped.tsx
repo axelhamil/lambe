@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactElement } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/components/tooltip";
 
 export interface TippedProps {
   tip: string;

@@ -2,11 +2,14 @@ import { toast } from "sonner";
 import { chromeHostAccess } from "../access/host-access";
 import { isConsented } from "../activation/consent-gate";
 import { t } from "../i18n/t";
-import { Button } from "./components/ui/button";
+import { Button } from "../ui/components/button";
+import { Card, CardContent } from "../ui/components/card";
 import { DotFace } from "./dot-face";
 import { onboardingModel, onboardingOrigins } from "./onboarding-model";
 import { problemNotice } from "./sections/settings-access";
 import { useSettings } from "./use-settings";
+
+const TITLE_ID = "onboarding-title";
 
 export function Onboarding() {
   const { loaded, update } = useSettings();
@@ -21,24 +24,26 @@ export function Onboarding() {
   };
 
   return (
-    <section data-slot="welcome" aria-labelledby="onboarding-title">
-      <div className="grid max-w-content gap-x-page gap-y-block px-gutter py-page md:p-page lg:grid-cols-settings">
-        <DotFace status="on" size="large" />
-        <div className="flex flex-col items-start gap-gutter">
-          <h2 id="onboarding-title">{t("onboarding.title")}</h2>
-          <p>{t("onboarding.disclosure")}</p>
-          <p>{t("onboarding.local")}</p>
-          {onboardingOrigins(loaded.settings).length > 0 && (
-            <p>
-              <strong>{t("onboarding.accessTitle")}</strong> {t("onboarding.access")}
-            </p>
-          )}
-          <Button size="lg" onClick={() => void consent()}>
-            {t("onboarding.consent")}
-          </Button>
-          <small>{t("onboarding.later")}</small>
-        </div>
-      </div>
-    </section>
+    <div className="w-full max-w-4xl px-4 pt-6 md:px-8 md:pt-8">
+      <Card role="region" aria-labelledby={TITLE_ID}>
+        <CardContent className="flex flex-col gap-6 sm:flex-row">
+          <DotFace status="on" size="large" />
+          <div className="flex flex-col items-start gap-4 text-pretty">
+            <h2 id={TITLE_ID} className="text-xl font-semibold tracking-tight">
+              {t("onboarding.title")}
+            </h2>
+            <p>{t("onboarding.disclosure")}</p>
+            <p>{t("onboarding.local")}</p>
+            {onboardingOrigins(loaded.settings).length > 0 && (
+              <p>
+                <strong>{t("onboarding.accessTitle")}</strong> {t("onboarding.access")}
+              </p>
+            )}
+            <Button onClick={() => void consent()}>{t("onboarding.consent")}</Button>
+            <small className="text-muted-foreground">{t("onboarding.later")}</small>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

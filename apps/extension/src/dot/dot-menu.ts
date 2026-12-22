@@ -1,209 +1,81 @@
-import { languageName } from "@lambe/translation/domain/language/language-name";
-import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { UiText } from "../i18n/ui-text";
-import type { SiteRule } from "../settings/site-rule";
-import { DOT_SELECTOR } from "./dot-view";
-import { placeBeside } from "./placement";
+import { createPanel, PAGE_HOST_CSS } from "../panels/panel";
+import type { MenuActions, MenuState } from "./menu-state";
+import type { GroundAt } from "./page-ground";
+import { opensRight } from "./placement";
 
-export interface MenuActions {
-  translateTo(language: LanguageCode): void;
-  autoTranslateSite(): void;
-  hideOnSite(): void;
-  retry(): void;
-  translateMenus(): void;
-  chooseLanguage(): void;
-  openSettings(): void;
-}
-
-export interface MenuState {
-  origin: string;
-  siteRule: SiteRule;
-  languages: LanguageCode[];
-  untranslated: number;
-  menusLeftOut: boolean;
+export interface DotMenuDeps {
+  actions: MenuActions;
+  text: UiText;
+  groundAt: GroundAt;
+  focusDot(): void;
 }
 
 export interface DotMenu {
+  host: HTMLElement;
   open(anchor: DOMRect, state: MenuState): void;
   close(): void;
   destroy(): void;
 }
 
-type ItemRole = "menuitem" | "menuitemcheckbox";
+const MENU_TAG = "lambe-menu";
 
-const HEADING_ID = "lambe-menu-languages";
+const KEPT_FROM_PAGE = ["keydown", "pointerdown", "click", "contextmenu"];
 
-const STEPS: Record<string, (index: number, count: number) => number> = {
-  ArrowDown: (index, count) => (index + 1) % count,
-  ArrowUp: (index, count) => (index - 1 + count) % count,
-  Home: () => 0,
-  End: (_index, count) => count - 1,
-};
-
-function separator(): HTMLElement {
-  const line = document.createElement("div");
-
-  line.className = "menu-separator";
-  line.setAttribute("role", "separator");
-
-  return line;
-}
-
-export function mountDotMenu(shadow: ShadowRoot, actions: MenuActions, text: UiText): DotMenu {
-  const menu = document.createElement("div");
+export function mountDotMenu({ actions, text, groundAt, focusDot }: DotMenuDeps): DotMenu {
+  const host = document.createElement(MENU_TAG);
+  const panel = createPanel(host, PAGE_HOST_CSS);
   const listeners = new AbortController();
-  const options = { signal: listeners.signal };
-  menu.className = "menu";
-  menu.hidden = true;
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", text.translate("menu.label"));
-
-  const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>("button")];
+  const { signal } = listeners;
 
   const close = (returnFocus: boolean): void => {
-    if (menu.hidden) return;
+    if (!host.isConnected) return;
 
-    menu.hidden = true;
-    menu.replaceChildren();
+    panel.hide();
+    host.remove();
 
-    if (returnFocus) shadow.querySelector<HTMLElement>(DOT_SELECTOR)?.focus();
+    if (returnFocus) focusDot();
   };
 
-  const item = (label: string, run: () => void, role: ItemRole = "menuitem"): HTMLButtonElement => {
-    const button = document.createElement("button");
-
-    button.type = "button";
-    button.className = "menu-item";
-    button.tabIndex = -1;
-    button.textContent = label;
-    button.setAttribute("role", role);
-    button.addEventListener(
-      "click",
-      () => {
-        close(true);
-        run();
-      },
-      options,
-    );
-
-    return button;
-  };
-
-  const languageGroup = (languages: LanguageCode[]): HTMLElement[] => {
-    const heading = document.createElement("div");
-    const group = document.createElement("div");
-
-    heading.id = HEADING_ID;
-    heading.className = "menu-heading";
-    heading.textContent = text.translate("menu.translateTo");
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-labelledby", HEADING_ID);
-    group.append(
-      ...languages.map((language) =>
-        item(languageName(language.value, []), () => actions.translateTo(language)),
-      ),
-      item(text.translate("menu.moreLanguages"), () => actions.chooseLanguage()),
-    );
-
-    return [heading, group];
-  };
-
-  const render = (state: MenuState): void => {
-    const autoTranslate = item(
-      text.translate("menu.autoTranslateSite"),
-      () => actions.autoTranslateSite(),
-      "menuitemcheckbox",
-    );
-
-    const missing =
-      state.untranslated > 0
-        ? [
-            item(text.translate("menu.retryUntranslated", `${state.untranslated}`), () =>
-              actions.retry(),
-            ),
-            separator(),
-          ]
-        : [];
-
-    const menus = state.menusLeftOut
-      ? [item(text.translate("menu.translateMenus"), () => actions.translateMenus()), separator()]
-      : [];
-
-    autoTranslate.setAttribute("aria-checked", String(state.siteRule.autoTranslate));
-    menu.replaceChildren(
-      ...missing,
-      ...menus,
-      ...languageGroup(state.languages),
-      separator(),
-      autoTranslate,
-      item(text.translate("menu.hideOnSite"), () => actions.hideOnSite()),
-      separator(),
-      item(text.translate("menu.settings"), () => actions.openSettings()),
-    );
-  };
-
-  menu.addEventListener(
-    "keydown",
-    (event) => {
-      event.stopPropagation();
-
-      if (event.key === "Escape" || event.key === "Tab") {
-        event.preventDefault();
-        close(true);
-
-        return;
-      }
-
-      const step = STEPS[event.key];
-
-      if (step === undefined) return;
-
-      event.preventDefault();
-
-      const all = items();
-      const focused = shadow.activeElement;
-      const current = focused instanceof HTMLButtonElement ? all.indexOf(focused) : -1;
-
-      all[step(Math.max(current, 0), all.length)]?.focus();
-    },
-    options,
-  );
-
-  for (const type of ["pointerdown", "click", "contextmenu"]) {
-    menu.addEventListener(
-      type,
-      (event) => {
-        event.stopPropagation();
-
-        if (type === "contextmenu") event.preventDefault();
-      },
-      options,
-    );
-  }
+  for (const type of KEPT_FROM_PAGE)
+    host.addEventListener(type, (event) => event.stopPropagation());
 
   document.addEventListener(
     "pointerdown",
     (event) => {
-      if (!event.composedPath().includes(menu)) close(false);
+      if (!event.composedPath().includes(host)) close(false);
     },
-    { capture: true, signal: listeners.signal },
+    { capture: true, signal },
   );
-  window.addEventListener("resize", () => close(false), options);
-  shadow.append(menu);
+  window.addEventListener("resize", () => close(false), { signal });
 
   return {
+    host,
     open(anchor, state) {
-      render(state);
-      menu.hidden = false;
-      placeBeside(anchor, menu);
-      items()[0]?.focus();
+      document.documentElement.append(host);
+      panel.show(
+        {
+          panel: "dot-menu",
+          props: {
+            anchor,
+            side: opensRight(anchor) ? "right" : "left",
+            state,
+            actions,
+            text,
+            choose(run) {
+              close(true);
+              run();
+            },
+            close: () => close(true),
+          },
+        },
+        groundAt(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2).dark,
+      );
     },
-    close() {
-      close(true);
-    },
+    close: () => close(true),
     destroy() {
       listeners.abort();
-      menu.remove();
+      close(false);
     },
   };
 }

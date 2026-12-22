@@ -1,36 +1,15 @@
 :host {
-  --lambe-panel-fill: rgb(0 0 0 / 60%);
-  --lambe-panel-blur: 16px;
-  --lambe-panel-ink: #eee;
-  --lambe-panel-font: 500 13px / 1.3 "YouTube Noto", Roboto, Arial, Helvetica, sans-serif;
-  --lambe-panel-radius: 12px;
   --lambe-panel-edge: 12px;
   --lambe-panel-gap: 4px;
   --lambe-panel-captions-room: 26%;
-  --lambe-panel-pad: 8px 8px 8px 14px;
-  --lambe-panel-row-gap: 8px 14px;
+  --lambe-panel-radius: 14px;
   --lambe-panel-layer: 2300;
-  --lambe-step-height: 32px;
-  --lambe-step-width: 40px;
-  --lambe-step-pad: 0 9px;
-  --lambe-step-radius: 8px;
-  --lambe-step-gap: 2px;
-  --lambe-arrow-size: 18px;
-  --lambe-step-hover: rgb(255 255 255 / 12%);
-  --lambe-hint-ink: rgb(255 255 255 / 70%);
-  --lambe-hint-gap: 5px;
-  --lambe-hint-pad: 5px 9px 5px 0;
-  --lambe-key-size: 20px;
-  --lambe-key-radius: 4px;
-  --lambe-step-glide: 0.12s ease;
   --lambe-panel-fade: 0.1s ease-out;
 
-  color-scheme: dark;
   position: absolute;
   right: var(--lambe-panel-edge);
   bottom: calc(var(--lambe-controls-lift, 0px) + var(--lambe-panel-gap));
   z-index: var(--lambe-panel-layer);
-  box-sizing: border-box;
   max-width: calc(100% - 2 * var(--lambe-panel-edge));
   max-height: calc(
     100% -
@@ -39,21 +18,14 @@
     var(--lambe-panel-captions-room)
   );
   overflow: auto;
+  color-scheme: dark;
   scrollbar-width: thin;
-  color: var(--lambe-panel-ink);
-  font: var(--lambe-panel-font);
-  text-align: left;
-  background: var(--lambe-panel-fill);
   border-radius: var(--lambe-panel-radius);
-  backdrop-filter: blur(var(--lambe-panel-blur));
-  cursor: default;
-  user-select: none;
   transition: opacity var(--lambe-panel-fade);
 }
 
 :host(:is([data-page="shorts"], [data-page="embed"])) {
   --lambe-panel-below-controls: 56px;
-  --lambe-panel-fill: rgb(0 0 0 / 75%);
 
   top: var(--lambe-panel-below-controls);
   bottom: auto;
@@ -68,144 +40,4 @@
   :host {
     opacity: 0;
   }
-}
-
-.settings {
-  display: grid;
-  gap: var(--lambe-panel-gap);
-  padding: var(--lambe-panel-pad);
-}
-
-.setting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lambe-panel-row-gap);
-}
-
-.setting[hidden] {
-  display: none;
-}
-
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lambe-step-gap);
-}
-
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lambe-hint-gap) calc(2 * var(--lambe-hint-gap));
-  padding: var(--lambe-hint-pad);
-  color: var(--lambe-hint-ink);
-}
-
-.keys > span {
-  display: flex;
-  align-items: center;
-  gap: var(--lambe-hint-gap);
-}
-
-kbd {
-  display: grid;
-  place-items: center;
-  width: var(--lambe-key-size);
-  height: var(--lambe-key-size);
-  color: var(--lambe-panel-ink);
-  font: inherit;
-  background: var(--lambe-step-hover);
-  border-radius: var(--lambe-key-radius);
-}
-
-.step {
-  position: relative;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-width: var(--lambe-step-width);
-  height: var(--lambe-step-height);
-  padding: var(--lambe-step-pad);
-  border-radius: var(--lambe-step-radius);
-  cursor: pointer;
-  transition:
-    background-color var(--lambe-step-glide),
-    color var(--lambe-step-glide);
-}
-
-button.step {
-  border: 0;
-  color: inherit;
-  font: inherit;
-  background: none;
-}
-
-.step[hidden] {
-  display: none;
-}
-
-.reset {
-  margin-left: auto;
-}
-
-.step > svg {
-  width: var(--lambe-arrow-size);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.step[data-direction="left"] > svg {
-  rotate: -90deg;
-}
-
-.step[data-direction="down"] > svg {
-  rotate: 180deg;
-}
-
-.step[data-direction="right"] > svg {
-  rotate: 90deg;
-}
-
-.step > input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
-}
-
-.step[data-step="small"] {
-  font-size: 12px;
-}
-
-.step[data-step="normal"] {
-  font-size: 15px;
-}
-
-.step[data-step="large"] {
-  font-size: 19px;
-}
-
-.step[data-step="largest"] {
-  font-size: 24px;
-}
-
-.step:hover,
-button.step:active {
-  background: var(--lambe-step-hover);
-}
-
-.step:has(:checked) {
-  color: var(--lambe-glyph);
-  background: var(--lambe-plate);
-}
-
-.step:has(:focus-visible),
-button.step:focus-visible {
-  outline: 2px solid var(--lambe-lit);
-  outline-offset: 1px;
 }

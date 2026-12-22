@@ -1,14 +1,14 @@
 import type { Option } from "@lambe/kernel/option";
 import { t } from "../../i18n/t";
-import { FieldDescription } from "../components/ui/field";
-import { Input } from "../components/ui/input";
+import { FieldDescription } from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../components/ui/select";
+} from "../../ui/components/select";
 import { localModelGuideUrl } from "../project-links";
 import { RadioChoice } from "../radio-choice";
 import { hintIdOf } from "../setting-row";

@@ -4,7 +4,7 @@ import { t } from "../../i18n/t";
 import { defaultSettings } from "../../settings/settings";
 import { SETTINGS_KEY } from "../../settings/settings-store";
 import type { SiteRule } from "../../settings/site-rule";
-import { Toaster } from "../components/ui/sonner";
+import { Toaster } from "../../ui/components/sonner";
 import { renderWithSettings } from "../testing/render";
 import { SitesSection } from "./sites-section";
 

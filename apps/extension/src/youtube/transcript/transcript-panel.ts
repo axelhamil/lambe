@@ -1,24 +1,19 @@
 import type { Option } from "@lambe/kernel/option";
 import type { ViewState } from "@lambe/translation/application/view-state";
-import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
-import { type Transcript, transcriptProgress } from "@lambe/translation/domain/caption/transcript";
+import { spokenLineAt, type Transcript } from "@lambe/translation/domain/caption/transcript";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
-import { crossIcon } from "../../brand/cross-icon";
 import type { UiText } from "../../i18n/ui-text";
+import { createPanel } from "../../panels/panel";
 import { TRANSCRIPT_TAG } from "../controls-lift";
 import { keepFromPlayer } from "../keep-from-player";
 import { playerStage } from "../player-stage";
 import panelCss from "./transcript.css?raw";
 import { createTranscriptDock } from "./transcript-dock";
-import { createTranscriptExport } from "./transcript-export";
-import { createTranscriptList, LIST_KEYS } from "./transcript-list";
-import { createTranscriptMessage } from "./transcript-message";
-import { emptyView, footerView, type TranscriptActions } from "./transcript-state";
+import { LIST_KEYS } from "./transcript-keys";
+import type { TranscriptEvents } from "./transcript-view";
 
-export interface TranscriptPanelEvents extends TranscriptActions {
-  onSeek(ms: number): void;
+export interface TranscriptPanelEvents extends TranscriptEvents {
   onToggle(open: boolean): void;
-  download(format: CaptionFileFormat): void;
 }
 
 export interface TranscriptPanel {
@@ -31,6 +26,8 @@ export interface TranscriptPanel {
 
 const TIME_EVENTS = ["timeupdate", "seeked"];
 const MOVING_EVENTS = ["fullscreenchange", YOUTUBE_SELECTORS.navigateFinishEvent];
+
+const DARK_THEME = "dark";
 
 function isTyping(event: Event): boolean {
   return event.composedPath().some((node) => node instanceof HTMLInputElement);
@@ -48,56 +45,18 @@ export function mountTranscriptPanel(
   text: UiText,
 ): TranscriptPanel {
   const host = doc.createElement(TRANSCRIPT_TAG);
-  const root = host.attachShadow({ mode: "open" });
-  const style = doc.createElement("style");
-  const header = doc.createElement("header");
-  const title = doc.createElement("h2");
-  const close = doc.createElement("button");
-  const field = doc.createElement("input");
-  const found = doc.createElement("p");
-  const list = createTranscriptList(doc, (ms) => events.onSeek(ms), text);
-  const empty = createTranscriptMessage(doc, "empty");
-  const unmatched = createTranscriptMessage(doc, "empty");
-  const footer = createTranscriptMessage(doc, "footer");
-  const files = createTranscriptExport(
-    doc,
-    {
-      download: (format) => events.download(format),
-      translateAll: () => events.translateAll(),
-      onAsk: (asking) => {
-        footer.element.hidden = asking || shown === undefined;
-      },
-    },
-    text,
-  );
-  const dock = createTranscriptDock(host, () => list.settle());
+  const panel = createPanel(host, panelCss);
   let opener: HTMLElement | undefined;
   let opened: AbortController | undefined;
+  let state: ViewState | undefined;
   let shown: Transcript | undefined;
+  let current = -1;
+  let moves = 0;
+  let search = "";
+  const dock = createTranscriptDock(host, () => {
+    moves += 1;
+  });
 
-  style.textContent = panelCss;
-  title.textContent = text.translate("youtube.transcript.title");
-  close.type = "button";
-  close.className = "close";
-  close.setAttribute("aria-label", text.translate("youtube.transcript.close"));
-  close.append(crossIcon(doc));
-  field.type = "search";
-  field.placeholder = text.translate("youtube.transcript.search");
-  field.setAttribute("aria-label", text.translate("youtube.transcript.search"));
-  field.autocomplete = "off";
-  field.spellcheck = false;
-  found.className = "found";
-  found.setAttribute("role", "status");
-  header.append(title, close, field, found);
-  root.append(
-    style,
-    header,
-    list.element,
-    unmatched.element,
-    empty.element,
-    footer.element,
-    files.element,
-  );
   host.setAttribute("role", "region");
   host.setAttribute("aria-label", text.translate("youtube.transcript.title"));
   keepFromPlayer(host, isForThePanel);
@@ -111,51 +70,34 @@ export function mountTranscriptPanel(
   const showsAd = (): boolean =>
     playerStage(doc)?.player.classList.contains(YOUTUBE_SELECTORS.adShowingClass) === true;
 
-  const showFiles = ({ kind }: ViewState): void => {
-    if (shown === undefined) {
-      files.render(undefined);
+  const isDark = (): boolean =>
+    host.dataset.dock === "over" || doc.documentElement.hasAttribute(DARK_THEME);
 
-      return;
-    }
+  const draw = (): void => {
+    if (opened === undefined) return;
 
-    const { missed, pending } = transcriptProgress(shown.lines);
-
-    files.render({
-      missing: missed + pending,
-      finishing: shown.finishing && kind !== "error",
-    });
-  };
-
-  const showResults = (): void => {
-    const count = list.count();
-    const searching = shown !== undefined && field.value.trim() !== "";
-    const nothing = searching && count === 0;
-    const partial = shown?.lines.some(({ status }) => status === "pending") === true;
-
-    found.hidden = !searching || nothing;
-    found.textContent = searching
-      ? text.translate("youtube.transcript.found", text.number(count))
-      : "";
-    unmatched.render(
-      nothing
-        ? {
-            message: text.translate(
-              partial ? "youtube.transcript.notFoundYet" : "youtube.transcript.notFound",
-            ),
-          }
-        : undefined,
+    panel.show(
+      {
+        panel: "transcript",
+        props: {
+          state,
+          transcript: shown,
+          current,
+          moves,
+          search,
+          events,
+          text,
+          onSearch: searchFor,
+          onClose: () => shut(true),
+        },
+      },
+      isDark(),
     );
-    list.element.hidden = shown === undefined || nothing;
   };
 
-  const search = (): void => {
-    list.search(field.value);
-    showResults();
-  };
-
-  const clearSearch = (): void => {
-    field.value = "";
-    search();
+  const searchFor = (next: string): void => {
+    search = next;
+    draw();
   };
 
   const shut = (returnFocus: boolean): void => {
@@ -163,6 +105,7 @@ export function mountTranscriptPanel(
 
     opened.abort();
     opened = undefined;
+    panel.hide();
     dock.release();
     events.onToggle(false);
 
@@ -172,11 +115,23 @@ export function mountTranscriptPanel(
   };
 
   const redock = (): void => {
-    if (opened !== undefined && !dock.attach()) shut(false);
+    if (opened === undefined) return;
+
+    if (dock.attach()) draw();
+    else shut(false);
+  };
+
+  const followTo = (time: number): void => {
+    const next = spokenLineAt(shown?.lines ?? [], time);
+
+    if (next === current) return;
+
+    current = next;
+    draw();
   };
 
   const follow = (): void => {
-    if (shown !== undefined && !showsAd()) list.follow(timeMs());
+    if (shown !== undefined && !showsAd()) followTo(timeMs());
   };
 
   const open = (from: HTMLElement): void => {
@@ -185,6 +140,7 @@ export function mountTranscriptPanel(
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
     const resizes = new ResizeObserver(redock);
+    const theme = new MutationObserver(draw);
     const player = playerStage(doc)?.player;
 
     opener = from;
@@ -203,28 +159,11 @@ export function mountTranscriptPanel(
     for (const type of TIME_EVENTS)
       doc.addEventListener(type, follow, { capture: true, signal: listeners.signal });
 
+    listeners.signal.addEventListener("abort", () => theme.disconnect());
+    theme.observe(doc.documentElement, { attributeFilter: [DARK_THEME] });
+    draw();
     events.onToggle(true);
-    list.settle();
-    field.focus({ preventScroll: true });
   };
-
-  close.addEventListener("click", () => shut(true));
-  field.addEventListener("input", search);
-  field.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown" && event.key !== "Enter") return;
-
-    event.preventDefault();
-    list.focusFirst();
-  });
-  host.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-
-    event.preventDefault();
-
-    if (files.isAsking()) files.cancel();
-    else if (isTyping(event) && field.value !== "") clearSearch();
-    else shut(true);
-  });
 
   return {
     toggle(from) {
@@ -233,26 +172,19 @@ export function mountTranscriptPanel(
     },
     isOpen: () => opened !== undefined,
     hasRoom: () => dock.hasRoom(),
-    render(state, transcript) {
-      const focused = root.activeElement;
+    render(nextState, transcript) {
+      const focused = host.shadowRoot?.activeElement;
       const next = transcript.toUndefined();
-      const changed = shown?.videoId.value !== next?.videoId.value;
 
+      if (shown?.videoId.value !== next?.videoId.value) search = "";
+
+      state = nextState;
       shown = next;
+      current = spokenLineAt(next?.lines ?? [], timeMs());
+      draw();
 
-      if (next === undefined) list.clear();
-      else list.render(next, timeMs());
-
-      if (changed) clearSearch();
-      else showResults();
-
-      empty.render(next === undefined ? emptyView(state, events, text) : undefined);
-      footer.render(next === undefined ? undefined : footerView(state, next, events, text));
-      showFiles(state);
-      footer.element.hidden = next === undefined || files.isAsking();
-
-      if (focused?.closest("[hidden]") || focused?.isConnected === false)
-        field.focus({ preventScroll: true });
+      if (focused?.isConnected === false)
+        host.shadowRoot?.querySelector("input")?.focus({ preventScroll: true });
     },
     destroy: () => shut(false),
   };

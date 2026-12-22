@@ -13,9 +13,7 @@ import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";
 import dotFaceCss from "../dot/dot-face.css?raw";
-import type { MenuActions } from "../dot/dot-menu";
-import dotMenuCss from "../dot/dot-menu.css?raw";
-import dotNoteCss from "../dot/dot-note.css?raw";
+import type { MenuActions } from "../dot/menu-state";
 import { mountPageControl, type PageControl, type PageControlDeps } from "../dot/page-control";
 import { pageGroundAt } from "../dot/page-ground";
 import { catalogUiText } from "../i18n/ui-text";
@@ -92,7 +90,7 @@ async function pageControl(
 ): Promise<PageControl> {
   const ui = await createShadowRootUi<MountedControl>(ctx, {
     name: "lambe-dot",
-    css: [paletteCss, dotFaceCss, dotCss, dotMenuCss, dotNoteCss, passageMarksCss].join("\n"),
+    css: [paletteCss, dotFaceCss, dotCss, passageMarksCss].join("\n"),
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,

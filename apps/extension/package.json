@@ -14,8 +14,7 @@
     "check:manifest": "bun scripts/check-manifest-key.ts"
   },
   "dependencies": {
-    "@fontsource-variable/alegreya": "5.3.1",
-    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource-variable/geist": "5.3.1",
     "@lambe/kernel": "workspace:*",
     "@lambe/translation": "workspace:*",
     "@wxt-dev/i18n": "0.2.9",

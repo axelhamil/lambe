@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
+import { Button } from "../../ui/components/button";
+import { Kbd } from "../../ui/components/kbd";
 import { SENTENCE_KEYS } from "../../youtube/sentence-keys";
-import { Button } from "../components/ui/button";
-import { Kbd } from "../components/ui/kbd";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
@@ -21,9 +21,9 @@ function SentenceKeysGroup() {
         label={t("options.youtube.sentenceTitle")}
         hint={t("options.youtube.sentenceHint")}
       >
-        <ul className="flex flex-wrap gap-x-gutter gap-y-inline">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {SENTENCE_KEYS.map(({ key, label }) => (
-            <li key={key} className="flex items-center gap-inline">
+            <li key={key} className="flex items-center gap-2">
               <Kbd>{key}</Kbd>
               {t(label)}
             </li>

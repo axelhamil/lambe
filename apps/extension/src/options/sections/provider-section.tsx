@@ -4,10 +4,10 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
 import { defaultSettings } from "../../settings/settings";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import { Button } from "../components/ui/button";
-import { Field, FieldDescription } from "../components/ui/field";
-import { Input } from "../components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
+import { Button } from "../../ui/components/button";
+import { Field, FieldDescription } from "../../ui/components/field";
+import { Input } from "../../ui/components/input";
 import { toastResult } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
@@ -141,7 +141,7 @@ export function ProviderSection() {
   const failure = saved?.isFailure ? saveMessage(saved.getError()) : undefined;
 
   return (
-    <form className="flex flex-col gap-section" onSubmit={save} noValidate>
+    <form className="flex flex-col gap-6" onSubmit={save} noValidate>
       <SettingsGroup title={t("options.provider.serverTitle")}>
         <KindChoice value={draft.kind} onChange={changeKind} />
         <SettingRow

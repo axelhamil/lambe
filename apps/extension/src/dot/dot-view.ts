@@ -25,8 +25,6 @@ export interface Dot {
 
 const REACH_MS = 100;
 
-export const DOT_SELECTOR = "button.dot";
-
 function createButton(text: UiText): HTMLButtonElement {
   const button = document.createElement("button");
 

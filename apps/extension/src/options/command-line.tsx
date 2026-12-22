@@ -6,7 +6,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "./components/ui/input-group";
+} from "../ui/components/input-group";
 import { Tipped } from "./tipped";
 
 export interface CommandLineProps {

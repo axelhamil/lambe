@@ -5,8 +5,8 @@ import {
   TRANSLATION_MODES,
   type TranslationMode,
 } from "../../settings/translation-mode";
+import { FieldDescription } from "../../ui/components/field";
 import { CommandLine } from "../command-line";
-import { FieldDescription } from "../components/ui/field";
 import { RadioChoice } from "../radio-choice";
 import { listedModel, type ProviderKind } from "./provider-model";
 
@@ -53,7 +53,7 @@ export function ModeChoice({ kind, model, models, onChange }: ModeChoiceProps) {
         <FieldDescription>{t("options.provider.modeNone", model.trim())}</FieldDescription>
       )}
       {missing && (
-        <div role="status" className="flex flex-col gap-inline">
+        <div role="status" className="flex flex-col gap-2">
           <p>{t("options.provider.modeMissing", MODE_MODEL[mode])}</p>
           <CommandLine text={`ollama pull ${MODE_MODEL[mode]}`} />
         </div>

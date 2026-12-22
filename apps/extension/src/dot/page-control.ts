@@ -1,9 +1,10 @@
 import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
 import type { DotPlace } from "../settings/dot-place";
-import { type MenuActions, type MenuState, mountDotMenu } from "./dot-menu";
+import { mountDotMenu } from "./dot-menu";
 import { mountDotNote } from "./dot-note";
 import { mountDot } from "./dot-view";
+import type { MenuActions, MenuState } from "./menu-state";
 import { failureNote, hiddenNote, untranslatedNote } from "./note-content";
 import type { GroundAt } from "./page-ground";
 import { followVideoFullscreen } from "./video-fullscreen";
@@ -62,8 +63,9 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
     text,
     deps.groundAt,
   );
-  const note = mountDotNote(shadow, text, dot);
-  const menu = mountDotMenu(shadow, actions, text);
+  const { groundAt } = deps;
+  const note = mountDotNote({ text, groundAt, dot, dotHost: shadow.host });
+  const menu = mountDotMenu({ actions, text, groundAt, focusDot: dot.focus });
 
   const announceState = (previous: ViewState): void => {
     const untranslated = untranslatedOf(shown);
@@ -73,10 +75,10 @@ export function mountPageControl(shadow: ShadowRoot, deps: PageControlDeps): Pag
       note.open(untranslatedNote(untranslated, actions, text));
   };
 
-  followVideoFullscreen(
-    (fullscreen) => shadow.host.toggleAttribute("data-video-fullscreen", fullscreen),
-    listeners.signal,
-  );
+  followVideoFullscreen((fullscreen) => {
+    for (const host of [shadow.host, note.host, menu.host])
+      host.toggleAttribute("data-video-fullscreen", fullscreen);
+  }, listeners.signal);
 
   return {
     render(state, announce) {

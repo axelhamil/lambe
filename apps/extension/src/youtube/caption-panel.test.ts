@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Option } from "@lambe/kernel/option";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
+import { installPanels, removePanels } from "../panels/testing/install-panels";
 import type { CaptionStyle } from "../settings/caption-style";
 import { mountCaptionPanel } from "./caption-panel";
 import type { Direction } from "./caption-place";
@@ -21,23 +22,28 @@ function element(selector: string): HTMLElement {
   return found;
 }
 
-function steps(): HTMLInputElement[] {
+function steps(): HTMLButtonElement[] {
   const root = document.querySelector(CAPTION_PANEL_TAG)?.shadowRoot;
 
-  return [...(root?.querySelectorAll("input") ?? [])];
+  return [...(root?.querySelectorAll<HTMLButtonElement>("[role=radio], [role=switch]") ?? [])];
 }
 
 function chosen(): string[] {
   return steps()
-    .filter((step) => step.checked)
+    .filter((step) => step.getAttribute("aria-checked") === "true")
     .map((step) => step.getAttribute("aria-label") ?? "");
 }
 
-function button(label: string): HTMLButtonElement {
+function findButton(label: string): HTMLButtonElement | undefined {
   const root = document.querySelector(CAPTION_PANEL_TAG)?.shadowRoot;
-  const found = [...(root?.querySelectorAll("button") ?? [])].find(
+
+  return [...(root?.querySelectorAll("button") ?? [])].find(
     (candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label,
   );
+}
+
+function button(label: string): HTMLButtonElement {
+  const found = findButton(label);
 
   if (found === undefined) throw new Error(`panel lacks ${label}`);
 
@@ -77,10 +83,12 @@ const mountOpen = () => {
 };
 
 beforeEach(() => {
+  installPanels();
   document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
 });
 
 afterEach(() => {
+  removePanels();
   document.body.replaceChildren();
 });
 
@@ -128,6 +136,7 @@ describe("caption panel", () => {
   test("the_transcript_takes_the_place_of_the_panel", () => {
     const { panel, onTranscript } = mountOpen();
 
+    panel.offerTranscript(true);
     panel.showTranscriptOpen(true);
     button("<youtube.transcript.hideLabel>").click();
 
@@ -205,17 +214,27 @@ describe("caption panel", () => {
     panel.destroy();
   });
 
+  test("the_arrows_change_a_setting_from_the_keyboard", () => {
+    const { panel, onChange } = mountOpen();
+
+    button("<youtube.size.large>").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+    );
+
+    expect(onChange.mock.calls).toEqual([[{ size: "largest" }]]);
+
+    panel.destroy();
+  });
+
   test("the_way_back_shows_only_once_the_captions_have_moved", () => {
     const { panel, onHome } = mountOpen();
-    const reset = button("<youtube.position.reset>");
+    const label = "<youtube.position.reset>";
 
-    expect(reset.hidden).toBe(true);
+    expect(findButton(label)).toBeUndefined();
 
     panel.render({ size: "large", background: "none", place: { x: 0.2, y: 0.1 } });
 
-    expect(reset.hidden).toBe(false);
-
-    reset.click();
+    button(label).click();
 
     expect(onHome).toHaveBeenCalledTimes(1);
 
@@ -224,25 +243,20 @@ describe("caption panel", () => {
 
   test("the_automatic_start_is_chosen_for_every_video_or_for_a_known_channel", () => {
     const { panel, onStartAlways, onStartChannel } = mountOpen();
-    const box = (label: string): HTMLInputElement | undefined =>
-      steps().find((step) => step.getAttribute("aria-label") === label);
-    const channel = box("<youtube.start.channel>");
-    const always = box("<youtube.start.always>");
+    const channel = "<youtube.start.channel>";
+    const always = "<youtube.start.always>";
 
     panel.renderStart({ always: false, channel: Option.none() });
 
-    expect(channel?.parentElement?.hidden).toBe(true);
+    expect(findButton(channel)).toBeUndefined();
 
     panel.renderStart({ always: false, channel: Option.some(true) });
 
-    expect([channel?.parentElement?.hidden, channel?.checked, always?.checked]).toEqual([
-      false,
-      true,
-      false,
-    ]);
+    expect(chosen()).toContain(channel);
+    expect(chosen()).not.toContain(always);
 
-    channel?.click();
-    always?.click();
+    button(channel).click();
+    button(always).click();
 
     expect(onStartChannel.mock.calls).toEqual([[false]]);
     expect(onStartAlways.mock.calls).toEqual([[true]]);
