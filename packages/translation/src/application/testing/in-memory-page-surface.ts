@@ -27,7 +27,9 @@ export class InMemoryPageSurface implements PageSurface {
   public watch(listener: SurfaceListener): () => void {
     this.listeners.push(listener);
 
-    return () => {};
+    return () => {
+      this.listeners.splice(this.listeners.indexOf(listener), 1);
+    };
   }
 
   public commit(translation: BlockTranslation): Result<void, { code: "BLOCK_DETACHED" }> {

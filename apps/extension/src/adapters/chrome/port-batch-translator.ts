@@ -46,6 +46,9 @@ const unreachable = (cause: unknown): ProviderError =>
     `The extension worker is not reachable: ${reasonOf(cause)}`,
   );
 
+const isInvalidated = (cause: unknown): boolean =>
+  reasonOf(cause).includes("Extension context invalidated");
+
 const ignore = (): void => undefined;
 
 export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
@@ -114,8 +117,13 @@ export class PortBatchTranslator implements BatchTranslator, ProviderCapacity {
 
     if (port === undefined) return;
 
-    port.disconnect();
     this.forget(port);
+
+    try {
+      port.disconnect();
+    } catch (cause) {
+      if (!isInvalidated(cause)) throw cause;
+    }
   }
 
   private connected(): Result<RuntimePort, ProviderError> {

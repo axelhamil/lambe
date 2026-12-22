@@ -175,6 +175,7 @@ export class PageTranslationService extends ViewStateSource {
   private target: LanguageCode;
   private menusAsked = false;
   private lastSorting: Promise<unknown> = Promise.resolve();
+  private stopWatching = (): void => undefined;
 
   public constructor(private readonly deps: PageTranslationDeps) {
     super();
@@ -269,6 +270,11 @@ export class PageTranslationService extends ViewStateSource {
     else this.restartPassages();
   }
 
+  public close(): void {
+    this.stopWatching();
+    this.showOriginal();
+  }
+
   public async openPage(): Promise<void> {
     const opened = await this.open();
 
@@ -339,7 +345,7 @@ export class PageTranslationService extends ViewStateSource {
 
     this.refreshScan = false;
     this.addBlocks(scanned);
-    this.deps.surface.watch({
+    this.stopWatching = this.deps.surface.watch({
       onBlocks: (blocks) => {
         this.followNavigation();
         this.addBlocks(blocks);

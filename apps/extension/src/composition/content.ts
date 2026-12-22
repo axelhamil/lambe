@@ -374,5 +374,8 @@ export function startContent(ctx: ContentScriptContext): void {
     return false;
   });
 
+  ctx.onInvalidated(() =>
+    run(async ({ page }) => page.close(), "Lambë could not give the page back."),
+  );
   run(follow, "Lambë could not follow its settings.");
 }

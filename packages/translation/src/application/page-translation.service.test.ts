@@ -507,6 +507,16 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "original" });
   });
 
+  test("a_closed_page_is_back_to_the_original_and_no_longer_watched", async () => {
+    const { service, surface } = await quality([ALPHA]);
+
+    service.close();
+
+    expect(service.state()).toEqual({ kind: "original" });
+    expect(surface.view).toBe("original");
+    expect(surface.listeners).toEqual([]);
+  });
+
   test("third_toggle_shows_translated_without_calling_the_translator", async () => {
     const { service, surface, translator, near } = setup({ blocks: [ALPHA] });
     await service.toggle();
