@@ -24,6 +24,8 @@ const TIMEDTEXT_PATH = "/api/timedtext";
 
 const OK = 200;
 
+const RATE_LIMITED = 429;
+
 const installed = new WeakSet<HookTarget>();
 
 function quietly(observe: () => void): void {
@@ -40,6 +42,10 @@ function timedtextUrl(url: unknown): string | undefined {
   const parsed = URL.parse(url, globalThis.location?.href);
 
   return parsed?.pathname.endsWith(TIMEDTEXT_PATH) ? parsed.href : undefined;
+}
+
+function limitedCapture(url: string): TimedtextCapture {
+  return { url, body: "", status: RATE_LIMITED };
 }
 
 function inputUrl(input: FetchInput): string | URL {
@@ -71,9 +77,16 @@ function hookXhr(prototype: XhrPrototype, emit: Emit): void {
         "load",
         () =>
           quietly(() => {
+            const source = this.responseURL || url;
+
+            if (this.status === RATE_LIMITED) {
+              emit(limitedCapture(source));
+              return;
+            }
+
             if (this.status !== OK) return;
 
-            emit({ url: this.responseURL || url, body: this.responseText });
+            emit({ url: source, body: this.responseText });
           }),
         { once: true },
       );
@@ -84,9 +97,14 @@ function hookXhr(prototype: XhrPrototype, emit: Emit): void {
 }
 
 function observeFetch(response: Response, url: string, emit: Emit): void {
-  if (response.status !== OK) return;
-
   const source = response.url || url;
+
+  if (response.status === RATE_LIMITED) {
+    emit(limitedCapture(source));
+    return;
+  }
+
+  if (response.status !== OK) return;
 
   response
     .clone()

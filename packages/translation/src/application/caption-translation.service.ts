@@ -1,7 +1,7 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { CaptionBrief } from "../domain/caption/caption-brief";
-import { noCaptions } from "../domain/caption/caption-error";
+import { type CaptionError, noCaptions } from "../domain/caption/caption-error";
 import type { CaptionSentence } from "../domain/caption/caption-sentence";
 import {
   type CaptionLine,
@@ -17,6 +17,11 @@ import { plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { ProviderError } from "../domain/provider/provider-error";
 import { TranslationQueue } from "../domain/queue/translation-queue";
 import type { SegmentOutcome } from "./batch-translation.service";
+import {
+  type CaptionLoadError,
+  type CaptionLoadFailure,
+  captionLoadError,
+} from "./caption-load-error";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
 import type { CaptionSurface } from "./ports/caption-surface";
@@ -34,6 +39,7 @@ export interface CaptionTranslationDeps {
   sentencesPerRequest: number;
   aheadMs: number;
   captionWaitMs?: number;
+  captionRetryMs?: number;
 }
 
 type Settlement = Option<string>;
@@ -53,6 +59,10 @@ interface Session {
 const PRECEDING_SENTENCES = 2;
 
 const CAPTION_WAIT_MS = 8000;
+
+const CAPTION_RETRY_MS = 2000;
+
+const FAILURE_RETRIES = 3;
 
 const REMEMBERED_TRACKS = 5;
 
@@ -99,6 +109,9 @@ export class CaptionTranslationService extends ViewStateSource {
   private active = false;
   private leadPending = false;
   private wait: ReturnType<typeof setTimeout> | undefined;
+  private failures = 0;
+  private retryPending = false;
+  private silenceRetried = false;
   private target: LanguageCode;
 
   public constructor(private readonly deps: CaptionTranslationDeps) {
@@ -119,6 +132,8 @@ export class CaptionTranslationService extends ViewStateSource {
   public attach(): () => void {
     return this.deps.surface.watch({
       onTrack: (track) => this.receiveTrack(track),
+      onTrackFailure: (failure) => this.retryTrack(failure),
+      onAd: (showing) => this.followAd(showing),
       onPlayhead: (ms, seeked) => this.followPlayhead(ms, seeked),
       onNavigate: (videoId) => this.navigate(videoId),
       onCaptionsOff: () => this.turnOff(false),
@@ -184,20 +199,89 @@ export class CaptionTranslationService extends ViewStateSource {
   private awaitTrack(available: boolean): void {
     if (this.session !== undefined) return;
 
+    this.failures = 0;
+    this.silenceRetried = false;
+
+    if (this.deps.surface.adShowing()) return;
+
     if (!available) {
       this.giveUp();
 
       return;
     }
 
-    this.wait = setTimeout(() => this.giveUp(), this.deps.captionWaitMs ?? CAPTION_WAIT_MS);
+    this.expectTrack();
   }
 
-  private giveUp(): void {
+  private expectTrack(): void {
+    this.stopWaiting();
+    this.wait = setTimeout(() => this.onSilence(), this.deps.captionWaitMs ?? CAPTION_WAIT_MS);
+  }
+
+  private onSilence(): void {
+    if (this.silenceRetried) {
+      this.giveUp();
+      return;
+    }
+
+    this.silenceRetried = true;
+    this.askAgain();
+  }
+
+  private retryTrack(failure: CaptionLoadFailure): void {
+    if (!this.isAwaitingTrack() || this.retryPending || this.deps.surface.adShowing()) return;
+
+    if (this.failures === FAILURE_RETRIES) {
+      this.giveUp(captionLoadError(failure));
+      return;
+    }
+
+    const delay = (this.deps.captionRetryMs ?? CAPTION_RETRY_MS) * 2 ** this.failures;
+
+    this.failures += 1;
+    this.stopWaiting();
+    this.retryPending = true;
+    this.wait = setTimeout(() => this.askAgain(), delay);
+  }
+
+  private askAgain(): void {
+    this.retryPending = false;
+
+    if (!this.deps.surface.reloadCaptions()) {
+      this.giveUp();
+      return;
+    }
+
+    this.expectTrack();
+  }
+
+  private followAd(showing: boolean): void {
+    if (!this.isAwaitingTrack()) return;
+
+    if (showing) {
+      this.stopWaiting();
+      return;
+    }
+
+    this.askAgain();
+  }
+
+  private isAwaitingTrack(): boolean {
+    return this.session === undefined && this.views.current().kind === "translating";
+  }
+
+  private stopWaiting(): void {
+    clearTimeout(this.wait);
+    this.wait = undefined;
+    this.retryPending = false;
+  }
+
+  private giveUp(error: CaptionError | CaptionLoadError = noCaptions()): void {
     if (!this.active || this.session !== undefined) return;
 
+    this.stopWaiting();
     this.deps.surface.hideNative(false);
-    this.views.set({ kind: "error", error: noCaptions() });
+    this.views.set({ kind: "error", error });
   }
 
   private turnOff(restore: boolean): void {
@@ -213,8 +297,7 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private endSession(): void {
-    clearTimeout(this.wait);
-    this.wait = undefined;
+    this.stopWaiting();
     this.pump.cancelAll();
 
     for (const sentence of this.session?.sentences ?? []) this.queue.drop(sentence.id);

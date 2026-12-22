@@ -4,7 +4,11 @@ import { READY_EVENT, TIMEDTEXT_EVENT } from "./timedtext-relay";
 
 export const MAX_BODY_CHARS = 5_000_000;
 
-const captureSchema = z.object({ url: z.url(), body: z.string() });
+const captureSchema = z.object({
+  url: z.url(),
+  body: z.string(),
+  status: z.number().optional(),
+});
 
 function parseDetail(detail: string): unknown {
   try {

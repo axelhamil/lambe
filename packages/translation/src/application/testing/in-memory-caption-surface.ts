@@ -7,6 +7,8 @@ export class InMemoryCaptionSurface implements CaptionSurface {
   public readonly listeners = new Set<CaptionSurfaceListener>();
   public loads = 0;
   public restores = 0;
+  public reloads = 0;
+  public adPlaying = false;
   public nativeHidden = false;
   public captionsAvailable = true;
 
@@ -40,6 +42,16 @@ export class InMemoryCaptionSurface implements CaptionSurface {
     this.loads += 1;
 
     return this.captionsAvailable;
+  }
+
+  public reloadCaptions(): boolean {
+    this.reloads += 1;
+
+    return this.captionsAvailable;
+  }
+
+  public adShowing(): boolean {
+    return this.adPlaying;
   }
 
   public restoreCaptions(): void {

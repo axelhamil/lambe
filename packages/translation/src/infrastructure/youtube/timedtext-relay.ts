@@ -24,7 +24,7 @@ export function createTimedtextRelay(doc: Document): TimedtextRelay {
     publish: (capture) => {
       const detail = JSON.stringify(capture);
 
-      recent.push(detail);
+      if (capture.body !== "") recent.push(detail);
 
       if (recent.length > REPLAYED_CAPTURES) recent.shift();
 
