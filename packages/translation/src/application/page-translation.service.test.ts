@@ -1199,6 +1199,72 @@ describe("PageTranslationService", () => {
     expect(sentBlocks(control.calls).slice(2)).toEqual([["Pull requests flow back upstream."]]);
   });
 
+  test("menus_give_their_place_once_then_are_finished_however_much_text_arrives", async () => {
+    const control = controlledTranslator();
+    const { service, near, discover, committed } = setup({
+      blocks: [menu("navbar", "Pricing"), menu("search", "Search docs")],
+      translate: control.translate,
+    });
+    const textArrives = async (id: string): Promise<void> => {
+      discover(paragraph(id, `Message ${id}`));
+      near(id, 0);
+      await flush();
+    };
+    const finish = async (index: number): Promise<void> => {
+      const call = control.calls[index];
+
+      if (call !== undefined)
+        call.finish(
+          call.options.signal?.aborted
+            ? Result.fail(requestCancelled())
+            : await french(call.request),
+        );
+
+      await flush();
+    };
+
+    await service.toggle();
+    near("navbar", 0);
+    near("search", 0);
+    await flush();
+    await textArrives("one");
+    await finish(0);
+    await finish(1);
+    await textArrives("two");
+    await textArrives("three");
+    const cut = control.calls.map(({ options }) => options.signal?.aborted);
+    await finish(2);
+
+    expect(sentBlocks(control.calls).slice(0, 3)).toEqual([
+      ["Pricing", "Search docs"],
+      ["Message one"],
+      ["Pricing", "Search docs"],
+    ]);
+    expect(cut.slice(0, 3)).toEqual([true, false, false]);
+    expect([committed("navbar"), committed("search")]).not.toContain(undefined);
+  });
+
+  test("a_menu_translation_on_screen_is_not_taken_back_when_text_arrives", async () => {
+    const control = controlledTranslator();
+    const { service, near, committed } = setup({
+      blocks: [menu("navbar", "Pricing"), menu("search", "Search docs"), ALPHA, BETA],
+      translate: control.translate,
+    });
+
+    await service.toggle();
+    near("navbar", 0);
+    near("search", 0);
+    await flush();
+    control.calls[0]?.options.onOutcome?.(streamedFrench("0", "Pricing"));
+    near("alpha", 0);
+    await flush();
+    near("beta", 0);
+    await flush();
+
+    expect(control.calls[0]?.options.signal?.aborted).toBe(false);
+    expect(committed("navbar")).toBeDefined();
+  });
+
   test("a_free_place_leaves_the_requests_ahead_alone", async () => {
     const control = controlledTranslator();
     const { service, near } = setup({
