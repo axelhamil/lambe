@@ -12,6 +12,7 @@ import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";
+import dotFaceCss from "../dot/dot-face.css?raw";
 import type { MenuActions } from "../dot/dot-menu";
 import dotMenuCss from "../dot/dot-menu.css?raw";
 import dotNoteCss from "../dot/dot-note.css?raw";
@@ -81,7 +82,7 @@ async function pageControl(
 ): Promise<PageControl> {
   const ui = await createShadowRootUi<MountedControl>(ctx, {
     name: "lambe-dot",
-    css: [paletteCss, dotCss, dotMenuCss, dotNoteCss].join("\n"),
+    css: [paletteCss, dotFaceCss, dotCss, dotMenuCss, dotNoteCss].join("\n"),
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,

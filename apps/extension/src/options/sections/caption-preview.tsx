@@ -1,0 +1,35 @@
+import { t } from "../../i18n/t";
+import type { CaptionStyle } from "../../settings/caption-style";
+import overlayCss from "../../youtube/caption-overlay.css?raw";
+
+export interface CaptionPreviewProps {
+  style: CaptionStyle;
+}
+
+function drawPlayer(host: HTMLElement | null): void {
+  if (host === null || host.shadowRoot !== null) return;
+
+  const css = document.createElement("style");
+  const captions = document.createElement("div");
+  const line = document.createElement("div");
+
+  css.textContent = overlayCss;
+  captions.className = "captions";
+  line.className = "line";
+  line.textContent = t("options.youtube.previewLine");
+  captions.append(line);
+  host.attachShadow({ mode: "open" }).append(css, captions);
+}
+
+export function CaptionPreview({ style: { size, background } }: CaptionPreviewProps) {
+  return (
+    <figure
+      data-slot="caption-preview"
+      role="img"
+      aria-label={t("options.youtube.previewLabel")}
+      className="relative h-44 overflow-hidden"
+    >
+      <div ref={drawPlayer} data-size={size} data-background={background} data-controls="hidden" />
+    </figure>
+  );
+}

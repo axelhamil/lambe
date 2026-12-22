@@ -74,7 +74,7 @@ const TARGET_CODES = [
 
 const MARKS = /\p{M}/gu;
 
-function fold(text: string): string {
+export function fold(text: string): string {
   return text.normalize("NFD").replace(MARKS, "").toLowerCase().trim();
 }
 
