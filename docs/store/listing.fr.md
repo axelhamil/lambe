@@ -29,7 +29,7 @@ Réglages :
 - Fournisseur : Ollama ou un serveur compatible OpenAI, choix du modèle et test de connexion.
 - Traduction : la langue dans laquelle vous lisez.
 - Sites : afficher la pastille sur tous les sites, traduire certains sites automatiquement et masquer la pastille sur d'autres.
-- YouTube : activer ou couper les sous-titres traduits.
+- YouTube : activer ou couper les sous-titres traduits, les démarrer automatiquement, régler leur taille et leur fond.
 - Prompt : modifier les consignes que suit le modèle.
 - Cache : voir sa taille et le vider.
 - Raccourci : voir et changer la touche Alt+L.
@@ -116,4 +116,11 @@ https://github.com/axelhamil/lambe/blob/main/docs/privacy-policy.md
 
 - Icône de la fiche : `apps/extension/public/icon/128.png` (128x128).
 - Petite vignette promotionnelle : `docs/store/assets/promo-440x280.png` (440x280), générée par `bun apps/extension/scripts/render-promo.ts`.
-- Captures d'écran : 1280x800, à prendre sur une vraie session (page des réglages, page traduite, sous-titres YouTube).
+- Captures d'écran, 1280x800, dans `docs/store/assets/`, interface en anglais :
+  1. `screenshot-1-1280x800.png` : « Les sous-titres dans votre langue, dans le lecteur. » Des sous-titres français affichés en anglais.
+  2. `screenshot-2-1280x800.png` : « La page dans votre langue, le code intact. » Un article traduit, avec la pastille à droite.
+  3. `screenshot-3-1280x800.png` : « Choisissez une langue, traduisez toujours un site ou masquez la pastille. » Le menu de la pastille.
+  4. `screenshot-4-1280x800.png` : « Votre modèle, sur votre ordinateur. » Les réglages du fournisseur, connecté.
+  5. `screenshot-5-1280x800.png` : « Décidez site par site. » Les réglages des sites, avec les états de la pastille.
+
+Ces captures sont une démonstration : l'extension compilée tourne dans un navigateur sur un article local et une page locale qui imite le lecteur, créés pour l'occasion, et un remplaçant local d'Ollama renvoie des traductions écrites à l'avance. Elles ne montrent ni le résultat d'un vrai modèle, ni une page de youtube.com.

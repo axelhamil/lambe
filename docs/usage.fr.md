@@ -1,0 +1,86 @@
+# Utiliser Lambë
+
+[English](usage.md)
+
+Chaque geste, touche et réglage, et ce qui se passe derrière. Pour installer Lambë, commencez par le [README](../README.fr.md#installer).
+
+## Sous-titres YouTube
+
+YouTube est activé par défaut : Chrome demande l'accès aux sites, `https://www.youtube.com/*` compris, quand vous acceptez sur l'écran d'accueil, ou plus tard depuis le réglage YouTube. Sur une page de vidéo, Lambë ajoute alors un bouton aux commandes du lecteur, à gauche du bouton des sous-titres. Un clic affiche les sous-titres traduits dans la langue cible, avec le style de ceux de YouTube ; les sous-titres natifs sont masqués, et activés s'ils étaient coupés. Un nouveau clic rétablit les sous-titres natifs tels que vous les aviez, sans requête ; encore un et la traduction revient, sans requête non plus. Couper les sous-titres dans le lecteur coupe aussi Lambë. Lambë lit la piste que le lecteur charge lui-même et ne demande au modèle que quelques phrases d'avance sur la tête de lecture : l'avance rapide et la navigation dans YouTube marchent sans rechargement. Une piste déjà dans la langue cible s'affiche telle quelle, sans requête.
+
+Tant qu'une ligne attend sa traduction, la ligne d'origine s'affiche à sa place. Si quelque chose arrête la traduction, un message en haut du lecteur dit quoi faire, avec un bouton pour réessayer ou ouvrir les réglages.
+
+Un clic droit sur le bouton, ou la flèche à côté, règle la taille du texte et le fond des sous-titres. Le choix se voit aussitôt, est retenu et s'applique à tous les onglets ouverts.
+
+Le même panneau peut démarrer les sous-titres traduits automatiquement, ce qui est désactivé par défaut : **Toujours**, ou seulement pour **Cette chaîne**. Ils démarrent dès que la vidéo joue et que la publicité éventuelle est finie, et seulement si ses sous-titres d'origine sont dans une autre langue que la vôtre. Coupez-les sur une vidéo : ils restent coupés pour elle, et la suivante suit votre choix. Les réglages YouTube listent les chaînes, où vous pouvez les retirer.
+
+Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est retenue en proportion du lecteur, donc valable en vue normale, en mode cinéma et en plein écran, et ils s'écartent toujours des commandes. Un double clic les remet à leur place d'origine. Le même panneau les déplace avec les flèches du clavier et propose **Rétablir** dès qu'ils ont bougé.
+
+Quand les sous-titres traduits sont affichés, trois touches avancent ou reculent d'une phrase entière, dans la page comme en plein écran : `P` pour la précédente, `R` pour rejouer la dernière phrase dite, `N` pour la suivante. La vidéo continue, ou reste en pause. `Maj+P` et `Maj+N`, propres à YouTube, changent toujours de vidéo.
+
+## Pages
+
+- Icône de la barre d'outils ou `Alt+L` : traduit la page courante, puis bascule entre la traduction et l'original.
+- Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler.
+- Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
+- Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
+
+Une requête qui échoue pour une raison passagère est retentée, et la page continue. S'il reste des passages sans traduction, la pastille montre un anneau en tirets et son menu permet de les réessayer.
+
+## La pastille
+
+- Glissez-la à la hauteur voulue sur le bord gauche ou droit. Sa place est retenue et commune à toutes les pages.
+- Au clavier : `Tab` pour l'atteindre, `Entrée` pour traduire, les flèches haut et bas pour la déplacer, gauche et droite pour changer de bord.
+- Clic droit, ou touche menu quand elle a le focus : réessayer les passages manquants, traduire cette page dans une autre langue, toujours traduire ce site, masquer la pastille sur ce site ou ouvrir les réglages.
+- Quand elle montre un point d'exclamation ou un glyphe barré, un clic ouvre une note avec la cause et la marche à suivre. Un second clic la ferme.
+- Elle se cache pendant une vidéo en plein écran.
+- Une fois masquée sur un site, l'icône de la barre d'outils et le raccourci y traduisent toujours. Rétablissez-la dans **Sites**.
+
+## Réglages
+
+| Section | Ce que vous réglez |
+| --- | --- |
+| Fournisseur | Ollama ou compatible OpenAI, URL de base, modèle (choisi dans la liste du serveur), clé d'API pour le compatible OpenAI, et un test de connexion qui explique chaque échec |
+| Traduction | La langue cible, par défaut celle du navigateur |
+| Sites | La pastille sur tous les sites, et des règles par site : traduction automatique, pastille masquée |
+| YouTube | Les sous-titres traduits dans le lecteur, leur démarrage automatique, la taille de leur texte et leur fond ; leur place se règle dans le lecteur |
+| Consignes | Les consignes que suit le modèle ; les modifier repart d'un cache neuf pour ce texte, la réinitialisation rétablit celles par défaut |
+| Cache | La taille des traductions gardées sur l'appareil, et un bouton pour le vider |
+| Raccourci | La touche actuelle de la commande de bascule (`Alt+L` par défaut) et un lien pour la changer |
+| Confidentialité et à propos | Ce qui est envoyé et où, le consentement, la version, les règles de confidentialité |
+
+Les réglages sont dans `chrome.storage.local` sous `lambe:settings` ; la clé d'API est rangée à part sous `lambe:secrets` et n'apparaît jamais dans les journaux. Si les réglages enregistrés sont invalides ou viennent d'une version plus récente, Lambë tourne avec les valeurs par défaut, n'y touche pas et affiche une alerte pour les réinitialiser ou les corriger.
+
+## Fournisseurs
+
+- **Ollama** (par défaut) : `http://localhost:11434`, modèles lus depuis `/api/tags`. Voir l'[étape 3 du guide de l'IA locale](local-ai.fr.md#3-autoriser-lambë-à-parler-à-ollama).
+- **Compatible OpenAI** : tout serveur qui parle `POST /v1/chat/completions` en streaming et `GET /v1/models` (LM Studio, vLLM, serveur llama.cpp, API hébergées). Saisissez l'URL de base avec ou sans `/v1`, et la clé d'API si le serveur en demande une. Enregistrer une URL de base hors de `localhost` demande à Chrome l'accès à cette seule origine.
+
+Les requêtes vers le fournisseur partent du service worker ou de la page des réglages, jamais d'un script de contenu.
+
+### Facultatif : requêtes en parallèle
+
+Rien n'est requis en dehors d'`OLLAMA_ORIGINS`. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais. Si vous ajoutez aussi `Environment="OLLAMA_NUM_PARALLEL=4"` dans le bloc `[Service]` qui contient `OLLAMA_ORIGINS`, Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé 5 minutes après la dernière réponse, puis Lambë repart de 1.
+
+Sur une RTX 5070 Ti, avec `translategemma:12b` et 4 emplacements, 120 blocs ont pris 10,4 s et le premier 0,52 s (médiane de 3 passages), pour 10,3 Go de mémoire vidéo.
+
+### Mémoire du modèle
+
+Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_alive`), pour qu'il reste prêt pendant que vous lisez ou regardez. Quand la dernière page ou vidéo traduite est éteinte, fermée ou quittée, Lambë réduit ce délai à environ 1 minute, puis Ollama libère la mémoire. Rallumez une traduction dans cette minute et le modèle reste en place, sans rechargement. Si le navigateur se ferme d'un coup, les 5 minutes s'appliquent.
+
+Changer de modèle dans les réglages laisse la même minute à l'ancien. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, au lieu du délai qu'il avait demandé.
+
+Comme Lambë envoie son propre `keep_alive`, `OLLAMA_KEEP_ALIVE` n'a pas d'effet sur ses requêtes. Les autres fournisseurs gèrent eux-mêmes leur mémoire.
+
+## Autorisations
+
+Lambë demande le strict nécessaire et réclame le reste au moment où vous activez une fonction. Ce que l'extension stocke, où vont les données et comment les supprimer : voir les [règles de confidentialité](privacy-policy.md#français).
+
+| Autorisation | Pourquoi |
+| --- | --- |
+| `storage`, `unlimitedStorage` | Les réglages, la clé d'API facultative et le cache des traductions, sur l'appareil uniquement |
+| `activeTab`, `scripting` | Injecter le script de page dans l'onglet courant quand vous cliquez sur l'icône ou appuyez sur `Alt+L` |
+| `http://localhost/*`, `http://127.0.0.1/*` | Joindre Ollama sur votre ordinateur, sur n'importe quel port |
+| `https://*/*`, `http://*/*` (facultatives) | Demandées au moment du clic pour ce que vous choisissez : la pastille partout, un site traduit automatiquement, les sous-titres YouTube, un fournisseur distant |
+
+Le manifeste ne déclare aucun script de contenu. La pastille partout, la traduction automatique d'un site et les sous-titres YouTube enregistrent leurs scripts à l'exécution, une fois l'origine accordée. Retirer une origine dans `chrome://extensions` supprime ses scripts et désactive le réglage.
