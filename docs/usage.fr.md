@@ -73,7 +73,7 @@ Ce que vous changez le plus souvent, sans quitter la page. Traduire n'en a jamai
 - **Traduire en** : votre langue cible, l'anglais, le français et celles que vous utilisez le plus. Un choix s'applique aussitôt à cette page et ne change pas votre langue par défaut ; **Plus de langues…** ouvre les réglages.
 - **Vue** : la traduction ou l'original.
 - **Traduire aussi les menus**, quand la page a du texte laissé exprès dans la langue d'origine.
-- **Mode**, avec Ollama : [Rapide ou Qualité](#rapide-ou-qualité), enregistré aussitôt pour toutes vos pages. Si cette page est traduite, le nouveau modèle la retraduit, sans passer par le cache ; les pages ouvertes dans d'autres onglets gardent leur texte. Si le modèle n'est pas installé, rien ne change et le panneau donne la commande `ollama pull` à copier. Un autre modèle Ollama est nommé et gardé tant que vous ne choisissez pas de mode ; avec un autre type de serveur, le panneau nomme seulement le modèle.
+- **Mode**, avec Ollama : [Rapide ou Qualité](#rapide-ou-qualité), enregistré aussitôt pour toutes vos pages. Si cette page est traduite, le nouveau modèle la retraduit, et revenir au mode précédent passe par le cache ; les pages ouvertes dans d'autres onglets gardent leur texte. Si le modèle n'est pas installé, rien ne change et le panneau donne la commande `ollama pull` à copier. Un autre modèle Ollama est nommé et gardé tant que vous ne choisissez pas de mode ; avec un autre type de serveur, le panneau nomme seulement le modèle.
 - **Toujours traduire ce site** : actif aussitôt si Chrome laisse déjà Lambë lire le site, sinon les réglages s'ouvrent pour le demander.
 - **Masquer la pastille ici**, et **Réglages**.
 

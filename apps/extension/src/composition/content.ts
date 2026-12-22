@@ -37,7 +37,6 @@ import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
-import { type PageRemaker, pageRemaker } from "./page-remaker";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
 import { siteActions } from "./site-actions";
@@ -56,7 +55,6 @@ const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLang
 
 interface ContentApp {
   page: PageTranslationService;
-  remaker: PageRemaker;
   surface: DomPageSurface;
   translator: PortBatchTranslator;
 }
@@ -82,7 +80,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     if (state.kind === "original") translator.close();
   });
 
-  return { page: service, remaker: pageRemaker(service), surface, translator };
+  return { page: service, surface, translator };
 }
 
 interface MountedControl {
@@ -166,7 +164,7 @@ export function startContent(ctx: ContentScriptContext): void {
   const toggle = (): void => {
     touched = true;
     run(
-      translating(({ remaker }) => remaker.toggle()),
+      translating(({ page }) => page.toggle()),
       "Lambë could not toggle the page.",
     );
   };
@@ -200,12 +198,12 @@ export function startContent(ctx: ContentScriptContext): void {
     touched = true;
     pageTarget = Option.some(language);
     run(
-      translating(async ({ page, remaker }) => {
+      translating(async ({ page }) => {
         page.retarget(language);
 
         if (isShowingTranslation(page.state())) return;
 
-        await remaker.toggle();
+        await page.toggle();
       }),
       "Lambë could not translate the page to this language.",
     );
@@ -338,7 +336,7 @@ export function startContent(ctx: ContentScriptContext): void {
 
       if (modes.settle(rules.model.model))
         run(
-          translating(({ remaker }) => remaker.modelChanged()),
+          translating(async ({ page }) => page.outdate()),
           "Lambë could not translate the page with the new mode.",
         );
 

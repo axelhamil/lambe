@@ -424,11 +424,11 @@ describe("PageTranslationService", () => {
 
     service.retarget(language("es"));
     const toggled = service.toggle();
-    const shownBeforeAnswer = surface.view;
+    const shownBeforeAnswer = surface.translations.size;
     await toggled;
     await service.whenIdle();
 
-    expect(shownBeforeAnswer).toBe("original");
+    expect(shownBeforeAnswer).toBe(0);
     expect(requests().map((request) => request.target.value)).toEqual(["fr", "es"]);
     expect(service.state()).toEqual({ kind: "translated" });
   });
@@ -444,6 +444,67 @@ describe("PageTranslationService", () => {
 
     expect(requests().map((request) => request.target.value)).toEqual(["fr", "es"]);
     expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  const answeredBy = (model: { name: string }): Translate =>
+    translatedWith((markup) => `${model.name} ${markup}`);
+
+  const quality = async (blocks: Block[]) => {
+    const model = { name: "12b" };
+    const page = setup({ blocks, translate: answeredBy(model) });
+
+    await page.service.toggle();
+    page.near("alpha", 0);
+    await page.service.whenIdle();
+
+    return { ...page, model };
+  };
+
+  test.each<[string, (service: PageTranslationService) => Promise<void> | void]>([
+    ["toggle", (service) => service.toggle()],
+    ["held_key", (service) => service.togglePassage(ALPHA.id)],
+    ["menus", (service) => service.translateMenus()],
+  ])("after_an_outdated_translation_the_%s_shows_the_new_one", async (_gesture, ask) => {
+    const { service, surface, model, near } = await quality([ALPHA]);
+
+    await service.toggle();
+    model.name = "4b";
+    service.outdate();
+    const kept = surface.translations.size;
+    near("alpha", 0);
+    await ask(service);
+    await service.whenIdle();
+
+    expect(kept).toBe(0);
+    expect(surface.translations.get("alpha")).toMatchObject({
+      nodes: [text("4b Forks share code with upstream.")],
+    });
+  });
+
+  test("an_outdated_page_on_screen_is_asked_again_through_the_cache_and_never_shown_again", async () => {
+    const { service, surface, model, near, far, requests } = await quality([ALPHA, BETA]);
+
+    near("beta", 0);
+    await service.whenIdle();
+    far("beta");
+    model.name = "4b";
+    service.outdate();
+    await service.whenIdle();
+    await service.toggle();
+    await service.toggle();
+
+    expect([...surface.translations.keys()]).toEqual(["alpha"]);
+    expect(requests().map(({ cachePolicy }) => cachePolicy)).toEqual(["use", "use", "use"]);
+  });
+
+  test("a_page_never_translated_asks_nothing_when_outdated", async () => {
+    const { service, translator } = setup({ blocks: [ALPHA] });
+
+    service.outdate();
+    await service.whenIdle();
+
+    expect(translator.translate).not.toHaveBeenCalled();
+    expect(service.state()).toEqual({ kind: "original" });
   });
 
   test("third_toggle_shows_translated_without_calling_the_translator", async () => {
@@ -2322,6 +2383,25 @@ describe("one passage alone", () => {
       kind: "error",
       error: { code: "PROVIDER_BAD_RESPONSE" },
     });
+  });
+
+  test("a_passage_still_waited_for_is_asked_again_alone_when_outdated", async () => {
+    let installed = false;
+    const { service, surface, translator } = setup({
+      blocks: story,
+      translate: async (request) => (installed ? french(request) : Result.fail(forbidden)),
+    });
+
+    await service.openPage();
+    service.togglePassage(blockId("a"));
+    await service.whenIdle();
+    installed = true;
+    service.outdate();
+    await service.whenIdle();
+
+    expect(sentTexts(translator)).toEqual(["Forks share code.", "Forks share code."]);
+    expect([...surface.translations.keys()]).toEqual(["a"]);
+    expect(service.state()).toEqual({ kind: "original" });
   });
 
   test("a_new_target_language_translates_the_passage_again", async () => {
