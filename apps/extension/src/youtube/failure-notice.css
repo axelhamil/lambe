@@ -23,6 +23,7 @@
   color-scheme: dark;
   position: absolute;
   inset: var(--lambe-notice-top) var(--lambe-notice-cards-button) auto;
+  margin-right: var(--lambe-transcript-room, 0px);
   z-index: var(--lambe-notice-layer);
   display: flex;
   justify-content: center;

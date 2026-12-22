@@ -4,6 +4,8 @@ export const CAPTION_PANEL_TAG = "lambe-caption-panel";
 
 export const FAILURE_NOTICE_TAG = "lambe-failure-notice";
 
+export const TRANSCRIPT_TAG = "lambe-transcript";
+
 const CONTROL_BARS = [
   YOUTUBE_SELECTORS.chromeBottom,
   YOUTUBE_SELECTORS.fullscreenQuickActions,

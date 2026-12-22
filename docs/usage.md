@@ -18,6 +18,12 @@ Drag the captions anywhere in the player: the place is remembered as a share of 
 
 While the translated captions are on, three keys move by whole sentence, on a watch page or in fullscreen: `P` for the previous one, `R` to replay the last one spoken, `N` for the next. The video keeps playing, or stays paused. YouTube's own `Shift+P` and `Shift+N` still change the video.
 
+The same panel opens the **Transcript** of the video: every sentence with its minute, beside the video, inside the player in theater mode and fullscreen, or below it in a narrow window. The spoken sentence is lit and followed; scroll to read elsewhere and the list stays put until you press **Back to the current sentence**. Click a sentence to go to it. The search ignores accents and case. From the search field, `↓` enters the list, the arrows, `Page Up`, `Page Down`, `Home` and `End` move in it, `Enter` goes to the sentence and `Esc` closes.
+
+Sentences not translated yet show in their own language, dimmed, with a dotted line. Opening the transcript asks the model nothing more: **Translate the whole video** does, with its progress and a way to stop that keeps what is done. The sentences near the playhead always go first.
+
+**SRT** and **VTT**, at the foot of the transcript, download the translated captions as a file that VLC opens, with the times and line breaks seen on screen. The file is named after the video. If sentences are still in their original language, Lambë says how many and offers to translate them first; once they are done, press the button again.
+
 ## Pages
 
 - Toolbar icon or `Alt+L`: translate the current page, then switch between the translation and the original.
