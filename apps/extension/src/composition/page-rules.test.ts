@@ -3,7 +3,7 @@ import { defaultSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import {
-  bubbleVisible,
+  dotVisible,
   followPageRules,
   type PageRules,
   pageNeedsTranslation,
@@ -23,7 +23,7 @@ const consented = (change: Partial<Settings>): Settings => ({
 });
 
 describe("pageRulesFor", () => {
-  test("hide_bubble_rule_applies_to_its_origin_only", () => {
+  test("hide_rule_applies_to_its_origin_only", () => {
     const settings = consented({
       sites: [{ origin: SITE, autoTranslate: false, hideBubble: true }],
     });
@@ -32,7 +32,7 @@ describe("pageRulesFor", () => {
     expect(pageRulesFor(settings, OTHER).hideBubble).toBe(false);
   });
 
-  test("bubble_shows_only_on_the_exact_origin_of_a_rule_unless_activated", () => {
+  test("dot_shows_only_on_the_exact_origin_of_a_rule_unless_activated", () => {
     const settings = consented({
       sites: [{ origin: "http://localhost:3000", autoTranslate: true, hideBubble: false }],
     });
@@ -40,10 +40,10 @@ describe("pageRulesFor", () => {
     const otherPort = pageRulesFor(settings, "http://localhost:11434");
     const everywhere = pageRulesFor({ ...settings, bubbleEverywhere: true }, OTHER);
 
-    expect(bubbleVisible(ruled, false)).toBe(true);
-    expect(bubbleVisible(otherPort, false)).toBe(false);
-    expect(bubbleVisible(otherPort, true)).toBe(true);
-    expect(bubbleVisible(everywhere, false)).toBe(true);
+    expect(dotVisible(ruled, false)).toBe(true);
+    expect(dotVisible(otherPort, false)).toBe(false);
+    expect(dotVisible(otherPort, true)).toBe(true);
+    expect(dotVisible(everywhere, false)).toBe(true);
   });
 
   test("auto_translate_requires_consent", () => {

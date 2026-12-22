@@ -2,8 +2,8 @@ import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { UiText } from "../i18n/ui-text";
 import type { SiteRule } from "../settings/site-rule";
-import { BUBBLE_SELECTOR, viewport } from "./bubble-view";
-import { menuPosition } from "./placement";
+import { DOT_SELECTOR } from "./dot-view";
+import { placeBeside } from "./placement";
 
 export interface MenuActions {
   translateTo(language: LanguageCode): void;
@@ -21,7 +21,7 @@ export interface MenuState {
   untranslated: number;
 }
 
-export interface BubbleMenu {
+export interface DotMenu {
   open(anchor: DOMRect, state: MenuState): void;
   close(): void;
   destroy(): void;
@@ -47,11 +47,7 @@ function separator(): HTMLElement {
   return line;
 }
 
-export function mountBubbleMenu(
-  shadow: ShadowRoot,
-  actions: MenuActions,
-  text: UiText,
-): BubbleMenu {
+export function mountDotMenu(shadow: ShadowRoot, actions: MenuActions, text: UiText): DotMenu {
   const menu = document.createElement("div");
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
@@ -68,7 +64,7 @@ export function mountBubbleMenu(
     menu.hidden = true;
     menu.replaceChildren();
 
-    if (returnFocus) shadow.querySelector<HTMLElement>(BUBBLE_SELECTOR)?.focus();
+    if (returnFocus) shadow.querySelector<HTMLElement>(DOT_SELECTOR)?.focus();
   };
 
   const item = (label: string, run: () => void, role: ItemRole = "menuitem"): HTMLButtonElement => {
@@ -139,14 +135,6 @@ export function mountBubbleMenu(
     );
   };
 
-  const place = (anchor: DOMRect): void => {
-    const box = menu.getBoundingClientRect();
-    const position = menuPosition(anchor, box, viewport());
-
-    menu.style.setProperty("--lambe-menu-left", `${position.left}px`);
-    menu.style.setProperty("--lambe-menu-top", `${position.top}px`);
-  };
-
   menu.addEventListener(
     "keydown",
     (event) => {
@@ -200,7 +188,7 @@ export function mountBubbleMenu(
     open(anchor, state) {
       render(state);
       menu.hidden = false;
-      place(anchor);
+      placeBeside(anchor, menu);
       items()[0]?.focus();
     },
     close() {

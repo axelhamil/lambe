@@ -32,17 +32,18 @@ failure:
   settings: "Open the settings"
   close: "Close this message"
 
-bubble:
+dot:
   translate: "Translate this page with Lambë"
   original: "Page translated. Show the original"
   partial: "Page translated in part, passages left in the original: $1. Show the original"
   translating: "Translating the page. Show the original"
   failed: "Translation failed. Show what to do"
   unavailable: "Translation unavailable. Show what to do"
-  dragHint: "Drag up or down to move. Double click to translate again."
+  hint: "Drag it along the left or right edge, or use the arrow keys. Double click to translate again."
 
 note:
-  close: "Close"
+  hidden: "The dot is hidden. $1 and the Lambë button in the toolbar still translate the page."
+  hiddenWithoutShortcut: "The dot is hidden. The Lambë button in the toolbar still translates the page."
   untranslated: "Passages left in the original: $1. The model did not manage to translate them."
 
 youtube:
@@ -86,7 +87,7 @@ menu:
   moreLanguages: "More languages…"
   retryUntranslated: "Try the missing passages again ($1)"
   autoTranslateSite: "Always translate this site"
-  hideOnSite: "Hide the side tab on this site"
+  hideOnSite: "Hide the dot on this site"
   settings: "Lambë settings"
 
 options:
@@ -108,7 +109,7 @@ options:
     summary:
       provider: "The model server that translates, and how Lambë reaches it."
       translation: "The language you read in and how pages are translated."
-      sites: "Where the side tab appears and which sites translate on their own."
+      sites: "Where the dot appears and which sites translate on their own."
       youtube: "Translated captions on YouTube videos."
       prompt: "The guidelines the model follows when it translates."
       cache: "Translations kept on this device so pages you revisit open at once."
@@ -230,7 +231,7 @@ options:
     withdrawTitle: "Withdraw your consent?"
   translation:
     targetLabel: "Translate pages into"
-    targetHint: "Pages and YouTube captions are translated into this language. The side tab menu can still switch a single page to another one."
+    targetHint: "Pages and YouTube captions are translated into this language. The dot menu can still switch a single page to another one."
     pick: "Choose a language"
     search: "Search languages"
     empty: "No language matches this search."
@@ -239,17 +240,17 @@ options:
     targetTip: "Default: your browser language, $1."
     saved: "Pages are now translated into $1."
   sites:
-    everywhereLabel: "Show the side tab on every site"
+    everywhereLabel: "Show the dot on every site"
     everywhereHint: "Chrome asks you to let Lambë read and change the sites you visit. Without it, the toolbar button and the shortcut still translate the current tab."
     listTitle: "Your sites"
-    listHint: "Sites that translate as soon as they open, or where the side tab stays hidden."
-    listEmpty: "No site yet. Add one below, or use the side tab menu on the site itself."
+    listHint: "Sites that translate as soon as they open, or where the dot stays hidden."
+    listEmpty: "No site yet. Add one below, or use the dot menu on the site itself."
     addLabel: "Site address"
     addPlaceholder: "example.org"
     addButton: "Add site"
     addInvalid: "Type a site address such as example.org or https://example.org."
     autoTranslate: "Translate automatically"
-    hideBubble: "Hide the side tab"
+    hideBubble: "Hide the dot"
     remove: "Remove $1"
     pendingTitle: "Translate $1 automatically?"
     pendingBody: "Chrome will ask you to let Lambë read and change this site. Its pages are then translated as soon as they open."
@@ -258,9 +259,9 @@ options:
     permissionMissing: "Permission missing"
     regrant: "Grant again"
     denied: "Chrome did not grant the permission, so nothing changed."
-    everywhereTip: "On: a small side tab sits on every page and translates it in one click. Off: the toolbar button and the shortcut still work."
+    everywhereTip: "On: a small dot sits on every page and translates it in one click. Off: the toolbar button and the shortcut still work."
     autoTranslateTip: "Pages of this site are translated as soon as they open."
-    hideBubbleTip: "The side tab stays hidden on this site. The toolbar button and the shortcut still work."
+    hideBubbleTip: "The dot stays hidden on this site. The toolbar button and the shortcut still work."
     removeTip: "Forgets this site and its rules."
     addTip: "An added site translates on its own as soon as it opens. Chrome asks you for access to it."
     addHint: "A domain such as example.org, or a full address."
@@ -268,7 +269,7 @@ options:
     permissionMissingBody: "Chrome no longer lets Lambë reach this, so the setting does nothing. Grant access again to bring it back."
     added: "$1 added."
     removed: "$1 removed."
-    keptNeeded: "Lambë keeps its access to these sites because another setting still uses it: the side tab on every site, a site in your list, YouTube or your model provider."
+    keptNeeded: "Lambë keeps its access to these sites because another setting still uses it: the dot on every site, a site in your list, YouTube or your model provider."
     keptHttp: "Lambë keeps its access to http sites, because Chrome would remove its access to Ollama on this computer along with it."
   youtube:
     enableLabel: "Translated captions on YouTube"
@@ -302,4 +303,4 @@ onboarding:
   later: "You can look through the settings first. Translation starts once you agree, and you can withdraw your consent at any time in Privacy and about."
   consent: "Agree and turn on translation"
   accessTitle: "Chrome asks next for access to the sites you visit"
-  access: "Lambë needs it to put its side tab on every site and to translate YouTube captions. The text still goes only to the provider you choose. If you decline, the toolbar icon and Alt+L still translate the current tab, and you can grant access later in Sites or YouTube."
+  access: "Lambë needs it to put its dot on every site and to translate YouTube captions. The text still goes only to the provider you choose. If you decline, the toolbar icon and Alt+L still translate the current tab, and you can grant access later in Sites or YouTube."

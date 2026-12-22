@@ -1,0 +1,241 @@
+:host {
+  --lambe-z-index: 2147483646;
+  --lambe-fade: 0.18s;
+  --lambe-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --lambe-dot-face: 36px;
+  --lambe-dot-zone: 36px;
+  --lambe-dot-edge: 14px;
+  --lambe-dot-size: 22px;
+  --lambe-dot-rest: 0.4;
+  --lambe-dot-lit: 0.85;
+  --lambe-dot-grow: 1.2;
+  --lambe-dot-press: 1.08;
+  --lambe-dot-focus-width: 2px;
+  --lambe-dot-ring: 1.5;
+  --lambe-dot-arc: 2;
+  --lambe-dot-first-arc: 3;
+  --lambe-dot-dashes: 8.5 4;
+  --lambe-dot-mark: 2.4;
+}
+
+@media (pointer: coarse) {
+  :host {
+    --lambe-dot-zone: 48px;
+  }
+}
+
+:host([data-video-fullscreen]) :is(.dot, .menu, .note) {
+  display: none;
+}
+
+.dot {
+  --lambe-dot-off: light-dark(#57606a, #aab4be);
+  --lambe-dot-inset: calc(
+    var(--lambe-dot-edge) -
+    (var(--lambe-dot-zone) - var(--lambe-dot-size)) /
+    2
+  );
+
+  all: unset;
+  color-scheme: light;
+  position: fixed;
+  top: calc((100% - var(--lambe-dot-zone)) * var(--lambe-dot-height));
+  right: var(--lambe-dot-inset);
+  z-index: var(--lambe-z-index);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--lambe-dot-zone);
+  height: var(--lambe-dot-zone);
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dot[data-side="left"] {
+  right: auto;
+  left: var(--lambe-dot-inset);
+}
+
+.dot[data-ground="dark"] {
+  color-scheme: dark;
+}
+
+.dot[hidden] {
+  visibility: hidden;
+}
+
+.dot:focus-visible {
+  outline: var(--lambe-dot-focus-width) solid var(--lambe-lit);
+}
+
+.dot.dragging {
+  cursor: grabbing;
+}
+
+.face {
+  display: block;
+  width: var(--lambe-dot-face);
+  height: var(--lambe-dot-face);
+  overflow: visible;
+  opacity: var(--lambe-dot-lit);
+  pointer-events: none;
+  transition:
+    opacity var(--lambe-fade) ease,
+    transform var(--lambe-fade) var(--lambe-ease-out);
+}
+
+.face > * {
+  transition: opacity var(--lambe-fade) ease;
+}
+
+.ground {
+  fill: var(--lambe-dot-ground);
+}
+
+.plate {
+  fill: var(--lambe-plate);
+}
+
+.glyph {
+  fill: var(--lambe-glyph);
+}
+
+.track,
+.ring,
+.alert,
+.slash {
+  fill: none;
+  stroke: var(--lambe-lit);
+  stroke-width: var(--lambe-dot-ring);
+}
+
+.alert,
+.slash {
+  stroke-width: var(--lambe-dot-mark);
+  stroke-linecap: round;
+}
+
+.alert {
+  stroke: var(--lambe-glyph);
+}
+
+.track,
+.alert,
+.slash {
+  opacity: 0;
+}
+
+.dot[data-status="rest"] {
+  .face {
+    opacity: var(--lambe-dot-rest);
+  }
+
+  :is(.ground, .ring) {
+    opacity: 0;
+  }
+}
+
+.dot[data-status="busy"] {
+  .face {
+    opacity: 1;
+  }
+
+  .track {
+    opacity: 0.3;
+  }
+
+  .ring {
+    stroke-width: var(--lambe-dot-arc);
+    stroke-dasharray: max(var(--lambe-dot-first-arc), var(--lambe-dot-done)) 100;
+  }
+
+  .glyph {
+    animation: lambe-dot-pulse 0.8s ease-in-out infinite alternate;
+  }
+}
+
+.dot[data-status="partial"] .ring {
+  stroke-width: var(--lambe-dot-arc);
+  stroke-dasharray: var(--lambe-dot-dashes);
+}
+
+.dot[data-status="error"] {
+  .plate {
+    fill: var(--lambe-alarm);
+  }
+
+  .ring {
+    stroke: var(--lambe-alarm);
+  }
+
+  .glyph {
+    opacity: 0;
+  }
+
+  .alert {
+    opacity: 1;
+  }
+}
+
+.dot[data-status="unavailable"] {
+  .plate {
+    fill: var(--lambe-dot-ground);
+    stroke: var(--lambe-dot-off);
+    stroke-width: var(--lambe-dot-ring);
+  }
+
+  .glyph {
+    fill: var(--lambe-dot-off);
+  }
+
+  .ring {
+    opacity: 0;
+  }
+
+  .slash {
+    stroke: var(--lambe-dot-off);
+    opacity: 1;
+  }
+}
+
+.dot:is(:focus-visible, .dragging) .face {
+  opacity: 1;
+  transform: scale(var(--lambe-dot-grow));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dot:hover .face {
+    opacity: 1;
+    transform: scale(var(--lambe-dot-grow));
+  }
+}
+
+.dot:active:not(.dragging) .face {
+  opacity: 1;
+  transform: scale(var(--lambe-dot-press));
+}
+
+@keyframes lambe-dot-pulse {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: opacity var(--lambe-fade) ease;
+  }
+
+  .dot[data-status="busy"] .glyph {
+    animation: none;
+  }
+}

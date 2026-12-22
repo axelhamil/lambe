@@ -1,5 +1,5 @@
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { MenuActions } from "../bubble/bubble-menu";
+import type { MenuActions } from "../dot/dot-menu";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { withRecentTarget } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
@@ -48,7 +48,7 @@ export function menuActions(deps: MenuActionDeps): SiteActions {
             hideBubble: true,
           }),
         }),
-        "Lambë could not hide its bubble on this site.",
+        "Lambë could not hide its dot on this site.",
       );
     },
     chooseLanguage() {

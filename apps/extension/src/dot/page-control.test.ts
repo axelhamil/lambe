@@ -33,9 +33,13 @@ function setup() {
     }),
     onToggle: mock(() => {}),
     onRetranslate: mock(() => {}),
+    onPlace: mock(() => {}),
+    groundAt: () => ({ color: "white", dark: false }),
     text: fakeUiText,
   };
   const control = mountPageControl(shadow, deps);
+  control.show(true);
+
   const button = shadow.querySelector("button");
   const note = shadow.querySelector<HTMLElement>(".note");
 
@@ -72,7 +76,7 @@ describe("page control", () => {
     expect(note.querySelector("[role=alert]")?.textContent).toBe(
       "No model server at http://localhost:11434.",
     );
-    expect(labels()).toEqual(["<failure.retry>", "<note.close>"]);
+    expect(labels()).toEqual(["<failure.retry>", ""]);
     expect(deps.onToggle).not.toHaveBeenCalled();
 
     press("<failure.retry>");
@@ -87,7 +91,7 @@ describe("page control", () => {
     control.render(failure("PROVIDER_MODEL_MISSING"), false);
     click();
 
-    expect(labels()).toEqual(["<failure.settings>", "<failure.retry>", "<note.close>"]);
+    expect(labels()).toEqual(["<failure.settings>", "<failure.retry>", ""]);
 
     press("<failure.settings>");
 
@@ -119,6 +123,34 @@ describe("page control", () => {
     press("<menu.retryUntranslated 2>");
 
     expect(deps.actions.retry).toHaveBeenCalledTimes(2);
+  });
+
+  test("the_shortcut_reminder_shows_once_the_dot_is_hidden", () => {
+    const { control, note } = setup();
+
+    control.show(false);
+    control.remindShortcut("Alt+L");
+    const withKey = note.querySelector("p")?.textContent;
+    control.remindShortcut("");
+
+    expect(withKey).toBe("<note.hidden Alt+L>");
+    expect(note.querySelector("p")?.textContent).toBe("<note.hiddenWithoutShortcut>");
+  });
+
+  test("the_control_hides_only_while_a_video_is_fullscreen", () => {
+    const { shadow } = setup();
+    const player = document.createElement("div");
+    const show = (element: Element | null): boolean => {
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: element });
+      document.dispatchEvent(new Event("fullscreenchange"));
+
+      return shadow.host.hasAttribute("data-video-fullscreen");
+    };
+
+    const withoutVideo = show(player);
+    player.append(document.createElement("video"));
+
+    expect([withoutVideo, show(player), show(null)]).toEqual([false, true, false]);
   });
 
   test("escape_closes_the_note_and_gives_the_focus_back", () => {

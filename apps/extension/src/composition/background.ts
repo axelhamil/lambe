@@ -4,6 +4,7 @@ import { reconciler } from "../access/reconcile";
 import { chromeScriptRegistrar } from "../access/script-registrar";
 import { extensionOriginOf } from "../access/web-origin";
 import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
+import { currentShortcut, TOGGLE_COMMAND } from "../activation/shortcut";
 import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
@@ -13,6 +14,7 @@ import {
   openOptionsMessageSchema,
   optionsPathOf,
 } from "../messaging/open-options.contract";
+import { shortcutMessageSchema } from "../messaging/shortcut.contract";
 import {
   TRANSLATE_PORT_NAME,
   type TranslateBatchResponse,
@@ -27,8 +29,6 @@ import { SecretsStore } from "../settings/secrets-store";
 import { SettingsStore } from "../settings/settings-store";
 import { memoryOf } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
-
-const TOGGLE_COMMAND = "toggle-translation";
 
 function settingsStore(): SettingsStore {
   return new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
@@ -128,6 +128,18 @@ function serveOpenOptions(): void {
   });
 }
 
+function serveShortcut(): void {
+  chrome.runtime.onMessage.addListener((payload, _sender, reply) => {
+    if (!shortcutMessageSchema.safeParse(payload).success) return false;
+
+    void currentShortcut(chrome.commands)
+      .catch(() => "")
+      .then(reply);
+
+    return true;
+  });
+}
+
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
   const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
@@ -146,6 +158,7 @@ function syncScriptRegistrations(): void {
 export function startBackground(): void {
   syncScriptRegistrations();
   serveOpenOptions();
+  serveShortcut();
 
   const env = workerEnv();
   const host = workerHost(env);

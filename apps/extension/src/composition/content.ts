@@ -10,20 +10,23 @@ import { runWithConsent } from "../activation/consent-gate";
 import { ChromeLanguageDetector } from "../adapters/chrome/chrome-language-detector";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import paletteCss from "../brand/palette.css?raw";
-import bubbleCss from "../bubble/bubble.css?raw";
-import type { MenuActions } from "../bubble/bubble-menu";
-import bubbleMenuCss from "../bubble/bubble-menu.css?raw";
-import bubbleNoteCss from "../bubble/bubble-note.css?raw";
-import { mountPageControl, type PageControl, type PageControlDeps } from "../bubble/page-control";
 import { loadRuntimeConfig } from "../config/runtime-config";
+import dotCss from "../dot/dot.css?raw";
+import type { MenuActions } from "../dot/dot-menu";
+import dotMenuCss from "../dot/dot-menu.css?raw";
+import dotNoteCss from "../dot/dot-note.css?raw";
+import { mountPageControl, type PageControl, type PageControlDeps } from "../dot/page-control";
+import { pageGroundAt } from "../dot/page-ground";
 import { catalogUiText } from "../i18n/ui-text";
 import { connectWorker } from "../messaging/connect-worker";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
+import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
+import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
 import { menuActions } from "./menu-actions";
 import { invalidateWhenOrphaned } from "./orphan-watch";
-import { bubbleVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
+import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -70,19 +73,15 @@ interface MountedControl {
 
 type AppAction = (app: ContentApp) => Promise<void>;
 
-interface BubbleSlot {
-  show(visible: boolean): void;
-}
-
-async function bubbleSlot(
+async function pageControl(
   ctx: ContentScriptContext,
   page: PageTranslationService,
   deps: PageControlDeps,
   asked: () => boolean,
-): Promise<BubbleSlot> {
+): Promise<PageControl> {
   const ui = await createShadowRootUi<MountedControl>(ctx, {
-    name: "lambe-bubble",
-    css: `${paletteCss}\n${bubbleCss}\n${bubbleMenuCss}\n${bubbleNoteCss}`,
+    name: "lambe-dot",
+    css: [paletteCss, dotCss, dotMenuCss, dotNoteCss].join("\n"),
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,
@@ -99,18 +98,18 @@ async function bubbleSlot(
       mounted?.control.destroy();
     },
   });
-  let visible = false;
 
-  return {
-    show(next) {
-      if (next === visible) return;
+  ui.mount();
 
-      visible = next;
+  if (ui.mounted === undefined) throw new Error("The page control did not mount.");
 
-      if (next) ui.mount();
-      else ui.remove();
-    },
-  };
+  return ui.mounted.control;
+}
+
+async function askShortcut(): Promise<string> {
+  const reply: unknown = await chrome.runtime.sendMessage(SHORTCUT_MESSAGE);
+
+  return shortcutReplySchema.catch("").parse(reply);
 }
 
 export function startContent(ctx: ContentScriptContext): void {
@@ -176,6 +175,14 @@ export function startContent(ctx: ContentScriptContext): void {
     window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
     sendToWorker({ type: "lambe/open-options" });
   };
+  const savePlace = (dotPlace: DotPlace): void => {
+    void store
+      .update((current) => ({ ...current, dotPlace }))
+      .then((saved) => {
+        if (saved.isFailure) console.warn("Lambë could not keep the place.", saved.getError().code);
+      })
+      .catch((cause: unknown) => console.error("Lambë could not keep the place.", cause));
+  };
   const withConsent = (action: () => void): void => {
     asked = true;
     void runWithConsent(store, action, () => sendToWorker({ type: "lambe/open-options" })).catch(
@@ -184,13 +191,19 @@ export function startContent(ctx: ContentScriptContext): void {
   };
   const follow: AppAction = async ({ page }) => {
     let latest: Option<PageRules> = Option.none();
+    let hiding = false;
+    const site = menuActions({
+      origin: location.origin,
+      settings: store,
+      translateWith: (language) => withConsent(() => translateWith(language)),
+      sendToWorker,
+    });
     const actions: MenuActions = {
-      ...menuActions({
-        origin: location.origin,
-        settings: store,
-        translateWith: (language) => withConsent(() => translateWith(language)),
-        sendToWorker,
-      }),
+      ...site,
+      hideOnSite() {
+        hiding = true;
+        site.hideOnSite();
+      },
       retry,
       openSettings,
     };
@@ -199,7 +212,7 @@ export function startContent(ctx: ContentScriptContext): void {
 
       return { origin: location.origin, siteRule: rules.siteRule, languages: rules.languages };
     };
-    const bubble = await bubbleSlot(
+    const control = await pageControl(
       ctx,
       page,
       {
@@ -207,14 +220,27 @@ export function startContent(ctx: ContentScriptContext): void {
         menu,
         onToggle: () => withConsent(toggle),
         onRetranslate: () => withConsent(retranslate),
+        onPlace: savePlace,
+        groundAt: pageGroundAt,
         text: catalogUiText,
       },
       () => asked,
     );
+    const remindShortcut = (): void => {
+      void askShortcut()
+        .then((shortcut) => control.remindShortcut(shortcut))
+        .catch((cause: unknown) => console.error("Lambë could not read its shortcut.", cause));
+    };
     const apply = (rules: PageRules): void => {
       latest = Option.some(rules);
       page.retarget(pageTarget.unwrapOr(rules.target));
-      bubble.show(bubbleVisible(rules, touched));
+      control.place(rules.dotPlace);
+      control.show(dotVisible(rules, touched));
+
+      if (hiding && rules.hideBubble) {
+        hiding = false;
+        remindShortcut();
+      }
 
       if (touched || !pageNeedsTranslation(rules, document.documentElement.lang)) return;
 

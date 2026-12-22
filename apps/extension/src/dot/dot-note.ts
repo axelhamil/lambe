@@ -1,6 +1,6 @@
+import { crossIcon } from "../brand/cross-icon";
 import type { UiText } from "../i18n/ui-text";
-import { viewport } from "./bubble-view";
-import { menuPosition } from "./placement";
+import { placeBeside } from "./placement";
 
 export interface NoteAction {
   label: string;
@@ -14,8 +14,9 @@ export interface NoteContent {
   brief: boolean;
 }
 
-export interface BubbleNote {
-  open(anchor: DOMRect, content: NoteContent): void;
+export interface DotNote {
+  open(content: NoteContent): void;
+  follow(): void;
   isOpen(): boolean;
   close(): void;
   destroy(): void;
@@ -23,11 +24,11 @@ export interface BubbleNote {
 
 export const BRIEF_MS = 8000;
 
-export function mountBubbleNote(
+export function mountDotNote(
   shadow: ShadowRoot,
   text: UiText,
-  returnFocus: () => void,
-): BubbleNote {
+  dot: { anchor(): DOMRect; focus(): void },
+): DotNote {
   const note = document.createElement("div");
   const sentence = document.createElement("p");
   const buttons = document.createElement("div");
@@ -39,7 +40,6 @@ export function mountBubbleNote(
   note.className = "note";
   note.hidden = true;
   buttons.className = "note-actions";
-  note.append(sentence, buttons);
 
   const keepOpen = (): void => window.clearTimeout(closing);
 
@@ -52,7 +52,7 @@ export function mountBubbleNote(
     note.hidden = true;
     sentence.replaceChildren();
 
-    if (focused) returnFocus();
+    if (focused) dot.focus();
   };
 
   const closeSoon = (): void => {
@@ -61,25 +61,31 @@ export function mountBubbleNote(
     if (brief) closing = window.setTimeout(close, BRIEF_MS);
   };
 
-  const button = (className: string, { label, run }: NoteAction): HTMLButtonElement => {
+  const button = (
+    className: string,
+    content: string | SVGElement,
+    run?: () => void,
+  ): HTMLButtonElement => {
     const created = document.createElement("button");
 
     created.type = "button";
     created.className = className;
-    created.textContent = label;
+    created.append(content);
     created.addEventListener("click", () => {
       close();
-      run();
+      run?.();
     });
 
     return created;
   };
 
-  const place = (anchor: DOMRect): void => {
-    const position = menuPosition(anchor, note.getBoundingClientRect(), viewport());
+  const dismiss = button("note-close", crossIcon(document));
 
-    note.style.setProperty("--lambe-note-left", `${position.left}px`);
-    note.style.setProperty("--lambe-note-top", `${position.top}px`);
+  dismiss.setAttribute("aria-label", text.translate("failure.close"));
+  note.append(sentence, buttons, dismiss);
+
+  const follow = (): void => {
+    if (!note.hidden) placeBeside(dot.anchor(), note);
   };
 
   note.addEventListener("pointerenter", keepOpen, options);
@@ -106,24 +112,26 @@ export function mountBubbleNote(
       options,
     );
 
+  window.addEventListener("resize", follow, options);
   shadow.append(note);
 
   return {
-    open(anchor, content) {
+    open(content) {
       const [main, ...others] = content.actions;
 
       brief = content.brief;
       sentence.setAttribute("role", content.role);
       buttons.replaceChildren(
-        ...(main ? [button("note-action note-main", main)] : []),
-        ...others.map((action) => button("note-action", action)),
-        button("note-action", { label: text.translate("note.close"), run: () => undefined }),
+        ...(main ? [button("note-action note-main", main.label, main.run)] : []),
+        ...others.map(({ label, run }) => button("note-action", label, run)),
       );
+      buttons.hidden = content.actions.length === 0;
       note.hidden = false;
       sentence.textContent = content.message;
-      place(anchor);
+      follow();
       closeSoon();
     },
+    follow,
     isOpen: () => !note.hidden,
     close,
     destroy() {

@@ -1,7 +1,8 @@
 import type { ViewState } from "@lambe/translation/application/view-state";
 import { failureAdvice } from "../i18n/failure-advice";
+import { hiddenReminder } from "../i18n/hidden-reminder";
 import type { UiText } from "../i18n/ui-text";
-import type { NoteAction, NoteContent } from "./bubble-note";
+import type { NoteAction, NoteContent } from "./dot-note";
 
 export interface NoteEvents {
   retry(): void;
@@ -32,4 +33,8 @@ export function untranslatedNote(count: number, events: NoteEvents, text: UiText
     actions: [retryAction(events, text)],
     brief: true,
   };
+}
+
+export function hiddenNote(shortcut: string, text: UiText): NoteContent {
+  return { role: "status", message: hiddenReminder(shortcut, text), actions: [], brief: true };
 }

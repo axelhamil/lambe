@@ -18,11 +18,14 @@ export interface ChangeNoticeProps {
 export function useChangeFeedback() {
   const [notice, setNotice] = useState(Option.none<string>());
 
-  const follow = (change: Promise<Change>, success = t("options.shell.saved")): void => {
-    void change.then((result) => {
+  const follow = (
+    change: Promise<Change>,
+    success: string | Promise<string> = t("options.shell.saved"),
+  ): void => {
+    void Promise.all([change, success]).then(([result, message]) => {
       setNotice(changeNoticeOf(result));
 
-      toastResult(result, success);
+      toastResult(result, message);
     });
   };
 

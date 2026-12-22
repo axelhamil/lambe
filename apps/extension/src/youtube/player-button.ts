@@ -1,9 +1,9 @@
 import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { GLYPH_PATH } from "../brand/glyph-path";
+import { svgElement } from "../brand/svg-element";
 import type { UiText } from "../i18n/ui-text";
 import { mountPlayerTooltip } from "./player-tooltip";
-import { svgElement } from "./svg-element";
 
 export interface PlayerButton {
   render(state: ViewState): void;
