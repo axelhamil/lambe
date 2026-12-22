@@ -68,6 +68,8 @@ Sur une RTX 5070 Ti, avec `translategemma:12b` et 4 emplacements, 120 blocs ont 
 
 Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_alive`), pour qu'il reste prêt pendant que vous lisez ou regardez. Quand la dernière page ou vidéo traduite est éteinte, fermée ou quittée, Lambë réduit ce délai à environ 1 minute, puis Ollama libère la mémoire. Rallumez une traduction dans cette minute et le modèle reste en place, sans rechargement. Si le navigateur se ferme d'un coup, les 5 minutes s'appliquent.
 
+Survoler la pastille ou lui donner le focus au clavier charge le modèle à l'avance, pour environ 1 minute, afin que la première traduction ne l'attende pas. Faire défiler ou recliquer n'arrête pas un chargement commencé. Rien n'est chargé avant votre accord sur les données, sur une page déjà traduite, pour un modèle cloud d'Ollama ou pour un autre type de serveur.
+
 Changer de modèle dans les réglages laisse la même minute à l'ancien. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, au lieu du délai qu'il avait demandé.
 
 Comme Lambë envoie son propre `keep_alive`, `OLLAMA_KEEP_ALIVE` n'a pas d'effet sur ses requêtes. Les autres fournisseurs gèrent eux-mêmes leur mémoire.

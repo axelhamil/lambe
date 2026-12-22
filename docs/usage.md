@@ -68,6 +68,8 @@ On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s 
 
 Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.
 
+Hovering the dot or focusing it from the keyboard loads the model early, for about 1 minute, so the first translation does not wait for it. Scrolling or clicking again does not stop a load that has begun. Nothing is loaded before you agree to the data disclosure, on a page already translated, for an Ollama cloud model or for another kind of server.
+
 Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
 
 Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.

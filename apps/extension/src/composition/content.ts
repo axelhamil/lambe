@@ -23,6 +23,7 @@ import { connectWorker } from "../messaging/connect-worker";
 import type { OpenOptionsMessage } from "../messaging/open-options.contract";
 import { SHORTCUT_MESSAGE, shortcutReplySchema } from "../messaging/shortcut.contract";
 import { toggleMessageSchema } from "../messaging/toggle.contract";
+import { WARM_UP_MESSAGE } from "../messaging/warm-up.contract";
 import type { DotPlace } from "../settings/dot-place";
 import { SettingsStore } from "../settings/settings-store";
 import { menuActions } from "./menu-actions";
@@ -188,6 +189,11 @@ export function startContent(ctx: ContentScriptContext): void {
       })
       .catch((cause: unknown) => console.error("Lambë could not keep the place.", cause));
   };
+  const loadModelEarly = (): void => {
+    void chrome.runtime.sendMessage(WARM_UP_MESSAGE).catch((cause: unknown) => {
+      console.warn("Lambë could not load the model early.", cause);
+    });
+  };
   const withConsent = (action: () => void): void => {
     asked = true;
     void runWithConsent(store, action, () => sendToWorker({ type: "lambe/open-options" })).catch(
@@ -223,6 +229,7 @@ export function startContent(ctx: ContentScriptContext): void {
       {
         actions,
         menu,
+        onReach: loadModelEarly,
         onToggle: () => withConsent(toggle),
         onRetranslate: () => withConsent(retranslate),
         onPlace: savePlace,

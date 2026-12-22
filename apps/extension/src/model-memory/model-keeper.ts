@@ -28,6 +28,7 @@ const UNLOADING_SOON_MS = 5000;
 export class ModelKeeper {
   private readonly leases = new Map<string, ModelLease>();
   private readonly jobs = new Map<string, number>();
+  private readonly loading = new Map<string, Promise<void>>();
   private tabs = 0;
   private restored = false;
   private work: Promise<void> = Promise.resolve();
@@ -41,6 +42,21 @@ export class ModelKeeper {
       this.review();
     });
     this.review();
+  }
+
+  public prepare(target: LeaseTarget, contextTokens: number): Promise<void> {
+    const key = leaseKey(target);
+    const running = this.loading.get(key);
+
+    if (running) return running;
+
+    const loading = this.loadIfAbsent(target, contextTokens)
+      .catch((cause: unknown) => this.report(cause))
+      .finally(() => this.loading.delete(key));
+
+    this.loading.set(key, loading);
+
+    return loading;
   }
 
   public async during<T>(target: LeaseTarget, job: () => Promise<T>): Promise<T> {
@@ -85,6 +101,30 @@ export class ModelKeeper {
 
   public async whenIdle(): Promise<void> {
     await this.work;
+  }
+
+  private async loadIfAbsent(target: LeaseTarget, contextTokens: number): Promise<void> {
+    const knownUntil = this.leases.get(leaseKey(target))?.expiresAt ?? 0;
+
+    if (knownUntil >= this.deps.now() + UNLOADING_SOON_MS) return;
+
+    const memory = this.deps.memoryOf(target);
+
+    if (memory.isNone()) return;
+
+    const loaded = await memory.unwrap().loadedModel();
+
+    if (loaded.isFailure) return this.report(loaded.getError());
+
+    if (loaded.getValue().isSome()) return;
+
+    const kept = await memory.unwrap().keepLoadedFor(RELEASE_AFTER_MS, contextTokens);
+
+    if (kept.isFailure) return this.report(kept.getError());
+
+    const expiresAt = this.deps.now() + RELEASE_AFTER_MS;
+
+    this.enqueue(() => this.keep({ target, contextTokens, released: true, expiresAt }));
   }
 
   private enqueue(step: () => Promise<void>): void {
