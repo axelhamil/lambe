@@ -6,6 +6,7 @@ export function fakeRuntimePort() {
   const disconnectListeners: Array<() => void> = [];
   const port = {
     postMessage: mock((_message: unknown) => {}),
+    disconnect: mock(() => {}),
     onMessage: {
       addListener: (listener: (message: unknown) => void) => {
         messageListeners.push(listener);

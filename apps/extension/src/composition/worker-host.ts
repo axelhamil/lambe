@@ -1,9 +1,12 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
+import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import type { TranslationCache } from "@lambe/translation/application/ports/translation-cache";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import {
@@ -12,19 +15,17 @@ import {
 } from "@lambe/translation/domain/provider/provider-error";
 import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { AdaptiveConcurrencyProvider } from "@lambe/translation/infrastructure/providers/adaptive-concurrency-provider";
-import {
-  KEEP_ALIVE_MS,
-  type OllamaConfig,
-} from "@lambe/translation/infrastructure/providers/ollama-provider";
+import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import { isConsented } from "../activation/consent-gate";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
+import type { ModelKeeper } from "../model-memory/model-keeper";
 import { type Credential, keyFor, type SecretsStore } from "../settings/secrets-store";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
 import { providerFor } from "./provider-factory";
 
 export interface Worker {
-  service: BatchTranslationService;
+  service: BatchTranslator;
   capacity: ProviderCapacity;
 }
 
@@ -36,6 +37,7 @@ export interface WorkerEnv {
   origin: string;
   now: () => number;
   log: DebugLog;
+  keeper: ModelKeeper;
 }
 
 interface WorkerHostDeps {
@@ -63,13 +65,18 @@ function consentRequired(): ProviderError {
 
 export function workerBuilder(env: WorkerEnv): BuildWorker {
   return (config, apiKey) => {
-    const provider = providerFor(config.provider, { ...env, apiKey });
+    const provider: TranslationProvider = providerFor(config.provider, { ...env, apiKey });
     const adaptive = new AdaptiveConcurrencyProvider(provider, {
       maxConcurrency: config.provider.concurrency,
-      forgetAfterIdleMs: KEEP_ALIVE_MS,
+      forgetAfterIdleMs: MODEL_KEEP_ALIVE_MS,
       now: env.now,
       onStats: (stats) => {
         env.log.debug("Lambë: provider stats", stats);
+      },
+      onSettled: (answered) => {
+        if (provider.memory === undefined) return;
+
+        env.keeper.used(config.provider, config.contextTokens, answered);
       },
     });
     const service = new BatchTranslationService({
@@ -82,7 +89,13 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
       guidelines: config.guidelines.unwrapOr(DEFAULT_GUIDELINES),
     });
 
-    return { service, capacity: adaptive };
+    return {
+      service: {
+        translate: (request, options) =>
+          env.keeper.during(config.provider, () => service.translate(request, options)),
+      },
+      capacity: adaptive,
+    };
   };
 }
 
@@ -123,7 +136,7 @@ export class WorkerHost implements ProviderCapacity {
     );
   }
 
-  public async service(): Promise<Result<BatchTranslationService, ProviderError>> {
+  public async service(): Promise<Result<BatchTranslator, ProviderError>> {
     const { settings, credential } = await this.snapshot();
     const apiKey = keyFor(credential, settings.provider.baseUrl);
 

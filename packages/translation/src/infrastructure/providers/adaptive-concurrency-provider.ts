@@ -14,6 +14,7 @@ export interface AdaptiveConcurrencyOptions {
   forgetAfterIdleMs: number;
   now: () => number;
   onStats?: (stats: GenerationStats) => void;
+  onSettled?: (answered: boolean) => void;
 }
 
 const PIPELINE_AHEAD = 1;
@@ -76,6 +77,7 @@ export class AdaptiveConcurrencyProvider implements TranslationProvider, Provide
         providerError("PROVIDER_UNREACHABLE", `The provider call failed: ${reason}`),
       );
     } finally {
+      this.options.onSettled?.(this.streaming.has(call));
       this.streaming.delete(call);
       this.release();
     }

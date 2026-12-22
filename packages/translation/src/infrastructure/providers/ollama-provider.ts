@@ -1,6 +1,12 @@
+import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import { z } from "zod";
 import type { ModelCatalog } from "../../application/ports/model-catalog";
+import {
+  type LoadedModel,
+  MODEL_KEEP_ALIVE_MS,
+  type ModelMemory,
+} from "../../application/ports/model-memory";
 import type {
   ChatOptions,
   GenerationStats,
@@ -19,8 +25,6 @@ import {
   type StreamListeners,
   streamChat,
 } from "./stream-support";
-
-export const KEEP_ALIVE_MS = 10 * 60_000;
 
 export interface OllamaConfig {
   baseUrl: string;
@@ -48,11 +52,31 @@ const chatChunkSchema = z.union([
 
 const tagsSchema = z.object({ models: z.array(z.object({ name: z.string() })) });
 
+const runningSchema = z.object({
+  models: z.array(
+    z.object({
+      name: z.string(),
+      expires_at: z.iso.datetime({ offset: true }),
+      context_length: z.number().optional(),
+    }),
+  ),
+});
+
+const keptSchema = z.object({ done: z.literal(true) });
+
 type ChatChunk = z.infer<typeof chatChunkSchema>;
 
 type ContentChunk = Exclude<ChatChunk, { error: string }>;
 
 const NANOS_PER_MS = 1_000_000;
+
+const keepAliveOf = (ms: number): string => `${ms / 1000}s`;
+
+function taggedName(name: string): string {
+  const lower = name.toLowerCase();
+
+  return /:[^/]*$/.test(lower) ? lower : `${lower}:latest`;
+}
 
 function statsOf(chunk: ContentChunk): GenerationStats {
   const ms = (nanos: number) => Math.round(nanos / NANOS_PER_MS);
@@ -161,9 +185,10 @@ function ollamaFailures({ baseUrl, model, timeoutMs, origin }: OllamaConfig): Pr
   };
 }
 
-export class OllamaProvider implements TranslationProvider, ModelCatalog {
+export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelMemory {
   public readonly id = "ollama";
   public readonly model: string;
+  public readonly memory: ModelMemory = this;
   private readonly failures: ProviderFailures;
 
   public constructor(private readonly config: OllamaConfig) {
@@ -179,7 +204,7 @@ export class OllamaProvider implements TranslationProvider, ModelCatalog {
       model: this.model,
       messages,
       stream: true,
-      keep_alive: `${KEEP_ALIVE_MS / 60_000}m`,
+      keep_alive: keepAliveOf(MODEL_KEEP_ALIVE_MS),
       options: {
         temperature: 0,
         num_ctx: contextTokens,
@@ -222,6 +247,47 @@ export class OllamaProvider implements TranslationProvider, ModelCatalog {
     if (access.isFailure) return Result.fail(access.getError());
 
     return Result.ok(tags.getValue().models.map(({ name }) => name));
+  }
+
+  public async loadedModel(): Promise<Result<Option<LoadedModel>, ProviderError>> {
+    const running = await fetchJson({
+      ...this.request("/api/ps", undefined),
+      init: { method: "GET" },
+      schema: runningSchema,
+    });
+
+    return running.map(({ models }) =>
+      Option.fromNullable(
+        models.find(({ name }) => taggedName(name) === taggedName(this.model)),
+      ).map(({ expires_at, context_length }) => ({
+        expiresAt: Date.parse(expires_at),
+        contextTokens: Option.fromNullable(context_length),
+      })),
+    );
+  }
+
+  public async keepLoadedFor(
+    ms: number,
+    contextTokens: number,
+  ): Promise<Result<void, ProviderError>> {
+    const body = {
+      model: this.model,
+      messages: [],
+      stream: false,
+      keep_alive: keepAliveOf(ms),
+      options: { num_ctx: contextTokens },
+    };
+    const kept = await fetchJson({
+      ...this.request("/api/chat", undefined),
+      init: {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      schema: keptSchema,
+    });
+
+    return kept.map(() => undefined);
   }
 
   private request(path: string, signal: AbortSignal | undefined) {

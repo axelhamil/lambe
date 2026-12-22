@@ -146,7 +146,15 @@ Enregistrez, puis lancez `sudo systemctl restart ollama`. Avec la version du sto
 
 ### Facultatif : requêtes en parallèle
 
-Rien d'autre n'est requis. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais, et demande à Ollama de garder le modèle chargé 10 minutes (`keep_alive`). Si vous ajoutez aussi `Environment="OLLAMA_NUM_PARALLEL=4"` dans le même bloc `[Service]`, Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé les mêmes 10 minutes après la dernière réponse, puis Lambë repart de 1.
+Rien d'autre n'est requis. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais. Si vous ajoutez aussi `Environment="OLLAMA_NUM_PARALLEL=4"` dans le même bloc `[Service]`, Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé 5 minutes après la dernière réponse, puis Lambë repart de 1.
+
+### Mémoire du modèle
+
+Chaque requête demande à Ollama de garder le modèle chargé 5 minutes (`keep_alive`), pour qu'il reste prêt pendant que vous lisez ou regardez. Quand la dernière page ou vidéo traduite est éteinte, fermée ou quittée, Lambë réduit ce délai à environ 1 minute, puis Ollama libère la mémoire. Rallumez une traduction dans cette minute et le modèle reste en place, sans rechargement. Si le navigateur se ferme d'un coup, les 5 minutes s'appliquent.
+
+Changer de modèle dans les réglages laisse la même minute à l'ancien. Lambë lit d'abord `/api/ps` et ne touche pas au modèle s'il n'est plus chargé, si sa taille de contexte a changé ou si un autre programme a repoussé son échéance. Ollama ne dit pas qui utilise un modèle : un programme en pleine réponse peut voir son modèle déchargé environ 1 minute après cette réponse, au lieu du délai qu'il avait demandé.
+
+Comme Lambë envoie son propre `keep_alive`, `OLLAMA_KEEP_ALIVE` n'a pas d'effet sur ses requêtes. Les autres fournisseurs gèrent eux-mêmes leur mémoire.
 
 ## Sous-titres YouTube
 

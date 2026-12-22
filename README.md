@@ -146,7 +146,15 @@ Save, then run `sudo systemctl restart ollama`. With the store build, use the st
 
 ### Optional: parallel requests
 
-Nothing else is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests, and asks Ollama to keep the model loaded for 10 minutes (`keep_alive`). If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the same `[Service]` block, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for the same 10 minutes after the last reply, then Lambë starts again from 1.
+Nothing else is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the same `[Service]` block, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
+
+### Model memory
+
+Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.
+
+Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
+
+Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
 
 ## YouTube captions
 

@@ -44,9 +44,10 @@ function setup() {
 
     return next.port;
   });
-  const translator = new PortBatchTranslator(connect);
+  const clock = { now: 0 };
+  const translator = new PortBatchTranslator(connect, () => clock.now);
 
-  return { ports, connect, translator };
+  return { ports, connect, translator, clock };
 }
 
 describe("PortBatchTranslator", () => {
@@ -175,6 +176,32 @@ describe("PortBatchTranslator", () => {
     expect(cancelled.getError().code).toBe("REQUEST_CANCELLED");
     expect((await retried).getValue()).toEqual([bonjour]);
     expect(connect).toHaveBeenCalledTimes(2);
+  });
+
+  test("closing_disconnects_the_port_and_cancels_what_is_pending", async () => {
+    const { ports, translator } = setup();
+    const [first] = ports;
+
+    const pending = translator.translate(request);
+    translator.close();
+
+    expect((await pending).getError().code).toBe("REQUEST_CANCELLED");
+    expect(first?.port.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["reconnects_while_the_model_may_be_loaded", 30_000, 2],
+    ["stays_away_once_the_model_is_gone", 300_000, 1],
+    ["does_not_loop_on_a_worker_that_dies_at_once", 10, 1],
+  ])("a_dead_worker_%s", (_case, diedAfterMs, connections) => {
+    const { ports, connect, translator, clock } = setup();
+
+    void translator.translate(request);
+    ports[0]?.deliver({ type: "done", requestId: "1", response: { ok: true, outcomes: [] } });
+    clock.now = diedAfterMs;
+    ports[0]?.disconnect();
+
+    expect(connect).toHaveBeenCalledTimes(connections);
   });
 
   test("connect_failure_maps_to_PROVIDER_UNREACHABLE", async () => {

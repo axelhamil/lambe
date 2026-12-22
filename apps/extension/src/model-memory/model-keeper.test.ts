@@ -1,0 +1,185 @@
+import { describe, expect, mock, test } from "bun:test";
+import { memoryOf } from "../composition/provider-factory";
+import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
+import { ModelKeeper } from "./model-keeper";
+import type { LeaseTarget, ModelLease } from "./model-lease";
+import { fakeOllama } from "./testing/fake-ollama";
+
+const MINUTE = 60_000;
+
+const gemma: LeaseTarget = {
+  kind: "ollama",
+  baseUrl: "http://localhost:11434",
+  model: "translategemma:12b",
+  timeoutMs: 1000,
+};
+
+const qwen: LeaseTarget = { ...gemma, model: "qwen3:8b" };
+
+function setup() {
+  const clock = { now: 1_800_000_000_000 };
+  const now = (): number => clock.now;
+  const ollama = fakeOllama(now);
+  const settings = { target: gemma };
+  const debug = mock((_message: string, ..._details: unknown[]) => {});
+  let stored: ModelLease[] = [];
+  const startWorker = (): ModelKeeper =>
+    new ModelKeeper({
+      leases: {
+        load: async () => stored,
+        save: async (leases) => {
+          stored = leases;
+        },
+      },
+      memoryOf: (target) =>
+        memoryOf(target, { fetch: ollama.fetch, origin: "chrome-extension://test", now }),
+      currentTarget: async () => settings.target,
+      pause: async () => undefined,
+      now,
+      log: { debug },
+    });
+  const openTab = (keeper: ModelKeeper) => {
+    const tab = fakeRuntimePort();
+
+    keeper.follow(tab.port);
+
+    return tab;
+  };
+  const translate = (keeper: ModelKeeper, target = gemma): Promise<void> =>
+    keeper.during(target, async () => {
+      ollama.running.set(target.model, { contextTokens: 2048, expiresAt: now() + 5 * MINUTE });
+      keeper.used(target, 2048, true);
+    });
+
+  return { clock, ollama, settings, debug, startWorker, openTab, translate };
+}
+
+describe("ModelKeeper", () => {
+  test("only_the_last_closed_tab_gives_the_model_one_minute", async () => {
+    const { ollama, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const first = openTab(keeper);
+    const second = openTab(keeper);
+    await translate(keeper);
+
+    first.disconnect();
+    await keeper.whenIdle();
+    const whileOneIsOpen = [...ollama.deadlines];
+    second.disconnect();
+    await keeper.whenIdle();
+
+    expect(whileOneIsOpen).toEqual([]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+    expect(ollama.state.loads).toBe(0);
+  });
+
+  test("a_tab_back_within_the_minute_keeps_the_model_even_after_the_worker_died", async () => {
+    const { clock, ollama, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    clock.now += MINUTE / 2;
+    const revived = startWorker();
+    openTab(revived);
+    await revived.whenIdle();
+
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s", "translategemma:12b 300s"]);
+    expect(ollama.state.loads).toBe(0);
+  });
+
+  test("a_running_request_holds_the_model_until_it_ends", async () => {
+    const { ollama, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    let finish = (): void => undefined;
+    const running = keeper.during(
+      gemma,
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    tab.disconnect();
+    await keeper.whenIdle();
+    const whileRunning = [...ollama.deadlines];
+    finish();
+    await running;
+    await keeper.whenIdle();
+
+    expect(whileRunning).toEqual([]);
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+  });
+
+  test("a_tab_opened_while_ollama_answers_stops_the_release", async () => {
+    const { ollama, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    ollama.state.onList = () => {
+      openTab(keeper);
+    };
+
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    expect(ollama.deadlines).toEqual([]);
+  });
+
+  test.each([
+    ["unloaded", undefined],
+    ["extended_by_another_program", { contextTokens: 2048, expiresIn: 6 * MINUTE }],
+    ["reloaded_with_another_context", { contextTokens: 8192, expiresIn: 4 * MINUTE }],
+    ["busy_past_its_deadline", { contextTokens: 2048, expiresIn: -MINUTE }],
+  ])("a_model_%s_is_left_alone", async (_case, found) => {
+    const { clock, ollama, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    ollama.running.clear();
+
+    if (found !== undefined)
+      ollama.running.set(gemma.model, {
+        contextTokens: found.contextTokens,
+        expiresAt: clock.now + found.expiresIn,
+      });
+
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    expect(ollama.deadlines).toEqual([]);
+    expect(ollama.state.loads).toBe(0);
+  });
+
+  test("changing_the_model_releases_the_old_one_while_tabs_stay_open", async () => {
+    const { ollama, settings, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    openTab(keeper);
+    await translate(keeper);
+
+    settings.target = qwen;
+    keeper.review();
+    await translate(keeper, qwen);
+    await keeper.whenIdle();
+
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+  });
+
+  test("a_failed_release_is_only_logged", async () => {
+    const { ollama, debug, startWorker, openTab, translate } = setup();
+    const keeper = startWorker();
+    const tab = openTab(keeper);
+    await translate(keeper);
+    await keeper.whenIdle();
+    ollama.state.down = true;
+
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    expect(debug).toHaveBeenCalledTimes(1);
+  });
+});
