@@ -8,7 +8,7 @@ import type {
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentBrief } from "@lambe/translation/domain/prompt/prompt-adapter";
 import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
-import { z } from "zod";
+import { z } from "zod/mini";
 
 export const TRANSLATE_PORT_NAME = "lambe/translate";
 
@@ -17,10 +17,12 @@ const batchRequestDtoSchema = z.object({
     z.object({
       id: z.string(),
       markup: z.string(),
-      shortening: z.object({ draft: z.string(), maxLength: z.int().positive() }).optional(),
+      shortening: z.optional(
+        z.object({ draft: z.string(), maxLength: z.int().check(z.positive()) }),
+      ),
     }),
   ),
-  source: z.string().nullable(),
+  source: z.nullable(z.string()),
   target: z.string(),
   brief: z.discriminatedUnion("kind", [
     z.object({
@@ -30,7 +32,7 @@ const batchRequestDtoSchema = z.object({
       title: z.string(),
       description: z.string(),
       headings: z.array(z.string()),
-      sourceLanguage: z.string().nullable(),
+      sourceLanguage: z.nullable(z.string()),
     }),
     z.object({
       kind: z.literal("captions"),
@@ -43,12 +45,12 @@ const batchRequestDtoSchema = z.object({
     }),
   ]),
   cachePolicy: z.enum(["use", "refresh"]),
-  surroundings: z.object({ section: z.string(), previous: z.string() }).optional(),
+  surroundings: z.optional(z.object({ section: z.string(), previous: z.string() })),
 });
 
 export type BatchRequestDto = z.infer<typeof batchRequestDtoSchema>;
 
-const requestIdSchema = z.string().min(1);
+const requestIdSchema = z.string().check(z.minLength(1));
 
 export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("translate"), requestId: requestIdSchema, payload: z.unknown() }),
@@ -78,8 +80,8 @@ const providerErrorSchema = z.object({
     "CONSENT_REQUIRED",
   ]),
   message: z.string(),
-  params: z.record(z.string(), z.string()).optional(),
-}) satisfies z.ZodType<ProviderError>;
+  params: z.optional(z.record(z.string(), z.string())),
+}) satisfies z.ZodMiniType<ProviderError>;
 
 const segmentOutcomeSchema = z.discriminatedUnion("status", [
   z.object({
@@ -87,7 +89,7 @@ const segmentOutcomeSchema = z.discriminatedUnion("status", [
     status: z.literal("translated"),
     markup: z.string(),
     fromCache: z.boolean(),
-    lostGroups: z.int().positive().optional(),
+    lostGroups: z.optional(z.int().check(z.positive())),
   }),
   z.object({
     id: z.string(),
@@ -102,12 +104,12 @@ const segmentOutcomeSchema = z.discriminatedUnion("status", [
       "TRANSLATION_EMPTY",
     ]),
   }),
-]) satisfies z.ZodType<SegmentOutcome>;
+]) satisfies z.ZodMiniType<SegmentOutcome>;
 
 const segmentDraftSchema = z.discriminatedUnion("status", [
   z.object({ id: z.string(), status: z.literal("written"), markup: z.string() }),
   z.object({ id: z.string(), status: z.literal("withdrawn") }),
-]) satisfies z.ZodType<SegmentDraft>;
+]) satisfies z.ZodMiniType<SegmentDraft>;
 
 export const translateBatchResponseSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), outcomes: z.array(segmentOutcomeSchema) }),
@@ -116,7 +118,7 @@ export const translateBatchResponseSchema = z.discriminatedUnion("ok", [
 
 export type TranslateBatchResponse = z.infer<typeof translateBatchResponseSchema>;
 
-const concurrencySchema = z.int().positive();
+const concurrencySchema = z.int().check(z.positive());
 
 export const workerMessageSchema = z.discriminatedUnion("type", [
   z.object({
@@ -133,7 +135,7 @@ export const workerMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("done"),
     requestId: requestIdSchema,
     response: translateBatchResponseSchema,
-    concurrency: concurrencySchema.optional(),
+    concurrency: z.optional(concurrencySchema),
   }),
   z.object({ type: z.literal("capacity"), concurrency: concurrencySchema }),
 ]);

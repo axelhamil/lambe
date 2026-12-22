@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { SECTIONS } from "../options/section-model";
 import { settingsChangeSchema } from "../settings/settings-change";
 import { siteRuleSchema } from "../settings/site-rule";
@@ -10,12 +10,14 @@ const { origin } = siteRuleSchema.shape;
 const openOptionsSchema = z
   .object({
     type: z.literal("lambe/open-options"),
-    section: z.enum(SECTIONS).optional(),
-    origin: origin.optional(),
+    section: z.optional(z.enum(SECTIONS)),
+    origin: z.optional(origin),
   })
-  .refine((message) => message.origin === undefined || message.section === "sites", {
-    message: "Only the sites section takes an origin.",
-  });
+  .check(
+    z.refine((message) => message.origin === undefined || message.section === "sites", {
+      message: "Only the sites section takes an origin.",
+    }),
+  );
 
 export const workerMessageSchema = z.discriminatedUnion("type", [
   openOptionsSchema,

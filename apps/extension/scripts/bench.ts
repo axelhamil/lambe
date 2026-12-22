@@ -2,7 +2,7 @@ import { mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EXCLUDED_SELECTOR } from "@lambe/translation/infrastructure/dom/protected-nodes";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { TabMessage } from "../src/messaging/tab-messages";
 import { PAGE_SCRIPT } from "../src/permissions";
 import { defaultSettings, type Settings } from "../src/settings/settings";
@@ -77,14 +77,14 @@ const QUIET_MS = 1000;
 const PAGE_TIMEOUT_MS = 180_000;
 
 const reportSchema = z.object({
-  firstWordsAt: z.number().nullable(),
-  meanWordsAt: z.number().nullable(),
+  firstWordsAt: z.nullable(z.number()),
+  meanWordsAt: z.nullable(z.number()),
   longestTaskMs: z.number(),
   layoutShift: z.number(),
   heightFlips: z.number(),
-  firstBlockAt: z.number().nullable(),
-  screenDoneAt: z.number().nullable(),
-  mainDoneAt: z.number().nullable(),
+  firstBlockAt: z.nullable(z.number()),
+  screenDoneAt: z.nullable(z.number()),
+  mainDoneAt: z.nullable(z.number()),
   mainBlocks: z.number(),
   mainLeft: z.number(),
   screenBlocks: z.number(),
@@ -114,7 +114,7 @@ const { values: options } = parseArgs({
   },
 });
 
-const positive = z.coerce.number().int().positive();
+const positive = z.coerce.number().check(z.int(), z.positive());
 
 const backend: ModelBackend = options.ollama
   ? { kind: "ollama", url: options.ollama.replace(/\/+$/, "") }

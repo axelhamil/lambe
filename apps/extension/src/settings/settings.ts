@@ -1,5 +1,5 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { webUrlOf } from "../access/web-origin";
 import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
 import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
@@ -14,43 +14,47 @@ export const SETTINGS_VERSION = 1;
 
 export const RECENT_TARGETS_LIMIT = 24;
 
-const positiveInt = z.int().positive();
+const positiveInt = z.int().check(z.positive());
 
 const baseUrlSchema = z
   .url()
-  .refine(
-    (value) => webUrlOf(value).isSome(),
-    "Provider base URL must start with http:// or https://.",
+  .check(
+    z.refine(
+      (value) => webUrlOf(value).isSome(),
+      "Provider base URL must start with http:// or https://.",
+    ),
   );
 
-const targetSchema = z.string().refine((value) => LanguageCode.create(value).isSuccess, {
-  message: "Target must be a BCP 47 language code such as fr or pt-BR.",
-});
+const targetSchema = z.string().check(
+  z.refine((value) => LanguageCode.create(value).isSuccess, {
+    message: "Target must be a BCP 47 language code such as fr or pt-BR.",
+  }),
+);
 
 export const providerSettingsSchema = z.object({
   kind: z.enum(["ollama", "openai-compatible"]),
   baseUrl: baseUrlSchema,
-  model: z.string().min(1),
+  model: z.string().check(z.minLength(1)),
   concurrency: positiveInt,
   timeoutMs: positiveInt,
 });
 
 export const settingsSchema = z.object({
   version: z.literal(SETTINGS_VERSION),
-  consentAt: z.number().optional(),
+  consentAt: z.optional(z.number()),
   provider: providerSettingsSchema,
   target: targetSchema,
-  recentTargets: z.array(targetSchema).max(RECENT_TARGETS_LIMIT).default([]),
+  recentTargets: z._default(z.array(targetSchema).check(z.maxLength(RECENT_TARGETS_LIMIT)), []),
   bubbleEverywhere: z.boolean(),
-  dotPlace: dotPlaceSchema.default(DEFAULT_DOT_PLACE),
-  passageKey: passageKeySchema.default(DEFAULT_PASSAGE_KEY),
-  pageView: pageViewSchema.default(DEFAULT_PAGE_VIEW),
+  dotPlace: z._default(dotPlaceSchema, DEFAULT_DOT_PLACE),
+  passageKey: z._default(passageKeySchema, DEFAULT_PASSAGE_KEY),
+  pageView: z._default(pageViewSchema, DEFAULT_PAGE_VIEW),
   youtube: z.boolean(),
-  captionStyle: captionStyleSchema.default(DEFAULT_CAPTION_STYLE),
-  captionStart: captionStartSchema.default(DEFAULT_CAPTION_START),
+  captionStyle: z._default(captionStyleSchema, DEFAULT_CAPTION_STYLE),
+  captionStart: z._default(captionStartSchema, DEFAULT_CAPTION_START),
   sites: z.array(siteRuleSchema),
   prompt: z.string(),
-  glossary: glossarySchema.default([]),
+  glossary: z._default(glossarySchema, []),
   debug: z.boolean(),
 });
 

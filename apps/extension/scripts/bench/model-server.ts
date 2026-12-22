@@ -1,5 +1,5 @@
 import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { PageTexts } from "./page-probe";
 
 const SHORT_SEGMENT = 12;

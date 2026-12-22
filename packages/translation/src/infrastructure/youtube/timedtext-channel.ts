@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { TimedtextCapture } from "./json3-track";
 import { READY_EVENT, TIMEDTEXT_EVENT } from "./timedtext-relay";
 
@@ -7,7 +7,7 @@ export const MAX_BODY_CHARS = 5_000_000;
 const captureSchema = z.object({
   url: z.url(),
   body: z.string(),
-  status: z.number().optional(),
+  status: z.optional(z.number()),
 });
 
 function parseDetail(detail: string): unknown {

@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { legacyEnvelope, migrate } from "./migrations";
 import { defaultSettings, SETTINGS_VERSION, type Settings, settingsSchema } from "./settings";
 
@@ -36,15 +36,15 @@ interface Resolved {
   migrated: boolean;
 }
 
-const versionSchema = z.object({ version: z.int().nonnegative() });
+const versionSchema = z.object({ version: z.int().check(z.nonnegative()) });
 
-function issuesOf(error: z.ZodError): string[] {
+function issuesOf(error: z.core.$ZodError): string[] {
   return error.issues.map(
     (issue) => `${issue.path.map(String).join(".") || "settings"}: ${issue.message}`,
   );
 }
 
-function invalid(error: z.ZodError): SettingsProblem {
+function invalid(error: z.core.$ZodError): SettingsProblem {
   return { code: "SETTINGS_INVALID", issues: issuesOf(error) };
 }
 

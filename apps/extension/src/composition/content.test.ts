@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { t } from "../i18n/t";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { answerAsWorker } from "../messaging/testing/fake-worker";

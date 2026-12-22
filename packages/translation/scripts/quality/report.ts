@@ -1,12 +1,12 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { type Check, type Measures, measuresSchema, sentMarkupOf } from "./measures";
 
-const count = z.number().int().nonnegative();
+const count = z.number().check(z.int(), z.nonnegative());
 
 const figuresSchema = z.object({
   durationMs: count,
   requests: count,
-  tokens: z.object({ prompt: count, output: count }).nullable(),
+  tokens: z.nullable(z.object({ prompt: count, output: count })),
 });
 
 export type RunFigures = z.infer<typeof figuresSchema>;
@@ -14,15 +14,15 @@ export type RunFigures = z.infer<typeof figuresSchema>;
 const reportedSegmentSchema = z.object({
   id: z.string(),
   source: z.string(),
-  first: z.string().nullable(),
-  final: z.string().nullable(),
-  failure: z.string().nullable(),
+  first: z.nullable(z.string()),
+  final: z.nullable(z.string()),
+  failure: z.nullable(z.string()),
   measures: measuresSchema,
 });
 
 export type ReportedSegment = z.infer<typeof reportedSegmentSchema>;
 
-export const qualityReportSchema = figuresSchema.extend({
+export const qualityReportSchema = z.extend(figuresSchema, {
   createdAt: z.iso.datetime(),
   provider: z.string(),
   model: z.string(),

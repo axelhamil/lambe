@@ -1,6 +1,9 @@
+import { z } from "zod/mini";
 import { type LeaseStore, type ModelLease, modelLeaseSchema } from "../../model-memory/model-lease";
 
 const LEASES_KEY = "lambe:model-leases";
+
+const leasesSchema = z.array(modelLeaseSchema);
 
 interface SessionArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
@@ -12,7 +15,7 @@ export class SessionLeaseStore implements LeaseStore {
 
   public async load(): Promise<ModelLease[]> {
     const items = await this.area.get([LEASES_KEY]);
-    const parsed = modelLeaseSchema.array().safeParse(items[LEASES_KEY]);
+    const parsed = leasesSchema.safeParse(items[LEASES_KEY]);
 
     return parsed.success ? parsed.data : [];
   }

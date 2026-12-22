@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod";
+import { z } from "zod/mini";
 import type { ModelCatalog } from "../../application/ports/model-catalog";
 import {
   type LoadedModel,
@@ -35,14 +35,14 @@ export interface OllamaConfig {
   origin: string;
 }
 
-const counter = z.number().nonnegative().catch(0);
+const counter = z.catch(z.number().check(z.nonnegative()), 0);
 
 const chatChunkSchema = z.union([
   z.object({ error: z.string() }),
   z.object({
     message: z.object({ content: z.string() }),
     done: z.boolean(),
-    done_reason: z.string().nullish().catch(null),
+    done_reason: z.catch(z.nullish(z.string()), null),
     load_duration: counter,
     prompt_eval_count: counter,
     prompt_eval_duration: counter,
@@ -59,7 +59,7 @@ const runningSchema = z.object({
     z.object({
       name: z.string(),
       expires_at: z.iso.datetime({ offset: true }),
-      context_length: z.number().optional(),
+      context_length: z.optional(z.number()),
     }),
   ),
 });

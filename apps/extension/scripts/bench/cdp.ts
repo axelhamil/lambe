@@ -1,22 +1,22 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 const messageSchema = z.object({
-  id: z.number().optional(),
-  method: z.string().optional(),
-  params: z.unknown().optional(),
-  sessionId: z.string().optional(),
-  result: z.unknown().optional(),
-  error: z.object({ message: z.string() }).optional(),
+  id: z.optional(z.number()),
+  method: z.optional(z.string()),
+  params: z.optional(z.unknown()),
+  sessionId: z.optional(z.string()),
+  result: z.optional(z.unknown()),
+  error: z.optional(z.object({ message: z.string() })),
 });
 
 const evaluationSchema = z.object({
-  result: z.object({ value: z.unknown().optional() }),
-  exceptionDetails: z
-    .object({
+  result: z.object({ value: z.optional(z.unknown()) }),
+  exceptionDetails: z.optional(
+    z.object({
       text: z.string(),
-      exception: z.object({ description: z.string() }).optional(),
-    })
-    .optional(),
+      exception: z.optional(z.object({ description: z.string() })),
+    }),
+  ),
 });
 
 interface Waiting {
