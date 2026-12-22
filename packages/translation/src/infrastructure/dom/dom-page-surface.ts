@@ -395,6 +395,12 @@ export class DomPageSurface implements PageSurface {
     return { ...brief, title: this.labels.siteTitle() };
   }
 
+  public siteTextOf(node: Node): string {
+    if (this.addedTexts.has(node) || node.parentElement?.closest(COPY_TAG)) return "";
+
+    return this.originalData.get(node) ?? node.nodeValue ?? "";
+  }
+
   public readSurroundings(id: BlockId): Surroundings {
     const read = this.reads.get(id.value);
 
@@ -704,11 +710,8 @@ export class DomPageSurface implements PageSurface {
     const walker = this.deps.doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     let text = "";
 
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      if (this.addedTexts.has(node) || node.parentElement?.closest(COPY_TAG)) continue;
-
-      text += this.originalData.get(node) ?? node.nodeValue ?? "";
-    }
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode())
+      text += this.siteTextOf(node);
 
     return text;
   }

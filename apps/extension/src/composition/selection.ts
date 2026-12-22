@@ -5,6 +5,7 @@ import {
 } from "@lambe/translation/application/selection-translation";
 import {
   type WritingDirection,
+  type WritingPlace,
   writingDirectionOf,
 } from "@lambe/translation/application/writing-direction";
 import { languageName } from "@lambe/translation/domain/language/language-name";
@@ -27,12 +28,11 @@ import {
 } from "../selection/selection-card";
 import { readTyped } from "../selection/typed-text";
 import type { SettingsStore } from "../settings/settings-store";
-import { pageProse } from "./page-prose";
 
 export interface SelectionDeps {
   store: SettingsStore;
   detector: SelectionTranslationDeps["detector"];
-  readBrief(): Promise<SelectionTranslationDeps["brief"]>;
+  readPage(): Promise<Pick<WritingPlace, "brief" | "seen">>;
   targetOr(target: LanguageCode): LanguageCode;
   openSettings(): void;
 }
@@ -118,12 +118,9 @@ export function selectionTranslator(
 
   const directionOf = async (
     { text, isTyped }: ChosenText,
-    brief: SelectionTranslationDeps["brief"],
-    reading: LanguageCode,
+    place: WritingPlace,
   ): Promise<Partial<WritingDirection> & Pick<WritingDirection, "to">> =>
-    isTyped
-      ? writingDirectionOf(text, { brief, seen: pageProse, reading }, deps.detector)
-      : { to: reading };
+    isTyped ? writingDirectionOf(text, place, deps.detector) : { to: place.reading };
 
   return async (sent) => {
     card?.close();
@@ -132,10 +129,12 @@ export function selectionTranslator(
     const mine = turn;
     const chosen = chosenText(sent);
     const config = await loadRuntimeConfig(deps.store);
-    const brief = await deps.readBrief();
+    const page = await deps.readPage();
     const reading = deps.targetOr(config.target);
     const { from, to } =
-      typeof chosen === "string" ? { to: reading } : await directionOf(chosen, brief, reading);
+      typeof chosen === "string"
+        ? { to: reading }
+        : await directionOf(chosen, { ...page, reading });
 
     if (mine !== turn) return;
 
@@ -159,7 +158,7 @@ export function selectionTranslator(
         translator,
         capacity: translator,
         detector: deps.detector,
-        brief,
+        brief: page.brief,
         target: to,
         typedIn: from,
         maxConcurrency: config.provider.concurrency,

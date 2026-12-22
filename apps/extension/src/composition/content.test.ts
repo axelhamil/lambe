@@ -277,6 +277,36 @@ describe("page content", () => {
     await settled();
   };
 
+  test("a_reply_typed_on_a_translated_page_goes_to_the_language_the_site_wrote", async () => {
+    document.body.innerHTML = "<p>Forks share code with the project they come from.</p>";
+    await startContentWith({}, ({ segments }) => ({
+      ok: true,
+      outcomes: segments.map(({ id, markup }) => ({
+        id,
+        status: "translated",
+        markup: markup.startsWith("Forks") ? "Merci de lire ces fourches partagées." : "Thank you.",
+        fromCache: false,
+      })),
+    }));
+    Object.assign(chrome.i18n, {
+      detectLanguage: async (text: string) => ({
+        isReliable: true,
+        languages: [{ language: text.includes("Merci") ? "fr" : "en", percentage: 100 }],
+      }),
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const field = typeInField("Merci à toute l'équipe.");
+    document.documentElement.lang = "fr";
+
+    deliver(translateSelectionMessage());
+    await written();
+    const reply = field.value;
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect(reply).toBe("Thank you.");
+  });
+
   test("a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked", async () => {
     let answers = 0;
 

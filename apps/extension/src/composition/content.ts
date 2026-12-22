@@ -37,6 +37,7 @@ import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
+import { pageProse } from "./page-prose";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
 import { siteActions } from "./site-actions";
@@ -255,7 +256,14 @@ export function startContent(ctx: ContentScriptContext): void {
   const translateSelection = selectionTranslator(ctx, {
     store,
     detector: pageDetector,
-    readBrief: async () => (await app).surface.readBrief(),
+    readPage: async () => {
+      const { surface } = await app;
+
+      return {
+        brief: surface.readBrief(),
+        seen: () => pageProse((node) => surface.siteTextOf(node)),
+      };
+    },
     targetOr: (target) => pageTarget.unwrapOr(target),
     openSettings: () => sendToWorker({ type: "lambe/open-options" }),
   });
