@@ -136,6 +136,7 @@ panel:
   moreLanguages: "Plus de langues…"
   view: "Vue"
   viewTranslation: "Traduction"
+  viewBilingual: "Bilingue"
   viewOriginal: "Original"
   model: "Modèle"
   otherModel: "Vous utilisez $1. Choisir un mode le remplace."
@@ -165,7 +166,7 @@ options:
       privacy: "Confidentialité et à propos"
     summary:
       provider: "Le serveur de modèles qui traduit vos pages."
-      translation: "La langue dans laquelle vous lisez."
+      translation: "La langue dans laquelle vous lisez, et ce que montre une page traduite."
       sites: "Où la pastille apparaît, et quels sites se traduisent seuls."
       youtube: "Les sous-titres traduits dans le lecteur."
       prompt: "Ce que le modèle doit respecter quand il traduit."
@@ -312,6 +313,11 @@ options:
     browserGroup: "Langue de votre navigateur"
     allGroup: "Toutes les langues"
     saved: "Les pages sont désormais traduites en $1."
+    viewTitle: "Vue"
+    bilingualLabel: "Vue bilingue"
+    bilingualHint: "Montre l'original au-dessus de chaque paragraphe, titre et élément de liste traduit. Les menus et les boutons montrent la traduction seule. Pas sur YouTube. Le panneau de la pastille permet aussi d'en changer."
+    bilingualOn: "Les pages montrent désormais l'original au-dessus de la traduction."
+    bilingualOff: "Les pages montrent désormais la traduction seule."
   sites:
     dotTitle: "La pastille"
     everywhereLabel: "Afficher la pastille sur tous les sites"

@@ -2,6 +2,7 @@ import { LanguageCode } from "@lambe/translation/domain/language/value-objects/l
 import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";
 import type { DotPlace } from "../settings/dot-place";
+import { DEFAULT_PAGE_VIEW, type PageView } from "../settings/page-view";
 import type { PassageKey } from "../settings/passage-key";
 import { menuLanguages } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
@@ -17,14 +18,21 @@ export interface PageRules {
   target: LanguageCode;
   dotPlace: DotPlace;
   passageKey: PassageKey;
+  offersBilingual: boolean;
+  pageView: PageView;
   siteRule: SiteRule;
   model: ModelChoice;
   languages: LanguageCode[];
 }
 
+const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
+
+const isYoutube = (origin: string): boolean => YOUTUBE_HOST.test(URL.parse(origin)?.hostname ?? "");
+
 export function pageRulesFor(settings: Settings, origin: string): PageRules {
   const rule = siteRuleOf(settings.sites, origin);
   const target = toRuntimeConfig(settings).target;
+  const offersBilingual = !isYoutube(origin);
 
   return {
     hideBubble: rule.hideBubble,
@@ -34,6 +42,8 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
     target,
     dotPlace: settings.dotPlace,
     passageKey: settings.passageKey,
+    offersBilingual,
+    pageView: offersBilingual ? settings.pageView : DEFAULT_PAGE_VIEW,
     siteRule: rule,
     model: { kind: settings.provider.kind, model: settings.provider.model },
     languages: menuLanguages(target.value, settings.recentTargets),

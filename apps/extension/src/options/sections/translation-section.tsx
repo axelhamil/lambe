@@ -23,6 +23,7 @@ import { toastSaved } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { useSettings } from "../use-settings";
+import { PageViewGroup } from "./page-view-group";
 
 const ID = "target-language";
 
@@ -62,61 +63,64 @@ export function TranslationSection() {
   };
 
   return (
-    <SettingsGroup title={t("options.translation.languageTitle")}>
-      <SettingRow
-        htmlFor={ID}
-        label={t("options.translation.targetLabel")}
-        hint={t("options.translation.targetHint", browserName)}
-      >
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              id={ID}
-              variant="outline"
-              role="combobox"
-              aria-expanded={open}
-              aria-describedby={hintIdOf(ID)}
-              className="justify-between"
-            >
-              {languageLabel(target, uiLanguage)}
-              <ChevronsUpDownIcon />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
-            <Command shouldFilter={false} label={t("options.translation.pick")}>
-              <CommandInput
-                value={query}
-                onValueChange={setQuery}
-                placeholder={t("options.translation.search")}
-              />
-              <CommandList>
-                <CommandEmpty>{t("options.translation.empty")}</CommandEmpty>
-                {suggested && (
-                  <CommandGroup heading={t("options.translation.browserGroup")}>
-                    <LanguageItem
-                      option={suggested}
-                      value={`browser:${suggested.code}`}
-                      selected={suggested.code === target}
-                      onChoose={choose}
-                    />
+    <>
+      <SettingsGroup title={t("options.translation.languageTitle")}>
+        <SettingRow
+          htmlFor={ID}
+          label={t("options.translation.targetLabel")}
+          hint={t("options.translation.targetHint", browserName)}
+        >
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                id={ID}
+                variant="outline"
+                role="combobox"
+                aria-expanded={open}
+                aria-describedby={hintIdOf(ID)}
+                className="justify-between"
+              >
+                {languageLabel(target, uiLanguage)}
+                <ChevronsUpDownIcon />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
+              <Command shouldFilter={false} label={t("options.translation.pick")}>
+                <CommandInput
+                  value={query}
+                  onValueChange={setQuery}
+                  placeholder={t("options.translation.search")}
+                />
+                <CommandList>
+                  <CommandEmpty>{t("options.translation.empty")}</CommandEmpty>
+                  {suggested && (
+                    <CommandGroup heading={t("options.translation.browserGroup")}>
+                      <LanguageItem
+                        option={suggested}
+                        value={`browser:${suggested.code}`}
+                        selected={suggested.code === target}
+                        onChoose={choose}
+                      />
+                    </CommandGroup>
+                  )}
+                  <CommandGroup heading={t("options.translation.allGroup")}>
+                    {searchLanguages(options, query).map((option) => (
+                      <LanguageItem
+                        key={option.code}
+                        option={option}
+                        value={option.code}
+                        selected={option.code === target}
+                        onChoose={choose}
+                      />
+                    ))}
                   </CommandGroup>
-                )}
-                <CommandGroup heading={t("options.translation.allGroup")}>
-                  {searchLanguages(options, query).map((option) => (
-                    <LanguageItem
-                      key={option.code}
-                      option={option}
-                      value={option.code}
-                      selected={option.code === target}
-                      onChoose={choose}
-                    />
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </SettingRow>
-    </SettingsGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </SettingRow>
+      </SettingsGroup>
+      <PageViewGroup />
+    </>
   );
 }

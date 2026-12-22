@@ -46,6 +46,20 @@ describe("pageRulesFor", () => {
     expect(dotVisible(everywhere, false)).toBe(true);
   });
 
+  test("the_bilingual_view_chosen_once_holds_on_every_site_but_never_on_youtube", () => {
+    const settings = consented({ pageView: "bilingual" });
+    const viewOn = (origin: string) => {
+      const { pageView, offersBilingual } = pageRulesFor(settings, origin);
+
+      return [pageView, offersBilingual];
+    };
+
+    expect(viewOn(SITE)).toEqual(["bilingual", true]);
+    expect(viewOn("https://notyoutube.com")).toEqual(["bilingual", true]);
+    expect(viewOn("https://www.youtube.com")).toEqual(["translation", false]);
+    expect(viewOn("https://m.youtube.com")).toEqual(["translation", false]);
+  });
+
   test("auto_translate_requires_consent", () => {
     const sites = [{ origin: SITE, autoTranslate: true, hideBubble: false }];
 

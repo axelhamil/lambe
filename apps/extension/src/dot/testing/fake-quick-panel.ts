@@ -1,6 +1,7 @@
 import { mock } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { PageView } from "../../settings/page-view";
 import type { QuickPanelState } from "../quick-panel-state";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
@@ -14,10 +15,13 @@ export const PANEL_STATE: QuickPanelState = {
   mode: { asked: Option.none(), missing: Option.none() },
   menusLeftOut: false,
   autoTranslate: false,
+  offersBilingual: true,
+  pageView: "translation",
 };
 
 export const fakePanelActions = () => ({
   toggleView: mock(() => {}),
+  chooseView: mock((_view: PageView) => {}),
   translateTo: mock((_language: LanguageCode) => {}),
   chooseLanguage: mock(() => {}),
   chooseMode: mock(() => {}),

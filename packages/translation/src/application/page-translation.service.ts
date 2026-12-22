@@ -178,6 +178,7 @@ export class PageTranslationService extends ViewStateSource {
   private nextPosition = 0;
   private target: LanguageCode;
   private menusAsked = false;
+  private paired = false;
   private lastSorting: Promise<unknown> = Promise.resolve();
   private stopWatching = (): void => undefined;
 
@@ -263,6 +264,14 @@ export class PageTranslationService extends ViewStateSource {
     this.target = target;
     this.sortPlain(this.blocks.values());
     this.outdate();
+    this.pairSurface();
+  }
+
+  public pair(paired: boolean): void {
+    if (paired === this.paired) return;
+
+    this.paired = paired;
+    this.pairSurface();
   }
 
   public outdate(): void {
@@ -306,6 +315,10 @@ export class PageTranslationService extends ViewStateSource {
 
   public whenIdle(): Promise<void> {
     return this.pump.whenIdle();
+  }
+
+  private pairSurface(): void {
+    this.deps.surface.pair(this.paired ? Option.some(this.target) : Option.none());
   }
 
   private async start(): Promise<void> {
