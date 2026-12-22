@@ -95,6 +95,10 @@ export class PageRoles {
     return "never";
   }
 
+  public isLeftOut(el: Element): boolean {
+    return this.siteRoleOf(el) === "never";
+  }
+
   private siteRoleOf(el: Element): SiteRole {
     return this.site?.roleOf(el) ?? "none";
   }

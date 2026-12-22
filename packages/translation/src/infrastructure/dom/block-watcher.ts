@@ -13,6 +13,7 @@ import {
 } from "./block-reader";
 import { ChangePace } from "./change-pace";
 import { flatParent, innerSlots } from "./flat-tree";
+import { LABEL_ATTRIBUTES } from "./page-labels/label-element";
 import { boundariesIn } from "./shadow-content";
 import { watchTarget } from "./watch-target";
 
@@ -63,9 +64,18 @@ export function browserWatcherPorts(window: Window): WatcherPorts {
   };
 }
 
-interface Tracked {
-  read: ReadBlock;
+export interface Followed {
+  id: BlockId;
   target: Element | null;
+  alwaysVisible?: boolean;
+}
+
+interface Tracked extends Followed {
+  read?: ReadBlock;
+}
+
+interface FoundBlock extends Tracked {
+  read: ReadBlock;
 }
 
 interface Touch {
@@ -86,13 +96,19 @@ interface BlockWatcherDeps {
   onRead: (reads: ReadBlock[]) => void;
   onDetached: (ids: BlockId[]) => void;
   isRewritten: (id: BlockId, text: Text) => boolean;
+  onRecords: (records: MutationRecord[]) => void;
+  onOpened: (root: ShadowRoot) => void;
 }
 
 const MUTATION_OPTIONS: MutationObserverInit = {
   childList: true,
   characterData: true,
   subtree: true,
+  attributes: true,
+  attributeFilter: LABEL_ATTRIBUTES,
 };
+
+const VISIBLE = Option.some<ProximityRank>(0);
 
 const SLICE_MS = 8;
 
@@ -109,6 +125,12 @@ function rankOf(near: boolean, visible: boolean): Option<ProximityRank> {
 function hasNoBox({ isIntersecting, boundingClientRect: box }: ProximityEntry): boolean {
   return !isIntersecting && box !== undefined && box.width === 0 && box.height === 0;
 }
+
+const foundBlock = (read: ReadBlock): FoundBlock => ({
+  id: read.block.id,
+  read,
+  target: watchTarget(read),
+});
 
 function inlineTexts(node: Node): Text[] {
   return node instanceof Element && holdsBlocks(node) ? [] : textsUnder(node);
@@ -171,12 +193,14 @@ export class BlockWatcher {
   public start(initial: ReadBlock[]): void {
     this.mutations.observe(this.deps.root, MUTATION_OPTIONS);
     this.observeOpened();
-    this.track(initial.map((read) => ({ read, target: watchTarget(read) })));
+    this.follow(initial.map(foundBlock));
   }
 
   private observeOpened(): void {
-    for (const root of this.deps.reader.takeOpened())
+    for (const root of this.deps.reader.takeOpened()) {
       this.mutations.observe(root, MUTATION_OPTIONS);
+      this.deps.onOpened(root);
+    }
   }
 
   public stop(): void {
@@ -204,12 +228,12 @@ export class BlockWatcher {
     if (this.removals) this.dropDetached();
   }
 
-  public suppress(patch: () => void): void {
+  public suppress<T>(patch: () => T): T {
     this.collect(this.mutations.takeRecords());
     this.suppressing = true;
 
     try {
-      patch();
+      return patch();
     } finally {
       this.mutations.takeRecords();
       this.suppressing = false;
@@ -219,11 +243,13 @@ export class BlockWatcher {
   private collect(records: MutationRecord[]): void {
     if (this.suppressing || this.stopped) return;
 
+    this.deps.onRecords(records);
+
     const replaced = replacedWhole(records);
 
     for (const record of records) {
       if (record.type === "characterData") this.noteText(record.target);
-      else this.noteChildren(record, replaced.has(record.target));
+      else if (record.type === "childList") this.noteChildren(record, replaced.has(record.target));
     }
 
     const rewritten = [...this.rewritten.values()];
@@ -409,7 +435,7 @@ export class BlockWatcher {
   private readSlice(): void {
     const { now } = this.deps.ports;
     const deadline = now() + SLICE_MS;
-    const found: Tracked[] = [];
+    const found: FoundBlock[] = [];
 
     for (let job = this.jobs[0]; job; job = this.jobs[0]) {
       const { value: step } = job.next();
@@ -426,8 +452,8 @@ export class BlockWatcher {
     if (this.jobs.length > 0) this.requestRead();
   }
 
-  private take(step: ReadStep, found: Tracked[]): void {
-    if (step.kind === "block") found.push({ read: step.read, target: watchTarget(step.read) });
+  private take(step: ReadStep, found: FoundBlock[]): void {
+    if (step.kind === "block") found.push(foundBlock(step.read));
 
     if (step.kind !== "changed") return;
 
@@ -435,28 +461,31 @@ export class BlockWatcher {
     this.wait(step.container, true);
   }
 
-  private announce(found: Tracked[]): void {
+  private announce(found: FoundBlock[]): void {
     if (found.length === 0) return;
 
     const reads = found.map(({ read }) => read);
 
     this.deps.onRead(reads);
     this.deps.listener.onBlocks(reads.map(({ block }) => block));
-    this.track(found);
+    this.follow(found);
   }
 
-  private track(found: Tracked[]): void {
-    for (const { read, target } of found) {
-      const { id } = read.block;
+  public follow(found: Tracked[]): void {
+    for (const tracked of found) {
+      this.tracked.set(tracked.id.value, { ...tracked });
 
-      this.tracked.set(id.value, { read, target });
-
-      if (target) this.target(id, target);
-      else this.deps.listener.onProximity(id, Option.none());
+      if (tracked.target) this.target(tracked, tracked.target);
+      else this.reportRank(tracked, Option.none());
     }
   }
 
-  private target(id: BlockId, target: Element): void {
+  private reportRank({ id, alwaysVisible }: Followed, rank: Option<ProximityRank>): void {
+    this.deps.listener.onProximity(id, alwaysVisible ? VISIBLE : rank);
+  }
+
+  private target(followed: Followed, target: Element): void {
+    const { id } = followed;
     const ids = this.targets.get(target);
 
     if (!ids) {
@@ -470,19 +499,19 @@ export class BlockWatcher {
     ids.add(id.value);
     const rank = this.ranks.get(target);
 
-    if (rank) this.deps.listener.onProximity(id, rank);
+    if (rank) this.reportRank(followed, rank);
   }
 
   private dropDetached(): void {
     this.removals = false;
     this.forget(
       [...this.tracked.values()]
-        .filter(({ read }) => !read.scope[0]?.isConnected)
-        .map(({ read }) => read.block.id),
+        .filter(({ read }) => read && !read.scope[0]?.isConnected)
+        .map(({ id }) => id),
     );
   }
 
-  private forget(ids: BlockId[]): void {
+  public forget(ids: BlockId[]): void {
     if (ids.length === 0) return;
 
     for (const { value } of ids) {
@@ -559,7 +588,7 @@ export class BlockWatcher {
       for (const key of ids) {
         const tracked = this.tracked.get(key);
 
-        if (tracked) this.deps.listener.onProximity(tracked.read.block.id, rank);
+        if (tracked) this.reportRank(tracked, rank);
       }
     }
   }
@@ -570,13 +599,13 @@ export class BlockWatcher {
 
     for (const key of lost.flatMap((target) => [...(this.targets.get(target) ?? [])])) {
       const tracked = this.tracked.get(key);
-      const target = tracked && watchTarget(tracked.read);
+      const target = tracked?.read && watchTarget(tracked.read);
 
       if (!tracked?.target || !target || target === tracked.target) continue;
 
       this.untarget(tracked.target, key);
       tracked.target = target;
-      this.target(tracked.read.block.id, target);
+      this.target(tracked, target);
     }
   }
 }

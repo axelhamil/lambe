@@ -34,6 +34,7 @@ const SITE_TEXT_RULES: SiteTextRule[] = [
       '[data-component="LinkButton"][href*="/commits/"] + [role="tooltip"]',
       "#repos-file-tree",
       "file-tree",
+      'input[aria-controls="file-results-list"]',
       ".diff-table",
       ".file-header",
       ".Box-footer",
