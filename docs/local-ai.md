@@ -68,7 +68,7 @@ The download takes a while (see the table above for the size). On a weaker compu
 ollama pull translategemma:4b
 ```
 
-On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 47 to 48 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
+On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 55 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
 
 Check the list of installed models:
 

@@ -109,14 +109,13 @@ Avec Ollama, les réglages **Fournisseur** proposent 2 modes. Qualité est le mo
 | --- | --- | --- |
 | Dernier texte principal de l'écran, moyenne de 7 pages | 1,1 s (1,1 à 1,2) | 2,0 s (1,8 à 2,2) |
 | Écran complet, moyenne de 7 pages | 3,4 s (3,4 à 3,4) | 6,2 s (5,9 à 6,7) |
-| Termes techniques comme attendu | 47 à 48 sur 66 | 62 sur 66 |
-| Nombres gardés | 41 sur 49 | 49 sur 49 |
-| Liens, gras et code perdus | 28 sur 108 | 1 sur 108 |
-| Passages à retraduire par morceaux | 10 sur 72 | 0 sur 72 |
+| Termes techniques comme attendu | 55 sur 66 | 62 sur 66 |
+| Nombres gardés | 48 sur 49 | 49 sur 49 |
+| Liens, gras et code perdus | 4 sur 108 | 0 sur 108 |
 | Mémoire, selon `ollama ps` | 4,8 Go | 11 Go |
 | Téléchargement | 3,3 Go | 8,1 Go |
 
-3 passages chacun ; entre parenthèses, le plus bas et le plus haut. Les lignes de qualité viennent d'un jeu fixe de 72 textes. Un texte à retraduire par morceaux compte comme ayant tout perdu ; sur une page, Lambë remet alors ses liens en place, mais la phrase se lit moins bien.
+Les lignes de vitesse sont la moyenne de 3 passages, avec le plus bas et le plus haut entre parenthèses, mesurés avant que Lambë ne répare les liens perdus ; une page pleine de liens envoie maintenant quelques requêtes de plus en mode Qualité. Les lignes de qualité viennent d'un passage sur un jeu fixe de 72 textes. Quand le modèle perd un lien, Lambë affiche d'abord le texte, puis redemande seulement les mots de ce lien ou sa phrase.
 
 Les modes ne sont qu'un raccourci vers ces 2 modèles. Tout autre modèle ou serveur que vous choisissez reste utilisé : aucun mode n'est alors sélectionné. Chaque modèle a ses propres traductions dans le cache : changer de mode ne montre jamais le texte de l'autre, et revenir en arrière retrouve les premières.
 

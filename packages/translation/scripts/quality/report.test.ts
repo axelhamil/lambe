@@ -30,6 +30,7 @@ const segment = (
     numbers: none,
     negations: none,
     leftInSource: false,
+    gluedWords: [],
     ...measures,
   },
 });

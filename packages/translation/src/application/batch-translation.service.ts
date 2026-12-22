@@ -23,7 +23,7 @@ import type { CachePolicy } from "../domain/cache/cache-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { withoutAddedStop } from "../domain/markup/added-stop";
 import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/markup/edge-shell";
-import { restoreEmptyGroups, withoutEmptyGroups } from "../domain/markup/empty-groups";
+import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import {
   type MarkupErrorCode,
   parseMarkup,
@@ -31,7 +31,8 @@ import {
   toMarkup,
 } from "../domain/markup/markup";
 import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
-import { missingGroups, settleAgainstSource } from "../domain/markup/structure-check";
+import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
+import { missingGroups } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
   type BatchForm,
@@ -45,6 +46,7 @@ import { CutStreak } from "./cut-streak";
 import type { Hasher } from "./ports/hasher";
 import type { TranslationCache } from "./ports/translation-cache";
 import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
+import { type Question, type Repair, repairSentences } from "./sentence-repair";
 
 export interface SegmentRequest {
   id: string;
@@ -104,8 +106,12 @@ type PieceResult = Result<string, SegmentFailureCode>;
 
 type PieceResults = Map<Piece, PieceResult>;
 
+type PieceReading = Result<Reading, SegmentFailureCode>;
+
+type PieceReadings = Map<Piece, PieceReading>;
+
 interface Answer {
-  results: PieceResults;
+  results: PieceReadings;
   isCut: boolean;
 }
 
@@ -124,7 +130,7 @@ interface RunScope {
   overheadTokens: number;
 }
 
-type AttemptStage = "batch" | "part" | "unit";
+type AttemptStage = "batch" | "part" | "unit" | "repair";
 
 interface Attempt {
   pieces: Piece[];
@@ -153,21 +159,35 @@ function cachedMarkup({ markup: source }: SegmentGroup, cached: string): string 
     .unwrapOr(cached);
 }
 
-function validate(piece: Piece, response: string | undefined): PieceResult {
+function read(piece: Piece, response: string | undefined): PieceReading {
   if (response === undefined) return Result.fail("RESPONSE_MISSING_SEGMENT");
 
-  return settleAgainstSource(piece.nodes, restoreEmptyGroups(piece.nodes, parseTolerant(response)))
-    .map((nodes) => toMarkup(closeToSource(piece.nodes, nodes)))
-    .mapError((error): SegmentFailureCode => error.code);
+  return readAnswer(piece.nodes, parseTolerant(response)).mapError(
+    (error): SegmentFailureCode => error.code,
+  );
 }
 
-function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceResults {
+function shownResult(reading: PieceReading): PieceResult {
+  return reading.map(({ nodes }) => toMarkup(nodes));
+}
+
+function earlyResult(piece: Piece, response: string): PieceResult {
+  return shownResult(
+    read(piece, response).flatMap((reading): PieceReading => {
+      const isReadable = reading.flaws === 0 || (isTagged(piece) && isWhole(reading));
+
+      return isReadable ? Result.ok(reading) : Result.fail("PLACEHOLDER_LOST");
+    }),
+  );
+}
+
+function resultsOf(pieces: Piece[], { text, isCut }: ChatReply): PieceReadings {
   if (isCut && pieces.length === 1) return tooLong(pieces);
 
   const sources = pieces.map(({ markup }) => markup);
   const decoded = isCut ? decodeStreamedBatch(text, sources) : decodeBatch(text, sources);
 
-  return new Map(pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]));
+  return new Map(pieces.map((piece, index) => [piece, read(piece, decoded.get(index + 1))]));
 }
 
 const LONG_TEXT = 120;
@@ -182,7 +202,7 @@ function longTextOf({ nodes }: Piece): Option<string> {
 
 function draftOf(piece: Piece, { text, isWhole }: WrittenLine): Option<string> {
   if (isWhole)
-    return validate(piece, text).match({
+    return earlyResult(piece, text).match({
       ok: (markup) => Option.some(markup),
       fail: () => Option.none<string>(),
     });
@@ -198,10 +218,31 @@ function draftOf(piece: Piece, { text, isWhole }: WrittenLine): Option<string> {
 
 const PLACEHOLDER = /<(?:x\d+\/|g\d+)>/;
 
-function worthRetrying(piece: Piece, code: SegmentFailureCode): boolean {
+const isTagged = ({ markup }: Piece): boolean => PLACEHOLDER.test(markup);
+
+function worthRetrying(piece: Piece, reading: PieceReading): boolean {
+  if (reading.isSuccess) return reading.getValue().flaws > 0 && !isTagged(piece);
+
+  const code = reading.getError();
+
   if (code === "SEGMENT_TOO_LONG") return false;
 
-  return code === "RESPONSE_MISSING_SEGMENT" || !PLACEHOLDER.test(piece.markup);
+  return code === "RESPONSE_MISSING_SEGMENT" || !isTagged(piece);
+}
+
+function repairOf(piece: Piece, reading: PieceReading): Option<Repair<Piece>> {
+  if (!isTagged(piece) || piece.shortening !== undefined) return Option.none();
+
+  return reading.match({
+    ok: (answer) =>
+      Option.some({ owner: piece, source: piece.nodes, reading: answer }).filter(
+        () => answer.flaws > 0,
+      ),
+    fail: (code) =>
+      code === "SEGMENT_TOO_LONG"
+        ? Option.none<Repair<Piece>>()
+        : Option.some({ owner: piece, source: piece.nodes, reading: unreadAnswer(piece.nodes) }),
+  });
 }
 
 function cacheScopeOf(brief: ContentBrief): string {
@@ -242,7 +283,7 @@ function deliversSome({ results }: Answer): boolean {
   return [...results.values()].some((result) => result.isSuccess);
 }
 
-function tooLong(pieces: Piece[]): PieceResults {
+function tooLong(pieces: Piece[]): PieceReadings {
   return new Map(pieces.map((piece) => [piece, Result.fail("SEGMENT_TOO_LONG")]));
 }
 
@@ -252,20 +293,16 @@ function smallerParts({ pieces, stage }: Attempt, failed: Piece[]): Piece[][] {
   return failed.length === pieces.length ? halvesOf(failed) : [failed];
 }
 
-function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Attempt[] {
+function retriesOf(attempt: Attempt, results: PieceReadings, run: BatchRun): Attempt[] {
   const { pieces, stage } = attempt;
-  const together: Piece[] = [];
-  const alone: Piece[] = [];
+  const failed: Piece[] = [];
 
-  for (const [piece, result] of results) {
-    const code = result.isFailure && stage !== "unit" ? result.getError() : undefined;
-
-    if (code !== undefined && worthRetrying(piece, code)) together.push(piece);
-    else if (code === "PLACEHOLDER_LOST" && pieces.length > 1) alone.push(piece);
-    else run.record(piece, result);
+  for (const [piece, reading] of results) {
+    if (stage !== "unit" && worthRetrying(piece, reading)) failed.push(piece);
+    else run.read(piece, reading);
   }
 
-  return [...smallerParts(attempt, together), ...unitsOf(alone)]
+  return smallerParts(attempt, failed)
     .filter((part) => part.length > 0)
     .map((part) => ({
       pieces: part,
@@ -273,6 +310,16 @@ function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Atte
       form: pieces.length === 1 ? "bare" : "numbered",
       outputTokens: usualOutputTokens(part),
     }));
+}
+
+function questionPiece({ owner, nodes }: Question<Piece>): Piece {
+  const markup = toMarkup(withoutEmptyGroups(nodes));
+
+  return { group: owner.group, nodes, markup, separator: "", shortening: undefined };
+}
+
+function repairedResult({ nodes }: Reading): PieceResult {
+  return nodes.length === 0 ? Result.fail("RESPONSE_MISSING_SEGMENT") : Result.ok(toMarkup(nodes));
 }
 
 const EDGE_SPACE_END = /\s$/u;
@@ -361,6 +408,7 @@ class BatchRun {
   private readonly drafts = new Map<SegmentGroup, string>();
   private readonly settled = new Map<SegmentGroup, GroupResult>();
   private readonly writes: Promise<void>[] = [];
+  private readonly repairs: Repair<Piece>[] = [];
 
   public constructor(
     private readonly cache: TranslationCache,
@@ -441,6 +489,22 @@ class BatchRun {
     return this.settled.has(group) || this.previewed.has(group);
   }
 
+  public read(piece: Piece, reading: PieceReading): void {
+    const repair = repairOf(piece, reading);
+
+    if (repair.isNone()) {
+      this.record(piece, shownResult(reading));
+
+      return;
+    }
+
+    this.repairs.push(repair.unwrap());
+  }
+
+  public takeRepairs(): Repair<Piece>[] {
+    return this.repairs.splice(0).filter(({ owner }) => !this.isSettled(owner.group));
+  }
+
   public record(piece: Piece, result: PieceResult): void {
     const { group } = piece;
 
@@ -515,7 +579,7 @@ function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => vo
 
       seen.add(n);
 
-      const result = validate(piece, markup);
+      const result = earlyResult(piece, markup);
 
       if (result.isSuccess) run.preview(piece, result);
     }
@@ -703,11 +767,7 @@ export class BatchTranslationService {
     budget: number,
     scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
-    const numbered = pieces.map((piece, index) => ({ n: index + 1, markup: piece.markup }));
-    const batches = planBatches(numbered, budget, this.deps.maxSegmentsPerBatch);
-
-    for (const batch of batches) {
-      const members = batch.flatMap(({ n }) => pieces[n - 1] ?? []);
+    for (const members of this.batchesOf(pieces, budget)) {
       const translated = await this.translateTogether(
         {
           pieces: members,
@@ -721,7 +781,59 @@ export class BatchTranslationService {
       if (translated.isFailure) return translated;
     }
 
+    return this.repairBroken(budget, scope);
+  }
+
+  private async repairBroken(
+    budget: number,
+    scope: RunScope,
+  ): Promise<Result<void, ProviderError>> {
+    const repaired = await repairSentences(scope.run.takeRepairs(), (questions) =>
+      this.askQuestions(questions, budget, scope),
+    );
+
+    if (repaired.isFailure) return Result.fail(repaired.getError());
+
+    for (const { owner, reading } of repaired.getValue())
+      scope.run.record(owner, repairedResult(reading));
+
     return Result.ok();
+  }
+
+  private async askQuestions(
+    questions: Question<Piece>[],
+    budget: number,
+    scope: RunScope,
+  ): Promise<Result<Map<Question<Piece>, InlineNode[]>, ProviderError>> {
+    const asked = new Map(questions.map((question) => [questionPiece(question), question]));
+    const answers = new Map<Question<Piece>, InlineNode[]>();
+
+    for (const pieces of this.batchesOf([...asked.keys()], budget)) {
+      const outputTokens = usualOutputTokens(pieces);
+      const answered = await this.ask(
+        { pieces, stage: "repair", form: "numbered", outputTokens },
+        scope,
+      );
+
+      if (answered.isFailure) return Result.fail(answered.getError());
+
+      for (const [piece, reading] of answered.getValue().results) {
+        const question = asked.get(piece);
+
+        if (question !== undefined && reading.isSuccess)
+          answers.set(question, reading.getValue().written);
+      }
+    }
+
+    return Result.ok(answers);
+  }
+
+  private batchesOf(pieces: Piece[], budget: number): Piece[][] {
+    const numbered = pieces.map(({ markup }, index) => ({ n: index + 1, markup }));
+
+    return planBatches(numbered, budget, this.deps.maxSegmentsPerBatch).map((batch) =>
+      batch.flatMap(({ n }) => pieces[n - 1] ?? []),
+    );
   }
 
   private async translateTogether(
@@ -788,12 +900,12 @@ export class BatchTranslationService {
 
     if (answer.isCut) this.cuts.cutAlone();
 
-    for (const [piece, result] of answer.results) scope.run.record(piece, result);
+    for (const [piece, reading] of answer.results) scope.run.read(piece, reading);
 
     return Result.ok();
   }
 
-  private settledResults({ results, isCut }: Answer): PieceResults {
+  private settledResults({ results, isCut }: Answer): PieceReadings {
     if (!isCut || this.cuts.allowsSmallerParts()) return results;
 
     return tooLong([...results.keys()]);
@@ -818,7 +930,7 @@ export class BatchTranslationService {
       form,
       guidelines: this.deps.guidelines,
     });
-    const showSegments = streamedSegments(pieces, run);
+    const showSegments = stage === "repair" ? ignore : streamedSegments(pieces, run);
     const showDrafts = wantsDrafts && stage === "batch" ? streamedDrafts(pieces, run) : ignore;
     const response = await this.deps.provider.chat(messages, {
       contextTokens: this.deps.contextTokens,

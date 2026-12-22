@@ -68,7 +68,7 @@ Le téléchargement prend un moment (voir la taille dans le tableau plus haut). 
 ollama pull translategemma:4b
 ```
 
-Sur une RTX 5070 Ti, le petit remplit un écran en 3,4 s au lieu de 6,2 s, mais rend 47 à 48 termes techniques sur 66 comme attendu, au lieu de 62. Voir [la comparaison complète](usage.fr.md#rapide-ou-qualité).
+Sur une RTX 5070 Ti, le petit remplit un écran en 3,4 s au lieu de 6,2 s, mais rend 55 termes techniques sur 66 comme attendu, au lieu de 62. Voir [la comparaison complète](usage.fr.md#rapide-ou-qualité).
 
 Pour voir les modèles installés :
 
