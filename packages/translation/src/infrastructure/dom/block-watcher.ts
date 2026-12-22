@@ -2,12 +2,21 @@ import { Option } from "@lambe/kernel/option";
 import type { SurfaceListener } from "../../application/ports/page-surface";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { ProximityRank } from "../../domain/queue/translation-queue";
-import type { BlockReader, ReadBlock } from "./block-reader";
+import {
+  type BlockReader,
+  hasLetters,
+  holdsBlocks,
+  type ReadBlock,
+  type ReadStep,
+  textsUnder,
+} from "./block-reader";
+import { ChangePace } from "./change-pace";
 import { watchTarget } from "./watch-target";
 
 export interface ProximityEntry {
   target: Element;
   isIntersecting: boolean;
+  boundingClientRect?: Pick<DOMRectReadOnly, "width" | "height">;
 }
 
 export interface MutationPort {
@@ -26,6 +35,8 @@ export interface WatcherPorts {
   mutations(callback: (records: MutationRecord[]) => void): MutationPort;
   intersections(callback: (entries: ProximityEntry[]) => void, lookAhead: string): IntersectionPort;
   nextFrame(callback: () => void): void;
+  after(ms: number, callback: () => void): void;
+  now(): number;
 }
 
 function marginsFor(lookAhead: string): IntersectionObserverInit {
@@ -42,13 +53,21 @@ export function browserWatcherPorts(window: Window): WatcherPorts {
     nextFrame: (callback) => {
       window.requestAnimationFrame(callback);
     },
+    after: (ms, callback) => {
+      window.setTimeout(callback, ms);
+    },
+    now: () => window.performance.now(),
   };
 }
 
 interface Tracked {
-  id: BlockId;
-  head: Node;
+  read: ReadBlock;
   target: Element;
+}
+
+interface Touch {
+  alreadyRead: boolean;
+  roots: Element[];
 }
 
 interface Sighting {
@@ -63,9 +82,14 @@ interface BlockWatcherDeps {
   listener: SurfaceListener;
   onRead: (reads: ReadBlock[]) => void;
   onDetached: (ids: BlockId[]) => void;
+  isRewritten: (id: BlockId, text: Text) => boolean;
 }
 
-const MUTATION_OPTIONS: MutationObserverInit = { childList: true, subtree: true };
+const MUTATION_OPTIONS: MutationObserverInit = {
+  childList: true,
+  characterData: true,
+  subtree: true,
+};
 
 const ONE_SCREEN_AHEAD = "100% 0px 100% 0px";
 
@@ -75,6 +99,31 @@ function rankOf(near: boolean, visible: boolean): Option<ProximityRank> {
   if (visible) return Option.some(0);
 
   return near ? Option.some(1) : Option.none();
+}
+
+function hasNoBox({ isIntersecting, boundingClientRect: box }: ProximityEntry): boolean {
+  return !isIntersecting && box !== undefined && box.width === 0 && box.height === 0;
+}
+
+function inlineTexts(node: Node): Text[] {
+  return node instanceof Element && holdsBlocks(node) ? [] : textsUnder(node);
+}
+
+function replacedWhole(records: MutationRecord[]): Set<Node> {
+  const added = new Set(records.flatMap(({ addedNodes }) => [...addedNodes]));
+  const emptied = new Set(
+    records.flatMap(({ target, removedNodes }) => (removedNodes.length > 0 ? [target] : [])),
+  );
+
+  return new Set(
+    [...emptied].filter((node) => [...node.childNodes].every((child) => added.has(child))),
+  );
+}
+
+function isInside(roots: ReadonlySet<Element>, element: Element | null): boolean {
+  for (let el = element; el; el = el.parentElement) if (roots.has(el)) return true;
+
+  return false;
 }
 
 export class BlockWatcher {
@@ -87,13 +136,22 @@ export class BlockWatcher {
   private readonly sighted = new Set<Element>();
   private sightingScheduled = false;
   private ranks = new WeakMap<Element, Option<ProximityRank>>();
-  private readonly addedRoots = new Set<Node>();
+  private readonly lost = new Set<Element>();
+  private readonly pace: ChangePace;
+  private readonly addedRoots = new Set<Element>();
+  private readonly touched = new Map<Node, Touch>();
+  private readonly rewritten = new Map<string, BlockId>();
+  private readonly waiting = new Map<Element, Set<Element>>();
+  private readonly waitingRoots = new Set<Element>();
+  private readonly jobs: Generator<ReadStep>[] = [];
+  private alarmAt = Number.POSITIVE_INFINITY;
   private removals = false;
   private scheduled = false;
   private suppressing = false;
   private stopped = false;
 
   public constructor(private readonly deps: BlockWatcherDeps) {
+    this.pace = new ChangePace(() => deps.ports.now());
     this.mutations = deps.ports.mutations((records) => this.collect(records));
     this.near = deps.ports.intersections(
       (entries) => this.report(entries, "near"),
@@ -120,7 +178,19 @@ export class BlockWatcher {
     this.sightings = new WeakMap();
     this.sighted.clear();
     this.ranks = new WeakMap();
+    this.lost.clear();
     this.addedRoots.clear();
+    this.touched.clear();
+    this.rewritten.clear();
+    this.waiting.clear();
+    this.waitingRoots.clear();
+    this.jobs.length = 0;
+  }
+
+  public catchUp(): void {
+    this.collect(this.mutations.takeRecords());
+
+    if (this.removals) this.dropDetached();
   }
 
   public suppress(patch: () => void): void {
@@ -138,21 +208,78 @@ export class BlockWatcher {
   private collect(records: MutationRecord[]): void {
     if (this.suppressing || this.stopped) return;
 
+    const replaced = replacedWhole(records);
+
     for (const record of records) {
-      if (record.removedNodes.length > 0) this.removals = true;
-
-      for (const node of record.addedNodes) {
-        const root = node instanceof Element ? node : node.parentElement;
-
-        if (root) this.addedRoots.add(root);
-      }
+      if (record.type === "characterData") this.noteText(record.target);
+      else this.noteChildren(record, replaced.has(record.target));
     }
 
+    const rewritten = [...this.rewritten.values()];
+    this.rewritten.clear();
+    this.forget(rewritten);
     this.schedule();
   }
 
+  private noteText(node: Node): void {
+    if (!(node instanceof Text) || !node.parentNode) return;
+
+    const owner = this.deps.reader.ownerOf(node);
+
+    if (!owner) {
+      if (hasLetters(node.data)) this.touch(node.parentNode, false);
+
+      return;
+    }
+
+    if (!this.deps.isRewritten(owner, node)) return;
+
+    this.rewritten.set(owner.value, owner);
+    this.touch(node.parentNode, true);
+  }
+
+  private noteChildren(record: MutationRecord, wholeContent: boolean): void {
+    for (const node of record.removedNodes) this.noteRemoved(node, record.target);
+
+    for (const node of record.addedNodes) {
+      if (!(node instanceof Element && holdsBlocks(node))) {
+        if (hasLetters(node.textContent ?? "")) this.touch(record.target, false);
+      } else if (wholeContent) this.touch(record.target, false, node);
+      else this.addedRoots.add(node);
+    }
+  }
+
+  private noteRemoved(node: Node, from: Node): void {
+    this.removals = true;
+
+    for (const text of inlineTexts(node)) {
+      const owner = this.deps.reader.ownerOf(text);
+
+      if (!owner) continue;
+
+      this.rewritten.set(owner.value, owner);
+      this.touch(from, true);
+    }
+  }
+
+  private touch(node: Node, alreadyRead: boolean, root?: Element): void {
+    const known = this.touched.get(node) ?? { alreadyRead: false, roots: [] };
+
+    known.alreadyRead ||= alreadyRead;
+
+    if (root) known.roots.push(root);
+
+    this.touched.set(node, known);
+  }
+
   private schedule(): void {
-    if (this.scheduled || (this.addedRoots.size === 0 && !this.removals)) return;
+    const idle = this.addedRoots.size === 0 && this.touched.size === 0 && !this.removals;
+
+    if (!idle) this.requestRead();
+  }
+
+  private requestRead(): void {
+    if (this.scheduled) return;
 
     this.scheduled = true;
     this.deps.ports.nextFrame(() => this.flush());
@@ -165,16 +292,118 @@ export class BlockWatcher {
 
     if (this.removals) this.dropDetached();
 
-    const roots = [...this.addedRoots].filter((root) => root.isConnected);
+    const roots = this.outermostRoots();
+
+    this.settleTouched(roots);
+
+    const added = [...roots].filter((root) => !isInside(this.waitingRoots, root));
+
+    this.jobs.push(this.stepsOf(this.takeCalm(), added));
+    this.readAll();
+    this.setAlarm();
+  }
+
+  private outermostRoots(): Set<Element> {
+    const added = new Set(this.addedRoots);
+
     this.addedRoots.clear();
 
-    const outermost = roots.filter(
-      (root) => !roots.some((other) => other !== root && other.contains(root)),
+    return new Set(
+      [...added].filter((root) => root.isConnected && !isInside(added, root.parentElement)),
     );
-    const reads = outermost.flatMap((root) =>
-      root instanceof Element ? this.deps.reader.read(root) : [],
+  }
+
+  private settleTouched(roots: ReadonlySet<Element>): void {
+    for (const [node, { alreadyRead, roots: replaced }] of this.touched) {
+      const container = node.isConnected ? this.deps.reader.containerOf(node) : null;
+
+      if (!container) continue;
+
+      if (!alreadyRead && [roots, this.waitingRoots].some((known) => isInside(known, container)))
+        continue;
+
+      this.wait(container, alreadyRead, replaced);
+    }
+
+    this.touched.clear();
+  }
+
+  private wait(container: Element, alreadyRead: boolean, roots: Element[] = []): void {
+    this.pace.changed(container, alreadyRead);
+    this.waiting.set(container, new Set([...(this.waiting.get(container) ?? []), ...roots]));
+
+    for (const root of roots) this.waitingRoots.add(root);
+  }
+
+  private takeCalm(): [Element, Set<Element>][] {
+    const calm = [...this.waiting].filter(
+      ([container]) => !container.isConnected || this.pace.waitFor(container) <= 0,
     );
 
+    for (const [container, roots] of calm) {
+      this.waiting.delete(container);
+
+      for (const root of roots) this.waitingRoots.delete(root);
+
+      this.pace.read(container);
+    }
+
+    return calm;
+  }
+
+  private setAlarm(): void {
+    const waits = [...this.waiting.keys()].map((container) => this.pace.waitFor(container));
+
+    if (waits.length === 0) return;
+
+    const wait = Math.max(
+      0,
+      waits.reduce((left, right) => Math.min(left, right)),
+    );
+    const at = this.deps.ports.now() + wait;
+
+    if (at >= this.alarmAt) return;
+
+    this.alarmAt = at;
+    this.deps.ports.after(wait, () => {
+      this.alarmAt = Number.POSITIVE_INFINITY;
+
+      if (!this.stopped) this.requestRead();
+    });
+  }
+
+  private *stepsOf(calm: [Element, Set<Element>][], added: Element[]): Generator<ReadStep> {
+    for (const [container, roots] of calm) {
+      if (container.isConnected) yield* this.deps.reader.walkOwnText(container);
+
+      yield* this.stepsUnder([...roots]);
+    }
+
+    yield* this.stepsUnder(added);
+  }
+
+  private *stepsUnder(roots: Element[]): Generator<ReadStep> {
+    for (const root of roots) if (root.isConnected) yield* this.deps.reader.walk(root);
+  }
+
+  private readAll(): void {
+    const reads: ReadBlock[] = [];
+
+    for (const job of this.jobs.splice(0)) {
+      for (const step of job) {
+        if (step.kind === "block") reads.push(step.read);
+
+        if (step.kind !== "changed") continue;
+
+        this.forget(step.ids);
+        this.wait(step.container, true);
+      }
+    }
+
+    this.announce(reads);
+  }
+
+  private announce(reads: ReadBlock[]): void {
     if (reads.length === 0) return;
 
     this.deps.onRead(reads);
@@ -184,15 +413,14 @@ export class BlockWatcher {
 
   private track(reads: ReadBlock[]): void {
     for (const read of reads) {
-      const head = read.scope[0];
       const target = watchTarget(read);
 
-      if (!head || !target) {
+      if (!target) {
         this.deps.listener.onProximity(read.block.id, Option.none());
         continue;
       }
 
-      this.tracked.set(read.block.id.value, { id: read.block.id, head, target });
+      this.tracked.set(read.block.id.value, { read, target });
       this.target(read.block.id, target);
     }
   }
@@ -216,21 +444,26 @@ export class BlockWatcher {
 
   private dropDetached(): void {
     this.removals = false;
+    this.forget(
+      [...this.tracked.values()]
+        .filter(({ read }) => !read.scope[0]?.isConnected)
+        .map(({ read }) => read.block.id),
+    );
+  }
 
-    const detached: BlockId[] = [];
+  private forget(ids: BlockId[]): void {
+    if (ids.length === 0) return;
 
-    for (const [key, tracked] of this.tracked) {
-      if (tracked.head.isConnected) continue;
+    for (const { value } of ids) {
+      const tracked = this.tracked.get(value);
 
-      this.tracked.delete(key);
-      this.untarget(tracked.target, key);
-      detached.push(tracked.id);
+      this.tracked.delete(value);
+
+      if (tracked) this.untarget(tracked.target, value);
     }
 
-    if (detached.length === 0) return;
-
-    this.deps.listener.onDetached(detached);
-    this.deps.onDetached(detached);
+    this.deps.listener.onDetached(ids);
+    this.deps.onDetached(ids);
   }
 
   private untarget(target: Element, key: string): void {
@@ -244,6 +477,7 @@ export class BlockWatcher {
     this.sightings.delete(target);
     this.sighted.delete(target);
     this.ranks.delete(target);
+    this.lost.delete(target);
     this.near.unobserve(target);
     this.viewport.unobserve(target);
   }
@@ -258,6 +492,8 @@ export class BlockWatcher {
 
       this.sightings.set(entry.target, sighting);
       this.sighted.add(entry.target);
+
+      if (hasNoBox(entry)) this.lost.add(entry.target);
     }
 
     if (this.sightingScheduled || this.sighted.size === 0) return;
@@ -270,6 +506,8 @@ export class BlockWatcher {
     this.sightingScheduled = false;
 
     if (this.stopped) return;
+
+    this.followShownText();
 
     const sighted = [...this.sighted];
     this.sighted.clear();
@@ -290,8 +528,24 @@ export class BlockWatcher {
       for (const key of ids) {
         const tracked = this.tracked.get(key);
 
-        if (tracked) this.deps.listener.onProximity(tracked.id, rank);
+        if (tracked) this.deps.listener.onProximity(tracked.read.block.id, rank);
       }
+    }
+  }
+
+  private followShownText(): void {
+    const lost = [...this.lost];
+    this.lost.clear();
+
+    for (const key of lost.flatMap((target) => [...(this.targets.get(target) ?? [])])) {
+      const tracked = this.tracked.get(key);
+      const target = tracked && watchTarget(tracked.read);
+
+      if (!target || target === tracked.target) continue;
+
+      this.untarget(tracked.target, key);
+      tracked.target = target;
+      this.target(tracked.read.block.id, target);
     }
   }
 }

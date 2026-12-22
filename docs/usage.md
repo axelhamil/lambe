@@ -21,7 +21,7 @@ While the translated captions are on, three keys move by whole sentence, on a wa
 ## Pages
 
 - Toolbar icon or `Alt+L`: translate the current page, then switch between the translation and the original.
-- Click the dot: translate the visible part of the page, then what you scroll to.
+- Click the dot: translate the visible part of the page, then what you scroll to. Text that the page changes later is translated again once it has settled; text that never stops changing, such as a clock, stays in the original.
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
 

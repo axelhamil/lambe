@@ -37,7 +37,13 @@ function boxAround(node: Node): Element | null {
 }
 
 export function watchTarget(read: ReadBlock): Element | null {
-  const node = firstShown(read.scope) ?? read.textNodes.find((text) => !isBlankText(text));
+  const shown = firstShown(read.scope);
 
-  return node ? boxAround(node) : null;
+  if (shown) return boxAround(shown);
+
+  const [first, ...others] = read.scope.filter((node) => (node.textContent ?? "").trim() !== "");
+  const text = read.textNodes.find((candidate) => !isBlankText(candidate));
+  const hidden = others.length > 0 ? first?.parentElement : text;
+
+  return hidden ? boxAround(hidden) : null;
 }

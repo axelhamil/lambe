@@ -29,6 +29,13 @@ export interface ReadBlock {
   commentAffixes: Map<Text, CommentAffix>;
 }
 
+export type ReadStep =
+  | { kind: "block"; read: ReadBlock }
+  | { kind: "changed"; ids: BlockId[]; container: Element }
+  | { kind: "nothing" };
+
+const NOTHING: ReadStep = { kind: "nothing" };
+
 const BLOCK_TAGS = [
   "address",
   "article",
@@ -102,6 +109,13 @@ const BLANK = /^\s*$/u;
 const WRAPPER_TAGS = new Set(["span", "font"]);
 
 const HELD_ATTRIBUTE = /^(?:style|hidden|role|lang|dir|aria-.+)$/;
+
+const LETTER = /\p{L}/u;
+
+export const hasLetters = (text: string): boolean => LETTER.test(text);
+
+export const holdsBlocks = (el: Element): boolean =>
+  BLOCK_TAG_SET.has(el.localName) || el.querySelector(BLOCK_SELECTOR) !== null;
 
 const collapseWhitespace = (text: string): string => text.replace(ASCII_WHITESPACE_RUN, " ");
 
@@ -205,10 +219,10 @@ const isPlainWrapper = (el: Element): boolean =>
   WRAPPER_TAGS.has(el.localName) &&
   !el.getAttributeNames().some((name) => HELD_ATTRIBUTE.test(name));
 
-function textsUnder(node: Node): Text[] {
-  return [...node.childNodes].flatMap((child) =>
-    child instanceof Text ? [child] : textsUnder(child),
-  );
+export function textsUnder(node: Node): Text[] {
+  if (node instanceof Text) return [node];
+
+  return [...node.childNodes].flatMap(textsUnder);
 }
 
 class RunBuilder {
@@ -317,7 +331,7 @@ class RunBuilder {
 }
 
 export class BlockReader {
-  private readonly claimed = new WeakSet<Text>();
+  private readonly owners = new WeakMap<Text, BlockId>();
 
   public constructor(
     private readonly doc: Document,
@@ -325,22 +339,54 @@ export class BlockReader {
   ) {}
 
   public read(root: ParentNode): ReadBlock[] {
-    const out: ReadBlock[] = [];
-
-    if (root instanceof Element && root.closest(SKIPPED_SELECTOR)) return out;
-
-    if (root instanceof Element && root.closest(EXCLUDED_SELECTOR)) {
-      this.readComments(root, out);
-
-      return out;
-    }
-
-    this.visit(root, out);
-
-    return out;
+    return [...this.walk(root)].flatMap((step) => (step.kind === "block" ? [step.read] : []));
   }
 
-  private visit(container: ParentNode, out: ReadBlock[]): void {
+  public *walk(root: ParentNode): Generator<ReadStep> {
+    if (root instanceof Element && root.closest(SKIPPED_SELECTOR)) return;
+
+    if (root instanceof Element && root.closest(EXCLUDED_SELECTOR)) {
+      yield* this.readComments(root);
+
+      return;
+    }
+
+    yield* this.visit(root, true);
+  }
+
+  public *walkOwnText(container: Element): Generator<ReadStep> {
+    if (container.closest(SKIPPED_SELECTOR)) return;
+
+    if (container.closest(EXCLUDED_SELECTOR)) {
+      yield* this.readComments(container);
+
+      return;
+    }
+
+    yield* this.visit(container, false);
+  }
+
+  public containerOf(node: Node): Element | null {
+    let element = node instanceof Element ? node : node.parentElement;
+
+    while (element && !this.isBlockLike(element)) element = element.parentElement;
+
+    return element;
+  }
+
+  public ownerOf(text: Text): BlockId | undefined {
+    return this.owners.get(text);
+  }
+
+  public claim(texts: Text[], id: BlockId): void {
+    for (const text of texts) this.owners.set(text, id);
+  }
+
+  public release(texts: Iterable<Text>): void {
+    for (const text of texts) this.owners.delete(text);
+  }
+
+  private *visit(container: ParentNode, deep: boolean): Generator<ReadStep> {
     let run: ChildNode[] = [];
 
     for (const child of [...container.childNodes]) {
@@ -356,12 +402,13 @@ export class BlockReader {
         continue;
       }
 
-      this.flush(run, out);
+      yield this.readRun(run);
       run = [];
-      this.visitBlock(child, out);
+
+      if (deep) yield* this.visitBlock(child);
     }
 
-    this.flush(run, out);
+    yield this.readRun(run);
   }
 
   private isBlockLike(el: Element): boolean {
@@ -372,33 +419,32 @@ export class BlockReader {
     return el.querySelector(BLOCK_SELECTOR) !== null;
   }
 
-  private visitBlock(el: Element, out: ReadBlock[]): void {
+  private *visitBlock(el: Element): Generator<ReadStep> {
     if (SKIPPED_CONTAINERS.has(el.localName)) return;
 
     if (el.matches(HARD_EXCLUDED_SELECTOR)) return;
 
     if (isExcluded(el)) {
-      this.readComments(el, out);
+      yield* this.readComments(el);
 
       return;
     }
 
-    this.visit(el, out);
+    yield* this.visit(el, true);
   }
 
-  private flush(run: ChildNode[], out: ReadBlock[]): void {
+  private readRun(run: ChildNode[]): ReadStep {
     const scope = trimBlankEdges(run);
     const [first] = scope;
 
-    if (first === undefined) return;
+    if (!first?.isConnected) return NOTHING;
 
     const builder = new RunBuilder();
     const nodes = builder.nodesOf(scope);
 
-    if (letterCount(nodes) === 0 || this.anyClaimed(builder.textNodes)) return;
+    if (letterCount(nodes) === 0) return NOTHING;
 
-    this.claim(builder.textNodes);
-    out.push({
+    return this.take(first.parentElement, builder.textNodes, () => ({
       block: { id: this.ids(), nodes, role: blockRole(first, builder.textNodes) },
       scope,
       atoms: builder.atoms,
@@ -407,18 +453,34 @@ export class BlockReader {
       inert: builder.inert,
       textNodes: builder.textNodes,
       commentAffixes: new Map(),
-    });
+    }));
   }
 
-  private anyClaimed(texts: Text[]): boolean {
-    return texts.some((text) => this.claimed.has(text));
+  private take(container: Element | null, texts: Text[], build: () => ReadBlock): ReadStep {
+    const owners = new Map(
+      texts.flatMap((text) => {
+        const owner = this.owners.get(text);
+
+        return owner ? [[owner.value, owner]] : [];
+      }),
+    );
+
+    if (owners.size === 0) {
+      const read = build();
+
+      this.claim(texts, read.block.id);
+
+      return { kind: "block", read };
+    }
+
+    const grew = texts.some((text) => !this.owners.has(text) && hasLetters(text.data));
+
+    if (!container || (owners.size === 1 && !grew)) return NOTHING;
+
+    return { kind: "changed", ids: [...owners.values()], container };
   }
 
-  private claim(texts: Text[]): void {
-    for (const text of texts) this.claimed.add(text);
-  }
-
-  private readComments(within: Element, out: ReadBlock[]): void {
+  private *readComments(within: Element): Generator<ReadStep> {
     const enclosing = within.closest(COMMENT_SELECTOR);
     const candidates = [
       ...(enclosing ? [enclosing] : []),
@@ -426,11 +488,11 @@ export class BlockReader {
     ];
 
     for (const comment of candidates) {
-      if (isOutermostCodeComment(comment)) this.readComment(comment, out);
+      if (isOutermostCodeComment(comment)) yield this.readComment(comment);
     }
   }
 
-  private readComment(comment: Element, out: ReadBlock[]): void {
+  private readComment(comment: Element): ReadStep {
     const walker = this.doc.createTreeWalker(comment, NodeFilter.SHOW_TEXT);
     const nodes: InlineNode[] = [];
     const textNodes: Text[] = [];
@@ -448,10 +510,9 @@ export class BlockReader {
       commentAffixes.set(node, split.affix);
     }
 
-    if (letterCount(nodes) === 0 || this.anyClaimed(textNodes)) return;
+    if (letterCount(nodes) === 0) return NOTHING;
 
-    this.claim(textNodes);
-    out.push({
+    return this.take(comment, textNodes, () => ({
       block: { id: this.ids(), nodes, role: "content" },
       scope: [comment],
       atoms: new Map(),
@@ -460,6 +521,6 @@ export class BlockReader {
       inert: new Set(),
       textNodes,
       commentAffixes,
-    });
+    }));
   }
 }

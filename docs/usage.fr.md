@@ -21,7 +21,7 @@ Quand les sous-titres traduits sont affichés, trois touches avancent ou reculen
 ## Pages
 
 - Icône de la barre d'outils ou `Alt+L` : traduit la page courante, puis bascule entre la traduction et l'original.
-- Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler.
+- Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler. Un texte que la page change ensuite est retraduit dès qu'il se stabilise ; un texte qui change sans arrêt, comme une horloge, reste dans la langue d'origine.
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
 
