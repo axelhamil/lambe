@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour team chat</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+.app { display: flex; height: 100vh; }
+.channels { width: 220px; padding: 12px; border-right: 1px solid #ccc; }
+.messages { flex: 1; overflow: auto; padding: 0 24px; }
+.meta { display: flex; gap: 8px; font-size: 12px; }
+article { border-bottom: 1px solid #eee; padding: 10px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="channels">
+<h2>Channels</h2>
+<ul>
+<li><a href="#">General</a></li>
+<li><a href="#">Releases</a></li>
+<li><a href="#">Design</a></li>
+<li><a href="#">Support</a></li>
+<li><a href="#">Random</a></li>
+<li><a href="#">Planning</a></li>
+<li><a href="#">Incidents</a></li>
+<li><a href="#">Hiring</a></li>
+</ul>
+</nav>
+<main class="messages">
+<h1>Releases</h1>
+<article>
+<div class="meta"><strong>Ada</strong><span>1 hours ago</span><span>v2.0</span></div>
+<p>The build is green and ready for review, this is update number 1.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>2 hours ago</span><span>v2.1</span></div>
+<p>I will take the login bug this morning, this is update number 2.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>3 hours ago</span><span>v2.2</span></div>
+<p>Can someone check the export on a small screen, this is update number 3.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>4 hours ago</span><span>v2.3</span></div>
+<p>The new icons look sharp in the dark theme, this is update number 4.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>5 hours ago</span><span>v2.4</span></div>
+<p>We should delay the release until the tests pass, this is update number 5.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>6 hours ago</span><span>v2.5</span></div>
+<p>Thanks, the fix works on my machine, this is update number 6.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>7 hours ago</span><span>v2.6</span></div>
+<p>The customer asked for a longer trial period, this is update number 7.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>8 hours ago</span><span>v2.7</span></div>
+<p>Let us write down the steps before we forget, this is update number 8.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>9 hours ago</span><span>v2.8</span></div>
+<p>I moved the meeting to the afternoon, this is update number 9.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>10 hours ago</span><span>v2.9</span></div>
+<p>The dashboard loads much faster now, this is update number 10.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>11 hours ago</span><span>v2.10</span></div>
+<p>The build is green and ready for review, this is update number 11.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>12 hours ago</span><span>v2.11</span></div>
+<p>I will take the login bug this morning, this is update number 12.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>1 hours ago</span><span>v2.12</span></div>
+<p>Can someone check the export on a small screen, this is update number 13.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>2 hours ago</span><span>v2.13</span></div>
+<p>The new icons look sharp in the dark theme, this is update number 14.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>3 hours ago</span><span>v2.14</span></div>
+<p>We should delay the release until the tests pass, this is update number 15.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>4 hours ago</span><span>v2.15</span></div>
+<p>Thanks, the fix works on my machine, this is update number 16.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>5 hours ago</span><span>v2.16</span></div>
+<p>The customer asked for a longer trial period, this is update number 17.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>6 hours ago</span><span>v2.17</span></div>
+<p>Let us write down the steps before we forget, this is update number 18.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>7 hours ago</span><span>v2.18</span></div>
+<p>I moved the meeting to the afternoon, this is update number 19.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>8 hours ago</span><span>v2.19</span></div>
+<p>The dashboard loads much faster now, this is update number 20.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>9 hours ago</span><span>v2.20</span></div>
+<p>The build is green and ready for review, this is update number 21.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>10 hours ago</span><span>v2.21</span></div>
+<p>I will take the login bug this morning, this is update number 22.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>11 hours ago</span><span>v2.22</span></div>
+<p>Can someone check the export on a small screen, this is update number 23.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>12 hours ago</span><span>v2.23</span></div>
+<p>The new icons look sharp in the dark theme, this is update number 24.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>1 hours ago</span><span>v2.24</span></div>
+<p>We should delay the release until the tests pass, this is update number 25.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>2 hours ago</span><span>v2.25</span></div>
+<p>Thanks, the fix works on my machine, this is update number 26.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>3 hours ago</span><span>v2.26</span></div>
+<p>The customer asked for a longer trial period, this is update number 27.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>4 hours ago</span><span>v2.27</span></div>
+<p>Let us write down the steps before we forget, this is update number 28.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>5 hours ago</span><span>v2.28</span></div>
+<p>I moved the meeting to the afternoon, this is update number 29.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>6 hours ago</span><span>v2.29</span></div>
+<p>The dashboard loads much faster now, this is update number 30.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>7 hours ago</span><span>v2.30</span></div>
+<p>The build is green and ready for review, this is update number 31.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>8 hours ago</span><span>v2.31</span></div>
+<p>I will take the login bug this morning, this is update number 32.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>9 hours ago</span><span>v2.32</span></div>
+<p>Can someone check the export on a small screen, this is update number 33.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>10 hours ago</span><span>v2.33</span></div>
+<p>The new icons look sharp in the dark theme, this is update number 34.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Elif</strong><span>11 hours ago</span><span>v2.34</span></div>
+<p>We should delay the release until the tests pass, this is update number 35.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Femi</strong><span>12 hours ago</span><span>v2.35</span></div>
+<p>Thanks, the fix works on my machine, this is update number 36.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>2 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Ada</strong><span>1 hours ago</span><span>v2.36</span></div>
+<p>The customer asked for a longer trial period, this is update number 37.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>3 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Bruno</strong><span>2 hours ago</span><span>v2.37</span></div>
+<p>Let us write down the steps before we forget, this is update number 38.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>4 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Chloe</strong><span>3 hours ago</span><span>v2.38</span></div>
+<p>I moved the meeting to the afternoon, this is update number 39.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>5 replies</span></div>
+</article>
+<article>
+<div class="meta"><strong>Dario</strong><span>4 hours ago</span><span>v2.39</span></div>
+<p>The dashboard loads much faster now, this is update number 40.</p>
+<div class="meta"><button type="button">Reply</button><button type="button">Share</button><span>6 replies</span></div>
+</article>
+</main>
+</div>
+</body>
+</html>

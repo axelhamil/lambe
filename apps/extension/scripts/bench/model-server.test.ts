@@ -1,0 +1,31 @@
+import { describe, expect, test } from "bun:test";
+import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
+import { fakeReply, ModelRecorder, promptSegments, segmentTotals } from "./model-server";
+
+const prompt = (markups: string[]): string =>
+  `Translate the following English text into French:\n\n\n${encodeBatch(
+    markups.map((markup, index) => ({ n: index + 1, markup })),
+  )}`;
+
+describe("bench fake model", () => {
+  test("marks every text run and leaves tags and numbering intact", () => {
+    const segments = promptSegments(prompt(["Read the <g1>manual </g1><x2/> first", "42"]));
+
+    expect(fakeReply(segments)).toBe("[1] Read the¤ <g1>manual¤ </g1><x2/> first¤\n[2] 42");
+  });
+
+  test("counts the segments under 12 characters without their tags", () => {
+    const totals = segmentTotals(["<g1>Reply</g1>", "A &amp; B", "A much longer sentence"]);
+
+    expect(totals).toEqual({ segments: 3, short: 2 });
+  });
+
+  test("fails the chosen request and only that one", () => {
+    const recorder = new ModelRecorder(2);
+
+    const failed = [1, 2, 3].map(() => recorder.receive(["Hello"]).mustFail);
+
+    expect(failed).toEqual([false, true, false]);
+    expect(recorder.totals()).toEqual({ requests: 3, segments: 3, short: 3 });
+  });
+});
