@@ -39,6 +39,20 @@ youtube:
   button: "Translated captions (Lambë)"
   buttonOn: "Hide the translated captions (Lambë)"
   translating: "Translating the captions…"
+  style: "Caption style"
+  size:
+    label: "Text size"
+    small: "Small"
+    normal: "Normal"
+    large: "Large"
+    largest: "Largest"
+  background:
+    label: "Background"
+    none: "None"
+    light: "Light"
+    medium: "Medium"
+    strong: "Strong"
+    full: "Full"
 
 menu:
   label: "Lambë menu"
@@ -235,6 +249,10 @@ options:
     enableTip: "Default: on. Turning it off removes the button from the player."
     on: "Translated captions on."
     off: "Translated captions off."
+    styleHint: "Also in the player: right click the Lambë button, or use the arrow beside it."
+    sizeTip: "Default: normal. On a small player, the size stops where a full line still fits."
+    backgroundTip: "Default: strong. With a light background or none, an outline keeps the text readable."
+    styleSaved: "Caption style saved."
 
 onboarding:
   title: "Before Lambë translates anything"

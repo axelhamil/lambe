@@ -29,6 +29,7 @@ const line = (startMs: number, endMs: number, text: string): CaptionLine => ({
   original: text,
   text,
   translated: false,
+  pending: true,
 });
 
 describe("currentIndex", () => {

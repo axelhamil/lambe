@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
+import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { mountCaptionOverlay } from "./caption-overlay";
+import { CAPTION_PANEL_TAG } from "./controls-lift";
 
 const FIXTURE = readFileSync(
   new URL("../../../../packages/translation/fixtures/youtube/watch-player.html", import.meta.url),
@@ -17,8 +19,24 @@ const LINES: CaptionLine[] = [
     original: "Rivers carve valleys.",
     text: "Les rivières\ncreusent les vallées.",
     translated: true,
+    pending: false,
   },
-  { startMs: 2000, endMs: 4000, original: "Slowly.", text: "Slowly.", translated: false },
+  {
+    startMs: 2000,
+    endMs: 4000,
+    original: "Slowly.",
+    text: "Slowly.",
+    translated: false,
+    pending: true,
+  },
+  {
+    startMs: 4000,
+    endMs: 6000,
+    original: "[Music]",
+    text: "[Music]",
+    translated: false,
+    pending: false,
+  },
 ];
 
 const flushMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -135,7 +153,7 @@ describe("caption overlay", () => {
 
     expect(controlsLift()).toBe("120px");
     expect(host().shadowRoot?.querySelector("style")?.textContent).toMatch(
-      /:host\(\[data-controls="shown"\]\) \.captions \{\s*bottom: max\([^;]*var\(--lambe-controls-lift, 0px\)/,
+      /:host\(\[data-controls="shown"\]\) \.captions \{\s*bottom: min\([^;]*var\(--lambe-controls-lift, 0px\)/,
     );
 
     overlay.destroy();
@@ -195,20 +213,70 @@ describe("caption overlay", () => {
     overlay.destroy();
   });
 
-  test("pending_caption_state_text_comes_from_the_catalog", () => {
+  test("translating_shows_only_while_the_current_line_is_being_translated", () => {
     const overlay = mountCaptionOverlay(document, fakeUiText);
-    const status = (): string => host().shadowRoot?.querySelector(".status")?.textContent ?? "";
+    const statusAt = (seconds: number): string => {
+      video().currentTime = seconds;
+      video().dispatchEvent(new Event("seeked"));
 
+      return host().shadowRoot?.querySelector(".status")?.textContent ?? "";
+    };
+
+    overlay.follow({ kind: "translating" });
+    overlay.update(LINES);
+
+    expect([1, 3, 5].map(statusAt)).toEqual(["", "<youtube.translating>", ""]);
+
+    overlay.follow({
+      kind: "error",
+      error: providerError("PROVIDER_UNREACHABLE", "Ollama is not running."),
+    });
+
+    expect(statusAt(3)).toBe("");
+    expect(shownText()).toEqual(["Slowly."]);
+
+    overlay.destroy();
+  });
+
+  test("a_caption_wider_than_the_player_shrinks_until_it_fits", () => {
+    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const box = host().shadowRoot?.querySelector(".captions");
+    const fit = (): string => {
+      const found = host();
+
+      return found instanceof HTMLElement
+        ? found.style.getPropertyValue("--lambe-caption-fit")
+        : "";
+    };
+
+    Object.defineProperty(host(), "clientWidth", { value: 400 });
+    Object.defineProperty(box, "offsetWidth", { value: 300, configurable: true });
     video().currentTime = 1;
     overlay.update(LINES);
 
-    expect(status()).toBe("");
+    expect(fit()).toBe("");
 
-    video().currentTime = 3;
-    video().dispatchEvent(new Event("seeked"));
+    Object.defineProperty(box, "offsetWidth", { value: 800, configurable: true });
+    overlay.restyle({ size: "largest", background: "none" });
 
-    expect(shownText()).toEqual(["Slowly."]);
-    expect(status()).toBe("<youtube.translating>");
+    expect(Number(fit()) * 800).toBeLessThan(400);
+    expect(Number(fit()) * 800).toBeGreaterThan(380);
+
+    overlay.destroy();
+  });
+
+  test("captions_clear_the_open_style_panel_even_when_the_controls_hide", async () => {
+    const player = element(YOUTUBE_SELECTORS.player);
+    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const panel = document.createElement(CAPTION_PANEL_TAG);
+
+    placeAt(player, 0, 544);
+    placeAt(panel, 380, 100);
+    player.append(panel);
+    await flushMutations();
+
+    expect(host().getAttribute("data-controls")).toBe("shown");
+    expect(controlsLift()).toBe("164px");
 
     overlay.destroy();
   });

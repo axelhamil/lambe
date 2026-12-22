@@ -82,6 +82,22 @@ describe("spreadTranslation", () => {
 });
 
 describe("captionLines", () => {
+  test("only_a_sentence_still_waiting_for_its_translation_is_pending", () => {
+    const originals = ["Hello.", "[Music]"].map((text) =>
+      spreadOriginal(lasting(5000, text), language("en")),
+    );
+
+    expect(
+      captionLines(originals, new Map([[1, Option.none()]])).map((line) => [
+        line.text,
+        line.pending,
+      ]),
+    ).toEqual([
+      ["Hello.", true],
+      ["[Music]", false],
+    ]);
+  });
+
   test("a_pending_sentence_shows_its_source_text_within_the_same_limits", () => {
     const source = "One is the extraordinary evidence of human creativity in all of the talks";
     const originals = [

@@ -39,6 +39,20 @@ youtube:
   button: "Sous-titres traduits (Lambë)"
   buttonOn: "Masquer les sous-titres traduits (Lambë)"
   translating: "Traduction des sous-titres en cours…"
+  style: "Style des sous-titres"
+  size:
+    label: "Taille du texte"
+    small: "Petite"
+    normal: "Normale"
+    large: "Grande"
+    largest: "Très grande"
+  background:
+    label: "Fond"
+    none: "Aucun"
+    light: "Léger"
+    medium: "Moyen"
+    strong: "Fort"
+    full: "Plein"
 
 menu:
   label: "Menu de Lambë"
@@ -235,6 +249,10 @@ options:
     enableTip: "Par défaut : activé. Le désactiver retire le bouton du lecteur."
     on: "Sous-titres traduits activés."
     off: "Sous-titres traduits désactivés."
+    styleHint: "Aussi dans le lecteur : clic droit sur le bouton Lambë, ou la flèche à côté."
+    sizeTip: "Par défaut : normale. Dans un petit lecteur, la taille s'arrête là où une ligne pleine tient encore."
+    backgroundTip: "Par défaut : fort. Avec un fond léger ou aucun, un contour garde le texte lisible."
+    styleSaved: "Style des sous-titres enregistré."
 
 onboarding:
   title: "Avant que Lambë ne traduise quoi que ce soit"

@@ -24,6 +24,12 @@ function lambeButton(): Element {
   return element(".lambe-ytp-button");
 }
 
+function styleButton(): Element {
+  return element(".lambe-ytp-style");
+}
+
+const idle = { onToggle: () => {}, onStyle: () => {} };
+
 beforeEach(() => {
   document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
 });
@@ -34,18 +40,19 @@ afterEach(() => {
 
 describe("player button", () => {
   test("button_sits_right_before_cc", () => {
-    const onClick = mock(() => {});
-    const button = mountPlayerButton(document, onClick, fakeUiText);
+    const onToggle = mock(() => {});
+    const button = mountPlayerButton(document, { ...idle, onToggle }, fakeUiText);
     const lambe = lambeButton();
 
-    expect(element(YOUTUBE_SELECTORS.subtitlesButton).previousElementSibling).toBe(lambe);
+    expect(element(YOUTUBE_SELECTORS.subtitlesButton).previousElementSibling).toBe(styleButton());
+    expect(styleButton().previousElementSibling).toBe(lambe);
     expect(lambe.classList.contains("ytp-button")).toBe(true);
     expect(lambe.getAttribute("aria-label")).toBe("<youtube.button>");
     expect(lambe.getAttribute("aria-pressed")).toBe("false");
 
     lambe.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
-    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledTimes(1);
 
     button.destroy();
 
@@ -53,25 +60,45 @@ describe("player button", () => {
   });
 
   test("button_comes_back_after_controls_rebuild", async () => {
-    const button = mountPlayerButton(document, () => {}, fakeUiText);
+    const button = mountPlayerButton(document, idle, fakeUiText);
     const controls = element(YOUTUBE_SELECTORS.rightControls);
     const rebuilt = controls.cloneNode(true);
 
     if (!(rebuilt instanceof Element)) throw new Error("clone is not an element");
 
-    for (const stale of rebuilt.querySelectorAll(".lambe-ytp-button")) stale.remove();
+    for (const stale of rebuilt.querySelectorAll(".lambe-ytp-button, .lambe-ytp-style"))
+      stale.remove();
 
     controls.replaceWith(rebuilt);
     await flushMutations();
 
     expect(document.querySelectorAll(".lambe-ytp-button")).toHaveLength(1);
-    expect(element(YOUTUBE_SELECTORS.subtitlesButton).previousElementSibling).toBe(lambeButton());
+    expect(styleButton().previousElementSibling).toBe(lambeButton());
+
+    button.destroy();
+  });
+
+  test("right_click_and_the_arrow_open_the_style_without_toggling", () => {
+    const onToggle = mock(() => {});
+    const onStyle = mock((_opener: HTMLElement) => {});
+    const button = mountPlayerButton(document, { onToggle, onStyle }, fakeUiText);
+    const rightClick = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+
+    lambeButton().dispatchEvent(rightClick);
+    styleButton().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(rightClick.defaultPrevented).toBe(true);
+    expect(onStyle.mock.calls.map(([opener]): Element => opener)).toEqual([
+      lambeButton(),
+      styleButton(),
+    ]);
+    expect(onToggle).not.toHaveBeenCalled();
 
     button.destroy();
   });
 
   test("button_reflects_each_view_state", () => {
-    const button = mountPlayerButton(document, () => {}, fakeUiText);
+    const button = mountPlayerButton(document, idle, fakeUiText);
     const lambe = lambeButton();
 
     button.render({ kind: "translating" });
@@ -103,7 +130,7 @@ describe("player button", () => {
   });
 
   test("hover_shows_a_player_tooltip_that_follows_the_state", () => {
-    const button = mountPlayerButton(document, () => {}, fakeUiText);
+    const button = mountPlayerButton(document, idle, fakeUiText);
     const lambe = lambeButton();
 
     lambe.dispatchEvent(new MouseEvent("mouseenter"));
@@ -140,7 +167,7 @@ describe("player button", () => {
   });
 
   test("an_error_tooltip_wraps_so_the_whole_fix_stays_readable", () => {
-    const button = mountPlayerButton(document, () => {}, fakeUiText);
+    const button = mountPlayerButton(document, idle, fakeUiText);
     const lambe = lambeButton();
 
     lambe.dispatchEvent(new MouseEvent("mouseenter"));
