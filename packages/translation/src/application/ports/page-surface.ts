@@ -11,6 +11,7 @@ export type SurfaceView = "original" | "translated";
 export interface SurfaceListener {
   onBlocks(blocks: Block[]): void;
   onProximity(id: BlockId, rank: Option<ProximityRank>): void;
+  onDetached(ids: BlockId[]): void;
 }
 
 export interface PageSurface {

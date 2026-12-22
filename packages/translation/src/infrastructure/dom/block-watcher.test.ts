@@ -106,6 +106,7 @@ const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve,
 const listener = () => ({
   onBlocks: mock((_blocks: Block[]) => {}),
   onProximity: mock((_id: BlockId, _rank: Option<ProximityRank>) => {}),
+  onDetached: mock((_ids: BlockId[]) => {}),
 });
 
 const rankLabel = (rank: Option<ProximityRank>): string =>
@@ -138,9 +139,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
     const reported = events.onBlocks.mock.calls.flatMap(([blocks]) => blocks);
     callFunction(scope, "__trim");
     await settle();
-    const dropped = events.onProximity.mock.calls
-      .filter(([, rank]) => rank.isNone())
-      .map(([id]) => id.value);
+    const dropped = events.onDetached.mock.calls.flatMap(([ids]) => ids.map((id) => id.value));
     stop();
 
     expect(initial.length).toBe(0);
