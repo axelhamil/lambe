@@ -16,6 +16,7 @@ export interface CaptionSurfaceListener {
 export interface CaptionSurface {
   videoId(): Option<VideoId>;
   playheadMs(): Option<number>;
+  seekTo(ms: number): void;
   readBrief(): Omit<CaptionBrief, "generated" | "preceding">;
   watch(listener: CaptionSurfaceListener): () => void;
   loadCaptions(): boolean;

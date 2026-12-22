@@ -1,10 +1,11 @@
-import type { Option } from "@lambe/kernel/option";
+import { Option } from "@lambe/kernel/option";
 import type { CaptionBrief } from "../../domain/caption/caption-brief";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { CaptionSurface, CaptionSurfaceListener } from "../ports/caption-surface";
 
 export class InMemoryCaptionSurface implements CaptionSurface {
   public readonly listeners = new Set<CaptionSurfaceListener>();
+  public readonly seeks: number[] = [];
   public loads = 0;
   public restores = 0;
   public reloads = 0;
@@ -24,6 +25,11 @@ export class InMemoryCaptionSurface implements CaptionSurface {
 
   public playheadMs(): Option<number> {
     return this.playhead;
+  }
+
+  public seekTo(ms: number): void {
+    this.seeks.push(ms);
+    this.playhead = Option.some(ms);
   }
 
   public readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {

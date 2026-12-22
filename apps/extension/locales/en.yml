@@ -65,6 +65,11 @@ youtube:
     up: "Move up"
     down: "Move down"
     right: "Move right"
+  sentence:
+    label: "Sentence"
+    previous: "Previous"
+    replay: "Replay"
+    next: "Next"
 
 menu:
   label: "Lambë menu"
@@ -265,6 +270,8 @@ options:
     sizeTip: "Default: normal. On a small player, the size stops where a full line still fits."
     backgroundTip: "Default: strong. With a light background or none, an outline keeps the text readable."
     styleSaved: "Caption style saved."
+    sentenceTitle: "Move by sentence"
+    sentenceHint: "In the player, while the translated captions are on. The video keeps playing, or stays paused."
 
 onboarding:
   title: "Before Lambë translates anything"

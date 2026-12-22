@@ -158,6 +158,8 @@ Un clic droit sur le bouton, ou la flèche à côté, règle la taille du texte 
 
 Faites glisser les sous-titres où vous voulez dans le lecteur : leur place est retenue en proportion du lecteur, donc valable en vue normale, en mode cinéma et en plein écran, et ils s'écartent toujours des commandes. Un double clic les remet à leur place d'origine. Le même panneau les déplace avec les flèches du clavier et propose **Rétablir** dès qu'ils ont bougé.
 
+Quand les sous-titres traduits sont affichés, trois touches avancent ou reculent d'une phrase entière, dans la page comme en plein écran : `P` pour la précédente, `R` pour rejouer la dernière phrase dite, `N` pour la suivante. La vidéo continue, ou reste en pause. `Maj+P` et `Maj+N`, propres à YouTube, changent toujours de vidéo.
+
 ## Confidentialité et autorisations
 
 Lambë demande le strict nécessaire et réclame le reste au moment où vous activez une fonction. Ce qu'elle stocke, où vont les données et comment les supprimer : voir les [règles de confidentialité](docs/privacy-policy.md#français).

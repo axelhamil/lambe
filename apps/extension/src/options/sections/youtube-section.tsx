@@ -7,6 +7,7 @@ import { useGrantedOrigins } from "../use-granted-origins";
 import { useSettings } from "../use-settings";
 import { CaptionStyleCard } from "./caption-style-card";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
+import { SentenceKeysCard } from "./sentence-keys-card";
 import { youtubeModel, youtubeState } from "./youtube-model";
 
 export function YoutubeSection() {
@@ -37,6 +38,7 @@ export function YoutubeSection() {
         </CardContent>
       </Card>
       {state.on && <CaptionStyleCard />}
+      {state.on && <SentenceKeysCard />}
     </>
   );
 }

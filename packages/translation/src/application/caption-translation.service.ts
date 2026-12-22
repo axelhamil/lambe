@@ -18,6 +18,7 @@ import {
 } from "../domain/caption/caption-timeline";
 import { type CaptionTrack, trackSignature } from "../domain/caption/caption-track";
 import { segmentSentences } from "../domain/caption/segmentation";
+import { jumpTarget, type SentenceJump } from "../domain/caption/sentence-jump";
 import type { VideoId } from "../domain/caption/value-objects/video-id.vo";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/markup/markup";
@@ -182,6 +183,16 @@ export class CaptionTranslationService extends ViewStateSource {
     }
 
     this.begin(this.deps.surface.videoId(), this.deps.surface.reloadCaptions());
+  }
+
+  public jump(jump: SentenceJump): void {
+    const { surface } = this.deps;
+    const sentences = this.session?.sentences ?? [];
+    const target = surface
+      .playheadMs()
+      .flatMap((playheadMs) => jumpTarget(sentences, playheadMs, jump));
+
+    if (target.isSome()) surface.seekTo(target.unwrap());
   }
 
   public retarget(target: LanguageCode): void {

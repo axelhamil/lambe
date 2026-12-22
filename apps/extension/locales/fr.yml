@@ -65,6 +65,11 @@ youtube:
     up: "Vers le haut"
     down: "Vers le bas"
     right: "Vers la droite"
+  sentence:
+    label: "Phrase"
+    previous: "Précédente"
+    replay: "Rejouer"
+    next: "Suivante"
 
 menu:
   label: "Menu de Lambë"
@@ -265,6 +270,8 @@ options:
     sizeTip: "Par défaut : normale. Dans un petit lecteur, la taille s'arrête là où une ligne pleine tient encore."
     backgroundTip: "Par défaut : fort. Avec un fond léger ou aucun, un contour garde le texte lisible."
     styleSaved: "Style des sous-titres enregistré."
+    sentenceTitle: "Se déplacer par phrase"
+    sentenceHint: "Dans le lecteur, quand les sous-titres traduits sont affichés. La vidéo continue, ou reste en pause."
 
 onboarding:
   title: "Avant que Lambë ne traduise quoi que ce soit"
