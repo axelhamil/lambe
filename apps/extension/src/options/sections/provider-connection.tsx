@@ -119,7 +119,7 @@ function noticeOf(view: ConnectionView | undefined, installed: boolean): Connect
     return {
       status: "error",
       title: t("options.provider.failedTitle"),
-      detail: renderError(view.error),
+      detail: view.fix.length > 0 ? t("options.provider.forbidden") : renderError(view.error),
     };
   }
 

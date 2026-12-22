@@ -146,6 +146,7 @@ options:
     modelCount: "Models available: $1."
     noModels: "The server answers but offers no model. Install one, then test again."
     failedTitle: "Connection failed"
+    forbidden: "Ollama refuses requests from Lambë. Allow them with the steps below, then test again."
     deniedTitle: "Access refused"
     denied: "Chrome did not give access to this address. Test again and allow access when Chrome asks."
     startHint: "To start Ollama, open the app or run this command:"
@@ -270,7 +271,7 @@ options:
     denied: "Chrome did not grant the permission, so nothing changed."
     added: "$1 added."
     removed: "$1 removed."
-    keptNeeded: "Lambë keeps its access to these sites because another setting still uses it: the dot on every site, a site in your list, YouTube or your model provider."
+    keptNeeded: "Lambë keeps the access that your other settings still need, such as the sites in your list, YouTube or your model provider."
     keptHttp: "Lambë keeps its access to http sites, because Chrome would remove its access to Ollama on this computer along with it."
   youtube:
     captionsTitle: "Captions"

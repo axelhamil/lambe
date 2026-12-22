@@ -41,7 +41,7 @@ export function ChannelList({ channels, onRemove }: ChannelListProps) {
         <ul className="grid gap-x-block @md/field-group:grid-cols-2">
           {found.map((channel) => (
             <li key={channel.id} className="flex items-center justify-between gap-inline">
-              <bdi>{channelLabel(channel)}</bdi>
+              <bdi className="min-w-0 wrap-anywhere">{channelLabel(channel)}</bdi>
               <RemoveButton
                 label={t("options.youtube.channelRemove", channelLabel(channel))}
                 tip={t("options.youtube.channelRemoveTip")}
