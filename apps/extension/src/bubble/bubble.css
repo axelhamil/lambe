@@ -89,7 +89,7 @@
   pointer-events: none;
 }
 
-.bubble.on {
+.bubble:is(.on, .partial) {
   --lambe-tab-edge: var(--lambe-lit);
 
   color: var(--lambe-plate);
@@ -97,8 +97,13 @@
   opacity: 1;
 }
 
-.bubble.on svg {
+.bubble:is(.on, .partial) svg {
   filter: drop-shadow(0 0 var(--lambe-glow) var(--lambe-lit));
+}
+
+.bubble.partial {
+  outline: var(--lambe-tab-edge-width) dashed var(--lambe-lit);
+  outline-offset: var(--lambe-tab-focus-offset);
 }
 
 .bubble.error {

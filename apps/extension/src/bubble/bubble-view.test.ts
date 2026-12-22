@@ -63,12 +63,10 @@ describe("bubble view", () => {
 
     expect(button.classList.contains("on")).toBe(false);
     expect(button.classList.contains("error")).toBe(true);
-    expect(button.hasAttribute("title")).toBe(true);
 
     bubble.render({ kind: "original" });
 
     expect(button.classList.contains("error")).toBe(false);
-    expect(button.hasAttribute("title")).toBe(false);
   });
 
   test("dragging_moves_the_tab_along_the_right_edge_and_keeps_it_on_screen", async () => {
@@ -235,20 +233,5 @@ describe("bubble view", () => {
     bubble.render({ kind: "original" });
 
     expect(button.getAttribute("aria-label")).toBe("<bubble.translate>");
-  });
-
-  test("error_state_renders_the_code_through_render_error", () => {
-    const { bubble, button } = setup();
-
-    bubble.render({
-      kind: "error",
-      error: providerError("PROVIDER_UNREACHABLE", "Ollama is not running.", {
-        baseUrl: "http://localhost:11434",
-      }),
-    });
-
-    expect(button.getAttribute("aria-label")).toBe("<bubble.retry>");
-    expect(button.title).toBe("<bubble.errorTitle>\nNo model server at http://localhost:11434.");
-    expect(button.title).not.toContain("Ollama is not running.");
   });
 });

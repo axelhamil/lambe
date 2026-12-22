@@ -13,7 +13,9 @@ interface MenuActionDeps {
   sendToWorker(message: OpenOptionsMessage): void;
 }
 
-export function menuActions(deps: MenuActionDeps): MenuActions {
+export type SiteActions = Omit<MenuActions, "retry" | "openSettings">;
+
+export function menuActions(deps: MenuActionDeps): SiteActions {
   const save = (change: (current: Settings) => Settings, failure: string): void => {
     void deps.settings
       .update(change)
@@ -51,9 +53,6 @@ export function menuActions(deps: MenuActionDeps): MenuActions {
     },
     chooseLanguage() {
       deps.sendToWorker({ type: "lambe/open-options", section: "translation" });
-    },
-    openSettings() {
-      deps.sendToWorker({ type: "lambe/open-options" });
     },
   };
 }

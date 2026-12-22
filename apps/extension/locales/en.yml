@@ -34,11 +34,16 @@ failure:
 
 bubble:
   translate: "Translate this page with Lambë"
-  original: "Show the original page"
-  translating: "Translating the page…"
-  retry: "Translate this page again"
+  original: "Page translated. Show the original"
+  partial: "Page translated in part, passages left in the original: $1. Show the original"
+  translating: "Translating the page. Show the original"
+  failed: "Translation failed. Show what to do"
+  unavailable: "Translation unavailable. Show what to do"
   dragHint: "Drag up or down to move. Double click to translate again."
-  errorTitle: "Lambë could not translate this page."
+
+note:
+  close: "Close"
+  untranslated: "Passages left in the original: $1. The model did not manage to translate them."
 
 youtube:
   button: "Translated captions (Lambë)"
@@ -79,6 +84,7 @@ menu:
   label: "Lambë menu"
   translateTo: "Translate this page to"
   moreLanguages: "More languages…"
+  retryUntranslated: "Try the missing passages again ($1)"
   autoTranslateSite: "Always translate this site"
   hideOnSite: "Hide the side tab on this site"
   settings: "Lambë settings"

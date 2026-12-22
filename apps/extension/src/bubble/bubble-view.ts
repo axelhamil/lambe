@@ -1,7 +1,7 @@
-import type { ViewState } from "@lambe/translation/application/page-translation.service";
+import type { ViewState } from "@lambe/translation/application/view-state";
 import { GLYPH_PATH } from "../brand/glyph-path";
 import type { UiText } from "../i18n/ui-text";
-import { type BubbleClass, bubbleStateOf } from "./bubble-state";
+import { type BubbleStatus, bubbleStateOf } from "./bubble-state";
 import { type ClickHandlers, createClickClassifier, type Scheduler } from "./click-classifier";
 import { clampTop } from "./placement";
 
@@ -11,6 +11,8 @@ export interface BubbleHandlers extends ClickHandlers {
 
 export interface Bubble {
   render(state: ViewState): void;
+  anchor(): DOMRect;
+  focus(): void;
   destroy(): void;
 }
 
@@ -26,7 +28,7 @@ export const BUBBLE_SELECTOR = "button.bubble";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DRAG_THRESHOLD = 4;
 const INITIAL_TOP = 150;
-const STATE_CLASSES: BubbleClass[] = ["on", "busy", "error", "unavailable"];
+const STATUSES: BubbleStatus[] = ["on", "busy", "partial", "error", "unavailable"];
 
 function createButton(text: UiText): HTMLButtonElement {
   const button = document.createElement("button");
@@ -200,15 +202,14 @@ export function mountBubble(root: ShadowRoot, handlers: BubbleHandlers, text: Ui
     render(state) {
       const view = bubbleStateOf(state, text);
 
-      for (const name of STATE_CLASSES) button.classList.toggle(name, view.classes.includes(name));
+      for (const status of STATUSES) button.classList.toggle(status, view.status === status);
 
       button.setAttribute("aria-pressed", String(state.kind === "translated"));
       button.setAttribute("aria-busy", String(state.kind === "translating"));
       button.setAttribute("aria-label", view.label);
-
-      if (view.tooltip.isSome()) button.title = view.tooltip.unwrap();
-      else button.removeAttribute("title");
     },
+    anchor: () => button.getBoundingClientRect(),
+    focus: () => button.focus(),
     destroy() {
       listeners.abort();
 

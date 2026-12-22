@@ -11,15 +11,10 @@ import { ChromeLanguageDetector } from "../adapters/chrome/chrome-language-detec
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import paletteCss from "../brand/palette.css?raw";
 import bubbleCss from "../bubble/bubble.css?raw";
-import {
-  type BubbleMenu,
-  type MenuActions,
-  type MenuState,
-  mountBubbleMenu,
-} from "../bubble/bubble-menu";
+import type { MenuActions } from "../bubble/bubble-menu";
 import bubbleMenuCss from "../bubble/bubble-menu.css?raw";
-import { type Bubble, mountBubble } from "../bubble/bubble-view";
-import type { ClickHandlers } from "../bubble/click-classifier";
+import bubbleNoteCss from "../bubble/bubble-note.css?raw";
+import { mountPageControl, type PageControl, type PageControlDeps } from "../bubble/page-control";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import { catalogUiText } from "../i18n/ui-text";
 import { connectWorker } from "../messaging/connect-worker";
@@ -68,15 +63,9 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
   return { page: service, translator };
 }
 
-interface MountedBubble {
-  bubble: Bubble;
-  menu: BubbleMenu;
+interface MountedControl {
+  control: PageControl;
   unsubscribe(): void;
-}
-
-interface MenuSource {
-  actions: MenuActions;
-  state(): MenuState;
 }
 
 type AppAction = (app: ContentApp) => Promise<void>;
@@ -88,32 +77,26 @@ interface BubbleSlot {
 async function bubbleSlot(
   ctx: ContentScriptContext,
   page: PageTranslationService,
-  handlers: ClickHandlers,
-  source: MenuSource,
+  deps: PageControlDeps,
+  asked: () => boolean,
 ): Promise<BubbleSlot> {
-  const ui = await createShadowRootUi<MountedBubble>(ctx, {
+  const ui = await createShadowRootUi<MountedControl>(ctx, {
     name: "lambe-bubble",
-    css: `${paletteCss}\n${bubbleCss}\n${bubbleMenuCss}`,
+    css: `${paletteCss}\n${bubbleCss}\n${bubbleMenuCss}\n${bubbleNoteCss}`,
     mode: "open",
     position: "inline",
     anchor: () => document.documentElement,
     onMount: (_container, shadow) => {
-      const menu = mountBubbleMenu(shadow, source.actions, catalogUiText.translate);
-      const bubble = mountBubble(
-        shadow,
-        { ...handlers, onMenu: (anchor) => menu.open(anchor, source.state()) },
-        catalogUiText,
-      );
-      const unsubscribe = page.subscribe((state) => bubble.render(state));
+      const control = mountPageControl(shadow, deps);
+      const unsubscribe = page.subscribe((state) => control.render(state, asked()));
 
-      bubble.render(page.state());
+      control.render(page.state(), asked());
 
-      return { bubble, menu, unsubscribe };
+      return { control, unsubscribe };
     },
     onRemove: (mounted) => {
       mounted?.unsubscribe();
-      mounted?.menu.destroy();
-      mounted?.bubble.destroy();
+      mounted?.control.destroy();
     },
   });
   let visible = false;
@@ -136,6 +119,7 @@ export function startContent(ctx: ContentScriptContext): void {
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
   const app = buildApp(store);
   let touched = false;
+  let asked = false;
   let refresh = (): void => undefined;
   const run = (action: AppAction, failure: string): void => {
     void app.then(action).catch((cause: unknown) => console.error(failure, cause));
@@ -161,6 +145,13 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not translate the page again.",
     );
   };
+  const retry = (): void =>
+    run(async ({ page, translator }) => {
+      if (page.state().kind === "original") return;
+
+      translator.warmUp();
+      await page.retry();
+    }, "Lambë could not retry the page.");
   let pageTarget = Option.none<LanguageCode>();
   const translateWith = (language: LanguageCode): void => {
     touched = true;
@@ -181,20 +172,29 @@ export function startContent(ctx: ContentScriptContext): void {
       console.error("Lambë could not open its settings.", cause);
     });
   };
+  const openSettings = (): void => {
+    window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
+    sendToWorker({ type: "lambe/open-options" });
+  };
   const withConsent = (action: () => void): void => {
+    asked = true;
     void runWithConsent(store, action, () => sendToWorker({ type: "lambe/open-options" })).catch(
       (cause: unknown) => console.error("Lambë could not read its settings.", cause),
     );
   };
   const follow: AppAction = async ({ page }) => {
     let latest: Option<PageRules> = Option.none();
-    const actions = menuActions({
-      origin: location.origin,
-      settings: store,
-      translateWith: (language) => withConsent(() => translateWith(language)),
-      sendToWorker,
-    });
-    const menuState = (): MenuState => {
+    const actions: MenuActions = {
+      ...menuActions({
+        origin: location.origin,
+        settings: store,
+        translateWith: (language) => withConsent(() => translateWith(language)),
+        sendToWorker,
+      }),
+      retry,
+      openSettings,
+    };
+    const menu: PageControlDeps["menu"] = () => {
       const rules = latest.unwrap();
 
       return { origin: location.origin, siteRule: rules.siteRule, languages: rules.languages };
@@ -202,8 +202,14 @@ export function startContent(ctx: ContentScriptContext): void {
     const bubble = await bubbleSlot(
       ctx,
       page,
-      { onSingle: () => withConsent(toggle), onDouble: () => withConsent(retranslate) },
-      { actions, state: menuState },
+      {
+        actions,
+        menu,
+        onToggle: () => withConsent(toggle),
+        onRetranslate: () => withConsent(retranslate),
+        text: catalogUiText,
+      },
+      () => asked,
     );
     const apply = (rules: PageRules): void => {
       latest = Option.some(rules);
@@ -222,6 +228,7 @@ export function startContent(ctx: ContentScriptContext): void {
   chrome.runtime.onMessage.addListener((message) => {
     if (!toggleMessageSchema.safeParse(message).success) return false;
 
+    asked = true;
     toggle();
     refresh();
 

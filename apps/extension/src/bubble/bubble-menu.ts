@@ -1,6 +1,6 @@
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { MessageKey } from "../i18n/t";
+import type { UiText } from "../i18n/ui-text";
 import type { SiteRule } from "../settings/site-rule";
 import { BUBBLE_SELECTOR, viewport } from "./bubble-view";
 import { menuPosition } from "./placement";
@@ -9,6 +9,7 @@ export interface MenuActions {
   translateTo(language: LanguageCode): void;
   autoTranslateSite(): void;
   hideOnSite(): void;
+  retry(): void;
   chooseLanguage(): void;
   openSettings(): void;
 }
@@ -17,6 +18,7 @@ export interface MenuState {
   origin: string;
   siteRule: SiteRule;
   languages: LanguageCode[];
+  untranslated: number;
 }
 
 export interface BubbleMenu {
@@ -24,8 +26,6 @@ export interface BubbleMenu {
   close(): void;
   destroy(): void;
 }
-
-type Translate = (key: MessageKey) => string;
 
 type ItemRole = "menuitem" | "menuitemcheckbox";
 
@@ -50,7 +50,7 @@ function separator(): HTMLElement {
 export function mountBubbleMenu(
   shadow: ShadowRoot,
   actions: MenuActions,
-  translate: Translate,
+  text: UiText,
 ): BubbleMenu {
   const menu = document.createElement("div");
   const listeners = new AbortController();
@@ -58,7 +58,7 @@ export function mountBubbleMenu(
   menu.className = "menu";
   menu.hidden = true;
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", translate("menu.label"));
+  menu.setAttribute("aria-label", text.translate("menu.label"));
 
   const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>("button")];
 
@@ -97,14 +97,14 @@ export function mountBubbleMenu(
 
     heading.id = HEADING_ID;
     heading.className = "menu-heading";
-    heading.textContent = translate("menu.translateTo");
+    heading.textContent = text.translate("menu.translateTo");
     group.setAttribute("role", "group");
     group.setAttribute("aria-labelledby", HEADING_ID);
     group.append(
       ...languages.map((language) =>
         item(languageName(language.value, []), () => actions.translateTo(language)),
       ),
-      item(translate("menu.moreLanguages"), () => actions.chooseLanguage()),
+      item(text.translate("menu.moreLanguages"), () => actions.chooseLanguage()),
     );
 
     return [heading, group];
@@ -112,19 +112,30 @@ export function mountBubbleMenu(
 
   const render = (state: MenuState): void => {
     const autoTranslate = item(
-      translate("menu.autoTranslateSite"),
+      text.translate("menu.autoTranslateSite"),
       () => actions.autoTranslateSite(),
       "menuitemcheckbox",
     );
 
+    const missing =
+      state.untranslated > 0
+        ? [
+            item(text.translate("menu.retryUntranslated", `${state.untranslated}`), () =>
+              actions.retry(),
+            ),
+            separator(),
+          ]
+        : [];
+
     autoTranslate.setAttribute("aria-checked", String(state.siteRule.autoTranslate));
     menu.replaceChildren(
+      ...missing,
       ...languageGroup(state.languages),
       separator(),
       autoTranslate,
-      item(translate("menu.hideOnSite"), () => actions.hideOnSite()),
+      item(text.translate("menu.hideOnSite"), () => actions.hideOnSite()),
       separator(),
-      item(translate("menu.settings"), () => actions.openSettings()),
+      item(text.translate("menu.settings"), () => actions.openSettings()),
     );
   };
 

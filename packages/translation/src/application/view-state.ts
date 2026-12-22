@@ -2,9 +2,14 @@ import type { CaptionError } from "../domain/caption/caption-error";
 import type { ProviderError } from "../domain/provider/provider-error";
 import type { CaptionLoadError } from "./caption-load-error";
 
+export interface TranslationProgress {
+  done: number;
+  total: number;
+}
+
 export type ViewState =
   | { kind: "original" }
-  | { kind: "translating" }
+  | { kind: "translating"; progress?: TranslationProgress }
   | { kind: "translated"; untranslated?: number }
   | { kind: "error"; error: ProviderError | CaptionError | CaptionLoadError };
 
@@ -16,6 +21,10 @@ export function isShowingTranslation(state: ViewState): boolean {
 
 export function translatedView(untranslated: number): ViewState {
   return untranslated > 0 ? { kind: "translated", untranslated } : { kind: "translated" };
+}
+
+export function translatingView(progress: TranslationProgress): ViewState {
+  return progress.done > 0 ? { kind: "translating", progress } : { kind: "translating" };
 }
 
 export class ViewStateStore {
@@ -38,6 +47,12 @@ export class ViewStateStore {
     if (view.kind === "translated" && (view.untranslated ?? 0) === untranslated) return;
 
     this.set(translatedView(untranslated));
+  }
+
+  public advance(progress: TranslationProgress): void {
+    if (this.view.kind !== "translating") return;
+
+    this.set(translatingView(progress));
   }
 
   public subscribe(listener: StateListener): () => void {

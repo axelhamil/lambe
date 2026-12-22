@@ -1,0 +1,94 @@
+:host {
+  --lambe-note-width: min(300px, calc(100vw - 64px));
+  --lambe-note-pad: 12px;
+  --lambe-note-gap: 4px;
+  --lambe-note-control: 32px;
+  --lambe-note-control-pad: 0 10px;
+  --lambe-note-press: 0.12s ease-out;
+  --lambe-note-enter: 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.note {
+  color-scheme: dark;
+  position: fixed;
+  left: var(--lambe-note-left, 0px);
+  top: var(--lambe-note-top, 0px);
+  z-index: var(--lambe-z-index);
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--lambe-note-pad);
+  width: max-content;
+  max-width: var(--lambe-note-width);
+  padding: var(--lambe-note-pad);
+  color: var(--lambe-plate);
+  font: var(--lambe-menu-font);
+  background: var(--lambe-menu-fill);
+  border: 1px solid var(--lambe-menu-edge);
+  border-radius: var(--lambe-menu-radius);
+  box-shadow: var(--lambe-menu-shadow);
+  backdrop-filter: blur(var(--lambe-menu-blur));
+  transition:
+    opacity var(--lambe-note-enter),
+    transform var(--lambe-note-enter);
+}
+
+@starting-style {
+  .note {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.note[hidden] {
+  display: none;
+}
+
+.note > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lambe-note-gap);
+}
+
+.note-action {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  height: var(--lambe-note-control);
+  padding: var(--lambe-note-control-pad);
+  border-radius: var(--lambe-menu-item-radius);
+  cursor: pointer;
+  transition: transform var(--lambe-note-press);
+}
+
+.note-action:active {
+  transform: scale(0.97);
+}
+
+.note-action:focus-visible {
+  outline: 2px solid var(--lambe-lit);
+  outline-offset: 1px;
+}
+
+.note-main {
+  color: var(--lambe-glyph);
+  background: var(--lambe-plate);
+}
+
+@media (hover: hover) {
+  .note-action:not(.note-main):hover {
+    background: var(--lambe-menu-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .note-action {
+    transition: opacity var(--lambe-note-enter);
+  }
+}

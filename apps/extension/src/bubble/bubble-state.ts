@@ -1,8 +1,7 @@
-import { Option } from "@lambe/kernel/option";
-import type { ViewState } from "@lambe/translation/application/page-translation.service";
+import type { ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
 
-export type BubbleClass = "on" | "busy" | "error" | "unavailable";
+export type BubbleStatus = "rest" | "busy" | "on" | "partial" | "error" | "unavailable";
 
 const UNAVAILABLE_CODES = new Set([
   "PROVIDER_UNREACHABLE",
@@ -11,30 +10,26 @@ const UNAVAILABLE_CODES = new Set([
 ]);
 
 export interface BubbleState {
-  classes: BubbleClass[];
+  status: BubbleStatus;
   label: string;
-  tooltip: Option<string>;
 }
 
 export function bubbleStateOf(state: ViewState, text: UiText): BubbleState {
   switch (state.kind) {
     case "original":
-      return { classes: [], label: text.translate("bubble.translate"), tooltip: Option.none() };
+      return { status: "rest", label: text.translate("bubble.translate") };
     case "translating":
-      return {
-        classes: ["busy"],
-        label: text.translate("bubble.translating"),
-        tooltip: Option.none(),
-      };
+      return { status: "busy", label: text.translate("bubble.translating") };
     case "translated":
-      return { classes: ["on"], label: text.translate("bubble.original"), tooltip: Option.none() };
+      return state.untranslated === undefined
+        ? { status: "on", label: text.translate("bubble.original") }
+        : {
+            status: "partial",
+            label: text.translate("bubble.partial", `${state.untranslated}`),
+          };
     case "error":
-      return {
-        classes: [UNAVAILABLE_CODES.has(state.error.code) ? "unavailable" : "error"],
-        label: text.translate("bubble.retry"),
-        tooltip: Option.some(
-          `${text.translate("bubble.errorTitle")}\n${text.renderError(state.error)}`,
-        ),
-      };
+      return UNAVAILABLE_CODES.has(state.error.code)
+        ? { status: "unavailable", label: text.translate("bubble.unavailable") }
+        : { status: "error", label: text.translate("bubble.failed") };
   }
 }

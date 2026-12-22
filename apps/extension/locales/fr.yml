@@ -34,11 +34,16 @@ failure:
 
 bubble:
   translate: "Traduire cette page avec Lambë"
-  original: "Afficher la page d'origine"
-  translating: "Traduction de la page en cours…"
-  retry: "Traduire à nouveau cette page"
+  original: "Page traduite. Afficher l'original"
+  partial: "Page traduite en partie, passages restés dans la langue d'origine : $1. Afficher l'original"
+  translating: "Traduction de la page en cours. Afficher l'original"
+  failed: "La traduction a échoué. Voir quoi faire"
+  unavailable: "Traduction indisponible. Voir quoi faire"
   dragHint: "Faites glisser vers le haut ou le bas pour déplacer. Double-cliquez pour traduire à nouveau."
-  errorTitle: "Lambë n'a pas pu traduire cette page."
+
+note:
+  close: "Fermer"
+  untranslated: "Passages restés dans la langue d'origine : $1. Le modèle n'a pas réussi à les traduire."
 
 youtube:
   button: "Sous-titres traduits (Lambë)"
@@ -79,6 +84,7 @@ menu:
   label: "Menu de Lambë"
   translateTo: "Traduire cette page en"
   moreLanguages: "Plus de langues…"
+  retryUntranslated: "Réessayer les passages manquants ($1)"
   autoTranslateSite: "Toujours traduire ce site"
   hideOnSite: "Masquer la languette sur ce site"
   settings: "Réglages de Lambë"

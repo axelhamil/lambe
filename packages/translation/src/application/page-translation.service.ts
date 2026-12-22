@@ -28,7 +28,12 @@ import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 import { RequestPump, type RequestScope, settle } from "./request-pump";
-import { translatedView, ViewStateSource } from "./view-state";
+import {
+  type TranslationProgress,
+  translatedView,
+  translatingView,
+  ViewStateSource,
+} from "./view-state";
 
 export type { ViewState } from "./view-state";
 
@@ -181,6 +186,18 @@ export class PageTranslationService extends ViewStateSource {
     this.resume();
   }
 
+  public async retry(): Promise<void> {
+    const { kind } = this.views.current();
+
+    if (kind === "error") return this.toggle();
+
+    if (kind !== "translated") return;
+
+    for (const key of this.leftOriginal()) this.pump.forgive(key);
+
+    this.resume();
+  }
+
   public async retranslate(): Promise<void> {
     this.refreshing = new Set(this.blocks.keys());
     this.refreshScan = this.session === undefined;
@@ -292,7 +309,9 @@ export class PageTranslationService extends ViewStateSource {
   private resume(): void {
     this.enqueuePending();
     this.views.set(
-      this.isComplete() ? translatedView(this.untranslatedCount()) : { kind: "translating" },
+      this.isComplete()
+        ? translatedView(this.leftOriginal().length)
+        : translatingView(this.progress()),
     );
     this.schedule();
   }
@@ -312,8 +331,14 @@ export class PageTranslationService extends ViewStateSource {
       .flatMap(([key]) => this.blocks.get(key) ?? []);
   }
 
-  private untranslatedCount(): number {
-    return [...this.blocks.keys()].filter((key) => this.isLeftOriginal(key)).length;
+  private leftOriginal(): string[] {
+    return [...this.blocks.keys()].filter((key) => this.isLeftOriginal(key));
+  }
+
+  private progress(): TranslationProgress {
+    const inReach = [...this.ranks.keys()].filter((key) => this.blocks.has(key));
+
+    return { done: this.settled.size, total: new Set([...this.settled, ...inReach]).size };
   }
 
   private isLeftOriginal(key: string): boolean {
@@ -414,7 +439,7 @@ export class PageTranslationService extends ViewStateSource {
       return;
     }
 
-    if (this.isComplete()) this.views.complete(this.untranslatedCount());
+    if (this.isComplete()) this.views.complete(this.leftOriginal().length);
   }
 
   private takeNext(free: number, concurrency: number): Block[][] {
@@ -496,6 +521,8 @@ export class PageTranslationService extends ViewStateSource {
     }
 
     for (const translation of plan.translations) this.commit(translation);
+
+    this.views.advance(this.progress());
   }
 
   private commit(translation: BlockTranslation): void {
