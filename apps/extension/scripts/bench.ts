@@ -38,6 +38,8 @@ const reportSchema = z.object({
   leftSamples: z.array(z.string()),
 });
 
+const aheadSchema = z.object({ aheadBlocks: z.number(), aheadLeft: z.number() });
+
 const { values: options } = parseArgs({
   options: {
     ollama: { type: "string" },
@@ -177,6 +179,7 @@ async function measure(page: BenchPage) {
     await idle(Date.now());
 
     const firstScreen = recorder.totals();
+    const ahead = aheadSchema.parse(await cdp.evaluate(tab, "window.lambeBench.ahead()"));
     const steps = z.number().parse(await cdp.evaluate(tab, "window.lambeBench.scrollSteps()"));
 
     for (let step = 0; step < steps; step += 1) {
@@ -199,6 +202,7 @@ async function measure(page: BenchPage) {
       shortShare: totals.segments === 0 ? 0 : Math.round((100 * totals.short) / totals.segments),
       screenBlocks: report.screenBlocks,
       screenLeft: report.screenLeft,
+      ...ahead,
       blocks: report.blocks,
       left: report.left,
       leftSamples: report.leftSamples,
@@ -235,6 +239,8 @@ console.table(
     "segments",
     "shortShare",
     "screenLeft",
+    "aheadBlocks",
+    "aheadLeft",
     "left",
     "blocks",
   ],

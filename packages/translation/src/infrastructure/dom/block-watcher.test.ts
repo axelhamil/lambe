@@ -1,11 +1,16 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import type { Option } from "@lambe/kernel/option";
 import type { Block } from "../../domain/block/block";
 import { textSlots } from "../../domain/block/block-translation";
 import { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { ProximityRank } from "../../domain/queue/translation-queue";
-import type { IntersectionPort, ProximityEntry, WatcherPorts } from "./block-watcher";
+import {
+  browserWatcherPorts,
+  type IntersectionPort,
+  type ProximityEntry,
+  type WatcherPorts,
+} from "./block-watcher";
 import { DomPageSurface } from "./dom-page-surface";
 
 type Scope = Record<string, unknown>;
@@ -40,10 +45,7 @@ class FakeIntersections implements IntersectionPort {
   public readonly observed = new Set<Element>();
   public readonly pending: Element[] = [];
 
-  public constructor(
-    public readonly emit: (entries: ProximityEntry[]) => void,
-    public readonly rootMargin: string,
-  ) {}
+  public constructor(public readonly emit: (entries: ProximityEntry[]) => void) {}
 
   public observe(target: Element): void {
     if (this.observed.has(target)) return;
@@ -90,9 +92,9 @@ const harness = (realMutations: boolean): Harness => {
         realMutations
           ? new MutationObserver(callback)
           : { observe: () => {}, takeRecords: () => [], disconnect: () => {} },
-      intersections: (callback, options) => {
-        const observer = new FakeIntersections(callback, options.rootMargin);
-        observers.set(options.rootMargin, observer);
+      intersections: (callback, lookAhead) => {
+        const observer = new FakeIntersections(callback);
+        observers.set(lookAhead, observer);
 
         return observer;
       },
@@ -391,6 +393,66 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
     stop();
 
     expect(container?.innerHTML).toBe("Hi <a>link</a> world");
+  });
+});
+
+describe("look ahead of the browser observers", () => {
+  const native = globalThis.IntersectionObserver;
+
+  afterEach(() => {
+    globalThis.IntersectionObserver = native;
+  });
+
+  const marginsGiven = (panelSupport: object): unknown[] => {
+    const given: unknown[] = [];
+
+    class Observer extends native {
+      public constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
+        super(callback, init);
+        given.push(init);
+      }
+    }
+
+    Object.assign(Observer.prototype, panelSupport);
+    globalThis.IntersectionObserver = Observer;
+    browserWatcherPorts(window).intersections(() => {}, NEAR_MARGIN);
+
+    return given;
+  };
+
+  test("covers_panels_without_stacking_on_the_page_margin", () => {
+    expect(marginsGiven({ scrollMargin: "" })).toEqual([{ scrollMargin: NEAR_MARGIN }]);
+  });
+
+  test("keeps_the_page_margin_where_panels_are_not_supported", () => {
+    expect(marginsGiven({})).toEqual([{ rootMargin: NEAR_MARGIN }]);
+  });
+});
+
+describe("BlockWatcher on blocks whose first node has no box", () => {
+  test.each([
+    ["a stylesheet link", '<p id="seen"><link rel="stylesheet">Main article</p>'],
+    ["a style", '<p><style>a{}</style><a id="seen">Main article</a></p>'],
+    ["a hidden icon", '<p><i class="off">x</i> <a id="seen">Main article</a></p>'],
+    ["display contents", '<p><span class="flat"><a id="seen">Main article</a></span></p>'],
+    ["text in display contents", '<p id="seen"><span class="flat">Main article</span></p>'],
+    ["a parent in display contents", '<div id="seen"><p class="flat">Main article</p></div>'],
+    ["only hidden text", '<p><link rel="stylesheet"><b class="off" id="seen">Main article</b></p>'],
+  ])("%s_is_watched_through_the_node_that_shows_the_text", (_case, body) => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><head><style>.off{display:none}.flat{display:contents}</style></head><body>${body}</body></html>`,
+      "text/html",
+    );
+    const { ports, near, viewport } = harness(false);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    surface.scan();
+    const stop = surface.watch(listener());
+    const watched = [near(), viewport()].map((observer) =>
+      [...(observer?.observed ?? [])].map((target) => target.id),
+    );
+    stop();
+
+    expect(watched).toEqual([["seen"], ["seen"]]);
   });
 });
 
