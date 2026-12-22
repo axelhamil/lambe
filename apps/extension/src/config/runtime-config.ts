@@ -1,4 +1,5 @@
 import { Option } from "@lambe/kernel/option";
+import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import type { ProviderSettings, Settings } from "../settings/settings";
@@ -14,6 +15,7 @@ export interface RuntimeConfig {
   captionSentencesPerRequest: number;
   captionAheadMs: number;
   guidelines: Option<string>;
+  glossary: GlossaryEntry[];
   debug: boolean;
 }
 
@@ -34,6 +36,7 @@ export function toRuntimeConfig(settings: Settings): RuntimeConfig {
     target: LanguageCode.create(settings.target).unwrapOr(ENGLISH),
     contextTokens: modelProfileOf(settings.provider.model).contextTokens,
     guidelines: Option.some(settings.prompt).filter((text) => text.trim() !== ""),
+    glossary: settings.glossary,
     debug: settings.debug,
   };
 }

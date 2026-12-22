@@ -21,8 +21,11 @@ What it does:
 - Translates the visible part of the page first, then what you scroll to.
 - Toggles between the translation and the original with a click on the dot, the toolbar icon or Alt+L, with no new request.
 - Double click on the dot translates again and refreshes the cache.
-- Right click on the dot opens a small panel: the language, the translation or the original, the Fast or Quality mode with Ollama, and this site.
+- Right click on the dot opens a small panel: the language, the translation, both languages or the original, the Fast or Quality mode with Ollama, and this site.
+- Shows the original above each translated paragraph, in the bilingual view.
+- Keeps the terms of your glossary, or always translates them the way you chose, everywhere or on one site.
 - Translates a selection in a small card, or one paragraph when you hold a key of your choice over it.
+- Translates what you typed in a field when you press the shortcut, and undo brings your text back.
 - Translates YouTube captions in the player, on videos, Shorts and players embedded in other sites, a few sentences ahead of the playhead, styled like the native captions.
 - Shows the transcript of the video beside the player, to search and to save as SRT or VTT.
 - Keeps translations on your device so pages you revisit open at once.
@@ -30,7 +33,7 @@ What it does:
 Settings:
 
 - Provider: Ollama or an OpenAI-compatible server, Fast or Quality mode, model picker and a connection test.
-- Translation: the language you read in.
+- Translation: the language you read in, the bilingual view and the glossary.
 - Sites: show the dot on every site, or translate some sites automatically and hide the dot on others.
 - YouTube: turn translated captions on or off, start them on their own, set their size and background.
 - Prompt: edit the guidelines the model follows.
@@ -100,7 +103,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate, the text they select and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate, the text they select or type in a field and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page and, for a short text, the sentence just before it, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.
@@ -125,9 +128,9 @@ Manual step: make the repository public so this URL resolves, then paste it in t
 - Small promo tile: `docs/store/assets/promo-440x280.png` (440x280), rendered by `bun apps/extension/scripts/render-promo.ts`.
 - Screenshots, 1280x800, in `docs/store/assets/`:
   1. `screenshot-1-1280x800.png`: "Captions in your language, in the player." French captions shown in English, in the Large size, with the transcript beside the player.
-  2. `screenshot-2-1280x800.png`: "The page in your language, the code untouched." A translated article, with the dot on the right.
-  3. `screenshot-3-1280x800.png`: "Language, view and mode, without leaving the page." The panel of the dot, on the same article before its translation.
+  2. `screenshot-2-1280x800.png`: "The translation, with the original above it." A French article in the bilingual view, with the dot on the right.
+  3. `screenshot-3-1280x800.png`: "Language, view and mode, without leaving the page." The panel of the dot with its 3 views, on the same article once translated.
   4. `screenshot-4-1280x800.png`: "Your model, on your computer." The Provider settings, connected.
-  5. `screenshot-5-1280x800.png`: "Decide site by site." The Sites settings, with the states of the dot.
+  5. `screenshot-5-1280x800.png`: "Your terms, translated your way." The Translation settings, with the bilingual view and the glossary.
 
 The screenshots are a demonstration: the built extension runs in a browser on a local article and a local page that imitates the player, both made for this, and a local stand-in for Ollama returns translations written in advance. They do not show the output of a real model or a page of youtube.com.

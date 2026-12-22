@@ -7,6 +7,8 @@ import type { CardLanguage, CardView } from "./card-view";
 
 export interface CardSelection {
   language: CardLanguage;
+  isRich?: boolean;
+  isWriting?: boolean;
   box(): Anchor | undefined;
   replace?(translation: string): Promise<boolean>;
 }
@@ -89,6 +91,8 @@ export function mountSelectionCard(deps: SelectionCardDeps): SelectionCard {
         props: {
           opening,
           language: selection.language,
+          isRich: selection.isRich ?? false,
+          isWriting: selection.isWriting ?? false,
           view,
           text,
           anchor,

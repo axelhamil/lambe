@@ -5,6 +5,7 @@ import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { splitCommentMarker } from "../../domain/markup/comment-marker";
 import { declaredLanguageOf } from "./declared-language";
 import { flatChildren, flatClosest, flatParent, openRootOf, slottedNodes } from "./flat-tree";
+import { COPY_TAG } from "./original-copy";
 import { PageRoles } from "./page-text/page-roles";
 import {
   HARD_EXCLUDED_SELECTOR,
@@ -456,7 +457,7 @@ export class BlockReader {
         continue;
       }
 
-      if (!(child instanceof Element)) continue;
+      if (!(child instanceof Element) || child.localName === COPY_TAG) continue;
 
       if (!isBlockLike(child)) {
         run.push(child);

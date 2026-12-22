@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
-import { checkExpectations, checkTags, isLeftInEnglish, measureSegment } from "./measures";
+import {
+  checkExpectations,
+  checkTags,
+  gluedWordsIn,
+  isLeftInEnglish,
+  measureSegment,
+} from "./measures";
 import type { QualitySegment } from "./quality-set";
 
 const french = LanguageCode.create("fr").getValue();
@@ -66,6 +72,15 @@ describe("isLeftInEnglish", () => {
   test("accepts_french_with_english_terms_and_text_that_can_stay_the_same", () => {
     expect(isLeftInEnglish("Open it", "Ouvrez une pull request dans le dépôt.", false)).toBe(false);
     expect(isLeftInEnglish("Bon appétit !", "Bon appétit !", true)).toBe(false);
+  });
+});
+
+describe("gluedWordsIn", () => {
+  test("flags_a_lost_space_and_leaves_the_words_of_the_source_alone", () => {
+    expect(gluedWordsIn("The path. They vary.", "Les sentiers.Ils varient")).toEqual([
+      "sentiers.Ils",
+    ]);
+    expect(gluedWordsIn("Open JavaScript, now", "Ouvrez JavaScript, vite")).toEqual([]);
   });
 });
 

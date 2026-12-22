@@ -68,7 +68,7 @@ Le téléchargement prend un moment (voir la taille dans le tableau plus haut). 
 ollama pull translategemma:4b
 ```
 
-Sur une RTX 5070 Ti, le petit remplit un écran en 3,4 s au lieu de 6,2 s, mais rend 47 à 48 termes techniques sur 66 comme attendu, au lieu de 62. Voir [la comparaison complète](usage.fr.md#rapide-ou-qualité).
+Sur une RTX 5070 Ti, le petit remplit un écran en 3,4 s au lieu de 6,2 s, mais rend 55 termes techniques sur 66 comme attendu, au lieu de 62. Voir [la comparaison complète](usage.fr.md#rapide-ou-qualité).
 
 Pour voir les modèles installés :
 
@@ -78,7 +78,7 @@ ollama list
 
 ## 3. Autoriser Lambë à parler à Ollama
 
-Ollama refuse les requêtes des extensions qu'il ne connaît pas. Le réglage `OLLAMA_ORIGINS` lui dit d'accepter Lambë. L'identifiant ci-dessous est celui de la version compilée depuis ce dépôt ; avec la version du Chrome Web Store, utilisez l'identifiant affiché dans `chrome://extensions` ou par le test de connexion des réglages (il donne les commandes exactes avec le bon identifiant).
+Ollama refuse les requêtes des extensions qu'il ne connaît pas. Le réglage `OLLAMA_ORIGINS` lui dit d'accepter Lambë. L'identifiant ci-dessous est celui du zip publié et d'une version compilée depuis ce dépôt ; le test de connexion des réglages donne les commandes exactes.
 
 **Windows** (dans PowerShell) :
 

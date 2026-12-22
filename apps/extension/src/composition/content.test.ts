@@ -36,7 +36,10 @@ const refused = { ok: false, error: providerError("PROVIDER_UNAUTHORIZED", "No k
 
 const requestSchema = z.object({
   requestId: z.string(),
-  payload: z.object({ segments: z.array(z.object({ id: z.string(), markup: z.string() })) }),
+  payload: z.object({
+    target: z.string(),
+    segments: z.array(z.object({ id: z.string(), markup: z.string() })),
+  }),
 });
 
 type SentRequest = z.infer<typeof requestSchema>["payload"];
@@ -95,6 +98,8 @@ const startContentWith = async (
   });
   startContent(ctx);
   await settled();
+
+  return connect;
 };
 
 const click = async (target: Element | null | undefined): Promise<void> => {
@@ -135,6 +140,7 @@ afterEach(async () => {
   Reflect.deleteProperty(document, "elementsFromPoint");
   Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
+  document.documentElement.removeAttribute("lang");
   window.location.href = "about:blank";
 });
 
@@ -198,6 +204,62 @@ describe("page content", () => {
     expect(document.querySelector("p")?.textContent).toBe("Forks share code.");
   });
 
+  const typeInField = (text: string): HTMLTextAreaElement => {
+    const field = document.createElement("textarea");
+
+    field.value = text;
+    document.documentElement.lang = "en";
+    document.getSelection()?.removeAllRanges();
+    document.body.append(field);
+    field.focus();
+    Object.assign(document, {
+      execCommand: (_: string, __: boolean, written: string) => {
+        field.setRangeText(written, field.selectionStart, field.selectionEnd, "end");
+
+        return true;
+      },
+    });
+
+    return field;
+  };
+
+  const written = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+
+  test("the_shortcut_in_a_field_writes_the_translation_and_leaves_the_caret_there", async () => {
+    await startContentWith({}, inCapitals);
+    const field = typeInField("Merci à tous.\nÀ demain.");
+
+    deliver(translateSelectionMessage());
+    await written();
+
+    expect(field.value).toBe("MERCI À TOUS.\nÀ DEMAIN.");
+    expect(document.activeElement).toBe(field);
+    expect(document.querySelector("lambe-card")).toBeNull();
+  });
+
+  test("a_field_changed_or_closed_while_waiting_keeps_what_was_typed", async () => {
+    await startContentWith({}, inCapitals);
+    const field = typeInField("Merci à tous.");
+
+    deliver(translateSelectionMessage());
+    field.value = "Merci à tous, et bravo.";
+    await written();
+    const card = document.querySelector("lambe-card")?.shadowRoot;
+    const offered = card?.querySelector("[data-translation]")?.textContent;
+    const changed = field.value;
+
+    field.focus();
+    deliver(translateSelectionMessage());
+    await Promise.resolve();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await written();
+
+    expect({ offered, changed }).toEqual({
+      offered: "MERCI À TOUS.",
+      changed: "Merci à tous, et bravo.",
+    });
+  });
+
   const texts = (): (string | null)[] =>
     [...document.querySelectorAll("p")].map(({ textContent }) => textContent);
 
@@ -219,6 +281,36 @@ describe("page content", () => {
       ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     await settled();
   };
+
+  test("a_reply_typed_on_a_translated_page_goes_to_the_language_the_site_wrote", async () => {
+    document.body.innerHTML = "<p>Forks share code with the project they come from.</p>";
+    await startContentWith({}, ({ segments }) => ({
+      ok: true,
+      outcomes: segments.map(({ id, markup }) => ({
+        id,
+        status: "translated",
+        markup: markup.startsWith("Forks") ? "Merci de lire ces fourches partagées." : "Thank you.",
+        fromCache: false,
+      })),
+    }));
+    Object.assign(chrome.i18n, {
+      detectLanguage: async (text: string) => ({
+        isReliable: true,
+        languages: [{ language: text.includes("Merci") ? "fr" : "en", percentage: 100 }],
+      }),
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const field = typeInField("Merci à toute l'équipe.");
+    document.documentElement.lang = "fr";
+
+    deliver(translateSelectionMessage());
+    await written();
+    const reply = field.value;
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect(reply).toBe("Thank you.");
+  });
 
   test("a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked", async () => {
     let answers = 0;
@@ -256,6 +348,63 @@ describe("page content", () => {
     });
   });
 
+  test("a_glossary_change_translates_the_shown_page_again_only_when_it_concerns_the_site", async () => {
+    let requests = 0;
+
+    const connected = await startContentWith({}, (request) => {
+      requests += 1;
+
+      return inCapitals(request);
+    });
+    const store = new SettingsStore(chrome.storage.local, "en");
+    const connections = (): number => connected.mock.calls.length;
+    const addTerm = async (site: string, term = "fork"): Promise<number> => {
+      await store.update((current) => ({
+        ...current,
+        glossary: [...current.glossary, { term, translation: "", target: "", site }],
+      }));
+      await settled();
+
+      return requests;
+    };
+
+    await addTerm("news.example");
+    const untouched = connections();
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const elsewhere = await addTerm("other.example");
+    const here = await addTerm("", "code");
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect({ untouched, elsewhere, here }).toEqual({ untouched: 0, elsewhere: 1, here: 2 });
+  });
+
+  test("the_view_is_kept_for_the_next_pages_and_changing_it_asks_the_model_nothing", async () => {
+    let requests = 0;
+
+    await startContentWith({}, (request) => {
+      requests += 1;
+
+      return inCapitals(request);
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewBilingual"));
+    const both = document.querySelector("p")?.textContent;
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+    await pressInPanel(t("panel.viewTranslation"));
+    const alone = texts();
+    await pressInPanel(t("panel.viewOriginal"));
+
+    expect(both).toContain("Forks share code with upstream.");
+    expect(both).toContain("FORKS SHARE CODE WITH UPSTREAM.");
+    expect(settings.pageView).toBe("bilingual");
+    expect({ alone, original: document.body.innerHTML, requests }).toEqual({
+      alone: ["FORKS SHARE CODE WITH UPSTREAM."],
+      original: "<p>Forks share code with upstream.</p>",
+      requests: 1,
+    });
+  });
+
   test("an_updated_extension_gives_the_page_back_as_the_site_wrote_it", async () => {
     await startContentWith({}, inCapitals);
     await openPanel();
@@ -269,6 +418,34 @@ describe("page content", () => {
       translated: ["FORKS SHARE CODE WITH UPSTREAM."],
       left: ["Forks share code with upstream."],
     });
+  });
+
+  test("a_language_chosen_in_the_panel_is_for_this_page_and_leaves_the_default", async () => {
+    const asked: string[] = [];
+
+    await startContentWith({}, (request) => {
+      asked.push(request.target);
+
+      return inCapitals(request);
+    });
+    await openPanel();
+    await pressInPanel(t("panel.viewTranslation"));
+    const panel = document.querySelector("lambe-panel")?.shadowRoot;
+
+    panel
+      ?.querySelector("[aria-haspopup=menu]")
+      ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settled();
+    await click(
+      [...(panel?.querySelectorAll("[role=menuitemradio]") ?? [])].find(
+        ({ textContent }) => textContent === "English",
+      ),
+    );
+    await settled();
+
+    const { settings } = await new SettingsStore(chrome.storage.local, "en").load();
+
+    expect({ asked, kept: settings.target }).toEqual({ asked: ["fr", "en"], kept: "fr" });
   });
 
   test("a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule", async () => {

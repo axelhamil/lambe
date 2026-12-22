@@ -1,0 +1,80 @@
+{
+  "source": "en",
+  "target": "fr",
+  "glossary": [
+    { "term": "pull request", "translation": "demande de tirage" },
+    { "term": "branch" },
+    { "term": "repository", "translation": "référentiel" },
+    { "term": "fork", "translation": "bifurcation" },
+    { "term": "Settings", "translation": "Préférences" },
+    { "term": "Workspace" },
+    { "term": "seat", "translation": "licence" },
+    { "term": "Branch", "translation": "succursale", "site": "bank.example" },
+    { "term": "statement", "translation": "relevé" },
+    { "term": "starter", "translation": "chef" },
+    { "term": "Dutch oven" },
+    { "term": "crumb", "translation": "mie" },
+    { "term": "Keeper", "translation": "veilleur" },
+    { "term": "log", "translation": "journal" }
+  ],
+  "pages": [
+    {
+      "host": "docs.forge.example",
+      "title": "Work with forks and pull requests",
+      "description": "How to fork a repository and open a pull request.",
+      "headings": ["About forks", "Open a pull request"],
+      "segments": [
+        { "id": "git-01", "markup": "Open a <g1>pull request</g1> when your <g2>branch</g2> is ready for review.", "tags": ["link", "bold"], "terms": [{ "term": "pull request", "accepted": ["demande de tirage"] }, { "term": "branch", "accepted": ["branch"] }] },
+        { "id": "git-02", "markup": "Pull requests", "terms": [{ "term": "Pull requests", "accepted": ["demandes de tirage"] }] },
+        { "id": "git-03", "markup": "A fork is a copy of a repository that you manage.", "terms": [{ "term": "fork", "accepted": ["bifurcation"] }, { "term": "repository", "accepted": ["référentiel"] }] },
+        { "id": "git-04", "markup": "Never force push to a branch that other people use, even in your own repositories.", "terms": [{ "term": "branch", "accepted": ["branch"] }, { "term": "repositories", "accepted": ["référentiel"] }], "negation": true },
+        { "id": "git-05", "markup": "Pull request #482 was merged 3 days ago by <g1>Maren Okafor</g1>.", "tags": ["link"], "terms": [{ "term": "Pull request", "accepted": ["demande de tirage"] }], "numbers": [{ "term": "482", "accepted": ["482"] }] },
+        { "id": "git-06", "markup": "Delete the <g1>remote <g2>branch</g2></g1> with <x3/>.", "tags": ["code", "nested", "link"], "terms": [{ "term": "branch", "accepted": ["branch"] }] },
+        { "id": "git-07", "markup": "Merge the changes, then thank the reviewers." }
+      ]
+    },
+    {
+      "host": "help.paperplane.example",
+      "title": "Manage your plan and your team",
+      "description": "Billing, seats and access rights of a Paperplane workspace.",
+      "headings": ["Plans", "Invite your team"],
+      "segments": [
+        { "id": "help-01", "markup": "You can cancel at any time from <g1>Settings</g1> &gt; <g2>Billing</g2>.", "tags": ["bold"], "terms": [{ "term": "Settings", "accepted": ["Préférences"] }] },
+        { "id": "help-02", "markup": "Settings", "terms": [{ "term": "Settings", "accepted": ["Préférences"] }] },
+        { "id": "help-03", "markup": "The Team plan costs $12.50 per seat per month.", "terms": [{ "term": "seat", "accepted": ["licence"] }], "numbers": [{ "term": "$12.50", "accepted": ["12,50 $", "12,50 dollars", "12.50 $", "$12.50"] }] },
+        { "id": "help-04", "markup": "Turn on two-factor authentication to protect your <g1>workspace</g1>.", "tags": ["bold"], "terms": [{ "term": "workspace", "accepted": ["workspace"] }] }
+      ]
+    },
+    {
+      "host": "www.bank.example",
+      "title": "Your account",
+      "description": "Branches, cards and statements.",
+      "headings": ["Find a branch", "Statements"],
+      "segments": [
+        { "id": "bank-01", "markup": "Find a branch near you.", "terms": [{ "term": "branch", "accepted": ["succursale"] }] },
+        { "id": "bank-02", "markup": "Download your <g1>statement</g1> before you visit one of our branches.", "tags": ["link"], "terms": [{ "term": "statement", "accepted": ["relevé"] }, { "term": "branches", "accepted": ["succursale"] }] }
+      ]
+    },
+    {
+      "host": "kitchen.example",
+      "title": "Slow sourdough bread",
+      "description": "A two day sourdough loaf with a starter and a hot oven.",
+      "headings": ["Ingredients", "Bake"],
+      "segments": [
+        { "id": "bread-01", "markup": "Feed your <g1>starter</g1> the night before.", "tags": ["link"], "terms": [{ "term": "starter", "accepted": ["chef"] }] },
+        { "id": "bread-02", "markup": "Heat the oven to 230°C with a Dutch oven inside.", "terms": [{ "term": "Dutch oven", "accepted": ["Dutch oven"] }], "numbers": [{ "term": "230°C", "accepted": ["230 °C", "230°C"] }] },
+        { "id": "bread-03", "markup": "The crumb is open and moist.", "terms": [{ "term": "crumb", "accepted": ["mie"] }] }
+      ]
+    },
+    {
+      "host": "encyclopedia.example",
+      "title": "Harrow Point Lighthouse",
+      "description": "A stone tower on the north coast of the island of Selby.",
+      "headings": ["History", "Keepers"],
+      "segments": [
+        { "id": "wiki-01", "markup": "The first keeper, <g1>Ada Thornbury</g1>, never left the island during the winter of 1881.<x2/>", "tags": ["link", "note"], "terms": [{ "term": "keeper", "accepted": ["veilleur", "veilleuse"] }], "numbers": [{ "term": "1881", "accepted": ["1881"] }], "negation": true },
+        { "id": "wiki-02", "markup": "Two keepers wrote in the log every night. The older one trimmed the lamp, and the log records each storm.", "terms": [{ "term": "keepers", "accepted": ["veilleur"] }, { "term": "log", "accepted": ["journal"] }] }
+      ]
+    }
+  ]
+}

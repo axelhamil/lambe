@@ -1,75 +1,16 @@
-export interface SelectedText {
-  text: string;
-  box(): DOMRect | undefined;
-  replace?(translation: string): Promise<boolean>;
-}
+import type { SelectedText } from "./chosen-text";
+import { fieldText } from "./field-text";
+import { editorAround, focusedElement, isTextField } from "./focused-text";
+import { isSensitive } from "./sensitive-field";
+import { insertInEditor, pause } from "./write-text";
 
 export type SelectionRead =
   { kind: "text"; selected: SelectedText } | { kind: "private" } | { kind: "nothing" };
 
-type TextField = HTMLInputElement | HTMLTextAreaElement;
-
 const NOTHING: SelectionRead = { kind: "nothing" };
 
-function focusedElement(): Element | null {
-  let focused = document.activeElement;
-
-  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
-
-  return focused;
-}
-
-function isTextField(element: Element | null): element is TextField {
-  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
-}
-
-function holdsPassword(field: TextField): boolean {
-  return field.type === "password" || /password/i.test(field.getAttribute("autocomplete") ?? "");
-}
-
-function nextTask(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
-async function insert(translation: string): Promise<boolean> {
-  await nextTask();
-
-  return document.execCommand("insertText", false, translation);
-}
-
-function readField(field: TextField): SelectionRead {
-  const { selectionStart: start, selectionEnd: end } = field;
-  const text = field.value.slice(start ?? 0, end ?? 0);
-
-  if (start === null || end === null || text.trim() === "") return NOTHING;
-
-  const box = (): DOMRect => field.getBoundingClientRect();
-
-  if (field.readOnly || field.disabled) return { kind: "text", selected: { text, box } };
-
-  const replace = async (translation: string): Promise<boolean> => {
-    if (!field.isConnected || field.value.slice(start, end) !== text) return false;
-
-    field.focus({ preventScroll: true });
-    field.setSelectionRange(start, end);
-
-    return insert(translation);
-  };
-
-  return { kind: "text", selected: { text, box, replace } };
-}
-
-function editorOf(range: Range): HTMLElement | undefined {
-  const { commonAncestorContainer: node } = range;
-  const element = node instanceof HTMLElement ? node : node.parentElement;
-
-  if (!element?.isContentEditable) return undefined;
-
-  let editor = element;
-
-  while (editor.parentElement?.isContentEditable) editor = editor.parentElement;
-
-  return editor;
+function editorOf({ commonAncestorContainer: node }: Range): HTMLElement | undefined {
+  return editorAround(node instanceof HTMLElement ? node : node.parentElement);
 }
 
 function readPage(selection: Selection | null): SelectionRead {
@@ -90,11 +31,14 @@ function readPage(selection: Selection | null): SelectionRead {
     editor.focus({ preventScroll: true });
     selection.removeAllRanges();
     selection.addRange(range);
+    await pause();
 
-    return insert(translation);
+    return insertInEditor(editor, translation);
   };
 
-  return { kind: "text", selected: { text, box, replace } };
+  const around = (): string => editor.textContent;
+
+  return { kind: "text", selected: { text, box, isTyped: true, around, replace } };
 }
 
 export function readSelection(): SelectionRead {
@@ -102,9 +46,10 @@ export function readSelection(): SelectionRead {
 
   if (!isTextField(focused)) return readPage(document.getSelection());
 
-  if (holdsPassword(focused)) return { kind: "private" };
+  if (isSensitive(focused)) return { kind: "private" };
 
-  const field = readField(focused);
+  const { selectionStart, selectionEnd } = focused;
+  const selected = fieldText(focused, selectionStart ?? 0, selectionEnd ?? 0);
 
-  return field.kind === "nothing" ? readPage(document.getSelection()) : field;
+  return selected ? { kind: "text", selected } : readPage(document.getSelection());
 }

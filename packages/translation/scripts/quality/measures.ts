@@ -23,6 +23,7 @@ export const measuresSchema = z.object({
   numbers: checkSchema,
   negations: checkSchema,
   leftInSource: z.boolean(),
+  gluedWords: z.array(z.string()),
 });
 
 export type Measures = z.infer<typeof measuresSchema>;
@@ -86,6 +87,12 @@ export function isLeftInEnglish(source: string, text: string, canStaySame: boole
   return normalized(text).split(SENTENCE_END).some(isEnglish);
 }
 
+const GLUED = /\p{L}*\p{Ll}(?:[.,;:!?)]\p{L}|\p{Lu})\p{L}*/gu;
+
+export function gluedWordsIn(source: string, text: string): string[] {
+  return (text.match(GLUED) ?? []).filter((word) => !source.includes(word));
+}
+
 function tagsIn(nodes: InlineNode[]): string[] {
   return nodes.flatMap((node) => {
     if (node.kind === "text") return [];
@@ -136,6 +143,7 @@ export function measureSegment(
     terms: checkExpectations(terms, text),
     numbers: checkExpectations(numbers, text),
     negations: checkNegation(negation, text, target),
+    gluedWords: gluedWordsIn(plainTextOf(markup), text ?? ""),
     leftInSource: text !== null && isLeftInEnglish(plainTextOf(markup), text, canStaySame),
   };
 }

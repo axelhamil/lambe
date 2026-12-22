@@ -197,6 +197,7 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
     contextTokens: profile.contextTokens,
     maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
     guidelines: DEFAULT_GUIDELINES,
+    glossary: [],
   });
   const surface = new InMemoryCaptionSurface(Option.some(track.videoId), Option.some(0), {
     kind: "captions",

@@ -27,7 +27,8 @@ const TIMEOUT_MS = 120_000;
 
 const SET_ID_LENGTH = 12;
 
-const SET_FILE = new URL("../fixtures/quality/en-fr.json", import.meta.url);
+const setFileOf = (name: string): URL =>
+  new URL(`../fixtures/quality/${name}.json`, import.meta.url);
 
 const DEFAULT_OUT = fileURLToPath(new URL("../.output/quality", import.meta.url));
 
@@ -37,6 +38,7 @@ const { values: options, positionals } = parseArgs({
     model: { type: "string", default: "translategemma:12b" },
     "base-url": { type: "string", default: "http://localhost:11434" },
     out: { type: "string", default: DEFAULT_OUT },
+    set: { type: "string", default: "en-fr" },
     compare: { type: "boolean", default: false },
   },
 });
@@ -71,7 +73,7 @@ async function assertReady(provider: TranslationProvider & ModelCatalog): Promis
 
 async function measuredReport(): Promise<QualityReport> {
   const provider = providerOf(options.model, options["base-url"]);
-  const file = await readFile(SET_FILE, "utf8");
+  const file = await readFile(setFileOf(options.set), "utf8");
   const set = qualitySetSchema.parse(JSON.parse(file));
 
   await assertReady(provider);
@@ -106,7 +108,7 @@ async function saved(name: string, content: string): Promise<void> {
 
 async function measure(): Promise<void> {
   const report = await measuredReport();
-  const name = `${report.model}-${report.createdAt}`.replace(/[^\w.-]+/g, "-");
+  const name = `${options.set}-${report.model}-${report.createdAt}`.replace(/[^\w.-]+/g, "-");
 
   console.log(titleOf(report));
   console.table(summaryRows(report));

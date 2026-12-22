@@ -1,25 +1,39 @@
 import { describe, expect, test } from "bun:test";
-import type { Result } from "@lambe/kernel/result";
 import type { InlineNode } from "../block/inline-node";
-import { type MarkupError, parseMarkup, toMarkup } from "./markup";
+import { parseMarkup, toMarkup } from "./markup";
 import { settleAgainstSource } from "./structure-check";
 
-const source = parseMarkup("Run <x1/> or <g1>read <x2/></g1>").getValue();
+const nodesOf = (markup: string): InlineNode[] => parseMarkup(markup).getValue();
 
-const check = (translated: string): Result<InlineNode[], MarkupError> =>
-  parseMarkup(translated).flatMap((nodes) => settleAgainstSource(source, nodes));
+const settled = (
+  from: string,
+  answer: string,
+  terms: Record<string, string> = {},
+): { markup: string; flaws: number; lostTerms: string[] } => {
+  const known = new Map(Object.entries(terms).map(([term, text]) => [term, nodesOf(text)]));
+  const { nodes, flaws, lostTerms } = settleAgainstSource(
+    nodesOf(from),
+    nodesOf(answer),
+    known,
+  ).getValue();
+
+  return { markup: toMarkup(nodes), flaws, lostTerms };
+};
+
+const RUN = "Run <x1/> or <g1>read <x2/></g1>";
 
 describe("settleAgainstSource", () => {
-  test("accepts_reordered_words_around_atoms", () => {
-    const checked = check("<g1>lis <x2/></g1> ou lance <x1/>");
+  test("accepts_reordered_words_and_changed_text_inside_groups", () => {
+    const answer = "<g1>consultez la page <x2/> ici</g1> ou lancez <x1/>";
 
-    expect(checked.isSuccess).toBe(true);
+    expect(settled(RUN, answer)).toEqual({ markup: answer, flaws: 0, lostTerms: [] });
   });
 
-  test("reinserts_a_dropped_atom_and_accepts_the_translation", () => {
-    expect(toMarkup(check("Lance ou <g1>lis <x2/></g1>").getValue())).toBe(
-      "Lance<x1/> ou <g1>lis <x2/></g1>",
-    );
+  test("a_dropped_atom_between_words_is_put_back_apart_from_them_and_counted_as_a_flaw", () => {
+    expect(settled(RUN, "Lance ou <g1>lis <x2/></g1>")).toMatchObject({
+      markup: "Lance <x1/> ou <g1>lis <x2/></g1>",
+      flaws: 1,
+    });
   });
 
   test.each([
@@ -38,12 +52,7 @@ describe("settleAgainstSource", () => {
     ["前半の文章<x1/>後半の文章", "前半の文後半の文", "前半の文<x1/>後半の文"],
     ["Donau<x1/>dampfschiff", "Donaudampfschiff", "Donau<x1/>dampfschiff"],
   ])("reinserts_a_dropped_atom_at_its_relative_source_position %#", (from, answer, expected) => {
-    const repaired = settleAgainstSource(
-      parseMarkup(from).getValue(),
-      parseMarkup(answer).getValue(),
-    );
-
-    expect(toMarkup(repaired.getValue())).toBe(expected);
+    expect(settled(from, answer)).toMatchObject({ markup: expected, flaws: 0 });
   });
 
   test.each([
@@ -63,91 +72,125 @@ describe("settleAgainstSource", () => {
       "Los Angeles, <g3>L.A.</g3><x4/>, est la ville la plus peuplée de Californie.",
     ],
   ])("reinserts_a_dropped_atom_after_the_group_it_follows %#", (from, answer, expected) => {
-    const repaired = settleAgainstSource(
-      parseMarkup(from).getValue(),
-      parseMarkup(answer).getValue(),
+    expect(settled(from, answer)).toMatchObject({ markup: expected, flaws: 0 });
+  });
+
+  test("a_note_dropped_after_a_comma_goes_back_after_the_comma", () => {
+    expect(
+      settled(
+        "After a long siege in 626,<x1/> he won.",
+        "Après un siège qui fut très long, en 626, il gagna la bataille.",
+      ).markup,
+    ).toBe("Après un siège qui fut très long, en 626,<x1/> il gagna la bataille.");
+  });
+
+  test.each([
+    ["moved_out_of_its_group", RUN, "Lance <x1/> ou <g1>lis</g1> <x2/>", 1],
+    ["written_twice", "Run <x1/> now", "Lance <x1/> <x1/> maintenant", 1],
+    ["invented", "Run it now", "Lance <x9/> cela", 1],
+  ])("an_atom_%s_is_a_flaw_and_every_atom_of_the_source_stays", (_, from, answer, flaws) => {
+    const result = settled(from, answer);
+
+    expect(result.flaws).toBeGreaterThanOrEqual(flaws);
+    expect(result.markup.match(/<x\d+\/>/g) ?? []).toEqual(from.match(/<x\d+\/>/g) ?? []);
+    expect(result.markup).not.toContain("  ");
+  });
+
+  test("a_link_around_code_comes_back_when_only_the_code_was_kept", () => {
+    expect(settled("Call <g1><x2/></g1> first", "Appelez <x2/> d'abord")).toMatchObject({
+      markup: "Appelez <g1><x2/></g1> d'abord",
+      flaws: 0,
+    });
+  });
+
+  test("code_nested_in_two_lost_groups_never_disappears", () => {
+    const { markup, flaws } = settled(
+      "See <g1>the <g2>guide <x3/></g2></g1> now",
+      "Voir le guide maintenant",
     );
 
-    expect(toMarkup(repaired.getValue())).toBe(expected);
+    expect(markup).toContain("<g1><g2><x3/></g2></g1>");
+    expect(flaws).toBeGreaterThan(0);
   });
 
-  test("rejects_a_dropped_atom_whose_group_is_lost", () => {
-    const twoGroups = parseMarkup("<g1>a <x1/></g1> <g2>b</g2> <g3>c</g3>").getValue();
-    const answer = parseMarkup("a <g2>b</g2> <g3>c</g3>").getValue();
-
-    expect(settleAgainstSource(twoGroups, answer).getError().code).toBe("PLACEHOLDER_LOST");
+  test("a_lost_link_is_put_back_on_a_name_written_the_same_way", () => {
+    expect(settled("In <g1>Bari</g1>, in 1071.", "À Bari, en 1071.")).toMatchObject({
+      markup: "À <g1>Bari</g1>, en 1071.",
+      flaws: 0,
+    });
   });
 
-  test("rejects_a_lost_link_in_a_segment_with_two_links", () => {
-    const skyline = parseMarkup("<g1>Skyline</g1> of <g2>downtown Los Angeles</g2>").getValue();
-    const answer = parseMarkup("<g1>Horizon</g1> du centre-ville de Los Angeles.").getValue();
+  test("a_lost_link_is_put_back_on_its_translated_words", () => {
+    const from = "The <g1>Jewish customs</g1> of the <g2>emperor</g2>.";
+    const answer = "Les coutumes juives de l’empereur.";
 
-    expect(settleAgainstSource(skyline, answer).getError().code).toBe("PLACEHOLDER_LOST");
+    expect(settled(from, answer).lostTerms).toEqual(["Jewish customs", "emperor"]);
+    expect(
+      settled(from, answer, { "Jewish customs": "Coutume juive.", emperor: "L'empereur" }),
+    ).toEqual({
+      markup: "Les <g1>coutumes juives</g1> de <g2>l’empereur</g2>.",
+      flaws: 0,
+      lostTerms: [],
+    });
   });
 
-  test("keeps_a_link_dense_segment_that_lost_one_link", () => {
-    const dense = parseMarkup("<g1>a</g1>, <g2>b</g2> and <g3>c</g3>").getValue();
-    const answer = parseMarkup("a, <g2>b</g2> et <g3>c</g3>").getValue();
+  test("a_link_is_never_guessed_between_two_places", () => {
+    const answer = "Le pont est un pont.";
 
-    expect(toMarkup(settleAgainstSource(dense, answer).getValue())).toBe(
-      "a, <g2>b</g2> et <g3>c</g3>",
-    );
+    expect(settled("The <g1>bridge</g1> is one.", answer, { bridge: "pont" })).toMatchObject({
+      markup: answer,
+      flaws: 1,
+    });
   });
 
-  test("rejects_duplicated_atom", () => {
-    expect(check("Lance <x1/> <x1/> ou <g1>lis <x2/></g1>").getError().code).toBe(
-      "PLACEHOLDER_DUPLICATED",
-    );
+  test("the_same_link_lost_twice_is_put_back_in_order", () => {
+    expect(
+      settled("<g1>Irish</g1> and <g2>Irish</g2>.", "L'irlandais et l'irlandais.", {
+        Irish: "irlandais",
+      }).markup,
+    ).toBe("L'<g1>irlandais</g1> et l'<g2>irlandais</g2>.");
   });
 
-  test("rejects_lost_group_close", () => {
-    expect(check("Lance <x1/> ou <g1>lis <x2/>").getError().code).toBe("MARKUP_MALFORMED");
+  test("links_written_on_the_words_of_their_neighbours_are_given_back", () => {
+    expect(
+      settled(
+        "<g1>Attila</g1>'s <g2>Huns</g2> in the <g3>Balkans</g3>.",
+        "Les <g1>Huns</g1> d'Attila dans les <g3>Balkans</g3>.",
+      ),
+    ).toMatchObject({
+      markup: "Les <g2>Huns</g2> d'<g1>Attila</g1> dans les <g3>Balkans</g3>.",
+      flaws: 0,
+    });
   });
 
-  test("rejects_atom_moved_out_of_its_group", () => {
-    expect(check("Lance <x1/> ou <g1>lis</g1> <x2/>").getError().code).toBe("STRUCTURE_MOVED");
-  });
-
-  test("accepts_text_changes_inside_groups", () => {
-    const checked = check("Lance <x1/> ou <g1>consulte la page <x2/> ici</g1>");
-
-    expect(checked.getValue()).toEqual([
-      { kind: "text", text: "Lance " },
-      { kind: "atom", key: 1 },
-      { kind: "text", text: " ou " },
-      {
-        kind: "group",
-        key: 1,
-        children: [
-          { kind: "text", text: "consulte la page " },
-          { kind: "atom", key: 2 },
-          { kind: "text", text: " ici" },
-        ],
-      },
-    ]);
-  });
-
-  test("rejects_key_absent_from_the_source", () => {
-    expect(check("Lance <x1/> <x3/> ou <g1>lis <x2/></g1>").getError().code).toBe(
-      "MARKUP_MALFORMED",
-    );
+  test("a_dropped_bracketed_note_comes_back_at_the_end", () => {
+    expect(
+      settled(
+        "They honour the dead.<g1>[<g2>citation needed</g2>]</g1>",
+        "Ils honorent les morts.",
+        {
+          "[<g2>citation needed</g2>]": "[<g2>source requise</g2>]",
+        },
+      ).markup,
+    ).toBe("Ils honorent les morts.<g1>[<g2>source requise</g2>]</g1>");
   });
 
   test("drops_an_invented_leading_atom_from_a_plain_text_segment", () => {
-    const plain = parseMarkup("Merge and close").getValue();
-    const answer = parseMarkup("<x4/> Fusionner et fermer").getValue();
-
-    expect(settleAgainstSource(plain, answer).getValue()).toEqual([
-      { kind: "text", text: "Fusionner et fermer" },
-    ]);
+    expect(settled("Merge and close", "<x4/> Fusionner et fermer")).toMatchObject({
+      markup: "Fusionner et fermer",
+      flaws: 0,
+    });
   });
 
-  test("unwraps_a_group_moved_into_another_group", () => {
-    const threeGroups = parseMarkup("<g1>a</g1> <g2>b</g2> <g3>c</g3>").getValue();
-    const moved = parseMarkup("<g1>a <g2>b</g2></g1> <g3>c</g3>").getValue();
+  test("a_group_moved_into_another_group_is_unwrapped", () => {
+    expect(
+      settled("<g1>a</g1> <g2>b</g2> <g3>c</g3>", "<g1>a <g2>b</g2></g1> <g3>c</g3>"),
+    ).toMatchObject({ markup: "<g1>a b</g1> <g3>c</g3>", flaws: 1 });
+  });
 
-    expect(toMarkup(settleAgainstSource(threeGroups, moved).getValue())).toBe(
-      "<g1>a b</g1> <g3>c</g3>",
-    );
+  test("an_answer_without_text_is_refused", () => {
+    expect(
+      settleAgainstSource(nodesOf("Read <g1>this</g1>"), nodesOf("<g1></g1>")).getError().code,
+    ).toBe("TRANSLATION_EMPTY");
   });
 });

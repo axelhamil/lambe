@@ -74,7 +74,7 @@ const translatedWith =
         const markup = render(segment.markup, request);
 
         if (markup === undefined)
-          return { id: segment.id, status: "failed", code: "PLACEHOLDER_LOST" };
+          return { id: segment.id, status: "failed", code: "SEGMENT_TOO_LONG" };
 
         return { id: segment.id, status: "translated", markup, fromCache: false };
       }),
@@ -433,6 +433,18 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("pairs_follow_the_language_the_page_is_translated_into", async () => {
+    const { surface, service } = setup({ blocks: [paragraph("a", "Forks share code.")] });
+
+    service.pair(true);
+    const first = surface.paired.map(({ value }) => value).toUndefined();
+    service.retarget(language("es"));
+    const second = surface.paired.map(({ value }) => value).toUndefined();
+    service.pair(false);
+
+    expect([first, second, surface.paired.isNone()]).toEqual(["fr", "es", true]);
+  });
+
   test("retarget_while_translated_translates_again_in_the_new_target", async () => {
     const { service, near, requests } = setup({ blocks: [ALPHA] });
     await service.toggle();
@@ -566,6 +578,65 @@ describe("PageTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("a_block_in_another_language_than_the_page_is_sent_with_its_own_language", async () => {
+    const german = "Das Projekt wurde im Jahr 1998 von einer kleinen Gruppe gegründet.";
+    const { service, near, requests, committed } = setup({
+      blocks: [
+        paragraph("a", "The project is maintained by volunteers around the world."),
+        paragraph("b", german),
+        { ...paragraph("c", "Hola a todos"), language: Option.some(language("es")) },
+        paragraph("d", "Ein kurzer Satz"),
+      ],
+      detect: (input) =>
+        Option.some(language(/Das|Ein/u.test(input) ? "de" : /Hola/u.test(input) ? "es" : "en")),
+    });
+
+    await service.toggle();
+    for (const id of ["a", "b", "c", "d"]) near(id, 0);
+    await service.whenIdle();
+
+    const sent = requests().map(({ source, segments }) => [
+      source.toUndefined()?.value,
+      segments.length,
+    ]);
+    expect(sent).toEqual([
+      ["en", 2],
+      ["de", 1],
+      ["es", 1],
+    ]);
+    expect(committed("b")).toBeDefined();
+    expect(committed("d")).toBeDefined();
+  });
+
+  test("a_short_request_carries_its_section_and_previous_sentence_a_long_one_does_not", async () => {
+    const { surface, service, near, requests } = setup({
+      blocks: [paragraph("a", "Raise the bow slowly."), paragraph("b", "A long text. ".repeat(30))],
+      maxSegmentsPerRequest: 1,
+      firstRequestSegments: 1,
+    });
+    const surroundings = { section: "Archery", previous: "Stand sideways to the target." };
+    surface.surroundings.set("a", surroundings);
+    surface.surroundings.set("b", surroundings);
+
+    await service.toggle();
+    near("a", 0);
+    near("b", 0);
+    await service.whenIdle();
+
+    expect(requests().map((request) => request.surroundings)).toEqual([surroundings, undefined]);
+  });
+
+  test("a_request_of_menus_never_carries_their_surroundings", async () => {
+    const { surface, service, near, requests } = setup({ blocks: [menu("docs", "Docs")] });
+    surface.surroundings.set("docs", { section: "Help improve this site", previous: "" });
+
+    await service.toggle();
+    near("docs", 0);
+    await service.whenIdle();
+
+    expect(requests().map((request) => request.surroundings)).toEqual([undefined]);
+  });
+
   test("short_block_in_target_language_is_still_sent", async () => {
     const { service, near, sentMarkup } = setup({
       blocks: [paragraph("oui", "Oui.")],
@@ -667,7 +738,7 @@ describe("PageTranslationService", () => {
     });
   });
 
-  test("failed_structured_segment_falls_back_to_text_slots", async () => {
+  test("a_segment_too_long_for_the_model_falls_back_to_text_slots", async () => {
     const { service, near, sentMarkup, committed } = setup({
       blocks: [LINKED],
       translate: translatedWith((markup) => (markup.includes("<") ? undefined : `fr ${markup}`)),
@@ -686,6 +757,22 @@ describe("PageTranslationService", () => {
       kind: "text-slots",
       texts: ["fr Read ", "fr the docs", " fr before forking."],
     });
+  });
+
+  test("a_segment_the_model_refused_is_never_cut_into_words_without_their_sentence", async () => {
+    const { service, near, requests, committed } = setup({
+      blocks: [LINKED],
+      translate: async () =>
+        Result.ok([{ id: "0", status: "failed", code: "RESPONSE_MISSING_SEGMENT" }]),
+    });
+
+    await service.toggle();
+    near("linked", 0);
+    await service.whenIdle();
+
+    expect(requests()).toHaveLength(1);
+    expect(committed("linked")).toBeUndefined();
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
   });
 
   test("a_paragraph_translated_piece_by_piece_loses_no_space_when_its_marks_move", async () => {

@@ -2,9 +2,11 @@ import type { Option } from "@lambe/kernel/option";
 import { type BatchSegment, encodeBatch, type Shortening } from "../batch/batch-format";
 import { estimateTokens } from "../batch/budget";
 import type { CaptionBrief } from "../caption/caption-brief";
+import type { GlossaryEntry } from "../glossary/glossary";
 import { languageName } from "../language/language-name";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { PageBrief } from "../page/page-brief";
+import type { Surroundings } from "../page/surroundings";
 
 export type ContentBrief = PageBrief | CaptionBrief;
 
@@ -22,6 +24,8 @@ export interface PromptContext {
   target: LanguageCode;
   brief: ContentBrief;
   guidelines: string;
+  glossary: GlossaryEntry[];
+  surroundings?: Surroundings | undefined;
 }
 
 export interface PromptInput extends PromptContext {
@@ -75,7 +79,11 @@ function captionRules({ segments, form }: PromptInput): string[] {
   ];
 }
 
+const NEEDS_PROTECTION = /[<&\u00a0]/u;
+
 function pageRules({ segments, form }: PromptInput): string[] {
+  if (form === "bare" && !segments.some(({ markup }) => NEEDS_PROTECTION.test(markup))) return [];
+
   if (form === "bare")
     return [`Keep ${TAGS} and translate the text around and between them. ${PROTECTED_RULE}`];
 
@@ -84,8 +92,24 @@ function pageRules({ segments, form }: PromptInput): string[] {
   ];
 }
 
+function glossaryRules({ glossary }: PromptInput): string[] {
+  if (glossary.length === 0) return [];
+
+  const terms = glossary.map(({ term, translation }) =>
+    translation === ""
+      ? `"${term}" stays "${term}", not translated`
+      : `"${term}" is translated as "${translation}"`,
+  );
+
+  return [
+    `Mandatory glossary, it wins over every other rule and over your own habits: ${terms.join("; ")}. Only adapt the plural, the capitals and the words around them.`,
+  ];
+}
+
 export function formatRules(input: PromptInput): string[] {
-  return input.brief.kind === "captions" ? captionRules(input) : pageRules(input);
+  const rules = input.brief.kind === "captions" ? captionRules(input) : pageRules(input);
+
+  return [...rules, ...glossaryRules(input)];
 }
 
 export function batchText({ segments, form }: PromptInput): string {

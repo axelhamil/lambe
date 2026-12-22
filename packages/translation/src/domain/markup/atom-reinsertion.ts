@@ -1,5 +1,5 @@
 import { textSlots } from "../block/block-translation";
-import type { InlineNode } from "../block/inline-node";
+import { appendNode, type InlineNode } from "../block/inline-node";
 
 interface Boundary {
   offset: number;
@@ -73,13 +73,7 @@ function relativeAtomPosition(siblings: InlineNode[], key: number): number {
   return textLength(siblings.slice(0, index)) / total;
 }
 
-function reinsertAtom(nodes: InlineNode[], key: number, position: number): InlineNode[] {
-  const atom: InlineNode = { kind: "atom", key };
-  const boundary = nearest(boundaries(nodes), position * textLength(nodes));
-
-  if (boundary === undefined) return [atom];
-
-  const { index, cut } = boundary;
+function insertAt(nodes: InlineNode[], atom: InlineNode, { index, cut }: Boundary): InlineNode[] {
   const node = nodes[index];
 
   if (cut === 0 || node?.kind !== "text") {
@@ -93,6 +87,30 @@ function reinsertAtom(nodes: InlineNode[], key: number, position: number): Inlin
     { kind: "text", text: node.text.slice(cut) },
     ...nodes.slice(index + 1),
   ];
+}
+
+function reinsertAtom(nodes: InlineNode[], key: number, position: number): InlineNode[] {
+  const atom: InlineNode = { kind: "atom", key };
+  const boundary = nearest(boundaries(nodes), position * textLength(nodes));
+
+  return boundary === undefined ? [atom] : insertAt(nodes, atom, boundary);
+}
+
+function apartFromPrevious(siblings: InlineNode[], nodes: InlineNode[], key: number): InlineNode[] {
+  const before = (row: InlineNode[]): InlineNode | undefined =>
+    row[row.findIndex((node) => node.kind === "atom" && node.key === key) - 1];
+  const source = before(siblings);
+  const written = before(nodes);
+
+  if (source?.kind !== "text" || !/\s$/u.test(source.text)) return nodes;
+
+  if (written === undefined || (written.kind === "text" && /\s$/u.test(written.text))) return nodes;
+
+  const at = nodes.indexOf(written) + 1;
+
+  const space: InlineNode = { kind: "text", text: " " };
+
+  return [...nodes.slice(0, at), space, ...nodes.slice(at)].reduce(appendNode, []);
 }
 
 function groupAnchor(siblings: InlineNode[], key: number): GroupAnchor | undefined {
@@ -138,6 +156,27 @@ function reinsertAfterGroup(
   ];
 }
 
+const PUNCTUATION_END = /[,;:.!?)»”"]$/u;
+
+function reinsertAfterPunctuation(
+  siblings: InlineNode[],
+  nodes: InlineNode[],
+  key: number,
+  position: number,
+): InlineNode[] | undefined {
+  const index = siblings.findIndex((node) => node.kind === "atom" && node.key === key);
+  const previous = siblings[index - 1];
+  const mark = previous?.kind === "text" ? PUNCTUATION_END.exec(previous.text)?.[0] : undefined;
+
+  if (mark === undefined) return undefined;
+
+  const text = textSlots(nodes).join("");
+  const after = boundaries(nodes).filter(({ offset }) => text[offset - 1] === mark);
+  const boundary = nearest(after, position * textLength(nodes));
+
+  return boundary && insertAt(nodes, { kind: "atom", key }, boundary);
+}
+
 export function restoreAtom(
   siblings: InlineNode[],
   key: number,
@@ -146,5 +185,11 @@ export function restoreAtom(
   const anchor = groupAnchor(siblings, key);
   const anchored = anchor === undefined ? undefined : reinsertAfterGroup(nodes, key, anchor);
 
-  return anchored ?? reinsertAtom(nodes, key, relativeAtomPosition(siblings, key));
+  const position = relativeAtomPosition(siblings, key);
+
+  return (
+    anchored ??
+    reinsertAfterPunctuation(siblings, nodes, key, position) ??
+    apartFromPrevious(siblings, reinsertAtom(nodes, key, position), key)
+  );
 }

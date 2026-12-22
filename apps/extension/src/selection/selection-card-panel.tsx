@@ -23,6 +23,8 @@ import { useCardPlace } from "./use-card-place";
 export interface SelectionCardProps {
   opening: number;
   language: CardLanguage;
+  isRich: boolean;
+  isWriting: boolean;
   view: CardView | undefined;
   text: UiText;
   anchor(): Anchor;
@@ -43,15 +45,23 @@ const COPIED_MS = 2000;
 
 const TITLE_ID = "lambe-card-title";
 
-function wordsOf(view: CardView | undefined, language: CardLanguage, text: UiText): CardWords {
+type CardText = Pick<SelectionCardProps, "view" | "language" | "isRich" | "text">;
+
+function wordsOf({ view, language, isRich, text }: CardText): CardWords {
   switch (view?.kind) {
     case "translating":
       return { translation: view.text, note: "", announcement: text.translate("card.translating") };
     case "translated": {
-      const note =
+      const missing =
         view.untranslated > 0 ? text.translate("note.untranslated", `${view.untranslated}`) : "";
+      const note = `${missing} ${isRich ? text.translate("card.rich") : ""}`.trim();
 
       return { translation: view.text, note, announcement: `${view.text} ${note}`.trim() };
+    }
+    case "not-replaced": {
+      const note = text.translate("card.replaceFailed");
+
+      return { translation: view.text, note, announcement: note };
     }
     case "nothing-to-translate": {
       const note = text.translate("card.nothing", language.name);
@@ -66,17 +76,21 @@ function wordsOf(view: CardView | undefined, language: CardLanguage, text: UiTex
 }
 
 export function SelectionCardPanel(props: SelectionCardProps) {
-  const { language, view, text, anchor, retry, close } = props;
+  const { language, isWriting, view, text, anchor, retry, close } = props;
   const card = useRef<HTMLDivElement>(null);
   const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState(false);
-  const { translation, note, announcement } = wordsOf(view, language, text);
+  const { translation, note, announcement } = wordsOf(props);
+  const isReplaceable = props.replace !== undefined && view?.kind !== "not-replaced";
   const failure = view?.kind === "error" ? failureNote(view.error, props, text) : undefined;
   const busy = view?.kind === "translating";
+  const shown = isWriting && busy ? undefined : translation;
   const missing = view?.kind === "translated" && view.untranslated > 0;
 
   useCardPlace(card, anchor);
-  useLayoutEffect(() => card.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => {
+    if (!isWriting) card.current?.focus({ preventScroll: true });
+  }, [isWriting]);
 
   const copy = async (): Promise<void> => {
     if (translation === undefined) return;
@@ -148,7 +162,7 @@ export function SelectionCardPanel(props: SelectionCardProps) {
         </CardContent>
       )}
 
-      {translation !== undefined && (
+      {shown !== undefined && (
         <CardContent
           dir="auto"
           lang={language.code}
@@ -156,10 +170,10 @@ export function SelectionCardPanel(props: SelectionCardProps) {
           data-translation=""
           className="overflow-y-auto overscroll-contain px-4 whitespace-pre-wrap wrap-anywhere select-text"
         >
-          {translation === "" ? (
+          {shown === "" ? (
             <CardDescription>{text.translate("card.translating")}</CardDescription>
           ) : (
-            translation
+            shown
           )}
         </CardContent>
       )}
@@ -170,17 +184,17 @@ export function SelectionCardPanel(props: SelectionCardProps) {
         </CardDescription>
       )}
 
-      {(translation !== undefined || remedies.length > 0) && (
+      {(shown !== undefined || remedies.length > 0) && (
         <CardFooter className="shrink-0 flex-wrap gap-2 px-4">
-          {translation !== undefined && props.replace && (
+          {shown !== undefined && isReplaceable && (
             <Button size="sm" disabled={busy} onClick={() => void replace()}>
               {text.translate("card.replace")}
             </Button>
           )}
-          {translation !== undefined && (
+          {shown !== undefined && (
             <Button
               size="sm"
-              variant={props.replace ? "outline" : "default"}
+              variant={isReplaceable ? "outline" : "default"}
               disabled={busy}
               onClick={() => void copy()}
             >

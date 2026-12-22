@@ -3,6 +3,7 @@ import { captionContextLines } from "./caption-context";
 import { guidelinesTextOf, TONE_RULE } from "./guidelines";
 import type { ChatMessage, ContentBrief, PromptAdapter, PromptInput } from "./prompt-adapter";
 import { batchText, formatRules, languageLabel, overheadTokensOf } from "./prompt-adapter";
+import { surroundingsLines } from "./surroundings-line";
 
 function briefLines(brief: PageBrief): string[] {
   return [
@@ -13,13 +14,16 @@ function briefLines(brief: PageBrief): string[] {
   ].filter((line) => line !== "");
 }
 
-function ruleLines({ brief, target, guidelines }: PromptInput): string[] {
+function ruleLines(input: PromptInput): string[] {
+  const { brief, target, guidelines } = input;
+
   if (brief.kind === "captions") return [...captionContextLines(brief, target), TONE_RULE];
 
   return [
     "Page context:",
     ...briefLines(brief),
     "Infer the field of the page from this context.",
+    ...surroundingsLines(input),
     guidelinesTextOf(guidelines),
   ];
 }

@@ -20,12 +20,13 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 
 - [Listing (English)](store/listing.en.md) and [fiche (français)](store/listing.fr.md): the text, single purpose, permission justifications and data disclosures pasted in the developer dashboard.
 - [Publishing](store/publishing.md) ([Publier](store/publishing.fr.md)): the one time store setup, the secrets, retrying a publish, and the store id for Ollama.
-- `store/assets/`: the promo tile and the 1280x800 screenshots, also shown in the README.
+- `store/assets/`: the promo tile and the 1280x800 screenshots, also shown in the README and the usage guide.
 
 ## Development and maintenance
 
 - [Development](development.md): commands, layout, fixtures, extension id and store build.
 - [Releases](maintenance/releases.md): branches, the release flow from `develop` to the Chrome Web Store, what each commit releases, the workflows and the repository settings.
+- [Features and their proof](maintenance/features.md): everything Lambë does, the test that covers each line, and the size of the code to compare with.
 
 ## Design and plans
 

@@ -74,7 +74,11 @@ function countOf(
 export function metricsOf({ segments, durationMs, requests, tokens }: QualityReport): Metric[] {
   return [
     countOf("failed segments", segments, ({ failure }) => failure !== null),
-    countOf("sent to the fallback", segments, ({ measures }) => measures.fallback),
+    countOf(
+      "failed tagged segments",
+      segments.filter(({ measures }) => measures.tagsAtFirst.total > 0),
+      ({ measures }) => measures.fallback,
+    ),
     countOf("asked more than once", segments, ({ measures }) => measures.requests > 1),
     missedOf("tags lost, first reply", "tagsAtFirst", segments),
     missedOf("tags lost, at the end", "tagsAtEnd", segments),
@@ -82,6 +86,7 @@ export function metricsOf({ segments, durationMs, requests, tokens }: QualityRep
     keptOf("numbers kept", "numbers", segments),
     keptOf("negations kept", "negations", segments),
     countOf("left in English", segments, ({ measures }) => measures.leftInSource),
+    countOf("with glued words", segments, ({ measures }) => measures.gluedWords.length > 0),
     { name: "seconds", value: Math.round(durationMs / 100) / 10 },
     { name: "requests", value: requests },
     { name: "prompt tokens", value: tokens?.prompt ?? null },
@@ -141,7 +146,9 @@ export function defectsOf({ failure, measures }: ReportedSegment): string[] {
     check.missed.map((name) => `${label}: ${name}`),
   );
 
-  return measures.leftInSource ? [...defects, "left in English"] : defects;
+  const glued = measures.gluedWords.map((word) => `glued: ${word}`);
+
+  return [...defects, ...glued, ...(measures.leftInSource ? ["left in English"] : [])];
 }
 
 function escaped(cell: string): string {

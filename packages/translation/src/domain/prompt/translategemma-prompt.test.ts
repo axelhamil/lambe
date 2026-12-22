@@ -28,6 +28,7 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   ],
   form: "numbered",
   guidelines: "",
+  glossary: [],
   ...overrides,
 });
 
@@ -80,6 +81,14 @@ describe("translateGemmaPrompt", () => {
     }
   });
 
+  test("bare_form_never_speaks_of_tags_to_a_text_without_any", () => {
+    const [message] = translateGemmaPrompt.build(
+      input({ form: "bare", segments: [{ n: 1, markup: "Constructor" }] }),
+    );
+
+    expect(message?.content).not.toContain("<xN/>");
+  });
+
   test("bare_form_sends_the_text_alone_without_any_numbering", () => {
     const content = contentOf(
       input({ form: "bare", segments: [{ n: 1, markup: "Run <x1/> first." }] }),
@@ -123,6 +132,7 @@ describe("translateGemmaPrompt", () => {
         target: captions.target,
         brief: captionBrief,
         guidelines: "",
+        glossary: [],
       }),
     ).toBeLessThan(520);
   });

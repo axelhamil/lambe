@@ -141,6 +141,41 @@ const allTextNodesUnder = (root: Node): Text[] =>
 const positionOf = (node: Node): number =>
   Array.from<Node>(node.parentNode?.childNodes ?? []).indexOf(node);
 
+describe("DomPageSurface surroundings", () => {
+  const surroundingsOf = (body: string, start: string) => {
+    const { surface, blocks } = bodySurface(body);
+    const found = blocks.find((block) => toMarkup(block.nodes).startsWith(start));
+
+    if (!found) throw new Error(`No block starts with ${start}`);
+
+    return surface.readSurroundings(found.id);
+  };
+
+  test("a_block_knows_its_section_and_the_sentence_before_it", () => {
+    const body =
+      "<main><h1>Sport</h1><p>Intro.</p><h2>Archery <b>basics</b></h2><p>Pick a target. Stand sideways.</p><p>Raise the bow.</p><h2>Rowing</h2><p>Hold the oar.</p></main>";
+
+    expect(surroundingsOf(body, "Raise")).toEqual({
+      section: "Archery basics",
+      previous: "Stand sideways.",
+    });
+    expect(surroundingsOf(body, "Hold")).toEqual({ section: "Rowing", previous: "" });
+  });
+
+  test("a_heading_knows_only_its_section", () => {
+    const body = "<main><h1>Request</h1><p>You can create one.</p><h2>Constructor</h2></main>";
+
+    expect(surroundingsOf(body, "Constructor")).toEqual({ section: "Request", previous: "" });
+  });
+
+  test("the_first_block_has_no_surroundings", () => {
+    expect(surroundingsOf("<main><p>Alone.</p></main>", "Alone")).toEqual({
+      section: "",
+      previous: "",
+    });
+  });
+});
+
 describe("DomPageSurface commit and restore", () => {
   test("brief_headings_stay_the_originals_after_the_headings_are_translated", async () => {
     const { surface, blocks } = await setup("github-fork-a-repo.html");

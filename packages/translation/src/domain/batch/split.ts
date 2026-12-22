@@ -13,8 +13,21 @@ const OBJECT_REPLACEMENT = "￼";
 
 const WORD_PATTERN = /\s*\S+\s*/g;
 
-function sentencesOf(text: string): string[] {
-  return Array.from(sentenceSegmenter.segment(text), ({ segment }) => segment);
+const SENTENCE_GAP = /(?:\s|[。！？])$/u;
+
+const SHORT_FORM_END = /(?<!\p{L})(?:\p{Lu}|Jr|Sr|St|Dr|Mr|Mrs|Ms|Prof|No|vs|ca|cf|c|r)\.\s+$/u;
+
+function textSentences(text: string): string[] {
+  const sentences: string[] = [];
+
+  for (const { segment } of sentenceSegmenter.segment(text)) {
+    const previous = sentences.at(-1);
+
+    if (previous === undefined || !SHORT_FORM_END.test(previous)) sentences.push(segment);
+    else sentences[sentences.length - 1] = previous + segment;
+  }
+
+  return sentences;
 }
 
 function pack<T>(units: T[], fits: (piece: T) => boolean, join: (left: T, right: T) => T): T[] {
@@ -43,7 +56,7 @@ function hardSplit(word: string, fits: (text: string) => boolean): string[] {
 }
 
 function splitTextBy(text: string, fits: (text: string) => boolean): string[] {
-  const units = sentencesOf(text).flatMap((sentence) => {
+  const units = textSentences(text).flatMap((sentence) => {
     if (fits(sentence)) return [sentence];
 
     const words = sentence.match(WORD_PATTERN) ?? [sentence];
@@ -66,15 +79,27 @@ function projectionOf(node: InlineNode): string {
   return node.children.map(projectionOf).join("");
 }
 
+export function isGluedAtom(nodes: InlineNode[], index: number): boolean {
+  const previous = nodes[index - 1];
+
+  if (nodes[index]?.kind !== "atom" || previous === undefined) return false;
+
+  return previous.kind === "text"
+    ? /\S$/u.test(previous.text)
+    : previous.kind === "group" || isGluedAtom(nodes, index - 1);
+}
+
 function cutOffsets(nodes: InlineNode[]): Map<number, number[]> {
-  const projection = nodes.map(projectionOf);
+  const projection = nodes.map((node, index) =>
+    isGluedAtom(nodes, index) ? "" : projectionOf(node),
+  );
   const starts = projection.map((_, index) =>
     projection.slice(0, index).reduce((length, text) => length + text.length, 0),
   );
   const cuts = new Map<number, number[]>();
   let boundary = 0;
 
-  for (const sentence of sentencesOf(projection.join(""))) {
+  for (const sentence of textSentences(projection.join(""))) {
     boundary += sentence.length;
 
     const index = starts.findLastIndex((start) => start < boundary);
@@ -82,7 +107,7 @@ function cutOffsets(nodes: InlineNode[]): Map<number, number[]> {
     const start = starts[index] ?? 0;
     const local = boundary - start;
 
-    if (node?.kind !== "text" || !/\s$/.test(node.text.slice(0, local))) continue;
+    if (node?.kind !== "text" || !SENTENCE_GAP.test(node.text.slice(0, local))) continue;
 
     if (local === node.text.length && index === nodes.length - 1) continue;
 
@@ -96,7 +121,7 @@ function joinNodes(left: InlineNode[], right: InlineNode[]): InlineNode[] {
   return right.reduce(appendNode, left);
 }
 
-function chunksOf(nodes: InlineNode[]): InlineNode[][] {
+export function sentencesOf(nodes: InlineNode[]): InlineNode[][] {
   const cuts = cutOffsets(nodes);
   const chunks: InlineNode[][] = [];
   let current: InlineNode[] = [];
@@ -136,7 +161,7 @@ export function splitNodes(
 
   const units: InlineNode[][] = [];
 
-  for (const chunk of chunksOf(nodes)) {
+  for (const chunk of sentencesOf(nodes)) {
     const [only] = chunk;
 
     if (fits(chunk)) {

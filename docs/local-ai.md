@@ -68,7 +68,7 @@ The download takes a while (see the table above for the size). On a weaker compu
 ollama pull translategemma:4b
 ```
 
-On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 47 to 48 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
+On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 55 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
 
 Check the list of installed models:
 
@@ -78,7 +78,7 @@ ollama list
 
 ## 3. Let Lambë talk to Ollama
 
-Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the build from this repository; with the Chrome Web Store version, use the id shown in `chrome://extensions` or in the connection test of the settings (it gives you the exact commands with the right id).
+Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the released zip and of a build from this repository; the connection test of the settings gives you the exact commands.
 
 **Windows** (in PowerShell):
 

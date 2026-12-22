@@ -2,9 +2,10 @@ import { Option } from "@lambe/kernel/option";
 import type { Result } from "@lambe/kernel/result";
 import { isTooShortToDetect, shouldSkipBlock } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { plainTextOf, toMarkup } from "../domain/markup/markup";
+import { toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
 import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
+import { LINE_BREAKS, restoreKept, typedLinesOf } from "../domain/plain-text/typed-lines";
 import { type ProviderError, providerError } from "../domain/provider/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "./batch-translation.service";
 import type { Pause } from "./pause";
@@ -26,6 +27,7 @@ export interface SelectionTranslationDeps {
   detector: LanguageDetector;
   brief: PageBrief;
   target: LanguageCode;
+  typedIn?: LanguageCode;
   maxConcurrency: number;
   maxSegmentsPerRequest: number;
   pause?: Pause;
@@ -35,21 +37,33 @@ interface Paragraph {
   id: string;
   text: string;
   before: string;
+  words: string;
+  markup: string;
+  kept: string[];
 }
 
-const LINE_BREAKS = /(^\s+|\s*\n\s*|\s+$)/;
-
-function paragraphsOf(text: string): Paragraph[] {
+function linesOf(text: string): Omit<Paragraph, "id">[] {
   const parts = text.split(LINE_BREAKS);
-  const paragraphs = parts.flatMap((part, index) =>
-    index % 2 === 0 ? [{ text: part, before: parts[index - 1] ?? "" }] : [],
+
+  return parts.flatMap((part, index) =>
+    index % 2 === 0
+      ? [
+          {
+            text: part,
+            before: parts[index - 1] ?? "",
+            words: part,
+            markup: toMarkup([{ kind: "text", text: part }]),
+            kept: [],
+          },
+        ]
+      : [],
   );
+}
+
+function numbered(lines: Omit<Paragraph, "id">[]): Paragraph[] {
   let next = 0;
 
-  return paragraphs.map((paragraph) => ({
-    ...paragraph,
-    id: paragraph.text === "" ? "" : `${next++}`,
-  }));
+  return lines.map((line) => ({ ...line, id: line.words === "" ? "" : `${next++}` }));
 }
 
 function untranslatable(): ProviderError {
@@ -72,7 +86,7 @@ export class SelectionTranslation {
     text: string,
     private readonly onChange: (view: SelectionView) => void,
   ) {
-    this.paragraphs = paragraphsOf(text);
+    this.paragraphs = numbered(deps.typedIn === undefined ? linesOf(text) : typedLinesOf(text));
     this.pump = new RequestPump<Paragraph>(
       {
         canPump: () => !this.cancelled,
@@ -131,18 +145,20 @@ export class SelectionTranslation {
     });
   }
 
-  private async isForeign({ text }: Paragraph): Promise<boolean> {
-    if (hasNothingToTranslate([text], this.deps.target)) return false;
+  private async isForeign({ words }: Paragraph): Promise<boolean> {
+    if (hasNothingToTranslate([words], this.deps.target)) return false;
 
     return !shouldSkipBlock({
-      declared: Option.none(),
-      detected: await this.detect(text),
+      declared: Option.fromNullable(this.deps.typedIn),
+      detected: await this.detect(words),
       target: this.deps.target,
-      charCount: text.length,
+      charCount: words.length,
     });
   }
 
   private async sourceOf(text: string): Promise<Option<LanguageCode>> {
+    if (this.deps.typedIn !== undefined) return Option.some(this.deps.typedIn);
+
     const page = await sourceLanguageOf(this.deps.brief, this.deps.detector).catch(() =>
       Option.none<LanguageCode>(),
     );
@@ -192,10 +208,7 @@ export class SelectionTranslation {
     const answered = await settle(
       this.deps.translator.translate(
         {
-          segments: paragraphs.map(({ id, text }) => ({
-            id,
-            markup: toMarkup([{ kind: "text", text }]),
-          })),
+          segments: paragraphs.map(({ id, markup }) => ({ id, markup })),
           source: this.source,
           target: this.deps.target,
           brief: this.deps.brief,
@@ -216,12 +229,18 @@ export class SelectionTranslation {
 
   private keep(outcome: SegmentOutcome): void {
     const text =
-      outcome.status === "translated" ? plainTextOf(outcome.markup) : Option.none<string>();
+      outcome.status === "translated"
+        ? this.restored(outcome.id, outcome.markup)
+        : Option.none<string>();
 
     this.drafts.delete(outcome.id);
 
     if (text.isNone()) this.refused.add(outcome.id);
     else this.written.set(outcome.id, text.unwrap().trim());
+  }
+
+  private restored(id: string, markup: string): Option<string> {
+    return restoreKept(markup, this.wanted.get(id)?.kept ?? []);
   }
 
   private preview(outcome: SegmentOutcome, signal: AbortSignal): void {
@@ -235,7 +254,8 @@ export class SelectionTranslation {
     if (signal.aborted) return;
 
     if (draft.status === "withdrawn") this.drafts.delete(draft.id);
-    else plainTextOf(draft.markup).map((text) => this.drafts.set(draft.id, text.trim()));
+    else
+      this.restored(draft.id, draft.markup).map((text) => this.drafts.set(draft.id, text.trim()));
 
     this.reportWriting();
   }

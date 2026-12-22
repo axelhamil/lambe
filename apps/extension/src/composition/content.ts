@@ -37,6 +37,7 @@ import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
+import { pageProse } from "./page-prose";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
 import { siteActions } from "./site-actions";
@@ -168,6 +169,10 @@ export function startContent(ctx: ContentScriptContext): void {
       "Lambë could not toggle the page.",
     );
   };
+  const showTranslation = (): void =>
+    run(async ({ page }) => {
+      if (!isShowingTranslation(page.state())) toggle();
+    }, "Lambë could not show the translation.");
   const retranslate = (): void => {
     touched = true;
     run(
@@ -251,7 +256,14 @@ export function startContent(ctx: ContentScriptContext): void {
   const translateSelection = selectionTranslator(ctx, {
     store,
     detector: pageDetector,
-    readBrief: async () => (await app).surface.readBrief(),
+    readPage: async () => {
+      const { surface } = await app;
+
+      return {
+        brief: surface.readBrief(),
+        seen: () => pageProse((node) => surface.siteTextOf(node)),
+      };
+    },
     targetOr: (target) => pageTarget.unwrapOr(target),
     openSettings: () => sendToWorker({ type: "lambe/open-options" }),
   });
@@ -275,6 +287,7 @@ export function startContent(ctx: ContentScriptContext): void {
     const actions: QuickPanelActions = {
       ...site,
       toggleView: () => withConsent(toggle),
+      chooseView: (view) => withConsent(() => void site.useView(view).then(showTranslation)),
       chooseMode: (mode) =>
         void modes
           .choose(mode)
@@ -299,6 +312,8 @@ export function startContent(ctx: ContentScriptContext): void {
         mode: modes.view(),
         menusLeftOut: page.leavesTextOut(),
         autoTranslate: rules.siteRule.autoTranslate,
+        offersBilingual: rules.offersBilingual,
+        pageView: rules.pageView,
       };
     };
     const readPageLanguage: AppAction = async () => {
@@ -329,17 +344,24 @@ export function startContent(ctx: ContentScriptContext): void {
         .catch((cause: unknown) => console.error("Lambë could not read its shortcut.", cause));
     };
     const apply = (rules: PageRules): void => {
+      const target = pageTarget.unwrapOr(rules.target);
+      const glossaryChanged = latest
+        .filter((previous) => previous.glossaryIdIn(target) !== rules.glossaryIdIn(target))
+        .isSome();
+
       latest = Option.some(rules);
-      page.retarget(pageTarget.unwrapOr(rules.target));
+      page.retarget(target);
+      page.pair(rules.pageView === "bilingual");
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
 
-      if (modes.settle(rules.model.model))
-        run(
-          translating(async ({ page }) => page.outdate()),
-          "Lambë could not translate the page with the new mode.",
-        );
+      if (modes.settle(rules.model.model) || glossaryChanged)
+        run(async ({ page, translator }) => {
+          if (isShowingTranslation(page.state())) translator.warmUp();
+
+          page.outdate();
+        }, "Lambë could not translate the page with the new settings.");
 
       control.refresh();
 

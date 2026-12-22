@@ -9,8 +9,10 @@ import type { Block } from "../../domain/block/block";
 import { type BlockTranslation, textSlots } from "../../domain/block/block-translation";
 import type { InlineNode } from "../../domain/block/inline-node";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
+import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
 import type { PageBrief } from "../../domain/page/page-brief";
+import { NO_SURROUNDINGS, type Surroundings } from "../../domain/page/surroundings";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import {
   BlockWatcher,
@@ -21,10 +23,14 @@ import {
 import { cleanText } from "./clean-text";
 import { boxParent, deepElementAt, flatClosest, flatParent } from "./flat-tree";
 import { HeldHeights } from "./held-heights";
+import { OriginalCopies, type ShownTranslation } from "./original-copies";
+import { COPY_TAG } from "./original-copy";
 import { readPageBrief } from "./page-brief-reader";
 import { LabelWatcher } from "./page-labels/label-watcher";
 import { type PageLabel, PageLabels } from "./page-labels/page-labels";
+import type { Arrangement, Layout } from "./page-layout";
 import { PageRoles } from "./page-text/page-roles";
+import { readSurroundings } from "./surroundings-reader";
 
 export interface DomPageSurfaceDeps {
   doc: Document;
@@ -36,18 +42,6 @@ export interface DomPageSurfaceDeps {
 export interface PagePoint {
   x: number;
   y: number;
-}
-
-interface Arrangement {
-  parent: Node;
-  nodes: Node[];
-  extras: ReadonlySet<Node>;
-}
-
-interface Layout {
-  arrangements: Arrangement[];
-  data: Map<Text, string>;
-  dropped: Node[];
 }
 
 interface Patch {
@@ -338,7 +332,7 @@ function isLoneNumber(read: ReadBlock, text: Text): boolean {
   return [...read.groups.values()].some((group) => group === parent);
 }
 
-function boxOf(read: ReadBlock): DOMRect | undefined {
+function boxOf(read: ReadBlock, copy: Element | undefined): DOMRect | undefined {
   const parent = read.scope.find((node) => node.isConnected)?.parentNode;
   const nodes = [...(parent?.childNodes ?? [])].filter((node) => read.scope.includes(node));
   const [first] = nodes;
@@ -348,7 +342,7 @@ function boxOf(read: ReadBlock): DOMRect | undefined {
 
   const range = first.ownerDocument?.createRange();
 
-  range?.setStartBefore(first);
+  range?.setStartBefore(copy ?? first);
   range?.setEndAfter(last);
 
   return range?.getBoundingClientRect();
@@ -375,12 +369,19 @@ export class DomPageSurface implements PageSurface {
   private readonly addedTexts = new WeakSet<Node>();
   private readonly drafts = new Map<string, BlockTranslation>();
   private readonly heights: HeldHeights;
+  private readonly copies: OriginalCopies;
   private readonly ports: WatcherPorts;
   private watcher: BlockWatcher | undefined;
 
   public constructor(private readonly deps: DomPageSurfaceDeps) {
     this.ports = deps.observers ?? browserWatcherPorts(deps.window);
     this.heights = new HeldHeights(deps.window);
+    this.copies = new OriginalCopies({
+      window: deps.window,
+      nextFrame: (callback) => this.ports.nextFrame(callback),
+      shown: (key) => this.shownTranslation(key),
+      mutate: (change) => this.mutate(change),
+    });
 
     const roles = new PageRoles(deps.doc);
 
@@ -392,6 +393,18 @@ export class DomPageSurface implements PageSurface {
     const brief = readPageBrief(this.deps.doc, (element) => this.originalText(element));
 
     return { ...brief, title: this.labels.siteTitle() };
+  }
+
+  public siteTextOf(node: Node): string {
+    if (this.addedTexts.has(node) || node.parentElement?.closest(COPY_TAG)) return "";
+
+    return this.originalData.get(node) ?? node.nodeValue ?? "";
+  }
+
+  public readSurroundings(id: BlockId): Surroundings {
+    const read = this.reads.get(id.value);
+
+    return read ? readSurroundings(read, this.reads.values()) : NO_SURROUNDINGS;
   }
 
   public scan(): Block[] {
@@ -459,12 +472,13 @@ export class DomPageSurface implements PageSurface {
     this.drafts.delete(key);
 
     if (!read || !this.isAttached(read)) {
-      this.forget(key);
+      this.mutate(() => this.forget(key));
 
       return Result.fail({ code: "BLOCK_DETACHED" });
     }
 
     this.mutate(() => this.patch(key, read, translation));
+    this.copies.add([key]);
 
     return Result.ok();
   }
@@ -493,7 +507,7 @@ export class DomPageSurface implements PageSurface {
     if (patch === undefined) return;
 
     this.patches.delete(id.value);
-    this.mutate(() => restore(patch));
+    this.mutate(() => this.giveBack(id.value, patch));
   }
 
   public show(view: SurfaceView): void {
@@ -501,6 +515,8 @@ export class DomPageSurface implements PageSurface {
     this.drafts.clear();
     this.heights.releaseAll();
     this.mutate(() => {
+      if (view === "original") this.copies.clear();
+
       for (const patch of this.patches.values()) {
         if (view === "original") restore(patch);
         else translate(patch);
@@ -508,6 +524,15 @@ export class DomPageSurface implements PageSurface {
 
       this.labels.show(view);
     });
+    this.copyShown();
+  }
+
+  public pair(translation: Option<LanguageCode>): void {
+    this.watcher?.catchUp();
+    this.copies.speak(translation);
+
+    if (translation.isNone()) this.mutate(() => this.copies.clear());
+    else this.copyShown();
   }
 
   public showPassage(id: BlockId, view: SurfaceView): void {
@@ -515,7 +540,11 @@ export class DomPageSurface implements PageSurface {
 
     const patch = this.patches.get(id.value);
 
-    if (patch) this.mutate(() => (view === "original" ? restore(patch) : translate(patch)));
+    if (!patch) return;
+
+    this.mutate(() => (view === "original" ? this.giveBack(id.value, patch) : translate(patch)));
+
+    if (view === "translated") this.copies.add([id.value]);
   }
 
   public passageAt(point: PagePoint): Option<BlockId> {
@@ -529,7 +558,7 @@ export class DomPageSurface implements PageSurface {
         ({ scope }) =>
           (scope[0] && around.has(boxParent(scope[0]))) || scope.some((node) => node.contains(hit)),
       )
-      .find((read) => holds(boxOf(read), point));
+      .find((read) => holds(boxOf(read, this.copies.of(read.block.id.value)), point));
 
     return Option.fromNullable(found?.block.id);
   }
@@ -537,7 +566,28 @@ export class DomPageSurface implements PageSurface {
   public boxOf(id: BlockId): Option<DOMRect> {
     const read = this.reads.get(id.value);
 
-    return Option.fromNullable(read && boxOf(read));
+    return Option.fromNullable(read && boxOf(read, this.copies.of(id.value)));
+  }
+
+  private giveBack(key: string, patch: Patch): void {
+    this.copies.remove(key);
+    restore(patch);
+  }
+
+  private copyShown(): void {
+    const keys = [...this.patches].flatMap(([key, { shown }]) =>
+      shown === "translated" ? [key] : [],
+    );
+    const isOnScreen = (key: string): boolean => this.watcher?.isOnScreen(key) ?? false;
+
+    this.copies.add([...keys.filter(isOnScreen), ...keys.filter((key) => !isOnScreen(key))]);
+  }
+
+  private shownTranslation(key: string): ShownTranslation | undefined {
+    const read = this.reads.get(key);
+    const patch = this.patches.get(key);
+
+    return read && patch?.shown === "translated" ? { ...patch, read } : undefined;
   }
 
   private ancestorsInBlock(hit: Element): ReadonlySet<Element | null> {
@@ -660,11 +710,8 @@ export class DomPageSurface implements PageSurface {
     const walker = this.deps.doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     let text = "";
 
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      if (this.addedTexts.has(node)) continue;
-
-      text += this.originalData.get(node) ?? node.nodeValue ?? "";
-    }
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode())
+      text += this.siteTextOf(node);
 
     return text;
   }
@@ -696,6 +743,7 @@ export class DomPageSurface implements PageSurface {
 
     this.drafts.delete(key);
     this.heights.release(key);
+    this.copies.remove(key);
     this.reads.delete(key);
     this.originals.delete(key);
     this.patches.delete(key);

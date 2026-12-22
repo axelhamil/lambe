@@ -1,7 +1,13 @@
 import {
   SelectionTranslation,
   type SelectionTranslationDeps,
+  type SelectionView,
 } from "@lambe/translation/application/selection-translation";
+import {
+  type WritingDirection,
+  type WritingPlace,
+  writingDirectionOf,
+} from "@lambe/translation/application/writing-direction";
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -11,19 +17,23 @@ import { pageGroundAt } from "../dot/page-ground";
 import { t } from "../i18n/t";
 import { catalogUiText } from "../i18n/ui-text";
 import { connectWorker } from "../messaging/connect-worker";
+import type { CardLanguage } from "../selection/card-view";
+import type { ChosenText } from "../selection/chosen-text";
 import { copyText } from "../selection/copy-text";
-import { readSelection, type SelectedText } from "../selection/selected-text";
+import { readSelection } from "../selection/selected-text";
 import {
   mountSelectionCard,
   type SelectionCard,
   type SelectionCardDeps,
 } from "../selection/selection-card";
+import { rememberHiddenFields } from "../selection/sensitive-field";
+import { readTyped } from "../selection/typed-text";
 import type { SettingsStore } from "../settings/settings-store";
 
 export interface SelectionDeps {
   store: SettingsStore;
   detector: SelectionTranslationDeps["detector"];
-  readBrief(): Promise<SelectionTranslationDeps["brief"]>;
+  readPage(): Promise<Pick<WritingPlace, "brief" | "seen">>;
   targetOr(target: LanguageCode): LanguageCode;
   openSettings(): void;
 }
@@ -43,7 +53,7 @@ function mountCard(ctx: ContentScriptContext, events: CardEvents): SelectionCard
   return card;
 }
 
-function chosenText(sent: string | undefined): SelectedText | string {
+function chosenText(sent: string | undefined): ChosenText | string {
   const read = readSelection();
 
   if (read.kind === "text") return read.selected;
@@ -52,18 +62,52 @@ function chosenText(sent: string | undefined): SelectedText | string {
 
   const text = sent ?? "";
 
-  return text.trim() === "" ? t("card.empty") : { text, box: () => undefined };
+  if (text.trim() !== "") return { text, box: () => undefined };
+
+  return readTyped() ?? t("card.empty");
+}
+
+function writesAlone({ replace, isFocused }: ChosenText): boolean {
+  return replace !== undefined && isFocused !== undefined;
+}
+
+function viewer(
+  chosen: ChosenText,
+  card: SelectionCard,
+  isCurrent: () => boolean,
+): (view: SelectionView) => Promise<void> {
+  return async (view) => {
+    const isWhole = view.kind === "translated" && view.untranslated === 0;
+
+    if (!isWhole || !chosen.replace || !chosen.isFocused?.()) return card.render(view);
+
+    const isReplaced = await chosen.replace(view.text);
+
+    if (!isCurrent()) return;
+
+    if (isReplaced) card.close();
+    else card.render({ kind: "not-replaced", text: view.text });
+  };
+}
+
+function notice(card: SelectionCard, language: CardLanguage, message: string): void {
+  card.open({ language, box: () => undefined });
+  card.render({ kind: "notice", message });
 }
 
 export function selectionTranslator(
   ctx: ContentScriptContext,
   deps: SelectionDeps,
 ): (sent?: string) => Promise<void> {
+  rememberHiddenFields(ctx.signal);
+
   const translator = new PortBatchTranslator(connectWorker);
   let card: SelectionCard | undefined;
   let current: SelectionTranslation | undefined;
+  let turn = 0;
 
   const stop = (): void => {
+    turn += 1;
     current?.cancel();
     current = undefined;
     translator.close();
@@ -75,38 +119,56 @@ export function selectionTranslator(
     onClose: stop,
   };
 
+  const directionOf = async (
+    { text, isTyped, around }: ChosenText,
+    place: WritingPlace,
+  ): Promise<Partial<WritingDirection> & Pick<WritingDirection, "to">> =>
+    isTyped ? writingDirectionOf(text, { ...place, around }, deps.detector) : { to: place.reading };
+
   return async (sent) => {
+    card?.close();
+    turn += 1;
+
+    const mine = turn;
     const chosen = chosenText(sent);
     const config = await loadRuntimeConfig(deps.store);
-    const target = deps.targetOr(config.target);
-    const name = languageName(target.value, [chrome.i18n.getUILanguage()]);
+    const page = await deps.readPage();
+    const reading = deps.targetOr(config.target);
+    const { from, to } =
+      typeof chosen === "string"
+        ? { to: reading }
+        : await directionOf(chosen, { ...page, reading });
+
+    if (mine !== turn) return;
 
     card ??= mountCard(ctx, events);
 
     const shown = card;
-    const language = { code: target.value, name };
+    const language = {
+      code: to.value,
+      name: languageName(to.value, [chrome.i18n.getUILanguage()]),
+    };
 
-    if (typeof chosen === "string") {
-      shown.open({ language, box: () => undefined });
-      shown.render({ kind: "notice", message: chosen });
+    if (typeof chosen === "string") return notice(shown, language, chosen);
 
-      return;
-    }
+    const { text, box, replace, isRich } = chosen;
+    const show = viewer(chosen, shown, () => mine === turn);
 
-    shown.open({ language, box: chosen.box, replace: chosen.replace });
+    shown.open({ language, box, replace, isRich, isWriting: writesAlone(chosen) });
     translator.warmUp();
     current = new SelectionTranslation(
       {
         translator,
         capacity: translator,
         detector: deps.detector,
-        brief: await deps.readBrief(),
-        target,
+        brief: page.brief,
+        target: to,
+        typedIn: from,
         maxConcurrency: config.provider.concurrency,
         maxSegmentsPerRequest: config.maxSegmentsPerRequest,
       },
-      chosen.text,
-      (view) => shown.render(view),
+      text,
+      (view) => void show(view),
     );
     await current.start();
   };

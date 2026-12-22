@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { qualitySetSchema, segmentsOf } from "./quality-set";
+import { type QualitySegment, qualitySetSchema, segmentsOf } from "./quality-set";
 
 const setWith = (...segments: object[]) => ({
   source: "en",
@@ -11,16 +11,29 @@ const setWith = (...segments: object[]) => ({
 const isValid = (...segments: object[]): boolean =>
   qualitySetSchema.safeParse(setWith(...segments)).success;
 
+const fixedSegments = async (name: string): Promise<QualitySegment[]> => {
+  const url = new URL(`../../fixtures/quality/${name}.json`, import.meta.url);
+
+  return segmentsOf(qualitySetSchema.parse(JSON.parse(await readFile(url, "utf8"))));
+};
+
 describe("qualitySetSchema", () => {
   test("the_fixed_set_covers_tags_terms_and_traps", async () => {
-    const url = new URL("../../fixtures/quality/en-fr.json", import.meta.url);
-    const segments = segmentsOf(qualitySetSchema.parse(JSON.parse(await readFile(url, "utf8"))));
+    const segments = await fixedSegments("en-fr");
 
     expect(segments.length).toBeWithin(60, 81);
     expect(segments.filter(({ tags }) => tags.length > 0).length).toBeGreaterThanOrEqual(30);
     expect(segments.filter(({ terms }) => terms.length > 0).length).toBeGreaterThanOrEqual(20);
     expect(new Set(segments.flatMap(({ tags }) => tags)).size).toBe(6);
     expect(new Set(segments.flatMap(({ traps }) => traps)).size).toBe(5);
+  });
+
+  test("the_held_out_set_shares_no_segment_with_the_work_set", async () => {
+    const work = await fixedSegments("tagged-en-fr");
+    const heldOut = await fixedSegments("held-out-en-fr");
+    const texts = [...work, ...heldOut].map(({ markup }) => markup);
+
+    expect(new Set(texts).size).toBe(texts.length);
   });
 
   test("refuses_a_segment_that_could_not_be_measured", () => {
