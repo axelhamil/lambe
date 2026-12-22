@@ -129,8 +129,8 @@ export function mountCaptionOverlay(doc: Document, text: UiText): CaptionOverlay
 
     shown = key;
     box.replaceChildren(
-      ...active.map((line) => textElement("line", line.text)),
       ...(pending ? [textElement("status", text.translate("youtube.translating"))] : []),
+      ...active.map((line) => textElement("line", line.text)),
     );
   };
 

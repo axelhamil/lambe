@@ -15,7 +15,7 @@ const LINES: CaptionLine[] = [
     startMs: 0,
     endMs: 2000,
     original: "Rivers carve valleys.",
-    text: "Les rivières creusent les vallées.",
+    text: "Les rivières\ncreusent les vallées.",
     translated: true,
   },
   { startMs: 2000, endMs: 4000, original: "Slowly.", text: "Slowly.", translated: false },
@@ -92,7 +92,10 @@ describe("caption overlay", () => {
     video().currentTime = 1;
     overlay.update(LINES);
 
-    expect(shownText()).toEqual(["Les rivières creusent les vallées."]);
+    expect(shownText()).toEqual(["Les rivières\ncreusent les vallées."]);
+    expect(host().shadowRoot?.querySelector("style")?.textContent).toMatch(
+      /\.line \{[^}]*white-space: pre;/,
+    );
 
     video().currentTime = 3;
     video().dispatchEvent(new Event("seeked"));

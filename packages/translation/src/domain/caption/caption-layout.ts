@@ -1,141 +1,195 @@
 import type { Option } from "@lambe/kernel/option";
-import type { CaptionSentence, CuePart } from "./caption-sentence";
+import type { LanguageCode } from "../language/value-objects/language-code.vo";
+import { breaksOf, type TextBreak } from "./caption-breaks";
+import { lineColumnsFor, MAX_DURATION_MS, MIN_DURATION_MS, MIN_GAP_MS } from "./caption-limits";
+import type { CaptionSentence } from "./caption-sentence";
 import type { CaptionLine } from "./caption-timeline";
-import type { TimedText } from "./caption-track";
-
-interface CutTarget {
-  position: number;
-  reach: number;
-}
+import type { TimeSpan } from "./caption-track";
+import { typeset } from "./caption-typography";
+import { rulesFor } from "./language-rules";
 
 export type TranslatedLines = Option<CaptionLine[]>;
 
-const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
-
-const UNSPACED_SCRIPT =
-  /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
-
-const BREAKING_SPACE = /[^\S\u00a0\u202f]$/;
-
-const CLOSING_MARK = /^[\s?!:;,.…»”’)\]}%€]/;
-
-const OPENING_MARK = /([\p{Ps}\p{Pi}]|(^|\s)-)\s*$/u;
-
-const PAUSE_MARK = /[,;:.?!…、。，；：？！]["'”’»)\]」』]*\s*$/;
-
-const PAUSE_REACH = 1 / 3;
-
-function cutsOf(text: string): number[] {
-  return Array.from(wordSegmenter.segment(text))
-    .filter(({ segment, index, isWordLike }) => {
-      const before = text.slice(0, index);
-
-      if (before === "" || CLOSING_MARK.test(segment) || OPENING_MARK.test(before)) return false;
-
-      return BREAKING_SPACE.test(before) || (isWordLike === true && UNSPACED_SCRIPT.test(segment));
-    })
-    .map(({ index }) => index);
+interface Frame {
+  maxColumns: number;
+  msPerColumn: number;
 }
 
-function targetsOf(text: string, cues: TimedText[]): CutTarget[] {
-  const sourceLength = cues.reduce((sum, cue) => sum + cue.text.length, 0);
-  const shares = cues.map((cue) => (cue.text.length * text.length) / sourceLength);
-  let position = 0;
-
-  return shares.slice(0, -1).map((share, index) => {
-    position += share;
-
-    return { position, reach: Math.min(share, shares[index + 1] ?? share) * PAUSE_REACH };
-  });
+interface Wrapping {
+  lineBreaks: TextBreak[];
+  cost: number;
 }
 
-function nearest(cuts: number[], position: number): number | undefined {
-  return cuts.toSorted((a, b) => Math.abs(a - position) - Math.abs(b - position))[0];
+interface Caption {
+  from: TextBreak;
+  to: TextBreak;
+  lineBreaks: TextBreak[];
 }
 
-function bestCut(text: string, cuts: number[], { position, reach }: CutTarget): number | undefined {
-  const pauses = cuts.filter(
-    (cut) => Math.abs(cut - position) <= reach && PAUSE_MARK.test(text.slice(0, cut)),
-  );
-
-  return nearest(pauses, position) ?? nearest(cuts, position);
+interface Path {
+  cost: number;
+  captions: Caption[];
 }
 
-function chosenCuts(text: string, cues: TimedText[]): number[] {
-  const cuts = cutsOf(text);
-  const chosen: number[] = [];
+const CAPTION_COST = 6;
 
-  for (const target of targetsOf(text, cues)) {
-    const previous = chosen.at(-1) ?? 0;
-    const cut = bestCut(
-      text,
-      cuts.filter((candidate) => candidate > previous),
-      target,
-    );
+const FILL_COST = 4;
 
-    if (cut !== undefined) chosen.push(cut);
+const IMBALANCE_COST = 10;
+
+const LINE_BREAK_WEIGHT = 0.5;
+
+const CAPTION_BREAK_WEIGHT = 2;
+
+const TOO_SHORT_COST = 25;
+
+const COST_PER_LATE_SECOND = 4;
+
+function columnsBetween(from: TextBreak, to: TextBreak): number {
+  return to.endColumn - from.startColumn;
+}
+
+function wrap(
+  from: TextBreak,
+  inside: TextBreak[],
+  to: TextBreak,
+  maxColumns: number,
+): Wrapping | undefined {
+  if (columnsBetween(from, to) <= maxColumns) return { lineBreaks: [], cost: 0 };
+
+  let best: Wrapping | undefined;
+
+  for (const middle of inside) {
+    const top = columnsBetween(from, middle);
+    const bottom = columnsBetween(middle, to);
+
+    if (Math.max(top, bottom) > maxColumns) continue;
+
+    const imbalance = ((top - bottom) / maxColumns) ** 2;
+    const cost = middle.cost * LINE_BREAK_WEIGHT + imbalance * IMBALANCE_COST;
+
+    if (best === undefined || cost < best.cost) best = { lineBreaks: [middle], cost };
   }
 
-  return chosen;
+  return best;
 }
 
-function merged(cues: TimedText[]): TimedText {
-  return {
-    text: cues.map((cue) => cue.text).join(" "),
-    startMs: cues[0]?.startMs ?? 0,
-    endMs: Math.max(...cues.map((cue) => cue.endMs)),
-  };
+function durationCost(durationMs: number): number {
+  if (durationMs < MIN_DURATION_MS) return (1 - durationMs / MIN_DURATION_MS) * TOO_SHORT_COST;
+
+  return (Math.max(0, durationMs - MAX_DURATION_MS) / 1000) * COST_PER_LATE_SECOND;
 }
 
-export function spreadTranslation(sentence: CaptionSentence, translation: string): CaptionLine[] {
-  const starts = [0, ...chosenCuts(translation, sentence.cues)];
+function captionCost(from: TextBreak, to: TextBreak, { maxColumns, msPerColumn }: Frame): number {
+  const columns = columnsBetween(from, to);
+  const fill = (columns / (2 * maxColumns)) ** 2;
 
-  return starts.map((start, index) => {
-    const next = starts[index + 1];
-    const cues = sentence.cues.slice(index, next === undefined ? undefined : index + 1);
-    const { text: original, startMs, endMs } = merged(cues);
+  const cost = CAPTION_COST + fill * FILL_COST + durationCost(columns * msPerColumn);
 
-    return {
-      startMs,
-      endMs,
-      original,
-      text: translation.slice(start, next).trim(),
-      translated: true,
-    };
+  return cost + to.cost * CAPTION_BREAK_WEIGHT;
+}
+
+function bestPath(breaks: TextBreak[], paths: Path[], frame: Frame): Path {
+  const to = breaks[paths.length];
+  let best: Path = { cost: Number.POSITIVE_INFINITY, captions: [] };
+
+  for (let start = paths.length - 1; start >= 0; start -= 1) {
+    const from = breaks[start];
+    const path = paths[start];
+
+    if (from === undefined || to === undefined || path === undefined) break;
+
+    if (columnsBetween(from, to) > 2 * frame.maxColumns) break;
+
+    const wrapping = wrap(from, breaks.slice(start + 1, paths.length), to, frame.maxColumns);
+
+    if (wrapping === undefined) continue;
+
+    const cost = path.cost + wrapping.cost + captionCost(from, to, frame);
+
+    if (cost < best.cost)
+      best = {
+        cost,
+        captions: [...path.captions, { from, to, lineBreaks: wrapping.lineBreaks }],
+      };
+  }
+
+  return best;
+}
+
+function captionsOf(breaks: TextBreak[], frame: Frame): Caption[] {
+  const paths: Path[] = [{ cost: 0, captions: [] }];
+
+  while (paths.length < breaks.length) paths.push(bestPath(breaks, paths, frame));
+
+  return paths.at(-1)?.captions ?? [];
+}
+
+function textOf(text: string, { from, to, lineBreaks }: Caption): string {
+  const starts = [from, ...lineBreaks];
+
+  return starts
+    .map((start, line) => text.slice(start.index, (starts[line + 1] ?? to).index).trim())
+    .join("\n");
+}
+
+function startsOf(captions: Caption[], slot: TimeSpan, msPerColumn: number): number[] {
+  const shortest = Math.min(MIN_DURATION_MS, (slot.endMs - slot.startMs) / captions.length);
+  const starts: number[] = [];
+
+  captions.forEach(({ from }, index) => {
+    const spoken = slot.startMs + from.startColumn * msPerColumn;
+    const earliest = (starts.at(-1) ?? slot.startMs - shortest) + shortest;
+    const latest = slot.endMs - (captions.length - index) * shortest;
+
+    starts.push(Math.round(Math.min(Math.max(spoken, earliest), latest)));
   });
+
+  return starts;
 }
 
-function originalLine({ text, startMs, endMs }: TimedText): CaptionLine {
-  return { startMs, endMs, original: text, text, translated: false };
+function boundedSpan(startMs: number, endMs: number): TimeSpan {
+  if (endMs - startMs <= MAX_DURATION_MS) return { startMs, endMs };
+
+  return { startMs, endMs: Math.min(startMs + MAX_DURATION_MS, endMs - MIN_GAP_MS) };
+}
+
+function spread(
+  sentence: CaptionSentence,
+  text: string,
+  language: LanguageCode,
+  translated: boolean,
+): CaptionLine[] {
+  const maxColumns = lineColumnsFor(language);
+  const breaks = breaksOf(text, rulesFor(language), maxColumns);
+  const { slot } = sentence;
+  const msPerColumn = (slot.endMs - slot.startMs) / Math.max(1, breaks.at(-1)?.startColumn ?? 0);
+  const captions = captionsOf(breaks, { maxColumns, msPerColumn });
+  const starts = startsOf(captions, slot, msPerColumn);
+
+  return captions.map((caption, index) => ({
+    ...boundedSpan(starts[index] ?? slot.startMs, starts[index + 1] ?? slot.endMs),
+    original: sentence.text,
+    text: textOf(text, caption),
+    translated,
+  }));
+}
+
+export function spreadTranslation(
+  sentence: CaptionSentence,
+  translation: string,
+  target: LanguageCode,
+): CaptionLine[] {
+  return spread(sentence, typeset(translation, target), target, true);
+}
+
+export function spreadOriginal(sentence: CaptionSentence, source: LanguageCode): CaptionLine[] {
+  return spread(sentence, sentence.text, source, false);
 }
 
 export function captionLines(
-  sentences: CaptionSentence[],
+  originals: CaptionLine[][],
   translations: ReadonlyMap<number, TranslatedLines>,
 ): CaptionLine[] {
-  const lines: CaptionLine[] = [];
-  const lineOfCue = new Map<number, number>();
-
-  const showOriginal = (part: CuePart): void => {
-    const position = lineOfCue.get(part.cue) ?? lines.length;
-    const opened = lines[position];
-
-    if (opened !== undefined && opened.endMs === part.startMs) {
-      lines[position] = originalLine(merged([opened, part]));
-
-      return;
-    }
-
-    lineOfCue.set(part.cue, lines.length);
-    lines.push(originalLine(part));
-  };
-
-  for (const sentence of sentences) {
-    const translation = translations.get(sentence.index);
-
-    if (translation?.isSome()) lines.push(...translation.unwrap());
-    else sentence.cues.forEach(showOriginal);
-  }
-
-  return lines;
+  return originals.flatMap((lines, index) => translations.get(index)?.unwrapOr(lines) ?? lines);
 }

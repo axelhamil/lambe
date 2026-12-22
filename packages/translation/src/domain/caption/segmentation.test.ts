@@ -236,10 +236,6 @@ describe("segmentSentences", () => {
     ]);
     expect(sentences[0]).toMatchObject({ startMs: 0, endMs: 3258 });
     expect(sentences[1]).toMatchObject({ startMs: 3258, endMs: 6000 });
-    expect(sentences[1]?.cues).toEqual([
-      { cue: 1, text: "The other", startMs: 3258, endMs: 4100 },
-      { cue: 2, text: 'one is "where we live."', startMs: 4200, endMs: 6000 },
-    ]);
   });
 
   test("short_sentences_sharing_a_manual_cue_stay_together", () => {

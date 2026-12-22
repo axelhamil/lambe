@@ -611,7 +611,7 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "[Applause]"]);
   });
 
-  test("sentence_over_several_cues_is_sent_once_and_shown_over_their_times", async () => {
+  test("sentence_over_several_cues_is_sent_once_and_shown_as_whole_captions", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts, flags } = setup({ translate: controlled.translate });
     const track: CaptionTrack = {
@@ -640,13 +640,15 @@ describe("CaptionTranslationService", () => {
     expect(segmentsOf(controlled.call(0))).toEqual([
       "There are three themes running through the talk.",
     ]);
-    expect(pending).toEqual(track.units.map((unit) => unit.text));
+    expect(pending).toEqual([
+      "There are three themes\nrunning through the talk.",
+      "They matter a lot. They last.",
+    ]);
     expect(translated).toEqual([
-      "fr There are three themes",
-      "running through the talk.",
+      "fr There are three themes\nrunning through the talk.",
       "fr They matter a lot. They last.",
     ]);
-    expect(flags()).toEqual([true, true, true]);
+    expect(flags()).toEqual([true, true]);
     expect(texts()).toEqual(translated);
     expect(controlled.calls.length).toBe(calls);
   });
