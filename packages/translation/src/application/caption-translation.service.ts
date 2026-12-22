@@ -145,11 +145,21 @@ export class CaptionTranslationService extends ViewStateSource {
     if (this.active) return this.turnOff(true);
 
     this.active = true;
-    const available = this.deps.surface.loadCaptions();
-    this.deps.surface.hideNative(true);
-    this.views.set({ kind: "translating" });
-    this.startKnownTrack(this.deps.surface.videoId());
-    this.awaitTrack(available);
+    this.begin(this.deps.surface.videoId(), this.deps.surface.loadCaptions());
+  }
+
+  public retry(): void {
+    if (!this.active || this.views.current().kind !== "error") return;
+
+    const track = this.session?.track;
+
+    if (track !== undefined) {
+      this.startSession(track);
+
+      return;
+    }
+
+    this.begin(this.deps.surface.videoId(), this.deps.surface.reloadCaptions());
   }
 
   public retarget(target: LanguageCode): void {
@@ -188,9 +198,10 @@ export class CaptionTranslationService extends ViewStateSource {
   private navigate(videoId: Option<VideoId>): void {
     this.endSession();
 
-    if (!this.active) return;
+    if (this.active) this.begin(videoId, this.deps.surface.loadCaptions());
+  }
 
-    const available = this.deps.surface.loadCaptions();
+  private begin(videoId: Option<VideoId>, available: boolean): void {
     this.deps.surface.hideNative(true);
     this.views.set({ kind: "translating" });
     this.startKnownTrack(videoId);

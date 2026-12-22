@@ -912,6 +912,49 @@ describe("CaptionTranslationService", () => {
     expect(surface.nativeHidden).toBe(true);
   });
 
+  test("retry_after_a_provider_failure_translates_only_what_is_missing", async () => {
+    const server = { failAt: 2, calls: 0 };
+    const { service, load, sent, texts } = setup({
+      translate: async (request) => {
+        server.calls += 1;
+
+        return server.calls === server.failAt ? Result.fail(forbidden) : frenchOutcomes(request);
+      },
+    });
+    load(manualTrack(3));
+    await service.toggle();
+    await service.whenIdle();
+    const failed = { state: service.state(), texts: texts() };
+
+    service.retry();
+    const retrying = service.state();
+    await service.whenIdle();
+
+    expect(failed).toEqual({
+      state: { kind: "error", error: forbidden },
+      texts: ["fr Sentence 0.", "Sentence 1.", "Sentence 2."],
+    });
+    expect(retrying).toEqual({ kind: "translating" });
+    expect(sent().slice(2).flat()).toEqual(["Sentence 1.", "Sentence 2."]);
+    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "fr Sentence 2."]);
+  });
+
+  test("retry_after_missing_captions_asks_the_player_for_them_again", async () => {
+    const { service, surface, load } = setup({ captionWaitMs: 5 });
+    await service.toggle();
+    await sleep(30);
+    const gaveUp = { state: service.state(), reloads: surface.reloads };
+
+    service.retry();
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(gaveUp).toEqual({ state: { kind: "error", error: noCaptions() }, reloads: 1 });
+    expect(surface.reloads).toBe(2);
+    expect(surface.nativeHidden).toBe(true);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
   test("request_brief_carries_generated_flag_and_two_preceding_sentences", async () => {
     const { service, load, requests, sent } = setup({ playhead: 15000, sentencesPerRequest: 2 });
     load(spokenTrack(6));

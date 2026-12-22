@@ -152,6 +152,8 @@ Nothing else is required. Lambë keeps one request queued ahead of the one strea
 
 YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
 
+While a line waits for its translation, the original line shows in its place. When something stops the translation, a message at the top of the player says what to do, with a button to try again or open the settings.
+
 Right click the button, or use the arrow beside it, to set the text size and the background of the captions. The choice shows at once, is remembered and applies to every open tab.
 
 ## Privacy and permissions

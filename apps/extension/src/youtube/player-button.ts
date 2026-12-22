@@ -3,6 +3,7 @@ import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/you
 import { GLYPH_PATH } from "../brand/glyph-path";
 import type { UiText } from "../i18n/ui-text";
 import { mountPlayerTooltip } from "./player-tooltip";
+import { svgElement } from "./svg-element";
 
 export interface PlayerButton {
   render(state: ViewState): void;
@@ -15,7 +16,6 @@ export interface PlayerButtonEvents {
   onStyle(opener: HTMLElement): void;
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const BUTTON_CLASS = "lambe-ytp-button";
 const PULSE_CLASS = "lambe-ytp-button-pulse";
 const STYLE_CLASS = "lambe-ytp-style";
@@ -25,14 +25,6 @@ const FRAME_OUTLINE_PATH = `${FRAME_PATH}M3 5v14h18V5z`;
 const ARROW_PATH = "M4 14.5l4-4 4 4";
 const GLYPH_TRANSFORM = "translate(12 12) scale(0.5) translate(-16.71 -30.57)";
 const GLYPH_STROKE_WIDTH = "1.5";
-
-function svgElement(doc: Document, name: string, attributes: Record<string, string>): SVGElement {
-  const element = doc.createElementNS(SVG_NS, name);
-
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-
-  return element;
-}
 
 function glyphPath(doc: Document, ink: string, className?: string): SVGElement {
   const path = svgElement(doc, "path", {

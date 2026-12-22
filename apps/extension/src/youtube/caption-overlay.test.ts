@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
-import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { mountCaptionOverlay } from "./caption-overlay";
 import { CAPTION_PANEL_TAG } from "./controls-lift";
 
@@ -89,7 +87,7 @@ afterEach(() => {
 
 describe("caption overlay", () => {
   test("overlay_mounts_inside_the_player", async () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     expect(host().parentNode).toBe(element(YOUTUBE_SELECTORS.player));
     expect(host().shadowRoot?.querySelector("style")?.textContent).toContain(":host");
@@ -105,7 +103,7 @@ describe("caption overlay", () => {
   });
 
   test("overlay_shows_active_lines_at_current_time", () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     video().currentTime = 1;
     overlay.update(LINES);
@@ -124,7 +122,7 @@ describe("caption overlay", () => {
   });
 
   test("overlay_lifts_when_controls_show", async () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     expect(host().getAttribute("data-controls")).toBe("hidden");
 
@@ -146,7 +144,7 @@ describe("caption overlay", () => {
     placeAt(element(".ytp-chrome-bottom"), 485, 59);
     placeAt(quickActions, 424, 40);
 
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     player.classList.remove(YOUTUBE_SELECTORS.autohideClass);
     await flushMutations();
@@ -160,7 +158,7 @@ describe("caption overlay", () => {
   });
 
   test("overlay_is_hidden_while_an_ad_shows", async () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     expect(host().hasAttribute("data-ad")).toBe(false);
 
@@ -182,7 +180,7 @@ describe("caption overlay", () => {
 
   test("playback_runs_no_frame_loop_without_lines", () => {
     const frames = spyOn(window, "requestAnimationFrame");
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     video().dispatchEvent(new Event("play"));
     video().dispatchEvent(new Event("playing"));
@@ -198,7 +196,7 @@ describe("caption overlay", () => {
   });
 
   test("clear_empties_the_overlay", () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
 
     video().currentTime = 1;
     overlay.update(LINES);
@@ -213,33 +211,35 @@ describe("caption overlay", () => {
     overlay.destroy();
   });
 
-  test("translating_shows_only_while_the_current_line_is_being_translated", () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
-    const statusAt = (seconds: number): string => {
-      video().currentTime = seconds;
-      video().dispatchEvent(new Event("seeked"));
+  test("a_late_translation_takes_the_place_of_the_original_line", () => {
+    const overlay = mountCaptionOverlay(document);
+    const classes = (): string[] =>
+      [...(host().shadowRoot?.querySelectorAll(".captions > *") ?? [])].map(
+        (line) => line.className,
+      );
+    const translated = LINES.map((line) =>
+      line.pending ? { ...line, text: "Lentement.", translated: true, pending: false } : line,
+    );
 
-      return host().shadowRoot?.querySelector(".status")?.textContent ?? "";
-    };
-
-    overlay.follow({ kind: "translating" });
+    video().currentTime = 3;
     overlay.update(LINES);
 
-    expect([1, 3, 5].map(statusAt)).toEqual(["", "<youtube.translating>", ""]);
+    expect([shownText(), classes()]).toEqual([["Slowly."], ["line"]]);
 
-    overlay.follow({
-      kind: "error",
-      error: providerError("PROVIDER_UNREACHABLE", "Ollama is not running."),
-    });
+    overlay.update(translated);
 
-    expect(statusAt(3)).toBe("");
-    expect(shownText()).toEqual(["Slowly."]);
+    expect([shownText(), classes()]).toEqual([["Lentement."], ["line arrived"]]);
+
+    video().currentTime = 1;
+    video().dispatchEvent(new Event("seeked"));
+
+    expect(classes()).toEqual(["line"]);
 
     overlay.destroy();
   });
 
   test("a_caption_wider_than_the_player_shrinks_until_it_fits", () => {
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
     const box = host().shadowRoot?.querySelector(".captions");
     const fit = (): string => {
       const found = host();
@@ -267,7 +267,7 @@ describe("caption overlay", () => {
 
   test("captions_clear_the_open_style_panel_even_when_the_controls_hide", async () => {
     const player = element(YOUTUBE_SELECTORS.player);
-    const overlay = mountCaptionOverlay(document, fakeUiText);
+    const overlay = mountCaptionOverlay(document);
     const panel = document.createElement(CAPTION_PANEL_TAG);
 
     placeAt(player, 0, 544);

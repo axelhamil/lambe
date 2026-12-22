@@ -134,12 +134,12 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 
 | Message in Lambë | What to do |
 | --- | --- |
-| The model server at ... is not reachable | Ollama is not running. Start the app (Windows, macOS) or run `sudo systemctl start ollama` (Linux), then check [http://localhost:11434](http://localhost:11434). Check the base URL in the settings. |
-| Ollama refused requests from ... | Redo [step 3](#3-let-lambë-talk-to-ollama) with the origin shown in the message, and restart Ollama. |
+| The model server is not answering | Ollama is not running. Start the app (Windows, macOS) or run `sudo systemctl start ollama` (Linux), then check [http://localhost:11434](http://localhost:11434). Check the base URL in the settings. |
+| Ollama refuses requests from Lambë | Redo [step 3](#3-let-lambë-talk-to-ollama), or test the connection in the settings and follow the steps it shows, then restart Ollama. |
 | The model ... is not installed | Run `ollama pull` with that name, or pick an installed model in the settings. `ollama list` shows what you have. |
-| The model server did not answer within ... ms | The computer is too slow for that model. Use `translategemma:4b`, close other heavy programs, try again. |
+| The model took too long to answer | The computer is too slow for that model. Use `translategemma:4b`, close other heavy programs, try again. |
 | The model server sent an unexpected answer | Try again. If it keeps happening, pick another model. |
-| The server at ... rejected the API key | Only with an OpenAI-compatible server: check the key in the Provider section. |
+| The model server refused the API key | Only with an OpenAI-compatible server: check the key in the Provider section. |
 | Lambë needs your consent | Open the settings and accept, in the welcome screen or in **Privacy and about**. |
 | Lambë cannot run on this page | Chrome pages and the Chrome Web Store are closed to extensions. Try another page. |
 | Your saved settings are not valid | Click **Reset to defaults** in the banner of the settings page. |
