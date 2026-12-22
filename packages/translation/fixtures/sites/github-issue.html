@@ -43,6 +43,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <div class="columns">
 <div>
 <div data-expect="never"><a data-testid="issue-body-header-author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></div>
+<div data-expect="never"><span>opened </span><a data-testid="issue-body-header-link" href="#issue-1"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></div>
 <div id="issue-body-viewer" data-testid="issue-body-viewer" data-expect="first"><div data-testid="markdown-body" class="markdown-body"><div class="markdown-body">
 <h2>What happens</h2>
 <p>When a value changes, the button I was on is no longer selected and I have to start again from the top.</p>
@@ -51,14 +52,14 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 </div></div></div>
 <h2 data-expect="side">Comments</h2>
 <div class="react-issue-comment">
-<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-helper">sample-helper</a></div><div data-expect="side"><span>on <a href="#c"><relative-time>May 9</relative-time></a></span></div></div>
+<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-helper">sample-helper</a></div><div data-expect="never"><span><a data-component="Link" href="#c"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></span></div></div>
 <div data-expect="last"><button type="button" data-testid="comment-header-hamburger">More actions</button></div>
 <div data-testid="markdown-body" class="markdown-body" data-expect="first"><div class="markdown-body">
 <p>Thank you for the report. I can see it too when the board has more than one page.</p>
 </div></div>
 </div>
 <div class="react-issue-comment">
-<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-tester">sample-tester</a></div><div data-expect="side"><span>on <a href="#c"><relative-time>May 9</relative-time></a></span></div></div>
+<div data-testid="comment-header-left-side-items"><div data-expect="never"><a data-testid="avatar-link" data-hovercard-type="user" href="/sample-tester">sample-tester</a></div><div data-expect="never"><span><a data-component="Link" href="#c"><relative-time data-component="RelativeTime">on May 9, 2026</relative-time></a></span></div></div>
 <div data-expect="last"><button type="button" data-testid="comment-header-hamburger">More actions</button></div>
 <div data-testid="markdown-body" class="markdown-body" data-expect="first"><div class="markdown-body">
 <p>The last version fixes it for me, even with a very large board.</p>
@@ -68,7 +69,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <div data-testid="issue-viewer-metadata-container" data-expect="last">
 <h3>Assignees</h3><p>No one assigned</p>
 <h3>Milestone</h3><p>No milestone</p>
-<div data-expect="never"><div data-testid="issue-labels"><a class="IssueLabel" href="/acme/widget/labels/bug">bug</a><a class="IssueLabel" href="/acme/widget/labels/focus">needs triage</a></div></div>
+<div data-expect="never"><div data-testid="issue-labels"><a href="/acme/widget/issues?q=label%3Abug"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">bug</span></span></span></a><a href="/acme/widget/issues?q=label%3Afocus"><span class="prc-Token-TokenBase prc-Token-IssueLabel IssueLabelToken" data-size="medium"><span class="prc-Token-TokenTextContainer"><span class="prc-Text-Text" data-component="Text">needs triage</span></span></span></a></div></div>
 </div>
 </div>
 </div>

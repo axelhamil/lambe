@@ -44,7 +44,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <div class="columns">
 <div>
 <div class="timeline-comment">
-<div class="timeline-comment-header"><h3 data-expect="side"><strong><a class="author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></strong> commented <relative-time>yesterday</relative-time></h3></div>
+<div class="timeline-comment-header"><h3 data-expect="never"><strong><a class="author" data-hovercard-type="user" href="/octo-reader">octo-reader</a></strong> commented <relative-time>yesterday</relative-time></h3></div>
 <div class="comment-body markdown-body js-comment-body" data-expect="first">
 <p>This change remembers which part of the board was selected and selects it again once the drawing is done.</p>
 <p>It also adds a test for a board that shrinks while someone is using it.</p>
@@ -58,6 +58,7 @@ td, th { padding: 6px 12px; border-top: 1px solid #ccc; text-align: left; }
 <tr><td data-expect="first"><div class="comment-body markdown-body js-comment-body"><p>Could we do this once per frame instead of once per value?</p></div></td></tr>
 </tbody></table>
 </div>
+<div class="TimelineItem-body" data-expect="never"><a class="author" data-hovercard-type="user" href="/sample-helper">sample-helper</a> added the <a class="IssueLabel hx_IssueLabel" href="/acme/widget/issues?q=label%3Aready">ready to merge</a> label <a href="#event-1"><relative-time class="no-wrap">May 9, 2026</relative-time></a></div>
 <div class="TimelineItem-body" data-expect="side"><a class="author" data-hovercard-type="user" href="/sample-helper">sample-helper</a> approved these changes</div>
 </div>
 <div id="partial-discussion-sidebar" data-expect="last">
