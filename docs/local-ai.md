@@ -146,6 +146,28 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 
 **Translation is slow.** The first translation loads the model in memory, which can take some seconds; the next ones are faster. If it stays slow, take the smaller model. `ollama ps` shows where the model runs: `100% GPU` is the fast case, `100% CPU` or a split means the model does not fit in your graphics memory.
 
+**Ollama answers one request at a time.** This is its default on most computers. Lambë sends several requests at once, so they wait in line and pages fill in more slowly. The connection test in the settings notices it and shows the command for your system. You can also run it yourself, on the computer that runs Ollama:
+
+- **Windows** (in PowerShell), then quit Ollama from the tray and start it again:
+
+  ```powershell
+  setx OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **macOS** (in Terminal), then quit the Ollama app and open it again:
+
+  ```sh
+  launchctl setenv OLLAMA_NUM_PARALLEL "4"
+  ```
+
+- **Linux**: run `sudo systemctl edit ollama`, add this line under `[Service]`, below the `OLLAMA_ORIGINS` one, then run `sudo systemctl restart ollama`:
+
+  ```ini
+  Environment="OLLAMA_NUM_PARALLEL=4"
+  ```
+
+Each extra request needs more memory. If the model no longer fits on your graphics card (`ollama ps` shows a split), use `2` instead of `4`.
+
 **Out of memory, or the computer freezes.** The model is too large for your RAM or graphics memory. Close other programs or switch to `translategemma:4b`.
 
 ## Sources
@@ -156,5 +178,5 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 - Gemma 3 measured on a Raspberry Pi 5 with Ollama, CPU only: https://www.kunalganglani.com/blog/gemma-3-raspberry-pi-5-benchmark.md
 - llama.cpp, speed on Apple Silicon (LLaMA 7B, 4 bit): https://github.com/ggml-org/llama.cpp/discussions/4167
 - Ollama install guides: https://docs.ollama.com/windows, https://docs.ollama.com/macos, https://docs.ollama.com/linux
-- Ollama FAQ (`OLLAMA_ORIGINS`, port 11434, `ollama ps`): https://docs.ollama.com/faq
+- Ollama FAQ (`OLLAMA_ORIGINS`, `OLLAMA_NUM_PARALLEL`, port 11434, `ollama ps`): https://docs.ollama.com/faq
 - LM Studio OpenAI-compatible server: https://lmstudio.ai/docs/developer/openai-compat

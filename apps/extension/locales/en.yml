@@ -172,7 +172,7 @@ options:
     test: "Test connection"
     testing: "Testing…"
     untestedTitle: "Not tested yet"
-    untested: "The test asks the server for its model list. No page text is sent."
+    untested: "The test asks the server for its model list. With Ollama, the model also translates 2 sample sentences. No page text is sent."
     connectedTitle: "Connected"
     modelInstalled: "The server answers and the model is installed."
     modelMissing: "The server answers, but this model is not installed. Choose one from the list below."
@@ -184,6 +184,8 @@ options:
     denied: "Chrome did not give access to this address. Test again and allow access when Chrome asks."
     startHint: "To start Ollama, open the app or run this command:"
     fixIntro: "Ollama only answers the origins it trusts. Follow the steps for your system, then test again."
+    repliesChecking: "Checking whether Ollama can answer several requests at once. If the model has to load, this can take a minute."
+    repliesOneByOne: "Ollama answers one request at a time, which slows pages down. Follow the steps for the system that runs Ollama to let it answer 4 at once, then test again. It uses a little more memory."
     os:
       linux: "Linux"
       macos: "macOS"

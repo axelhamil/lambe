@@ -1,6 +1,9 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
+import { ReplyQueueService } from "@lambe/translation/application/reply-queue.service";
+import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
 import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import type { HostAccess } from "../../access/host-access";
@@ -9,7 +12,7 @@ import { providerFor } from "../../composition/provider-factory";
 import type { SecretsStore } from "../../settings/secrets-store";
 import { defaultSettings, type ProviderSettings, type Settings } from "../../settings/settings";
 import type { SettingsProblem } from "../../settings/settings-store";
-import { type FixGuide, ollamaOriginsFix } from "../ollama-origins-fix";
+import { type FixGuide, ollamaOriginsFix } from "../ollama-fix";
 
 export type ProviderKind = ProviderSettings["kind"];
 
@@ -20,8 +23,10 @@ export interface ProviderDraft {
   apiKey: string;
 }
 
+export type RepliesCheck = "checking" | "oneByOne";
+
 export type ConnectionView =
-  | { kind: "ok"; models: string[]; modelInstalled: boolean }
+  | { kind: "ok"; models: string[]; modelInstalled: boolean; replies?: RepliesCheck }
   | { kind: "error"; error: ProviderError; fix: FixGuide[] }
   | { kind: "denied"; origin: string };
 
@@ -44,6 +49,8 @@ export interface ProviderModelDeps {
 }
 
 const CHECK_TIMEOUT_MS = 10_000;
+
+const REPLY_TIMEOUT_MS = 120_000;
 
 const OLLAMA_DEFAULTS = defaultSettings("en").provider;
 
@@ -116,21 +123,33 @@ export function providerModel(deps: ProviderModelDeps) {
     return Result.ok();
   };
 
+  const providerOf = (draft: ProviderDraft, timeoutMs: number) =>
+    providerFor(
+      { kind: draft.kind, baseUrl: draft.baseUrl.trim(), model: draft.model.trim(), timeoutMs },
+      {
+        fetch: deps.fetch,
+        apiKey: Option.some(draft.apiKey.trim()),
+        origin: extensionOriginOf(deps.extensionId),
+        now: Date.now,
+      },
+    );
+
+  const answersOneByOne = async (draft: ProviderDraft, signal: AbortSignal): Promise<boolean> => {
+    const provider: TranslationProvider = providerOf(draft, REPLY_TIMEOUT_MS);
+
+    if (provider.memory === undefined) return false;
+
+    const { contextTokens } = modelProfileOf(provider.model);
+
+    return new ReplyQueueService({ provider, contextTokens }).answersOneByOne(signal);
+  };
+
   const testConnection = async (draft: ProviderDraft): Promise<ConnectionView> => {
     const access = await grantedFor(draft.baseUrl);
 
     if (access.isFailure) return { kind: "denied", origin: access.getError().origin };
 
-    const origin = extensionOriginOf(deps.extensionId);
-    const catalog = providerFor(
-      {
-        kind: draft.kind,
-        baseUrl: draft.baseUrl.trim(),
-        model: draft.model,
-        timeoutMs: CHECK_TIMEOUT_MS,
-      },
-      { fetch: deps.fetch, apiKey: Option.some(draft.apiKey.trim()), origin, now: Date.now },
-    );
+    const catalog = providerOf(draft, CHECK_TIMEOUT_MS);
     const checked = await new ProviderCheckService({ catalog }).check(draft.model);
 
     return checked.match<ConnectionView>({
@@ -142,7 +161,10 @@ export function providerModel(deps: ProviderModelDeps) {
       fail: (error) => ({
         kind: "error",
         error,
-        fix: error.code === "PROVIDER_FORBIDDEN_ORIGIN" ? ollamaOriginsFix(origin) : [],
+        fix:
+          error.code === "PROVIDER_FORBIDDEN_ORIGIN"
+            ? ollamaOriginsFix(extensionOriginOf(deps.extensionId))
+            : [],
       }),
     });
   };
@@ -179,5 +201,5 @@ export function providerModel(deps: ProviderModelDeps) {
     return Result.ok();
   };
 
-  return { testConnection, save };
+  return { testConnection, answersOneByOne, save };
 }
