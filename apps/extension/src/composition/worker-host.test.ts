@@ -2,11 +2,16 @@ import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type { BatchRequest } from "@lambe/translation/application/batch-translation.service";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { toRuntimeConfig } from "../config/runtime-config";
+import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
+import { ModelKeeper } from "../model-memory/model-keeper";
+import { fakeOllama } from "../model-memory/testing/fake-ollama";
 import { SecretsStore } from "../settings/secrets-store";
 import { defaultSettings, type ProviderSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
 import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { WorkerHost, workerBuilder } from "./worker-host";
+import { memoryOf } from "./provider-factory";
+import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 const SECRETS_KEY = "lambe:secrets";
 
@@ -50,6 +55,16 @@ const modelOf = (body: unknown): unknown => {
     : undefined;
 };
 
+const keeperOver = (fetch: WorkerEnv["fetch"]): ModelKeeper =>
+  new ModelKeeper({
+    leases: { load: async () => [], save: async () => undefined },
+    memoryOf: (target) => memoryOf(target, { ...ENV, fetch }),
+    currentTarget: async () => defaultSettings("en").provider,
+    pause: async () => undefined,
+    now: ENV.now,
+    log: ENV.log,
+  });
+
 const ENV = {
   cache: { getMany: async () => new Map(), setMany: async () => undefined },
   origin: "chrome-extension://test",
@@ -60,18 +75,16 @@ const ENV = {
 function hostOver(initial: Record<string, unknown>) {
   const storage = fakeStorageArea(initial);
   const sent: SentRequest[] = [];
-  const build = workerBuilder({
-    fetch: async (input, init) => {
-      sent.push({
-        url: String(input),
-        authorization: new Headers(init?.headers).get("authorization"),
-        model: modelOf(init?.body),
-      });
+  const fetch: WorkerEnv["fetch"] = async (input, init) => {
+    sent.push({
+      url: String(input),
+      authorization: new Headers(init?.headers).get("authorization"),
+      model: modelOf(init?.body),
+    });
 
-      return new Response("", { status: 500 });
-    },
-    ...ENV,
-  });
+    return new Response("", { status: 500 });
+  };
+  const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
   const host = new WorkerHost({
     settings: new SettingsStore(storage.area, "en"),
     secrets: new SecretsStore(storage.area),
@@ -196,10 +209,8 @@ describe("WorkerHost", () => {
       },
     };
     const builds: string[] = [];
-    const build = workerBuilder({
-      fetch: async () => new Response("", { status: 500 }),
-      ...ENV,
-    });
+    const fetch = async (): Promise<Response> => new Response("", { status: 500 });
+    const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
     const host = new WorkerHost({
       settings: new SettingsStore(area, "en"),
       secrets: new SecretsStore(area),
@@ -215,5 +226,24 @@ describe("WorkerHost", () => {
 
     expect(reads).toHaveLength(2);
     expect(builds).toEqual(["translategemma:12b"]);
+  });
+
+  test("a_translated_page_that_closes_gives_ollama_a_short_deadline", async () => {
+    const settings = consented();
+    const ollama = fakeOllama(ENV.now);
+    const keeper = keeperOver(ollama.fetch);
+    const { service } = workerBuilder({ ...ENV, fetch: ollama.fetch, keeper })(
+      toRuntimeConfig(settings),
+      Option.none(),
+    );
+    const tab = fakeRuntimePort();
+    keeper.follow(tab.port);
+
+    await service.translate(request);
+    tab.disconnect();
+    await keeper.whenIdle();
+
+    expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
+    expect(ollama.state.loads).toBe(1);
   });
 });

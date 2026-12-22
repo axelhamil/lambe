@@ -11,6 +11,7 @@ describe("sentenceId", () => {
       endMs: 900,
       text: "Never gonna give you up.",
       sound: false,
+      slot: { startMs: 0, endMs: 900 },
     };
 
     expect(sentence.id.value).toBe("dQw4w9WgXcQ:12");

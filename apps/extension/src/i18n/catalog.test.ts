@@ -1,27 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
-import type { ViewState } from "@lambe/translation/application/view-state";
 import { parseMessagesFile } from "@wxt-dev/i18n/build";
+import { FAILURE_ACTIONS } from "./failure-advice";
 
 interface CatalogMessage {
   text: string;
   names: string[];
 }
-
-type EngineErrorCode = Extract<ViewState, { kind: "error" }>["error"]["code"];
-
-const ENGINE_CODES = {
-  PROVIDER_UNREACHABLE: true,
-  PROVIDER_FORBIDDEN_ORIGIN: true,
-  PROVIDER_MODEL_MISSING: true,
-  PROVIDER_BAD_RESPONSE: true,
-  PROVIDER_RATE_LIMITED: true,
-  PROVIDER_TIMEOUT: true,
-  REQUEST_CANCELLED: true,
-  PROVIDER_UNAUTHORIZED: true,
-  NO_CAPTIONS: true,
-  CONSENT_REQUIRED: true,
-} satisfies Record<EngineErrorCode, true>;
 
 const APP_CODES = [
   "PAGE_UNAVAILABLE",
@@ -30,7 +15,7 @@ const APP_CODES = [
   "UNKNOWN",
 ];
 
-const ERROR_CODES = [...Object.keys(ENGINE_CODES), ...APP_CODES];
+const ERROR_CODES = [...Object.keys(FAILURE_ACTIONS), ...APP_CODES];
 
 const DASH_PUNCTUATION = /[\u2013\u2014]|\s-\s/;
 
@@ -71,6 +56,16 @@ describe("message catalog", () => {
     const missing = ERROR_CODES.filter((code) => !en.get(`error.${code}`)?.text);
 
     expect(missing).toEqual([]);
+  });
+
+  test("failure_messages_carry_no_address_nor_technical_value", async () => {
+    const en = await catalog("en");
+
+    const values = Object.keys(FAILURE_ACTIONS).flatMap((code) =>
+      [...(en.get(`error.${code}`)?.text.matchAll(/\{(\w+)\}/g) ?? [])].map(([, name]) => name),
+    );
+
+    expect(values).toEqual(["model"]);
   });
 
   test("no_message_contains_a_dash_used_as_punctuation", async () => {

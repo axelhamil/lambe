@@ -5,6 +5,7 @@ import { menuLanguages } from "../settings/recent-targets";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
 import { type SiteRule, siteRuleOf } from "../settings/site-rule";
+import { followSettings } from "./follow-settings";
 
 export interface PageRules {
   hideBubble: boolean;
@@ -48,10 +49,5 @@ export async function followPageRules(
   origin: string,
   listener: (rules: PageRules) => void,
 ): Promise<() => void> {
-  const stop = store.subscribe(({ settings }) => listener(pageRulesFor(settings, origin)));
-  const { settings } = await store.load();
-
-  listener(pageRulesFor(settings, origin));
-
-  return stop;
+  return followSettings(store, (settings) => listener(pageRulesFor(settings, origin)));
 }

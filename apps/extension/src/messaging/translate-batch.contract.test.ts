@@ -51,21 +51,28 @@ describe("translate batch contract", () => {
   test("caption_brief_survives_the_port_roundtrip", () => {
     const captions: BatchRequest = {
       ...request,
+      segments: [
+        {
+          id: "0",
+          markup: "So here it is.",
+          shortening: { maxLength: 12, draft: "Alors le voici donc." },
+        },
+      ],
       brief: {
         kind: "captions",
+        videoId: "dQw4w9WgXcQ",
         host: "www.youtube.com",
-        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        title: "How forks work",
-        channel: "Git Weekly",
-        description: "A short tour.",
+        topics: ["forks", "Git Weekly"],
         generated: true,
         preceding: ["So you want a fork."],
+        known: [{ source: "A fork is a copy.", translation: "Un fork est une copie." }],
       },
     };
     const message = JSON.parse(JSON.stringify(translateMessage("8", captions)));
     const restored = fromBatchRequestDto(translateMessageSchema.parse(message).payload).getValue();
 
     expect(restored.brief).toEqual(captions.brief);
+    expect(restored.segments).toEqual(captions.segments);
   });
 
   test("brief_without_kind_is_rejected", () => {

@@ -7,6 +7,7 @@ import { LanguageCode } from "../../domain/language/value-objects/language-code.
 export interface TimedtextCapture {
   url: string;
   body: string;
+  status?: number;
 }
 
 export type TimedtextErrorCode =
@@ -51,16 +52,60 @@ function jsonOf(body: string): unknown {
 
 const eventEndOf = (event: Json3Event): number => event.tStartMs + (event.dDurationMs ?? 0);
 
+function unique<T>(items: T[], keyOf: (item: T) => string): T[] {
+  return [...new Map(items.map((item) => [keyOf(item), item])).values()];
+}
+
+function spokenWordsOf(event: Json3Event): { text: string; offsetMs: number | undefined }[] {
+  return (event.segs ?? [])
+    .map((seg) => ({ text: seg.utf8.trim(), offsetMs: seg.tOffsetMs }))
+    .filter((word) => word.text.length > 0);
+}
+
+function spreadOffsets(offsets: (number | undefined)[], spanMs: number): number[] {
+  const spread: number[] = [];
+
+  for (const [index, offset] of offsets.entries()) {
+    const previous = spread.at(-1);
+
+    if (offset !== undefined || previous === undefined) {
+      spread.push(offset ?? 0);
+      continue;
+    }
+
+    const ahead = offsets.slice(index).findIndex((next) => next !== undefined);
+    const gaps = ahead === -1 ? offsets.length - index : ahead;
+    const limit = offsets[index + gaps] ?? spanMs;
+
+    spread.push(previous + Math.round(Math.max(0, limit - previous) / (gaps + 1)));
+  }
+
+  return spread;
+}
+
+function timedWordsOf(events: Json3Event[]) {
+  const spoken = events
+    .map((event) => ({ event, words: spokenWordsOf(event) }))
+    .filter(({ words }) => words.length > 0);
+
+  return spoken.flatMap(({ event, words }, index) => {
+    const eventEndMs = eventEndOf(event);
+    const nextStartMs = spoken[index + 1]?.event.tStartMs ?? eventEndMs;
+    const offsets = spreadOffsets(
+      words.map((word) => word.offsetMs),
+      Math.min(eventEndMs, nextStartMs) - event.tStartMs,
+    );
+
+    return words.map(({ text }, position) => ({
+      text,
+      startMs: event.tStartMs + (offsets[position] ?? 0),
+      eventEndMs,
+    }));
+  });
+}
+
 function wordUnitsOf(events: Json3Event[]): TimedText[] {
-  const words = events.flatMap((event) =>
-    (event.segs ?? [])
-      .map((seg) => ({
-        text: seg.utf8.trim(),
-        startMs: event.tStartMs + (seg.tOffsetMs ?? 0),
-        eventEndMs: eventEndOf(event),
-      }))
-      .filter((word) => word.text.length > 0),
-  );
+  const words = unique(timedWordsOf(events), (word) => `${word.startMs} ${word.text}`);
 
   return words.map(({ text, startMs, eventEndMs }, index) => {
     const nextStartMs = words[index + 1]?.startMs ?? eventEndMs;
@@ -70,7 +115,7 @@ function wordUnitsOf(events: Json3Event[]): TimedText[] {
 }
 
 function cueUnitsOf(events: Json3Event[]): TimedText[] {
-  return events
+  const cues = events
     .map((event) => ({
       text: (event.segs ?? [])
         .map((seg) => seg.utf8)
@@ -81,6 +126,8 @@ function cueUnitsOf(events: Json3Event[]): TimedText[] {
       endMs: eventEndOf(event),
     }))
     .filter((cue) => cue.text.length > 0);
+
+  return unique(cues, (cue) => `${cue.startMs} ${cue.endMs} ${cue.text}`);
 }
 
 export function parseTimedtext(capture: TimedtextCapture): Result<CaptionTrack, TimedtextError> {

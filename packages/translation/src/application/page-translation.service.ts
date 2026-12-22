@@ -7,6 +7,8 @@ import type { BlockId } from "../domain/block/value-objects/block-id.vo";
 import type { CachePolicy } from "../domain/cache/cache-policy";
 import { shouldSkipBlock } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import { peelEdges } from "../domain/markup/edge-shell";
+import { withoutEmptyGroups } from "../domain/markup/empty-groups";
 import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
 import type { ProviderError } from "../domain/provider/provider-error";
@@ -20,12 +22,13 @@ import type {
   SegmentOutcome,
   SegmentRequest,
 } from "./batch-translation.service";
+import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
 import { RequestPump, type RequestScope, settle } from "./request-pump";
-import { ViewStateSource } from "./view-state";
+import { translatedView, ViewStateSource } from "./view-state";
 
 export type { ViewState } from "./view-state";
 
@@ -38,6 +41,7 @@ export interface PageTranslationDeps {
   maxConcurrency: number;
   maxSegmentsPerRequest: number;
   firstRequestSegments: number;
+  pause?: Pause;
 }
 
 interface Session {
@@ -76,6 +80,12 @@ function keepEdges(original: string, translated: string): string {
 
 function isBlank(text: string): boolean {
   return text.trim() === "";
+}
+
+function wasSentWithMarkup(block: Block): boolean {
+  const sent = withoutEmptyGroups(peelEdges(block.nodes).core);
+
+  return sent.length > 1 || sent.some((node) => node.kind !== "text");
 }
 
 function briefSignature(brief: PageBrief): string {
@@ -147,10 +157,12 @@ export class PageTranslationService extends ViewStateSource {
         canPump: () => this.canPump(),
         take: (free, concurrency) => this.takeNext(free, concurrency),
         run: (batch, scope) => this.process(batch, scope),
+        leftOut: () => this.nearLeftOut(),
+        requeue: (batch) => this.requeue(batch),
         keyOf: (block) => block.id.value,
         drained: (failure) => this.afterDrain(failure),
       },
-      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency },
+      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency, pause: deps.pause },
     );
   }
 
@@ -266,9 +278,7 @@ export class PageTranslationService extends ViewStateSource {
     this.firstRequestPending = true;
     this.deps.surface.show("original");
     this.settled.clear();
-
-    for (const key of this.ranks.keys()) this.enqueueIfPending(key);
-
+    this.enqueuePending();
     this.views.set({ kind: "translating" });
     this.schedule();
   }
@@ -280,7 +290,10 @@ export class PageTranslationService extends ViewStateSource {
   }
 
   private resume(): void {
-    this.views.set({ kind: this.isComplete() ? "translated" : "translating" });
+    this.enqueuePending();
+    this.views.set(
+      this.isComplete() ? translatedView(this.untranslatedCount()) : { kind: "translating" },
+    );
     this.schedule();
   }
 
@@ -290,6 +303,23 @@ export class PageTranslationService extends ViewStateSource {
     return [...this.blocks.keys()].every((key) => this.reported.has(key));
   }
 
+  private nearLeftOut(): Block[] {
+    if (this.queue.size() > 0) return [];
+
+    return [...this.ranks]
+      .filter(([key]) => this.isLeftOriginal(key))
+      .sort(([, left], [, right]) => left - right)
+      .flatMap(([key]) => this.blocks.get(key) ?? []);
+  }
+
+  private untranslatedCount(): number {
+    return [...this.blocks.keys()].filter((key) => this.isLeftOriginal(key)).length;
+  }
+
+  private isLeftOriginal(key: string): boolean {
+    return !this.settled.has(key) && this.pump.gaveUpOn(key);
+  }
+
   private addBlocks(blocks: Block[]): void {
     for (const block of blocks) {
       const key = block.id.value;
@@ -297,6 +327,7 @@ export class PageTranslationService extends ViewStateSource {
       this.blocks.set(key, block);
       this.positions.set(key, this.positions.get(key) ?? this.nextPosition++);
       this.settled.delete(key);
+      this.pump.forgive(key);
       this.enqueueIfPending(key);
     }
   }
@@ -335,6 +366,14 @@ export class PageTranslationService extends ViewStateSource {
     );
   }
 
+  private enqueuePending(): void {
+    for (const key of this.ranks.keys()) this.enqueueIfPending(key);
+  }
+
+  private requeue(batch: Block[]): void {
+    for (const block of batch) this.enqueue(block.id.value);
+  }
+
   private enqueueIfPending(key: string): void {
     if (this.pump.isInFlight(key)) return;
 
@@ -347,7 +386,7 @@ export class PageTranslationService extends ViewStateSource {
 
     if (block === undefined || rank === undefined) return;
 
-    if (this.settled.has(key)) return;
+    if (this.settled.has(key) || this.pump.gaveUpOn(key)) return;
 
     this.queue.enqueue(block.id, rank, block.role, this.positions.get(key) ?? 0);
   }
@@ -375,8 +414,7 @@ export class PageTranslationService extends ViewStateSource {
       return;
     }
 
-    if (this.views.current().kind === "translating" && this.isComplete())
-      this.views.set({ kind: "translated" });
+    if (this.isComplete()) this.views.complete(this.untranslatedCount());
   }
 
   private takeNext(free: number, concurrency: number): Block[][] {
@@ -441,12 +479,12 @@ export class PageTranslationService extends ViewStateSource {
 
     if (session === undefined) return Result.ok();
 
-    const plan = await settle(this.translateBatch(batch, session, scope));
+    const previewed = new Map<string, Block>();
+    const plan = await settle(this.translateBatch(batch, session, scope, previewed));
     const stale = !this.pump.isCurrent(scope) || scope.signal.aborted;
 
     if (!stale && plan.isSuccess) this.apply(plan.getValue());
-
-    for (const block of batch) this.enqueue(block.id.value);
+    else for (const block of previewed.values()) this.deps.surface.revert(block.id);
 
     return plan.map(() => undefined);
   }
@@ -457,17 +495,33 @@ export class PageTranslationService extends ViewStateSource {
       this.refreshing.delete(block.id.value);
     }
 
-    for (const translation of plan.translations) {
-      const committed = this.deps.surface.commit(translation);
+    for (const translation of plan.translations) this.commit(translation);
+  }
 
-      if (committed.isFailure) this.forget(translation.blockId.value);
+  private commit(translation: BlockTranslation): void {
+    const committed = this.deps.surface.commit(translation);
+
+    if (committed.isFailure) this.forget(translation.blockId.value);
+  }
+
+  private preview(block: Block, outcome: SegmentOutcome, previewed: Map<string, Block>): void {
+    const nodes = structuredNodes(outcome);
+
+    if (nodes.isSome()) {
+      previewed.set(outcome.id, block);
+      this.commit({ blockId: block.id, kind: "structured", nodes: nodes.unwrap() });
+
+      return;
     }
+
+    if (previewed.delete(outcome.id)) this.deps.surface.revert(block.id);
   }
 
   private async translateBatch(
     batch: Block[],
     session: Session,
     scope: RequestScope,
+    previewed: Map<string, Block>,
   ): Promise<Result<BatchPlan, ProviderError>> {
     const skips = await Promise.all(batch.map((block) => this.isInTargetLanguage(block)));
     const sendable = batch.filter((_, index) => skips[index] !== true);
@@ -475,7 +529,6 @@ export class PageTranslationService extends ViewStateSource {
     if (sendable.length === 0) return Result.ok({ translations: [], settled: batch });
 
     const policy = this.policyFor(batch);
-    const committed = new Set<string>();
     const structured = await this.request(
       sendable.map((block, index) => ({ id: `${index}`, markup: toMarkup(block.nodes) })),
       session,
@@ -484,16 +537,12 @@ export class PageTranslationService extends ViewStateSource {
         signal: scope.signal,
         onOutcome: (outcome) => {
           const block = sendable[Number(outcome.id)];
-          const nodes = structuredNodes(outcome);
 
-          if (!this.pump.isCurrent(scope) || block === undefined || nodes.isNone()) return;
+          if (!this.pump.isCurrent(scope) || block === undefined) return;
 
-          committed.add(outcome.id);
-          this.pump.release(scope);
-          this.apply({
-            translations: [{ blockId: block.id, kind: "structured", nodes: nodes.unwrap() }],
-            settled: [block],
-          });
+          if (outcome.status === "translated") this.pump.release(scope);
+
+          this.preview(block, outcome, previewed);
         },
       },
     );
@@ -504,7 +553,7 @@ export class PageTranslationService extends ViewStateSource {
     const fallback: Block[] = [];
 
     sendable.forEach((block, index) => {
-      if (committed.has(`${index}`)) return;
+      if (previewed.has(`${index}`)) return;
 
       const nodes = structuredNodes(structured.getValue().get(`${index}`));
 
@@ -519,7 +568,12 @@ export class PageTranslationService extends ViewStateSource {
 
     const near = fallback.filter((block) => this.ranks.has(block.id.value));
     const far = new Set(fallback.filter((block) => !near.includes(block)));
-    const slotted = await this.translateSlots(near, session, policy, scope.signal);
+    const slotted = await this.translateSlots(
+      near.filter(wasSentWithMarkup),
+      session,
+      policy,
+      scope.signal,
+    );
 
     return slotted.map((slotTranslations) => ({
       translations: [...translations, ...slotTranslations],

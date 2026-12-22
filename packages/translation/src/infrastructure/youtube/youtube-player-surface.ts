@@ -4,7 +4,7 @@ import type {
   CaptionSurfaceListener,
 } from "../../application/ports/caption-surface";
 import type { DebugLog } from "../../application/ports/debug-log";
-import type { CaptionBrief } from "../../domain/caption/caption-brief";
+import type { VideoBrief } from "../../domain/caption/caption-brief";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import { cleanText } from "../dom/clean-text";
 import { parseTimedtext, type TimedtextCapture } from "./json3-track";
@@ -21,12 +21,18 @@ const WATCH_PATH = "/watch";
 
 const PRESSED = "aria-pressed";
 
+const CLASS = "class";
+
+const RATE_LIMITED = 429;
+
 const HIDE_NATIVE_CSS = `.${YOUTUBE_SELECTORS.nativeHiddenClass} ${YOUTUBE_SELECTORS.captionContainer} { display: none !important; }`;
 
 export class YoutubePlayerSurface implements CaptionSurface {
   private turnedCaptionsOn = false;
 
   private restoring = false;
+
+  private adSeen = false;
 
   constructor(private readonly deps: YoutubePlayerSurfaceDeps) {}
 
@@ -41,19 +47,16 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   playheadMs(): Option<number> {
-    const player = this.player();
-
-    if (player === null || player.classList.contains(YOUTUBE_SELECTORS.adShowingClass))
-      return Option.none();
-
-    const video = player.querySelector(YOUTUBE_SELECTORS.video);
-
-    if (!(video instanceof HTMLMediaElement)) return Option.none();
-
-    return Option.some(Math.round(video.currentTime * 1000));
+    return this.video().map((video) => Math.round(video.currentTime * 1000));
   }
 
-  readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {
+  seekTo(ms: number): void {
+    const video = this.video().toUndefined();
+
+    if (video !== undefined) video.currentTime = ms / 1000;
+  }
+
+  readBrief(): VideoBrief {
     const { window } = this.deps;
     const metadata = this.currentMetadata();
     const read = (selector: string): string =>
@@ -78,7 +81,12 @@ export class YoutubePlayerSurface implements CaptionSurface {
     };
     const onNavigate = (): void => listener.onNavigate(this.videoId());
     const stopTimedtext = listenTimedtext(doc, (capture) => this.relayTrack(capture, listener));
-    const observer = new MutationObserver((records) => this.observePressed(records, listener));
+    const observer = new MutationObserver((records) => {
+      this.observePressed(records, listener);
+      this.observeAd(listener);
+    });
+
+    this.adSeen = this.adShowing();
 
     doc.addEventListener("timeupdate", onMediaEvent, true);
     doc.addEventListener("seeked", onMediaEvent, true);
@@ -86,7 +94,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
     observer.observe(doc.documentElement, {
       subtree: true,
       attributes: true,
-      attributeFilter: [PRESSED],
+      attributeFilter: [PRESSED, CLASS],
       attributeOldValue: true,
     });
 
@@ -116,6 +124,21 @@ export class YoutubePlayerSurface implements CaptionSurface {
     return true;
   }
 
+  reloadCaptions(): boolean {
+    const button = this.subtitlesButton();
+
+    if (button?.getAttribute(PRESSED) !== "true") return this.loadCaptions();
+
+    button.click();
+    button.click();
+
+    return true;
+  }
+
+  adShowing(): boolean {
+    return this.player()?.classList.contains(YOUTUBE_SELECTORS.adShowingClass) ?? false;
+  }
+
   restoreCaptions(): void {
     if (!this.turnedCaptionsOn) return;
 
@@ -134,6 +157,18 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   private relayTrack(capture: TimedtextCapture, listener: CaptionSurfaceListener): void {
+    if (!this.isForCurrentVideo(capture)) return;
+
+    if (capture.status === RATE_LIMITED) {
+      listener.onTrackFailure("rate-limited");
+      return;
+    }
+
+    if (capture.body === "") {
+      listener.onTrackFailure("empty");
+      return;
+    }
+
     const parsed = parseTimedtext(capture);
 
     if (parsed.isFailure) {
@@ -141,19 +176,34 @@ export class YoutubePlayerSurface implements CaptionSurface {
       return;
     }
 
-    const track = parsed.getValue();
-    const current = this.videoId();
+    listener.onTrack(parsed.getValue());
+  }
 
-    if (current.isNone() || current.unwrap().value !== track.videoId.value) return;
+  private isForCurrentVideo(capture: TimedtextCapture): boolean {
+    const requested = URL.parse(capture.url)?.searchParams.get("v");
+    const current = this.videoId()
+      .map((id) => id.value)
+      .toUndefined();
 
-    listener.onTrack(track);
+    return current !== undefined && requested === current;
+  }
+
+  private observeAd(listener: CaptionSurfaceListener): void {
+    const showing = this.adShowing();
+
+    if (showing === this.adSeen) return;
+
+    this.adSeen = showing;
+    listener.onAd(showing);
   }
 
   private observePressed(records: MutationRecord[], listener: CaptionSurfaceListener): void {
     const turnedOff = records.some(
       (record) =>
+        record.attributeName === PRESSED &&
         record.target instanceof Element &&
         record.target.matches(YOUTUBE_SELECTORS.subtitlesButton) &&
+        this.player()?.contains(record.target) === true &&
         record.oldValue === "true" &&
         record.target.getAttribute(PRESSED) === "false",
     );
@@ -170,7 +220,11 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   private isMainVideo(target: EventTarget | null): boolean {
-    return target instanceof Element && target.matches(YOUTUBE_SELECTORS.video);
+    return (
+      target instanceof Element &&
+      target.matches(YOUTUBE_SELECTORS.video) &&
+      this.player()?.contains(target) === true
+    );
   }
 
   private currentMetadata(): Element | null {
@@ -185,6 +239,14 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   private player(): Element | null {
     return this.deps.doc.querySelector(YOUTUBE_SELECTORS.player);
+  }
+
+  private video(): Option<HTMLMediaElement> {
+    const video = this.player()?.querySelector(YOUTUBE_SELECTORS.video);
+
+    if (!(video instanceof HTMLMediaElement) || this.adShowing()) return Option.none();
+
+    return Option.some(video);
   }
 
   private subtitlesButton(): HTMLElement | null {

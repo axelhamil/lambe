@@ -1,10 +1,13 @@
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { VideoId } from "./value-objects/video-id.vo";
 
-export interface TimedText {
-  text: string;
+export interface TimeSpan {
   startMs: number;
   endMs: number;
+}
+
+export interface TimedText extends TimeSpan {
+  text: string;
 }
 
 export interface CaptionTrack {

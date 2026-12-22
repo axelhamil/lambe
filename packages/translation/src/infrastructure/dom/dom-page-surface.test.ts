@@ -463,6 +463,28 @@ describe("DomPageSurface with hidden inline text", () => {
   });
 });
 
+describe("DomPageSurface revert", () => {
+  test("reverted_block_returns_to_its_original_and_can_be_translated_again", () => {
+    const { doc, surface, blocks } = bodySurface("<p>Read <a href='/docs'>the docs</a> first.</p>");
+    const original = doc.body.innerHTML;
+    const commit = (nodes: InlineNode[]): void => {
+      for (const { id } of blocks) surface.commit({ blockId: id, kind: "structured", nodes });
+    };
+
+    commit([{ kind: "text", text: "Décalé." }]);
+    for (const { id } of blocks) surface.revert(id);
+    surface.show("translated");
+    const reverted = doc.body.innerHTML;
+    commit([{ kind: "text", text: "Corrigé." }]);
+    const translated = doc.body.textContent;
+    surface.show("original");
+
+    expect(reverted).toBe(original);
+    expect(translated).toBe("Corrigé.");
+    expect(doc.body.innerHTML).toBe(original);
+  });
+});
+
 describe("DomPageSurface on Wikipedia-like markup", () => {
   test("segments_are_lighter_and_the_round_trip_keeps_links_in_place", () => {
     const { doc, surface, blocks } = bodySurface(`${WIKI_COORDINATES}${WIKI_PARAGRAPH}`);
@@ -473,7 +495,10 @@ describe("DomPageSurface on Wikipedia-like markup", () => {
       n: index + 1,
       markup: toMarkup(block.nodes),
     }));
-    const answer = decodeBatch(shout(encodeBatch(segments)));
+    const answer = decodeBatch(
+      shout(encodeBatch(segments)),
+      segments.map(({ markup }) => markup),
+    );
 
     blocks.forEach((block, index) => {
       const nodes = parseMarkup(answer.get(index + 1) ?? "").unwrapOr([]);

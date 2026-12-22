@@ -8,6 +8,7 @@
     "build": "wxt build",
     "zip": "LAMBE_STORE=1 wxt zip -b chrome",
     "fixtures": "bun scripts/serve-fixtures.ts",
+    "bench": "wxt build && bun scripts/bench.ts",
     "type-check": "wxt prepare && tsc --noEmit",
     "test": "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 bun test",
     "check:manifest": "bun scripts/check-manifest-key.ts"

@@ -28,6 +28,9 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 ## Design and plans
 
 - [Design spec](superpowers/specs/2026-10-18-lambe-design.md): what Lambë is meant to be, section by section.
-- [Roadmap](superpowers/plans/2026-10-18-roadmap.md): the plans in the order they ship, and their status.
+- [Roadmap, version 2](superpowers/plans/2026-12-22-roadmap-v2.md): the next tickets, their order and what depends on what.
+- [State of the art](research/2026-12-22-state-of-the-art.md): the other extensions, local translation speed, and the audit of the engine.
+- [First roadmap](superpowers/plans/2026-10-18-roadmap.md): the plans in the order they ship, and their status.
 - Plans: [1, page translation](superpowers/plans/2026-10-18-plan-1-page-translation.md), [2, settings and store](superpowers/plans/2026-10-23-plan-2-settings-and-store.md), [3, YouTube captions](superpowers/plans/2026-10-23-plan-3-youtube-captions.md).
+- [Side control mockup](mockups/side-control.html): the candidates to replace the side tab, open it in a browser.
 - [Bubble mockup](mockups/bubble-lambe.fragment.html): the plan 1 bubble, since replaced by the side tab.

@@ -1,6 +1,8 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { z } from "zod";
 import { webUrlOf } from "../access/web-origin";
+import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
+import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { siteRuleSchema } from "./site-rule";
 
 export const SETTINGS_VERSION = 1;
@@ -36,6 +38,8 @@ export const settingsSchema = z.object({
   recentTargets: z.array(targetSchema).max(RECENT_TARGETS_LIMIT).default([]),
   bubbleEverywhere: z.boolean(),
   youtube: z.boolean(),
+  captionStyle: captionStyleSchema.default(DEFAULT_CAPTION_STYLE),
+  captionStart: captionStartSchema.default(DEFAULT_CAPTION_START),
   sites: z.array(siteRuleSchema),
   prompt: z.string(),
   debug: z.boolean(),
@@ -71,6 +75,8 @@ export function defaultSettings(uiLanguage: string): Settings {
     recentTargets: [],
     bubbleEverywhere: true,
     youtube: true,
+    captionStyle: DEFAULT_CAPTION_STYLE,
+    captionStart: DEFAULT_CAPTION_START,
     sites: [],
     prompt: "",
     debug: false,

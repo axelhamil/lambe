@@ -1,4 +1,6 @@
-import type { Option } from "@lambe/kernel/option";
+import { Option } from "@lambe/kernel/option";
+import type { ModelMemory } from "@lambe/translation/application/ports/model-memory";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import {
   type OllamaConfig,
   OllamaProvider,
@@ -31,4 +33,13 @@ export function providerFor(
   }
 
   return new OllamaProvider({ ...common, origin: env.origin });
+}
+
+export function memoryOf(
+  target: ProviderTarget,
+  env: Omit<ProviderEnv, "apiKey">,
+): Option<ModelMemory> {
+  const provider: TranslationProvider = providerFor(target, { ...env, apiKey: Option.none() });
+
+  return Option.fromNullable(provider.memory);
 }

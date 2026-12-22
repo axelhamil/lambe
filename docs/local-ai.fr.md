@@ -134,12 +134,12 @@ Lambë a des consignes adaptées aux modèles TranslateGemma ; les autres modèl
 
 | Message de Lambë | Que faire |
 | --- | --- |
-| Le serveur de modèles est injoignable | Ollama ne tourne pas. Lancez l'application (Windows, macOS) ou `sudo systemctl start ollama` (Linux), puis vérifiez [http://localhost:11434](http://localhost:11434). Vérifiez l'URL de base dans les réglages. |
-| Ollama refuse les requêtes venant de ... | Refaites [l'étape 3](#3-autoriser-lambë-à-parler-à-ollama) avec l'origine indiquée dans le message, puis redémarrez Ollama. |
+| Le serveur de modèles ne répond pas | Ollama ne tourne pas. Lancez l'application (Windows, macOS) ou `sudo systemctl start ollama` (Linux), puis vérifiez [http://localhost:11434](http://localhost:11434). Vérifiez l'URL de base dans les réglages. |
+| Ollama refuse les requêtes de Lambë | Refaites [l'étape 3](#3-autoriser-lambë-à-parler-à-ollama), ou testez la connexion dans les réglages et suivez les étapes affichées, puis redémarrez Ollama. |
 | Le modèle ... n'est pas installé | Lancez `ollama pull` avec ce nom, ou choisissez un modèle installé dans les réglages. `ollama list` montre ce que vous avez. |
-| Le serveur de modèles n'a pas répondu en ... ms | L'ordinateur est trop lent pour ce modèle. Passez à `translategemma:4b`, fermez les programmes gourmands, réessayez. |
+| Le modèle a mis trop de temps à répondre | L'ordinateur est trop lent pour ce modèle. Passez à `translategemma:4b`, fermez les programmes gourmands, réessayez. |
 | Le serveur de modèles a renvoyé une réponse inattendue | Réessayez. Si cela continue, choisissez un autre modèle. |
-| Le serveur ... a refusé la clé d'API | Seulement avec un serveur compatible OpenAI : vérifiez la clé dans la section Fournisseur. |
+| Le serveur de modèles a refusé la clé d'API | Seulement avec un serveur compatible OpenAI : vérifiez la clé dans la section Fournisseur. |
 | Lambë a besoin de votre accord | Ouvrez les réglages et acceptez, dans l'écran d'accueil ou dans **Confidentialité et à propos**. |
 | Lambë ne peut pas fonctionner sur cette page | Les pages de Chrome et le Chrome Web Store sont fermés aux extensions. Essayez une autre page. |
 | Vos réglages enregistrés ne sont pas valides | Cliquez sur **Rétablir les valeurs par défaut** dans le bandeau de la page des réglages. |

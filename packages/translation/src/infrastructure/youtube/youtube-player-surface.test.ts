@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Option } from "@lambe/kernel/option";
+import type { CaptionLoadFailure } from "../../application/caption-load-error";
 import type { CaptionSurfaceListener } from "../../application/ports/caption-surface";
 import type { CaptionTrack } from "../../domain/caption/caption-track";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
@@ -29,10 +30,19 @@ interface Recorded {
   playheads: [Option<number>, boolean][];
   navigations: Option<VideoId>[];
   captionsOff: number;
+  failures: CaptionLoadFailure[];
+  ads: boolean[];
 }
 
 const recorder = (): { listener: CaptionSurfaceListener; recorded: Recorded } => {
-  const recorded: Recorded = { tracks: [], playheads: [], navigations: [], captionsOff: 0 };
+  const recorded: Recorded = {
+    tracks: [],
+    playheads: [],
+    navigations: [],
+    captionsOff: 0,
+    failures: [],
+    ads: [],
+  };
 
   return {
     recorded,
@@ -40,6 +50,8 @@ const recorder = (): { listener: CaptionSurfaceListener; recorded: Recorded } =>
       onTrack: (track) => recorded.tracks.push(track),
       onPlayhead: (ms, seeked) => recorded.playheads.push([ms, seeked]),
       onNavigate: (videoId) => recorded.navigations.push(videoId),
+      onTrackFailure: (failure) => recorded.failures.push(failure),
+      onAd: (showing) => recorded.ads.push(showing),
       onCaptionsOff: () => {
         recorded.captionsOff += 1;
       },
@@ -76,6 +88,23 @@ const simulateYoutubeCcButton = (button: Element): { clicks: () => number } => {
   });
 
   return { clicks: () => clicks };
+};
+
+const addPreviewPlayer = (doc: Document): { video: Element; button: Element } => {
+  const preview = doc.createElement("div");
+
+  preview.id = "inline-preview-player";
+  preview.className = "html5-video-player";
+  preview.innerHTML =
+    '<video class="video-stream html5-main-video"></video>' +
+    '<button class="ytp-subtitles-button" aria-pressed="true"></button>';
+  doc.body.append(preview);
+  const video = preview.querySelector("video");
+  const button = preview.querySelector("button");
+
+  if (video === null || button === null) throw new Error("preview player is incomplete");
+
+  return { video, button };
 };
 
 const flushMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -152,6 +181,22 @@ describe("YoutubePlayerSurface", () => {
       [undefined, false],
     ]);
     expect(surface.playheadMs().isNone()).toBe(true);
+  });
+
+  test("seeking_keeps_the_video_paused_and_never_moves_an_ad", () => {
+    const { surface, element } = watchPage();
+    const video = element(YOUTUBE_SELECTORS.video);
+
+    surface.seekTo(12345);
+
+    expect(surface.playheadMs().toUndefined()).toBe(12345);
+    expect(video instanceof HTMLVideoElement && video.paused).toBe(true);
+
+    element(YOUTUBE_SELECTORS.player).classList.add("ad-showing");
+    surface.seekTo(500);
+    element(YOUTUBE_SELECTORS.player).classList.remove("ad-showing");
+
+    expect(surface.playheadMs().toUndefined()).toBe(12345);
   });
 
   test("seeked_is_flagged", () => {
@@ -285,6 +330,83 @@ describe("YoutubePlayerSurface", () => {
     await flushMutations();
 
     expect(recorded.captionsOff).toBe(1);
+  });
+
+  test("empty_and_rate_limited_replies_of_the_video_are_reported_as_failures", () => {
+    const { doc, surface } = watchPage();
+    const { listener, recorded } = recorder();
+    const relay = createTimedtextRelay(doc);
+    surface.watch(listener);
+
+    relay.publish({ url: timedtextUrl(OTHER_VIDEO), body: "" });
+    relay.publish({ url: timedtextUrl(OTHER_VIDEO), body: "", status: 429 });
+    relay.publish({ url: timedtextUrl(VIDEO), body: "" });
+    relay.publish({ url: timedtextUrl(VIDEO), body: "", status: 429 });
+
+    expect(recorded.failures).toEqual(["empty", "rate-limited"]);
+    expect(recorded.tracks).toEqual([]);
+  });
+
+  test("a_failure_is_not_replayed_to_a_late_listener", () => {
+    const { doc, surface } = watchPage();
+    const { listener, recorded } = recorder();
+    const relay = createTimedtextRelay(doc);
+    relay.publish({ url: timedtextUrl(VIDEO), body: TRACK_BODY });
+    for (let index = 0; index < 4; index += 1)
+      relay.publish({ url: timedtextUrl(VIDEO), body: "", status: 429 });
+
+    surface.watch(listener);
+
+    expect(recorded.tracks).toHaveLength(1);
+    expect(recorded.failures).toEqual([]);
+  });
+
+  test("a_hover_preview_moves_no_playhead_and_turns_nothing_off", async () => {
+    const { doc, surface } = watchPage();
+    const { listener, recorded } = recorder();
+    surface.watch(listener);
+    const preview = addPreviewPlayer(doc);
+
+    preview.video.dispatchEvent(new Event("timeupdate"));
+    preview.video.dispatchEvent(new Event("seeked"));
+    preview.button.setAttribute("aria-pressed", "false");
+    await flushMutations();
+
+    expect(recorded.playheads).toEqual([]);
+    expect(recorded.captionsOff).toBe(0);
+  });
+
+  test("the_start_and_end_of_an_ad_are_reported_once", async () => {
+    const { surface, element } = watchPage();
+    const { listener, recorded } = recorder();
+    const player = element(YOUTUBE_SELECTORS.player);
+    surface.watch(listener);
+
+    player.classList.add(YOUTUBE_SELECTORS.adShowingClass);
+    await flushMutations();
+    player.classList.remove(YOUTUBE_SELECTORS.autohideClass);
+    await flushMutations();
+    player.classList.remove(YOUTUBE_SELECTORS.adShowingClass);
+    await flushMutations();
+
+    expect(recorded.ads).toEqual([true, false]);
+  });
+
+  test("reloading_the_captions_turns_them_off_and_on_without_reporting_it", async () => {
+    const { surface, element } = watchPage();
+    const button = element(YOUTUBE_SELECTORS.subtitlesButton);
+    button.setAttribute("aria-pressed", "true");
+    const cc = simulateYoutubeCcButton(button);
+    const { listener, recorded } = recorder();
+    surface.watch(listener);
+
+    surface.reloadCaptions();
+    await flushMutations();
+    surface.restoreCaptions();
+
+    expect(cc.clicks()).toBe(2);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(recorded.captionsOff).toBe(0);
   });
 
   test("hide_native_hides_the_caption_container", () => {

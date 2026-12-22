@@ -120,6 +120,22 @@ describe("installTimedtextHook", () => {
     expect(captures).toEqual([]);
   });
 
+  test("a_rate_limited_reply_is_emitted_with_its_status_and_no_body", async () => {
+    const target = fakeWindow(() => okResponse("slow down", 429));
+    const { captures, emit } = recorder();
+    installTimedtextHook(target, emit);
+
+    const xhr = new target.XMLHttpRequest();
+    xhr.open("GET", TIMEDTEXT_URL);
+    xhr.send();
+    xhr.respond(429, "slow down");
+    await target.fetch(TIMEDTEXT_URL);
+    await settle();
+
+    const limited = { url: TIMEDTEXT_URL, body: "", status: 429 };
+    expect(captures).toEqual([limited, limited]);
+  });
+
   test("observer_error_never_reaches_the_page", async () => {
     const failure = new Error("network down");
     let fails = false;

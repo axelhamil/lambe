@@ -5,6 +5,7 @@ import { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { PageBrief } from "../page/page-brief";
 import { instructionPrompt } from "./instruction-prompt";
 import type { PromptInput } from "./prompt-adapter";
+import { translateGemmaPrompt } from "./translategemma-prompt";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -23,6 +24,7 @@ const input: PromptInput = {
   target: language("fr"),
   brief,
   segments: [{ n: 1, markup: "Fork the <g1>repository</g1>." }],
+  form: "numbered",
   guidelines: "",
 };
 
@@ -62,30 +64,29 @@ describe("instructionPrompt", () => {
     expect(system).toContain("Keep the tone, register and formatting");
     expect(system).toContain("Keep non breaking spaces and HTML entities");
     expect(system).toContain("Never translate or change anything inside <xN/>");
-    expect(system).toContain("Return exactly the segments you received");
+    expect(system).toContain("return exactly 1 line, each with its number");
   });
 
   test("caption_brief_puts_video_context_in_system", () => {
     const captionBrief: CaptionBrief = {
       kind: "captions",
+      videoId: "dQw4w9WgXcQ",
       host: "www.youtube.com",
-      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      title: "How forks work",
-      channel: "Git Weekly",
-      description: "",
+      topics: ["forks", "Git Weekly"],
       generated: false,
       preceding: ["So you want a fork."],
+      known: [],
     };
     const messages = instructionPrompt.build({ ...input, brief: captionBrief });
     const system = messages[0]?.content ?? "";
 
     expect(messages.map((message) => message.role)).toEqual(["system", "user"]);
-    expect(system).toContain('Video: "How forks work" by Git Weekly on www.youtube.com.');
+    expect(system).toContain("Subjects of the video: forks, Git Weekly.");
     expect(system).toContain("natural spoken French, short enough");
     expect(system).toContain(
       "Previous lines, for context only, do not translate them: So you want a fork.",
     );
-    expect(system).toContain("Return exactly the segments you received");
+    expect(system).toContain("Return exactly 1 line, each starting with the same number");
     expect(system).not.toContain("Site: www.youtube.com");
     expect(system).not.toContain("Page context:");
     expect(system).not.toContain("<xN/>");
@@ -104,19 +105,18 @@ describe("instructionPrompt", () => {
     const system = instructionPrompt.build({ ...input, guidelines: CUSTOM })[0]?.content ?? "";
 
     expect(system).toContain("Never translate or change anything inside <xN/>");
-    expect(system).toContain("Return exactly the segments you received, one [N] line each");
+    expect(system).toContain("return exactly 1 line, each with its number");
   });
 
   test("caption_prompt_ignores_guidelines", () => {
     const captionBrief: CaptionBrief = {
       kind: "captions",
+      videoId: "dQw4w9WgXcQ",
       host: "www.youtube.com",
-      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      title: "How forks work",
-      channel: "Git Weekly",
-      description: "",
+      topics: ["forks", "Git Weekly"],
       generated: false,
       preceding: [],
+      known: [],
     };
     const captions = { ...input, brief: captionBrief };
 
@@ -124,4 +124,40 @@ describe("instructionPrompt", () => {
       instructionPrompt.build(captions),
     );
   });
+
+  test.each([instructionPrompt, translateGemmaPrompt])(
+    "drafts_and_length_limits_reach_every_model_family_for_captions_only",
+    (prompt) => {
+      const captionBrief: CaptionBrief = {
+        kind: "captions",
+        videoId: "dQw4w9WgXcQ",
+        host: "www.youtube.com",
+        topics: ["forks", "Git Weekly"],
+        generated: false,
+        preceding: [],
+        known: [],
+      };
+      const segments = [
+        { n: 1, markup: "Here it is.", shortening: { maxLength: 12, draft: "Voici donc." } },
+        {
+          n: 2,
+          markup: "Good morning everyone.",
+          shortening: { maxLength: 20, draft: "Bonjour à vous tous." },
+        },
+      ];
+      const contentOf = (changes: Partial<PromptInput>): string =>
+        prompt
+          .build({ ...input, brief: captionBrief, segments, ...changes })
+          .map(({ content }) => content)
+          .join("\n");
+
+      expect(contentOf({})).toContain(
+        "Maximum length: line 1: 12 characters, line 2: 20 characters.",
+      );
+      expect(contentOf({})).toContain(
+        "too long to be read in time:\n[1] Voici donc.\n[2] Bonjour à vous tous.\n",
+      );
+      expect(contentOf({ brief })).not.toContain("Maximum length");
+    },
+  );
 });

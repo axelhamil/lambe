@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { VideoBrief } from "../domain/caption/caption-brief";
 import { noCaptions } from "../domain/caption/caption-error";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import type { CaptionTrack, TimedText } from "../domain/caption/caption-track";
@@ -17,6 +17,7 @@ import type {
   BatchTranslateOptions,
   SegmentOutcome,
 } from "./batch-translation.service";
+import { type CaptionLoadFailure, captionLoadError } from "./caption-load-error";
 import { CaptionTranslationService } from "./caption-translation.service";
 import type { CaptionSurfaceListener } from "./ports/caption-surface";
 import { InMemoryCaptionSurface } from "./testing/in-memory-caption-surface";
@@ -31,13 +32,21 @@ const VIDEO = videoId("dQw4w9WgXcQ");
 
 const OTHER = videoId("9bZkp7q19f0");
 
-const BRIEF: Omit<CaptionBrief, "generated" | "preceding"> = {
+const BRIEF: VideoBrief = {
   kind: "captions",
   host: "www.youtube.com",
   url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
   title: "Never Gonna Give You Up",
   channel: "Rick Astley",
   description: "The official video for Never Gonna Give You Up.",
+};
+
+const SPOKEN = {
+  kind: "captions",
+  videoId: VIDEO.value,
+  host: BRIEF.host,
+  generated: true,
+  topics: [],
 };
 
 const cue = (index: number, word: string): TimedText => ({
@@ -97,6 +106,10 @@ const streamed = (id: string, text: string): SegmentOutcome => ({
 
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
+const broken = providerError("PROVIDER_BAD_RESPONSE", "Ollama answered with HTTP 500.");
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 interface ControlledCall {
@@ -145,6 +158,7 @@ function setup(
     sentencesPerRequest?: number;
     aheadMs?: number;
     captionWaitMs?: number;
+    captionRetryMs?: number;
   } = {},
 ) {
   const surface = new InMemoryCaptionSurface(
@@ -172,6 +186,8 @@ function setup(
     sentencesPerRequest: options.sentencesPerRequest ?? 3,
     aheadMs: options.aheadMs ?? 10000,
     captionWaitMs: options.captionWaitMs,
+    captionRetryMs: options.captionRetryMs,
+    pause: async () => undefined,
   });
 
   service.attach();
@@ -194,6 +210,14 @@ function setup(
 
   const captionsOff = (): void => emit((listener) => listener.onCaptionsOff());
 
+  const failTrack = (failure: CaptionLoadFailure): void =>
+    emit((listener) => listener.onTrackFailure(failure));
+
+  const ad = (showing: boolean): void => {
+    surface.adPlaying = showing;
+    emit((listener) => listener.onAd(showing));
+  };
+
   const requests = (): BatchRequest[] =>
     translator.translate.mock.calls.map(([request]) => request);
 
@@ -212,6 +236,8 @@ function setup(
     seek,
     navigate,
     captionsOff,
+    failTrack,
+    ad,
     requests,
     sent,
     texts,
@@ -281,6 +307,53 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("streamed_translations_give_way_to_the_final_outcome", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
+    controlled.call(1).options.onOutcome?.(streamed("2", "shifted"));
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    const corrected = texts();
+    controlled
+      .call(1)
+      .finish(
+        Result.ok([
+          streamed("1", "Sentence 1."),
+          { id: "2", status: "failed", code: "RESPONSE_MISSING_SEGMENT" },
+        ]),
+      );
+    await service.whenIdle();
+
+    expect(corrected).toEqual(["fr Sentence 0.", "fr Sentence 1.", "fr shifted"]);
+    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
+  });
+
+  test("streamed_translation_of_a_request_that_fails_is_taken_back", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
+    controlled.call(1).finish(Result.fail(forbidden));
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0.", "Sentence 1.", "Sentence 2."]);
+  });
+
   test("pending_and_failed_sentences_show_their_original", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts, flags } = setup({ translate: controlled.translate });
@@ -310,6 +383,21 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
     expect(flags()).toEqual([true, true, false]);
     expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("jumps_move_the_video_only_while_the_translation_is_on", async () => {
+    const { surface, service, load } = setup({ playhead: 7000 });
+
+    service.jump("next");
+    await service.toggle();
+    service.jump("next");
+    load(manualTrack(4));
+    service.jump("next");
+    service.jump("previous");
+    await service.toggle();
+    service.jump("replay");
+
+    expect(surface.seeks).toEqual([10000, 5000]);
   });
 
   test("seek_forward_aborts_far_requests_and_starts_at_the_new_playhead", async () => {
@@ -596,6 +684,48 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "[Applause]"]);
   });
 
+  test("sentence_over_several_cues_is_sent_once_and_shown_as_whole_captions", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts, flags } = setup({ translate: controlled.translate });
+    const track: CaptionTrack = {
+      ...manualTrack(0),
+      units: [
+        { text: "There are three themes", startMs: 0, endMs: 2000 },
+        { text: "running through the talk.", startMs: 2000, endMs: 4000 },
+        { text: "They matter a lot. They last.", startMs: 4000, endMs: 7000 },
+      ],
+    };
+    load(track);
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const pending = texts();
+    controlled.autoFinish();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await service.whenIdle();
+    const translated = texts();
+    const calls = controlled.calls.length;
+    await service.toggle();
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(segmentsOf(controlled.call(0))).toEqual([
+      "There are three themes running through the talk.",
+    ]);
+    expect(pending).toEqual([
+      "There are three themes\nrunning through the talk.",
+      "They matter a lot. They last.",
+    ]);
+    expect(translated).toEqual([
+      "fr There are three themes\nrunning through the talk.",
+      "fr They matter a lot. They last.",
+    ]);
+    expect(flags()).toEqual([true, true]);
+    expect(texts()).toEqual(translated);
+    expect(controlled.calls.length).toBe(calls);
+  });
+
   test("toggle_off_restores_native_captions_and_cc_state", async () => {
     const controlled = controlledTranslator();
     const { service, surface, load, texts } = setup({ translate: controlled.translate });
@@ -648,7 +778,7 @@ describe("CaptionTranslationService", () => {
     expect(after.every((request) => request.target.value === "es")).toBe(true);
   });
 
-  test("dispose_turns_off_restores_native_captions_and_cancels_requests", async () => {
+  test("stop_turns_off_restores_native_captions_and_cancels_requests", async () => {
     const controlled = controlledTranslator();
     const { service, surface, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
@@ -656,8 +786,8 @@ describe("CaptionTranslationService", () => {
     await service.toggle();
     await first;
 
-    service.dispose();
-    service.dispose();
+    service.stop();
+    service.stop();
 
     expect(controlled.call(0).options.signal?.aborted).toBe(true);
     expect(texts()).toEqual([]);
@@ -709,6 +839,77 @@ describe("CaptionTranslationService", () => {
     expect(surface.nativeHidden).toBe(true);
   });
 
+  test("an_empty_reply_makes_the_player_load_the_track_again", async () => {
+    const { service, surface, load, failTrack } = setup({ captionRetryMs: 5 });
+    await service.toggle();
+
+    failTrack("empty");
+    failTrack("empty");
+    await sleep(20);
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_rate_limit_is_retried_three_times_spaced_then_reported", async () => {
+    const { service, surface, failTrack } = setup({ captionRetryMs: 20 });
+    await service.toggle();
+    const reloads: number[] = [];
+
+    failTrack("rate-limited");
+    await sleep(5);
+    reloads.push(surface.reloads);
+    await sleep(30);
+    reloads.push(surface.reloads);
+    failTrack("rate-limited");
+    await sleep(25);
+    reloads.push(surface.reloads);
+    await sleep(30);
+    reloads.push(surface.reloads);
+    failTrack("rate-limited");
+    await sleep(110);
+    failTrack("rate-limited");
+
+    expect(reloads).toEqual([0, 1, 1, 2]);
+    expect(surface.reloads).toBe(3);
+    expect(service.state()).toEqual({ kind: "error", error: captionLoadError("rate-limited") });
+    expect(surface.nativeHidden).toBe(false);
+  });
+
+  test("an_ad_suspends_the_wait_and_the_track_is_asked_again_after_it", async () => {
+    const { service, surface, ad, load, failTrack } = setup({
+      captionWaitMs: 15,
+      captionRetryMs: 1,
+    });
+    surface.adPlaying = true;
+    surface.captionsAvailable = false;
+    await service.toggle();
+
+    failTrack("empty");
+    await sleep(40);
+    const duringAd = { state: service.state(), reloads: surface.reloads };
+    surface.captionsAvailable = true;
+    ad(false);
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(duringAd).toEqual({ state: { kind: "translating" }, reloads: 0 });
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_silent_player_is_asked_once_more_before_giving_up", async () => {
+    const { service, surface } = setup({ captionWaitMs: 5 });
+
+    await service.toggle();
+    await sleep(30);
+
+    expect(surface.reloads).toBe(1);
+    expect(service.state()).toEqual({ kind: "error", error: noCaptions() });
+  });
+
   test("track_arriving_in_time_cancels_the_wait", async () => {
     const { service, load } = setup({ captionWaitMs: 5 });
 
@@ -734,6 +935,63 @@ describe("CaptionTranslationService", () => {
     expect(surface.nativeHidden).toBe(true);
   });
 
+  test("retry_after_a_provider_failure_translates_only_what_is_missing", async () => {
+    const server = { failAt: 2, calls: 0 };
+    const { service, load, sent, texts } = setup({
+      translate: async (request) => {
+        server.calls += 1;
+
+        return server.calls === server.failAt ? Result.fail(forbidden) : frenchOutcomes(request);
+      },
+    });
+    load(manualTrack(3));
+    await service.toggle();
+    await service.whenIdle();
+    const failed = { state: service.state(), texts: texts() };
+
+    service.retry();
+    const retrying = service.state();
+    await service.whenIdle();
+
+    expect(failed).toEqual({
+      state: { kind: "error", error: forbidden },
+      texts: ["fr Sentence 0.", "Sentence 1.", "Sentence 2."],
+    });
+    expect(retrying).toEqual({ kind: "translating" });
+    expect(sent().slice(2).flat()).toEqual(["Sentence 1.", "Sentence 2."]);
+    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "fr Sentence 2."]);
+  });
+
+  test("retry_after_missing_captions_asks_the_player_for_them_again", async () => {
+    const { service, surface, load } = setup({ captionWaitMs: 5 });
+    await service.toggle();
+    await sleep(30);
+    const gaveUp = { state: service.state(), reloads: surface.reloads };
+
+    service.retry();
+    load(manualTrack(2));
+    await service.whenIdle();
+
+    expect(gaveUp).toEqual({ state: { kind: "error", error: noCaptions() }, reloads: 1 });
+    expect(surface.reloads).toBe(2);
+    expect(surface.nativeHidden).toBe(true);
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("retry_tells_whether_a_new_try_is_running", async () => {
+    const { service, surface } = setup();
+    surface.captionsAvailable = false;
+    await service.toggle();
+
+    const refused = service.retry();
+    surface.captionsAvailable = true;
+    const running = service.retry();
+    const again = service.retry();
+    service.stop();
+
+    expect([refused, running, again]).toEqual([false, true, false]);
+  });
+
   test("request_brief_carries_generated_flag_and_two_preceding_sentences", async () => {
     const { service, load, requests, sent } = setup({ playhead: 15000, sentencesPerRequest: 2 });
     load(spokenTrack(6));
@@ -748,13 +1006,331 @@ describe("CaptionTranslationService", () => {
       [sentence(0), sentence(1)],
       [sentence(2)],
     ]);
-    expect(requests().map((request) => request.brief)).toEqual([
-      { ...BRIEF, generated: true, preceding: [sentence(1), sentence(2)] },
-      { ...BRIEF, generated: true, preceding: [sentence(2), sentence(3)] },
-      { ...BRIEF, generated: true, preceding: [] },
-      { ...BRIEF, generated: true, preceding: [sentence(0), sentence(1)] },
+    expect(requests().map(({ brief }) => brief)).toMatchObject([
+      { ...SPOKEN, preceding: [sentence(1), sentence(2)] },
+      { ...SPOKEN, preceding: [sentence(2), sentence(3)] },
+      { ...SPOKEN, preceding: [] },
+      { ...SPOKEN, preceding: [sentence(0), sentence(1)] },
     ]);
     expect(requests()[0]?.source.unwrap().value).toBe("en");
     expect(requests().every((request) => request.cachePolicy === "use")).toBe(true);
+  });
+
+  test("requests_carry_the_known_translation_of_their_terms_within_the_same_video", async () => {
+    const { service, load, seek, navigate, requests } = setup({ sentencesPerRequest: 1 });
+    const spoken = (video: VideoId, texts: string[]): CaptionTrack => ({
+      ...manualTrack(0, { video }),
+      units: texts.map((text, index) => ({ ...cue(index, ""), text })),
+    });
+    const knownFor = (markup: string) =>
+      requests().flatMap(({ segments, brief }) =>
+        brief.kind === "captions" && segments[0]?.markup === markup ? [brief.known] : [],
+      );
+    load(spoken(VIDEO, ["The paddle turns.", "Rain falls today.", "One paddle broke."]));
+
+    await service.toggle();
+    await service.whenIdle();
+    navigate(OTHER);
+    load(spoken(OTHER, ["Buy one paddle.", "Nice paddle indeed."]));
+    seek(0);
+    await service.whenIdle();
+
+    const first = { source: "The paddle turns.", translation: "fr The paddle turns." };
+
+    expect(knownFor("The paddle turns.")).toEqual([[]]);
+    expect(knownFor("Rain falls today.")).toEqual([[]]);
+    expect(knownFor("One paddle broke.")).toEqual([[first]]);
+    expect(knownFor("Buy one paddle.")).toEqual([[]]);
+    expect(knownFor("Nice paddle indeed.")).toEqual([
+      [{ source: "Buy one paddle.", translation: "fr Buy one paddle." }],
+    ]);
+  });
+
+  test("sentences_of_a_batch_that_always_fails_stay_original_and_the_rest_is_translated", async () => {
+    const { service, load, texts } = setup({
+      sentencesPerRequest: 1,
+      translate: async (request) =>
+        request.segments.some(({ id }) => id === "1") ? Result.fail(broken) : french(request),
+    });
+    load(manualTrack(4));
+
+    await service.toggle();
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0.", "Sentence 1.", "fr Sentence 2.", "fr Sentence 3."]);
+    expect(service.state()).toEqual({ kind: "translated", untranslated: 1 });
+  });
+
+  test("left_out_sentence_is_tried_again_only_near_the_playhead", async () => {
+    let healed = false;
+    const { service, load, seek, sent, texts } = setup({
+      sentencesPerRequest: 1,
+      translate: async (request) =>
+        !healed && request.segments.some(({ id }) => id === "8")
+          ? Result.fail(broken)
+          : french(request),
+    });
+    load(manualTrack(12));
+
+    await service.toggle();
+    await service.whenIdle();
+    const whileFar = sent().filter(([text]) => text === "Sentence 8.").length;
+    healed = true;
+    seek(40000);
+    await service.whenIdle();
+
+    expect(whileFar).toBe(2);
+    expect(texts()[8]).toBe("fr Sentence 8.");
+    expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  describe("shortening", () => {
+    const fastTrack = (count: number): CaptionTrack => ({
+      videoId: VIDEO,
+      language: language("en"),
+      generated: false,
+      units: Array.from({ length: count }, (_, index) => ({
+        text: `Sentence number ${index}.`,
+        startMs: 1000 + index * 2000,
+        endMs: 3000 + index * 2000,
+      })),
+    });
+
+    const wordy = (id: string): string => `La phrase portant le nombre ${id} est vraiment longue.`;
+
+    const brief = (id: string): string => `Une longue phrase, nombre ${id}.`;
+
+    const outcomesWith = (
+      request: BatchRequest,
+      textOf: (id: string) => string,
+    ): Result<SegmentOutcome[], ProviderError> =>
+      Result.ok(
+        request.segments.map(({ id }) => ({
+          id,
+          status: "translated",
+          markup: textOf(id),
+          fromCache: false,
+        })),
+      );
+
+    const isShortening = (request: BatchRequest): boolean =>
+      request.segments.some(({ shortening }) => shortening !== undefined);
+
+    const answering =
+      (shorten: Translate): Translate =>
+      async (request, options) =>
+        isShortening(request) ? shorten(request, options) : outcomesWith(request, wordy);
+
+    const flat = (texts: string[]): string => texts.join(" ").replaceAll("\n", " ");
+
+    test("lines_too_fast_are_asked_again_once_in_batches_with_their_draft", async () => {
+      const { service, surface, load, requests, texts, seek } = setup({
+        translate: answering(async (request) => outcomesWith(request, brief)),
+      });
+      surface.brief = { ...BRIEF, title: "Sentence lengths" };
+      load(fastTrack(4));
+
+      await service.toggle();
+      await service.whenIdle();
+      seek(0);
+      await service.whenIdle();
+      const asked = requests().filter(isShortening);
+
+      expect(asked.map(({ segments }) => segments.map(({ id }) => id))).toEqual([
+        ["0", "1", "2"],
+        ["3"],
+      ]);
+      expect(asked.map(({ brief }) => brief)).toMatchObject([
+        { topics: ["Sentence"], known: [] },
+        { topics: ["Sentence"], known: [] },
+      ]);
+      expect(asked[0]?.segments[0]).toMatchObject({
+        shortening: { maxLength: 30, draft: wordy("0") },
+      });
+      expect(texts()).toEqual(["0", "1", "2", "3"].map(brief));
+      expect(service.state()).toEqual({ kind: "translated" });
+    });
+
+    test("full_translation_shows_while_the_short_one_is_awaited", async () => {
+      const waiting = Promise.withResolvers<Result<SegmentOutcome[], ProviderError>>();
+      const asked = Promise.withResolvers<BatchRequest>();
+      const { service, load, texts, surface } = setup({
+        translate: answering((request) => {
+          asked.resolve(request);
+
+          return waiting.promise;
+        }),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      const request = await asked.promise;
+      const meanwhile = flat(texts());
+      surface.playhead = Option.some(1500);
+      waiting.resolve(outcomesWith(request, brief));
+      await service.whenIdle();
+
+      expect(meanwhile).toBe(`${wordy("0")} ${wordy("1")}`);
+      expect(flat(texts())).toBe(`${wordy("0")} ${brief("1")}`);
+    });
+
+    test("short_text_that_loses_a_fact_is_not_shown", async () => {
+      const { service, load, texts } = setup({
+        translate: answering(async (request) => outcomesWith(request, () => "La phrase courte.")),
+      });
+      load(fastTrack(1));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(flat(texts())).toBe(wordy("0"));
+    });
+
+    test("failed_shortening_is_silent_and_not_repeated", async () => {
+      const { service, load, texts, requests } = setup({
+        translate: answering(async () => Result.fail(forbidden)),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(flat(texts())).toBe(`${wordy("0")} ${wordy("1")}`);
+      expect(service.state()).toEqual({ kind: "translated" });
+      expect(requests().filter(isShortening)).toHaveLength(1);
+    });
+
+    test("failed_shortening_is_asked_again_once_the_server_translates_again", async () => {
+      let failures = 0;
+      const { service, load, texts } = setup({
+        aheadMs: 3000,
+        translate: answering(async (request) => {
+          failures += 1;
+
+          return failures === 1 ? Result.fail(broken) : outcomesWith(request, brief);
+        }),
+      });
+      load(fastTrack(12));
+
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(texts()).toEqual(Array.from({ length: 12 }, (_, index) => brief(`${index}`)));
+    });
+
+    test("failed_shortening_waits_for_the_next_activation_when_nothing_is_left_to_translate", async () => {
+      let failing = true;
+      const { service, load, texts, requests, seek } = setup({
+        translate: answering(async (request) =>
+          failing ? Result.fail(broken) : outcomesWith(request, brief),
+        ),
+      });
+      load(fastTrack(2));
+
+      await service.toggle();
+      await service.whenIdle();
+      failing = false;
+      seek(0);
+      await service.whenIdle();
+      const whileOn = requests().filter(isShortening).length;
+      await service.toggle();
+      await service.toggle();
+      await service.whenIdle();
+
+      expect(whileOn).toBe(1);
+      expect(texts()).toEqual(["0", "1"].map(brief));
+    });
+
+    test("nothing_is_shortened_after_a_failure_that_stops_the_translation", async () => {
+      const controlled = controlledTranslator();
+      const { service, load, requests } = setup({
+        translate: controlled.translate,
+        aheadMs: 3000,
+      });
+      load(fastTrack(6));
+
+      await service.toggle();
+      await flush();
+      controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
+      await flush();
+      controlled.call(2).finish(Result.fail(forbidden));
+      await flush();
+      controlled.call(1).finish(outcomesWith(controlled.call(1).request, wordy));
+      await flush();
+
+      expect(service.state()).toEqual({ kind: "error", error: forbidden });
+      expect(requests().filter(isShortening)).toEqual([]);
+    });
+
+    test("a_refused_request_never_starts_a_shortening", async () => {
+      const controlled = controlledTranslator();
+      const { service, surface, load, requests } = setup({
+        translate: controlled.translate,
+        aheadMs: 3000,
+      });
+      load(fastTrack(6));
+
+      await service.toggle();
+      await flush();
+      controlled.call(0).finish(outcomesWith(controlled.call(0).request, wordy));
+      await flush();
+      surface.playhead = Option.none();
+      controlled.call(1).finish(outcomesWith(controlled.call(1).request, wordy));
+      await flush();
+      surface.playhead = Option.some(0);
+      controlled.call(2).finish(Result.fail(forbidden));
+      await service.whenIdle();
+
+      expect(service.state()).toEqual({ kind: "error", error: forbidden });
+      expect(requests().filter(isShortening)).toEqual([]);
+    });
+
+    test("an_ad_never_sends_the_sentences_already_played", async () => {
+      const { service, surface, load, requests, texts, seek } = setup({
+        playhead: 21500,
+        translate: answering(async (request) => {
+          if (request.segments.some(({ id }) => id === "11")) surface.playhead = Option.none();
+
+          return outcomesWith(request, brief);
+        }),
+      });
+      const askedIds = (): number[] =>
+        requests()
+          .filter(isShortening)
+          .flatMap(({ segments }) => segments.map(({ id }) => Number(id)));
+      load(fastTrack(20));
+
+      await service.toggle();
+      await service.whenIdle();
+      const duringAd = askedIds();
+      seek(24500);
+      await service.whenIdle();
+
+      expect(duringAd).toEqual([11, 12, 13]);
+      expect(Math.min(...askedIds())).toBe(11);
+      expect(texts().slice(12)).toEqual(
+        Array.from({ length: 8 }, (_, index) => brief(`${index + 12}`)),
+      );
+    });
+
+    test("seek_aborts_the_shortening_to_free_the_model", async () => {
+      const signals: (AbortSignal | undefined)[] = [];
+      const asked = Promise.withResolvers<void>();
+      const { service, load, seek } = setup({
+        translate: answering((_request, options) => {
+          signals.push(options?.signal);
+          asked.resolve();
+
+          return new Promise(() => undefined);
+        }),
+      });
+      load(fastTrack(3));
+
+      await service.toggle();
+      await asked.promise;
+      seek(3500);
+
+      expect(signals[0]?.aborted).toBe(true);
+    });
   });
 });

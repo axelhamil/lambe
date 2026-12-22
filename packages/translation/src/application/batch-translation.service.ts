@@ -1,6 +1,11 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { decodeBatch, decodeStreamedBatch, encodeBatch } from "../domain/batch/batch-format";
+import {
+  decodeBatch,
+  decodeStreamedBatch,
+  encodeBatch,
+  type Shortening,
+} from "../domain/batch/batch-format";
 import {
   estimateTokens,
   maxInputTokens,
@@ -22,7 +27,12 @@ import {
 } from "../domain/markup/markup";
 import { missingGroups, settleAgainstSource } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
-import type { ContentBrief, PromptAdapter } from "../domain/prompt/prompt-adapter";
+import {
+  type BatchForm,
+  type ContentBrief,
+  type PromptAdapter,
+  shorteningTokens,
+} from "../domain/prompt/prompt-adapter";
 import { promptVersionOf } from "../domain/prompt/prompt-version";
 import { type ProviderError, requestCancelled } from "../domain/provider/provider-error";
 import type { Hasher } from "./ports/hasher";
@@ -32,6 +42,7 @@ import type { TranslationProvider } from "./ports/translation-provider";
 export interface SegmentRequest {
   id: string;
   markup: string;
+  shortening?: Shortening;
 }
 
 export interface BatchRequest {
@@ -66,6 +77,7 @@ export interface BatchTranslationDeps {
 interface SegmentGroup {
   key: string;
   markup: string;
+  shortening: Shortening | undefined;
   ids: string[];
 }
 
@@ -74,6 +86,7 @@ interface Piece {
   nodes: InlineNode[];
   markup: string;
   separator: string;
+  shortening: Shortening | undefined;
 }
 
 type PieceResult = Result<string, SegmentFailureCode>;
@@ -85,6 +98,20 @@ type GroupResult = Result<{ markup: string; fromCache: boolean }, SegmentFailure
 interface PiecePlan {
   shell: EdgeShell;
   pieces: Piece[];
+}
+
+interface RunScope {
+  request: BatchRequest;
+  run: BatchRun;
+  signal: AbortSignal | undefined;
+}
+
+type AttemptStage = "batch" | "part" | "unit";
+
+interface Attempt {
+  pieces: Piece[];
+  stage: AttemptStage;
+  form: BatchForm;
 }
 
 function rewrap(shell: EdgeShell, markup: string): PieceResult {
@@ -107,6 +134,56 @@ const PLACEHOLDER = /<(?:x\d+\/|g\d+)>/;
 
 function worthRetrying(piece: Piece, code: SegmentFailureCode): boolean {
   return code === "RESPONSE_MISSING_SEGMENT" || !PLACEHOLDER.test(piece.markup);
+}
+
+function cacheScopeOf(brief: ContentBrief): string {
+  return brief.kind === "captions" ? `${brief.host}/${brief.videoId}` : brief.host;
+}
+
+function identityOf({ markup, shortening }: SegmentRequest): string {
+  return JSON.stringify([markup, shortening?.maxLength, shortening?.draft]);
+}
+
+function firstStageOf(pieces: Piece[]): AttemptStage {
+  return pieces.some(({ shortening }) => shortening !== undefined) ? "unit" : "batch";
+}
+
+function halvesOf(pieces: Piece[]): Piece[][] {
+  const middle = Math.ceil(pieces.length / 2);
+
+  return [pieces.slice(0, middle), pieces.slice(middle)];
+}
+
+function unitsOf(pieces: Piece[]): Piece[][] {
+  return pieces.map((piece) => [piece]);
+}
+
+function smallerParts({ pieces, stage }: Attempt, failed: Piece[]): Piece[][] {
+  if (stage === "part") return unitsOf(failed);
+
+  return failed.length === pieces.length ? halvesOf(failed) : [failed];
+}
+
+function retriesOf(attempt: Attempt, results: PieceResults, run: BatchRun): Attempt[] {
+  const { pieces, stage } = attempt;
+  const together: Piece[] = [];
+  const alone: Piece[] = [];
+
+  for (const [piece, result] of results) {
+    const code = result.isFailure && stage !== "unit" ? result.getError() : undefined;
+
+    if (code !== undefined && worthRetrying(piece, code)) together.push(piece);
+    else if (code === "PLACEHOLDER_LOST" && pieces.length > 1) alone.push(piece);
+    else run.record(piece, result);
+  }
+
+  return [...smallerParts(attempt, together), ...unitsOf(alone)]
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      pieces: part,
+      stage: part.length === 1 ? "unit" : "part",
+      form: pieces.length === 1 ? "bare" : "numbered",
+    }));
 }
 
 const EDGE_SPACE_END = /[ \t\n\f\r]$/;
@@ -277,10 +354,10 @@ class BatchRun {
   }
 
   public outcomes(groups: SegmentGroup[], segments: SegmentRequest[]): SegmentOutcome[] {
-    const byMarkup = new Map(groups.map((group) => [group.markup, group]));
+    const byId = new Map(groups.flatMap((group) => group.ids.map((id) => [id, group])));
 
     return segments.map((segment) => {
-      const group = byMarkup.get(segment.markup);
+      const group = byId.get(segment.id);
 
       return outcomeOf(segment.id, group, group && this.settled.get(group));
     });
@@ -293,6 +370,7 @@ class BatchRun {
 
 function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => void {
   const seen = new Set<number>();
+  const sources = pieces.map((piece) => piece.markup);
   let streamed = "";
 
   return (delta) => {
@@ -300,7 +378,7 @@ function streamedSegments(pieces: Piece[], run: BatchRun): (delta: string) => vo
 
     if (!delta.includes("]")) return;
 
-    for (const [n, markup] of decodeStreamedBatch(streamed)) {
+    for (const [n, markup] of decodeStreamedBatch(streamed, sources)) {
       const piece = pieces[n - 1];
 
       if (seen.has(n) || piece === undefined) continue;
@@ -353,7 +431,11 @@ export class BatchTranslationService {
       pieces.push(...plan.getValue().pieces);
     }
 
-    const translated = await this.translatePieces(pieces, budget, request, run, options.signal);
+    const translated = await this.translatePieces(pieces, budget, {
+      request,
+      run,
+      signal: options.signal,
+    });
 
     await run.flushed();
 
@@ -363,22 +445,34 @@ export class BatchTranslationService {
   }
 
   private groupsOf(request: BatchRequest): Promise<SegmentGroup[]> {
-    const idsByMarkup = new Map<string, string[]>();
-
-    for (const { id, markup } of request.segments) {
-      idsByMarkup.set(markup, [...(idsByMarkup.get(markup) ?? []), id]);
-    }
+    const alike = Map.groupBy(request.segments, identityOf);
 
     return Promise.all(
-      [...idsByMarkup].map(async ([markup, ids]) => ({
-        key: await this.keyOf(markup, request),
-        markup,
-        ids,
-      })),
+      [...alike.values()].flatMap((segments) => {
+        const [first] = segments;
+
+        return first === undefined ? [] : [this.groupOf(first, segments, request)];
+      }),
     );
   }
 
-  private async keyOf(markup: string, request: BatchRequest): Promise<string> {
+  private async groupOf(
+    first: SegmentRequest,
+    segments: SegmentRequest[],
+    request: BatchRequest,
+  ): Promise<SegmentGroup> {
+    return {
+      key: await this.keyOf(first, request),
+      markup: first.markup,
+      shortening: first.shortening,
+      ids: segments.map(({ id }) => id),
+    };
+  }
+
+  private async keyOf(
+    { markup, shortening }: SegmentRequest,
+    request: BatchRequest,
+  ): Promise<string> {
     const guidelinesId = await this.guidelinesId;
 
     return this.deps.hasher.sha256Hex(
@@ -386,10 +480,11 @@ export class BatchTranslationService {
         sourceMarkup: markup,
         source: request.source,
         target: request.target,
-        host: request.brief.host,
+        scope: cacheScopeOf(request.brief),
         providerId: this.deps.provider.id,
         model: this.deps.provider.model,
         promptVersion: promptVersionOf(request.brief, guidelinesId),
+        shortening,
       }),
     );
   }
@@ -411,7 +506,12 @@ export class BatchTranslationService {
       guidelines: this.deps.guidelines,
     });
 
-    return maxInputTokens(this.deps.contextTokens, overhead);
+    const drafts = request.segments.reduce(
+      (sum, { shortening }) => sum + (shortening ? shorteningTokens(shortening) : 0),
+      0,
+    );
+
+    return maxInputTokens(this.deps.contextTokens, overhead + drafts);
   }
 
   private wrapperTokens(): number {
@@ -433,6 +533,7 @@ export class BatchTranslationService {
               nodes: part,
               markup: toMarkup(withoutEmptyGroups(part)),
               separator: separatorBetween(parts[index - 1], part),
+              shortening: parts.length === 1 ? group.shortening : undefined,
             })),
           }));
       });
@@ -441,80 +542,65 @@ export class BatchTranslationService {
   private async translatePieces(
     pieces: Piece[],
     budget: number,
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+    scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
     const numbered = pieces.map((piece, index) => ({ n: index + 1, markup: piece.markup }));
     const batches = planBatches(numbered, budget, this.deps.maxSegmentsPerBatch);
 
     for (const batch of batches) {
       const members = batch.flatMap(({ n }) => pieces[n - 1] ?? []);
-      const attempt = await this.attempt(members, request, run, signal);
+      const translated = await this.translateTogether(
+        { pieces: members, stage: firstStageOf(members), form: "numbered" },
+        scope,
+      );
 
-      if (attempt.isFailure) return Result.fail(attempt.getError());
-
-      const together: Piece[] = [];
-      const alone: Piece[] = [];
-
-      for (const [piece, result] of attempt.getValue()) {
-        if (result.isSuccess) {
-          run.record(piece, result);
-          continue;
-        }
-
-        const code = result.getError();
-
-        if (worthRetrying(piece, code)) together.push(piece);
-        else if (code === "PLACEHOLDER_LOST" && members.length > 1) alone.push(piece);
-        else run.record(piece, result);
-      }
-
-      const retries = [together, ...alone.map((piece) => [piece])];
-
-      for (const retry of retries) {
-        const retried = await this.retry(retry, request, run, signal);
-
-        if (retried.isFailure) return retried;
-      }
+      if (translated.isFailure) return translated;
     }
 
     return Result.ok();
   }
 
-  private async retry(
-    pieces: Piece[],
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+  private async translateTogether(
+    { pieces, stage, form }: Attempt,
+    scope: RunScope,
   ): Promise<Result<void, ProviderError>> {
-    const pending = pieces.filter((piece) => !run.isSettled(piece.group));
+    const pending = pieces.filter((piece) => !scope.run.isSettled(piece.group));
 
     if (pending.length === 0) return Result.ok();
 
-    const retry = await this.attempt(pending, request, run, signal);
+    const results = await this.ask(pending, form, scope);
 
-    if (retry.isFailure) return Result.fail(retry.getError());
+    if (results.isFailure) return Result.fail(results.getError());
 
-    for (const [piece, result] of retry.getValue()) run.record(piece, result);
+    const retries = retriesOf({ pieces: pending, stage, form }, results.getValue(), scope.run);
+
+    for (const retry of retries) {
+      const retried = await this.translateTogether(retry, scope);
+
+      if (retried.isFailure) return retried;
+    }
 
     return Result.ok();
   }
 
-  private async attempt(
+  private async ask(
     pieces: Piece[],
-    request: BatchRequest,
-    run: BatchRun,
-    signal: AbortSignal | undefined,
+    form: BatchForm,
+    { request, run, signal }: RunScope,
   ): Promise<Result<PieceResults, ProviderError>> {
     if (signal?.aborted) return Result.fail(requestCancelled());
 
-    const segments = pieces.map((piece, index) => ({ n: index + 1, markup: piece.markup }));
+    const segments = pieces.map(({ markup, shortening }, index) => ({
+      n: index + 1,
+      markup,
+      shortening,
+    }));
     const messages = this.deps.prompt.build({
       source: request.source,
       target: request.target,
       brief: request.brief,
       segments,
+      form,
       guidelines: this.deps.guidelines,
     });
     const response = await this.deps.provider.chat(messages, {
@@ -525,7 +611,10 @@ export class BatchTranslationService {
     });
 
     return response.map((text) => {
-      const decoded = decodeBatch(text);
+      const decoded = decodeBatch(
+        text,
+        pieces.map((piece) => piece.markup),
+      );
 
       return new Map(
         pieces.map((piece, index) => [piece, validate(piece, decoded.get(index + 1))]),

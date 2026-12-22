@@ -15,10 +15,12 @@
     "includes": [
       "**",
       "!.claude",
+      "!!.worktrees",
       "!.superpowers",
       "!docs/mockups",
       "!assets",
       "!packages/translation/fixtures",
+      "!apps/extension/scripts/bench/pages",
       "!**/*.md",
       "!pnpm-lock.yaml"
     ]

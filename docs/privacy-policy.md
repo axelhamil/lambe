@@ -2,7 +2,7 @@
 
 [English](#english) · [Français](#français)
 
-Last updated: October 23, 2026.
+Last updated: December 22, 2026.
 
 ## English
 
@@ -11,8 +11,9 @@ Lambë is a Chrome extension that translates the web page or YouTube video you a
 ### Data processed
 
 - Page text: the text of the pages you ask Lambë to translate, either with a click or because you turned on automatic translation for that site. Code blocks, form fields and text marked not to translate are left out.
-- YouTube captions: the captions of the videos you translate, read from the player.
-- Context sent with that text, so the model picks the right terms: the site name, the page title, its meta description and headings; for YouTube, the video title, channel and description, and the previous caption lines.
+- YouTube captions: the captions of the videos you translate, with a click or because you turned on their automatic start, read from the player.
+- Context sent with that text, so the model picks the right terms: the site name, the page title, its meta description and headings; for YouTube, the site name, the names and words of the video title, channel and description that its captions also say, the 2 caption sentences before the ones to translate, and up to 4 sentences of the video already translated, with their translation. The title, channel and description of a video are not sent as they are.
+- Translations to shorten: when a translated caption is too long to read in time, Lambë sends it back to the provider with its original sentence to get a shorter one.
 
 This text is sent only to the provider you configured, to get the translation back. Nothing is sent before you accept the data disclosure in the onboarding screen.
 
@@ -20,7 +21,7 @@ This text is sent only to the provider you configured, to get the translation ba
 
 Lambë stores, in the extension storage of your browser (`chrome.storage.local`, never synced to your Google account):
 
-- Settings: provider kind, address and model, target language and recent languages, site rules, YouTube switch, prompt guidelines, debug switch and the date you gave your consent.
+- Settings: provider kind, address and model, target language and recent languages, site rules, YouTube switch, caption style, the YouTube channels whose translated captions start on their own (channel id and name), prompt guidelines, debug switch and the date you gave your consent.
 - Translation cache: past translations, keyed by a hash of the source text, so pages and captions you revisit are shown at once.
 - Optional API key: the key of an OpenAI-compatible provider, if you enter one. It is sent only to that provider, in the `Authorization` header, and never written to a log or an error message.
 
@@ -57,8 +58,9 @@ Lambë est une extension Chrome qui traduit la page web ou la vidéo YouTube que
 ### Données traitées
 
 - Texte des pages : le texte des pages que vous demandez à Lambë de traduire, d'un clic ou parce que vous avez activé la traduction automatique de ce site. Les blocs de code, les champs de formulaire et le texte marqué à ne pas traduire sont exclus.
-- Sous-titres YouTube : les sous-titres des vidéos que vous traduisez, lus dans le lecteur.
-- Contexte joint à ce texte, pour que le modèle choisisse les bons termes : le nom du site, le titre de la page, sa description et ses intertitres ; pour YouTube, le titre, la chaîne et la description de la vidéo, ainsi que les sous-titres précédents.
+- Sous-titres YouTube : les sous-titres des vidéos que vous traduisez, d'un clic ou parce que vous avez activé leur démarrage automatique, lus dans le lecteur.
+- Contexte joint à ce texte, pour que le modèle choisisse les bons termes : le nom du site, le titre de la page, sa description et ses intertitres ; pour YouTube, le nom du site, les noms et les mots du titre, de la chaîne et de la description de la vidéo que ses sous-titres disent aussi, les 2 phrases de sous-titres qui précèdent celles à traduire, et jusqu'à 4 phrases de la vidéo déjà traduites, avec leur traduction. Le titre, la chaîne et la description d'une vidéo ne sont pas envoyés tels quels.
+- Traductions à raccourcir : quand un sous-titre traduit est trop long pour être lu à temps, Lambë le renvoie au fournisseur avec sa phrase d'origine pour en obtenir un plus court.
 
 Ce texte est envoyé uniquement au fournisseur que vous avez configuré, pour recevoir la traduction. Rien n'est envoyé avant que vous acceptiez la déclaration sur les données de l'écran d'accueil.
 
@@ -66,7 +68,7 @@ Ce texte est envoyé uniquement au fournisseur que vous avez configuré, pour re
 
 Lambë stocke, dans l'espace de stockage de l'extension de votre navigateur (`chrome.storage.local`, jamais synchronisé avec votre compte Google) :
 
-- Réglages : type, adresse et modèle du fournisseur, langue cible et langues récentes, règles par site, interrupteur YouTube, consignes du prompt, interrupteur de débogage et date de votre consentement.
+- Réglages : type, adresse et modèle du fournisseur, langue cible et langues récentes, règles par site, interrupteur YouTube, style des sous-titres, chaînes YouTube dont les sous-titres traduits démarrent automatiquement (identifiant et nom de la chaîne), consignes du prompt, interrupteur de débogage et date de votre consentement.
 - Cache des traductions : les traductions déjà faites, indexées par une empreinte du texte source, pour afficher aussitôt les pages et les sous-titres que vous revoyez.
 - Clé d'API facultative : la clé d'un fournisseur compatible OpenAI, si vous en saisissez une. Elle est envoyée uniquement à ce fournisseur, dans l'en-tête `Authorization`, et n'apparaît jamais dans un journal ni dans un message d'erreur.
 

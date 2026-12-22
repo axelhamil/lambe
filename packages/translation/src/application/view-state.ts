@@ -1,16 +1,21 @@
 import type { CaptionError } from "../domain/caption/caption-error";
 import type { ProviderError } from "../domain/provider/provider-error";
+import type { CaptionLoadError } from "./caption-load-error";
 
 export type ViewState =
   | { kind: "original" }
   | { kind: "translating" }
-  | { kind: "translated" }
-  | { kind: "error"; error: ProviderError | CaptionError };
+  | { kind: "translated"; untranslated?: number }
+  | { kind: "error"; error: ProviderError | CaptionError | CaptionLoadError };
 
 type StateListener = (state: ViewState) => void;
 
 export function isShowingTranslation(state: ViewState): boolean {
   return state.kind === "translating" || state.kind === "translated";
+}
+
+export function translatedView(untranslated: number): ViewState {
+  return untranslated > 0 ? { kind: "translated", untranslated } : { kind: "translated" };
 }
 
 export class ViewStateStore {
@@ -23,6 +28,16 @@ export class ViewStateStore {
 
   public isShowingTranslation(): boolean {
     return isShowingTranslation(this.view);
+  }
+
+  public complete(untranslated: number): void {
+    const { view } = this;
+
+    if (!isShowingTranslation(view)) return;
+
+    if (view.kind === "translated" && (view.untranslated ?? 0) === untranslated) return;
+
+    this.set(translatedView(untranslated));
   }
 
   public subscribe(listener: StateListener): () => void {

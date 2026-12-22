@@ -27,6 +27,10 @@ function generated(units: TimedText[], language = "en"): CaptionTrack {
   };
 }
 
+function manual(units: TimedText[]): CaptionTrack {
+  return { ...generated(units), generated: false };
+}
+
 function textsOf(track: CaptionTrack): string[] {
   return segmentSentences(track).map((sentence) => sentence.text);
 }
@@ -194,13 +198,10 @@ describe("segmentSentences", () => {
     ]);
   });
 
-  test("manual_track_keeps_one_sentence_per_cue", () => {
-    const sentences = segmentSentences({
-      videoId,
-      language: LanguageCode.create("en").getValue(),
-      generated: false,
-      units: [at("Hello\nworld", 0, 1500), at("  ", 1500, 1600), at("Short", 1600, 1700)],
-    });
+  test("unpunctuated_manual_track_keeps_one_sentence_per_cue", () => {
+    const sentences = segmentSentences(
+      manual([at("Hello\nworld", 0, 1500), at("  ", 1500, 1600), at("Short", 1600, 1700)]),
+    );
 
     expect(
       sentences.map(({ id, index, text, startMs, endMs }) => [
@@ -214,6 +215,92 @@ describe("segmentSentences", () => {
       ["dQw4w9WgXcQ:0", 0, "Hello world", 0, 1500],
       ["dQw4w9WgXcQ:1", 1, "Short", 1600, 1700],
     ]);
+  });
+
+  test("manual_sentence_gathers_its_cues_and_cuts_a_shared_cue_at_the_right_word", () => {
+    const sentences = segmentSentences(
+      manual([
+        at("One is the evidence", 0, 2000),
+        at("of what we do. The other", 2100, 4100),
+        at('one is "where we live."', 4200, 6000),
+        at("It all began in 1985.", 6100, 8000),
+        at("Nobody knew Dr. Smith then.", 8100, 9000),
+      ]),
+    );
+
+    expect(sentences.map(({ text }) => text)).toEqual([
+      "One is the evidence of what we do.",
+      'The other one is "where we live."',
+      "It all began in 1985.",
+      "Nobody knew Dr. Smith then.",
+    ]);
+    expect(sentences[0]).toMatchObject({ startMs: 0, endMs: 3258 });
+    expect(sentences[1]).toMatchObject({ startMs: 3258, endMs: 6000 });
+  });
+
+  test("short_sentences_sharing_a_manual_cue_stay_together", () => {
+    const track = manual([
+      at("Good morning. How are you?", 0, 2000),
+      at("- Tired. - Me too.", 2100, 4000),
+      at("Don't you?", 4100, 5000),
+    ]);
+
+    expect(textsOf(track)).toEqual([
+      "Good morning. How are you?",
+      "- Tired. - Me too.",
+      "Don't you?",
+    ]);
+  });
+
+  test("sounds_speakers_long_pauses_and_long_overlaps_end_a_manual_sentence", () => {
+    const units = (startMs: number, text: string) => [
+      at("Yes. No. Here we are.", 0, 3000),
+      at("I was about to", 3000, 5000),
+      at(text, startMs, startMs + 2000),
+    ];
+    const rest = "say it to everyone here.";
+
+    expect(textsOf(manual(units(6000, rest))).at(-1)).toBe(`I was about to ${rest}`);
+    expect(textsOf(manual(units(4000, rest))).at(-1)).toBe(`I was about to ${rest}`);
+    expect(textsOf(manual(units(6001, rest))).at(-1)).toBe(rest);
+    expect(textsOf(manual(units(3999, rest))).at(-1)).toBe(rest);
+    expect(textsOf(manual(units(5000, `- ${rest}`))).at(-1)).toBe(`- ${rest}`);
+    expect(textsOf(manual(units(5000, `>> ${rest}`))).at(-1)).toBe(`>> ${rest}`);
+    expect(
+      segmentSentences(
+        manual([...units(5000, "[Music]"), at("(Laughter)", 7000, 8000), at(rest, 8000, 9000)]),
+      )
+        .slice(-4)
+        .map(({ text, sound }) => [text, sound]),
+    ).toEqual([
+      ["I was about to", false],
+      ["[Music]", true],
+      ["(Laughter)", false],
+      [rest, false],
+    ]);
+  });
+
+  test("manual_sentences_are_capped_at_forty_words", () => {
+    const endless = Array.from({ length: 25 }, (_, index) =>
+      at("four words right here", index * 1000, index * 1000 + 950),
+    );
+    const sentences = textsOf(
+      manual([...endless, at("Yes it ends. Then this is it. And that is all.", 25000, 28000)]),
+    );
+
+    expect(Math.max(...sentences.map((text) => text.split(" ").length))).toBeLessThanOrEqual(40);
+    expect(sentences.length).toBeLessThan(10);
+  });
+
+  test("manual_sentences_stay_in_time_order_when_cues_overlap", () => {
+    const starts = segmentSentences(
+      manual([
+        at("One two three four. Five six seven eight.", 0, 6000),
+        at("A sign on the wall.", 1000, 2000),
+      ]),
+    ).map(({ startMs }) => startMs);
+
+    expect(starts).toEqual(starts.toSorted((a, b) => a - b));
   });
 
   test("segmentation_keeps_every_word_in_order", () => {

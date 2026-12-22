@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/lambe-icon.svg" alt="Lambë: the tengwa lambe, a curved stroke in mint green on a dark rounded square" width="112">
+  <img src="assets/lambe-icon.svg" alt="Lambë: the tengwa lambe, a curved stroke in pale moonlight silver on a midnight blue rounded square" width="112">
 </p>
 
 <h1 align="center">Lambë</h1>
@@ -26,23 +26,23 @@
   <tr>
     <td>Built on</td>
     <td>
-      <a href="https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3"><img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1F2937?style=flat-square&logo=googlechrome&logoColor=white"></a>
-      <a href="https://wxt.dev"><img alt="WXT" src="https://img.shields.io/badge/WXT-1F2937?style=flat-square"></a>
-      <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-1F2937?style=flat-square&logo=typescript&logoColor=white"></a>
-      <a href="https://react.dev"><img alt="React" src="https://img.shields.io/badge/React-1F2937?style=flat-square&logo=react&logoColor=white"></a>
-      <a href="https://ollama.com"><img alt="Ollama" src="https://img.shields.io/badge/Ollama-local%20first-1F2937?style=flat-square&logo=ollama&logoColor=white"></a>
-      <a href="https://bun.sh"><img alt="Bun" src="https://img.shields.io/badge/Bun-tests-1F2937?style=flat-square&logo=bun&logoColor=white"></a>
-      <a href="https://pnpm.io"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-workspaces-1F2937?style=flat-square&logo=pnpm&logoColor=white"></a>
+      <a href="https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3"><img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1D2740?style=flat-square&logo=googlechrome&logoColor=white"></a>
+      <a href="https://wxt.dev"><img alt="WXT" src="https://img.shields.io/badge/WXT-1D2740?style=flat-square"></a>
+      <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-1D2740?style=flat-square&logo=typescript&logoColor=white"></a>
+      <a href="https://react.dev"><img alt="React" src="https://img.shields.io/badge/React-1D2740?style=flat-square&logo=react&logoColor=white"></a>
+      <a href="https://ollama.com"><img alt="Ollama" src="https://img.shields.io/badge/Ollama-local%20first-1D2740?style=flat-square&logo=ollama&logoColor=white"></a>
+      <a href="https://bun.sh"><img alt="Bun" src="https://img.shields.io/badge/Bun-tests-1D2740?style=flat-square&logo=bun&logoColor=white"></a>
+      <a href="https://pnpm.io"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-workspaces-1D2740?style=flat-square&logo=pnpm&logoColor=white"></a>
     </td>
   </tr>
   <tr>
     <td>Project</td>
     <td>
-      <a href="https://github.com/axelhamil/lambe/releases"><img alt="latest release" src="https://img.shields.io/github/v/release/axelhamil/lambe?include_prereleases&sort=semver&style=flat-square&color=1F7A63&label=release"></a>
-      <a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-1F7A63?style=flat-square"></a>
-      <a href="docs/privacy-policy.md"><img alt="no analytics" src="https://img.shields.io/badge/analytics-none-1F7A63?style=flat-square"></a>
-      <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-1F7A63?style=flat-square&logo=conventionalcommits&logoColor=white"></a>
-      <a href="https://github.com/googleapis/release-please"><img alt="release-please" src="https://img.shields.io/badge/release--please-1F7A63?style=flat-square"></a>
+      <a href="https://github.com/axelhamil/lambe/releases"><img alt="latest release" src="https://img.shields.io/github/v/release/axelhamil/lambe?include_prereleases&sort=semver&style=flat-square&color=4A6FC4&label=release"></a>
+      <a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-4A6FC4?style=flat-square"></a>
+      <a href="docs/privacy-policy.md"><img alt="no analytics" src="https://img.shields.io/badge/analytics-none-4A6FC4?style=flat-square"></a>
+      <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-4A6FC4?style=flat-square&logo=conventionalcommits&logoColor=white"></a>
+      <a href="https://github.com/googleapis/release-please"><img alt="release-please" src="https://img.shields.io/badge/release--please-4A6FC4?style=flat-square"></a>
     </td>
   </tr>
 </table>
@@ -118,7 +118,7 @@ You need Chrome 130 or newer (or a Chromium browser on the same base, such as Br
 | Provider | Ollama or OpenAI-compatible, base URL, model (picked from the server's list), API key for OpenAI-compatible, and a connection test that explains each failure |
 | Translation | The target language, by default the browser language |
 | Sites | Show the side tab on every site, and per site rules: translate automatically, hide the side tab |
-| YouTube | Translated captions in the player |
+| YouTube | Translated captions in the player, whether they start on their own, their text size and their background; their place is set in the player |
 | Prompt | The guidelines the model follows; editing them starts a fresh cache for that text, reset restores the default |
 | Cache | Size of the translations kept on the device, and a clear button |
 | Shortcut | The current binding of the toggle command (default `Alt+L`) and a link to change it |
@@ -146,11 +146,29 @@ Save, then run `sudo systemctl restart ollama`. With the store build, use the st
 
 ### Optional: parallel requests
 
-Nothing else is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests, and asks Ollama to keep the model loaded for 10 minutes (`keep_alive`). If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the same `[Service]` block, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for the same 10 minutes after the last reply, then Lambë starts again from 1.
+Nothing else is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the same `[Service]` block, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
+
+### Model memory
+
+Each request asks Ollama to keep the model loaded for 5 minutes (`keep_alive`), so it stays ready while you read or watch. When the last translated page or video is turned off, closed or left, Lambë shortens that to about 1 minute, then Ollama frees the memory. Turn a translation back on within that minute and the model stays, with no reload. If the browser closes all at once, the 5 minutes apply.
+
+Changing the model in the settings gives the old one the same minute. Lambë reads `/api/ps` first and leaves the model alone if it is no longer loaded, if its context size changed or if another program pushed its deadline further. Ollama does not say who is using a model: a program in the middle of a reply can see its model unloaded about 1 minute after that reply, instead of after the time it asked for.
+
+Since Lambë sends its own `keep_alive`, `OLLAMA_KEEP_ALIVE` has no effect on its requests. Other providers manage their memory themselves.
 
 ## YouTube captions
 
 YouTube is on by default: Chrome asks for access to sites, `https://www.youtube.com/*` included, when you agree on the welcome screen, or later from the YouTube setting. On a watch page, Lambë then adds a button to the player controls, left of the subtitles button. Click it to show the captions translated into the target language, in an overlay styled like YouTube's own captions; the native captions are hidden and turned on if they were off. Click again for the native captions as you found them, from memory and with no request; once more and the translation is back, also with no request. Turning the subtitles off in the player turns Lambë off too. Lambë reads the track the player itself loads and asks the model only a few sentences ahead of the playhead, so seeking and in app navigation work without a reload. A track already in the target language is shown as is, with no request.
+
+While a line waits for its translation, the original line shows in its place. When something stops the translation, a message at the top of the player says what to do, with a button to try again or open the settings.
+
+Right click the button, or use the arrow beside it, to set the text size and the background of the captions. The choice shows at once, is remembered and applies to every open tab.
+
+The same panel can start the translated captions on their own, off by default: **Always**, or only for **This channel**. They start once the video plays and any ad is over, and only when its original captions are in another language than yours. Turn them off on a video and they stay off for that video; the next one follows your choice. The YouTube settings list the channels, where you can remove them.
+
+Drag the captions anywhere in the player: the place is remembered as a share of the player, so it holds in the default view, theater mode and fullscreen, and they still move out of the way of the controls. Double click them to put them back. The same panel moves them with the arrow keys and has a **Reset** button once they have moved.
+
+While the translated captions are on, three keys move by whole sentence, on a watch page or in fullscreen: `P` for the previous one, `R` to replay the last one spoken, `N` for the next. The video keeps playing, or stays paused. YouTube's own `Shift+P` and `Shift+N` still change the video.
 
 ## Privacy and permissions
 
@@ -188,10 +206,12 @@ You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.
 | `pnpm verify` | Biome, type check, tests, knip, jscpd, dependency-cruiser |
 | `pnpm test` | Bun tests in every workspace |
 | `pnpm fix` | Biome with fixes |
+| `pnpm bench` | Builds, then measures 5 local pages in a throwaway headless Brave or Chromium against a fake Ollama (the real model is not measured; `--ollama http://localhost:11434` targets it). Offline, not in CI |
 | `pnpm zip` | Store zip in `apps/extension/.output/*-chrome-store.zip`, built with `LAMBE_STORE=1` (no `key`) |
 | `pnpm --filter @lambe/extension build` | Production build in `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | WXT dev mode |
 | `pnpm --filter @lambe/extension fixtures` | Serves the fixtures and the proof pages on `http://localhost:4173` |
+| `bun apps/extension/scripts/render-icons.ts` | Renders `assets/lambe-icon.svg` and the extension icons from `src/brand/palette.css` and the glyph, with Brave headless |
 | `bun apps/extension/scripts/render-promo.ts` | Renders the 440x280 store promo tile with Brave headless (`BRAVE_PATH` to use another Chromium) |
 
 ```text

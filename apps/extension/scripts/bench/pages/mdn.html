@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Observer API - Reference</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+.side { float: left; width: 240px; padding: 12px; }
+article { margin-left: 280px; max-width: 760px; }
+pre { background: #f4f4f4; padding: 12px; }
+</style>
+</head>
+<body>
+<nav class="side">
+<ul>
+<li><a href="#">Guides</a></li>
+<li><a href="#">Reference</a></li>
+<li><a href="#">Constructor</a></li>
+<li><a href="#">Properties</a></li>
+<li><a href="#">Methods</a></li>
+<li><a href="#">Events</a></li>
+<li><a href="#">Examples</a></li>
+<li><a href="#">Specifications</a></li>
+<li><a href="#">See also</a></li>
+</ul>
+</nav>
+<article>
+<h1>Observer API</h1>
+<p>The Observer API lets a program watch for changes without asking again and again.</p>
+<baseline-banner>
+<template shadowrootmode="open">
+<div><strong>Widely available</strong><p>This feature works across many devices and browser versions. It has been available for several years.</p><a href="#">Learn more</a></div>
+</template>
+</baseline-banner>
+<h2>Syntax</h2>
+<p>Call the constructor with a function that receives every change. The function runs after the current task has finished.</p>
+<pre><code>observer.observe(target, options);</code></pre>
+<note-card>
+<template shadowrootmode="open">
+<div><p><strong>Note:</strong> The function runs after the current task has finished, even when the page is hidden.</p></div>
+</template>
+</note-card>
+<p>The function runs after the current task has finished. This is useful when a page loads content late.</p>
+<h2>Parameters</h2>
+<p>The callback receives a list of records and the observer itself. Each record names the node that changed.</p>
+<pre><code>observer.observe(target, options);</code></pre>
+<note-card>
+<template shadowrootmode="open">
+<div><p><strong>Note:</strong> Each record names the node that changed, even when the page is hidden.</p></div>
+</template>
+</note-card>
+<p>Each record names the node that changed. This is useful when a page loads content late.</p>
+<h2>Return value</h2>
+<p>A new observer that is not yet watching anything. Call observe to start receiving records.</p>
+<pre><code>observer.observe(target, options);</code></pre>
+<note-card>
+<template shadowrootmode="open">
+<div><p><strong>Note:</strong> Call observe to start receiving records, even when the page is hidden.</p></div>
+</template>
+</note-card>
+<p>Call observe to start receiving records. This is useful when a page loads content late.</p>
+<h2>Methods</h2>
+<p>Disconnect stops the observer until you start it again. Take records empties the queue at once.</p>
+<pre><code>observer.observe(target, options);</code></pre>
+<note-card>
+<template shadowrootmode="open">
+<div><p><strong>Note:</strong> Take records empties the queue at once, even when the page is hidden.</p></div>
+</template>
+</note-card>
+<p>Take records empties the queue at once. This is useful when a page loads content late.</p>
+<h2>Usage notes</h2>
+<p>Observers keep a weak reference to the nodes they watch. Removing a node does not remove the observer.</p>
+<pre><code>observer.observe(target, options);</code></pre>
+<note-card>
+<template shadowrootmode="open">
+<div><p><strong>Note:</strong> Removing a node does not remove the observer, even when the page is hidden.</p></div>
+</template>
+</note-card>
+<p>Removing a node does not remove the observer. This is useful when a page loads content late.</p>
+<content-feedback>
+<template shadowrootmode="open">
+<section><h3>Help improve this page</h3><p>Your feedback helps us write better documentation.</p><button type="button">Yes</button> <button type="button">No</button></section>
+</template>
+</content-feedback>
+</article>
+</body>
+</html>

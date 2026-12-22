@@ -1,6 +1,9 @@
+@import "../brand/palette.css";
+
 .lambe-ytp-button {
-  --lambe-ytp-error: #ff7b72;
   --lambe-ytp-pulse: 0.5s ease-in-out infinite alternate;
+
+  color-scheme: dark;
 }
 
 .lambe-ytp-button .lambe-ytp-on,
@@ -17,11 +20,29 @@
 }
 
 .lambe-ytp-button[data-state="error"] svg > path {
-  fill: var(--lambe-ytp-error);
+  fill: var(--lambe-alarm);
 }
 
 .lambe-ytp-button[data-state="error"] svg > .lambe-ytp-glyph {
-  stroke: var(--lambe-ytp-error);
+  stroke: var(--lambe-alarm);
+}
+
+.html5-video-player .ytp-right-controls .ytp-button.lambe-ytp-style {
+  --lambe-ytp-style-width: 20px;
+  --lambe-ytp-style-pull: -10px;
+
+  width: var(--lambe-ytp-style-width);
+  margin-left: var(--lambe-ytp-style-pull);
+  padding: 0;
+}
+
+.html5-video-player .ytp-chrome-controls .ytp-right-controls .ytp-button.lambe-ytp-style::before {
+  width: 100%;
+}
+
+.html5-video-player .ytp-right-controls .ytp-button.lambe-ytp-style svg {
+  width: 100%;
+  padding: 0;
 }
 
 .lambe-ytp-tooltip {

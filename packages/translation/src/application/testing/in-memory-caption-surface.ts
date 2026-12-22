@@ -1,19 +1,22 @@
-import type { Option } from "@lambe/kernel/option";
-import type { CaptionBrief } from "../../domain/caption/caption-brief";
+import { Option } from "@lambe/kernel/option";
+import type { VideoBrief } from "../../domain/caption/caption-brief";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { CaptionSurface, CaptionSurfaceListener } from "../ports/caption-surface";
 
 export class InMemoryCaptionSurface implements CaptionSurface {
   public readonly listeners = new Set<CaptionSurfaceListener>();
+  public readonly seeks: number[] = [];
   public loads = 0;
   public restores = 0;
+  public reloads = 0;
+  public adPlaying = false;
   public nativeHidden = false;
   public captionsAvailable = true;
 
   public constructor(
     public video: Option<VideoId>,
     public playhead: Option<number>,
-    public brief: Omit<CaptionBrief, "generated" | "preceding">,
+    public brief: VideoBrief,
   ) {}
 
   public videoId(): Option<VideoId> {
@@ -24,7 +27,12 @@ export class InMemoryCaptionSurface implements CaptionSurface {
     return this.playhead;
   }
 
-  public readBrief(): Omit<CaptionBrief, "generated" | "preceding"> {
+  public seekTo(ms: number): void {
+    this.seeks.push(ms);
+    this.playhead = Option.some(ms);
+  }
+
+  public readBrief(): VideoBrief {
     return this.brief;
   }
 
@@ -40,6 +48,16 @@ export class InMemoryCaptionSurface implements CaptionSurface {
     this.loads += 1;
 
     return this.captionsAvailable;
+  }
+
+  public reloadCaptions(): boolean {
+    this.reloads += 1;
+
+    return this.captionsAvailable;
+  }
+
+  public adShowing(): boolean {
+    return this.adPlaying;
   }
 
   public restoreCaptions(): void {

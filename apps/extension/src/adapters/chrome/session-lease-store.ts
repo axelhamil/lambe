@@ -1,0 +1,23 @@
+import { type LeaseStore, type ModelLease, modelLeaseSchema } from "../../model-memory/model-lease";
+
+const LEASES_KEY = "lambe:model-leases";
+
+interface SessionArea {
+  get(keys: string[]): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+}
+
+export class SessionLeaseStore implements LeaseStore {
+  public constructor(private readonly area: SessionArea) {}
+
+  public async load(): Promise<ModelLease[]> {
+    const items = await this.area.get([LEASES_KEY]);
+    const parsed = modelLeaseSchema.array().safeParse(items[LEASES_KEY]);
+
+    return parsed.success ? parsed.data : [];
+  }
+
+  public async save(leases: ModelLease[]): Promise<void> {
+    await this.area.set({ [LEASES_KEY]: leases });
+  }
+}

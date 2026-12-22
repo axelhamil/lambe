@@ -12,12 +12,17 @@ const ICONS = {
   128: "icon/128.png",
 };
 
+const MINIMUM_CHROME = "130";
+
 const STORE_BUILD = process.env.LAMBE_STORE === "1";
 
 export default defineConfig({
   imports: false,
   modules: ["@wxt-dev/i18n/module", "@wxt-dev/module-react"],
-  vite: () => ({ plugins: [tailwindcss()] }),
+  vite: () => ({
+    plugins: [tailwindcss()],
+    build: { cssTarget: `chrome${MINIMUM_CHROME}` },
+  }),
   zip: {
     name: "lambe",
     artifactTemplate: STORE_BUILD
@@ -28,7 +33,7 @@ export default defineConfig({
     name: "__MSG_ext_name__",
     description: "__MSG_ext_description__",
     default_locale: "en",
-    minimum_chrome_version: "130",
+    minimum_chrome_version: MINIMUM_CHROME,
     ...(STORE_BUILD ? {} : { key: EXTENSION_PUBLIC_KEY }),
     permissions: ["storage", "unlimitedStorage", "activeTab", "scripting"],
     host_permissions: LOCAL_HOSTS,
