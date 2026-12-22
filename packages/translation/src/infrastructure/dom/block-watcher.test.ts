@@ -395,6 +395,33 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
   });
 });
 
+describe("BlockWatcher on blocks whose first node has no box", () => {
+  test.each([
+    ["a stylesheet link", '<p id="seen"><link rel="stylesheet">Main article</p>'],
+    ["a style", '<p><style>a{}</style><a id="seen">Main article</a></p>'],
+    ["a hidden icon", '<p><i class="off">x</i> <a id="seen">Main article</a></p>'],
+    ["display contents", '<p><span class="flat"><a id="seen">Main article</a></span></p>'],
+    ["text in display contents", '<p id="seen"><span class="flat">Main article</span></p>'],
+    ["a parent in display contents", '<div id="seen"><p class="flat">Main article</p></div>'],
+    ["only hidden text", '<p><link rel="stylesheet"><b class="off" id="seen">Main article</b></p>'],
+  ])("%s_is_watched_through_the_node_that_shows_the_text", (_case, body) => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><head><style>.off{display:none}.flat{display:contents}</style></head><body>${body}</body></html>`,
+      "text/html",
+    );
+    const { ports, near, viewport } = harness(false);
+    const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
+    surface.scan();
+    const stop = surface.watch(listener());
+    const watched = [near(), viewport()].map((observer) =>
+      [...(observer?.observed ?? [])].map((target) => target.id),
+    );
+    stop();
+
+    expect(watched).toEqual([["seen"], ["seen"]]);
+  });
+});
+
 describe("BlockWatcher on content revealed later", () => {
   const watchedPage = (body: string) => {
     const doc = new DOMParser().parseFromString(

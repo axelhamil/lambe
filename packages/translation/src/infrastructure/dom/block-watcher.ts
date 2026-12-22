@@ -3,6 +3,7 @@ import type { SurfaceListener } from "../../application/ports/page-surface";
 import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import type { ProximityRank } from "../../domain/queue/translation-queue";
 import type { BlockReader, ReadBlock } from "./block-reader";
+import { watchTarget } from "./watch-target";
 
 export interface ProximityEntry {
   target: Element;
@@ -178,7 +179,7 @@ export class BlockWatcher {
   private track(reads: ReadBlock[]): void {
     for (const read of reads) {
       const head = read.scope[0];
-      const target = head instanceof Element ? head : head?.parentElement;
+      const target = watchTarget(read);
 
       if (!head || !target) {
         this.deps.listener.onProximity(read.block.id, Option.none());
