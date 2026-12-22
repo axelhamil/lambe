@@ -207,6 +207,7 @@ Il vous faut Node 24.22.1 ou plus récent (`.nvmrc`), pnpm 12 (`packageManager`)
 | `pnpm test` | Tests Bun de chaque workspace |
 | `pnpm fix` | Biome avec corrections |
 | `pnpm bench` | Construit, puis mesure 5 pages locales dans un Brave ou Chromium headless jetable avec un faux Ollama (le vrai modèle n'est pas mesuré ; `--ollama http://localhost:11434` le vise). Hors ligne, hors CI |
+| `pnpm quality:report` | Traduit 72 segments fixes avec un vrai modèle (`--model`, `--base-url`, une adresse finissant par `/v1` est lue comme compatible OpenAI, clé dans `LAMBE_API_KEY`), et écrit un rapport côte à côte dans `packages/translation/.output/quality/` ; `--compare a.json b.json` compare 2 rapports. Hors CI |
 | `pnpm zip` | Zip pour le store dans `apps/extension/.output/*-chrome-store.zip`, compilé avec `LAMBE_STORE=1` (sans `key`) |
 | `pnpm --filter @lambe/extension build` | Compilation de production dans `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | Mode développement WXT |

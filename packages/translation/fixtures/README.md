@@ -16,3 +16,7 @@ Caption tracks for the YouTube adapters in `src/infrastructure/youtube`, in `you
 - `youtube/terms-en.json3.json`: manual English track of a made up video about a canal lock. It repeats 3 names and 4 words that have several translations (lock, gate, bank, paddle). Its video id is made up.
 
 The 5 tracks are the caption set: `pnpm captions:report` measures them, and counts how often each name or word of `terms-en` keeps its most used translation.
+
+Quality set for `pnpm quality:report`, in `quality/`.
+
+- `quality/en-fr.json`: 72 English segments on 6 made up pages, written by hand for this project (MIT, like the code). Tags use the engine's own markup. Each segment lists the translations accepted for its terms and numbers.
