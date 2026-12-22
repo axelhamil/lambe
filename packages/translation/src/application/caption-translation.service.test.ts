@@ -378,6 +378,41 @@ describe("CaptionTranslationService", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
+  test("the_file_carries_what_the_captions_show", async () => {
+    const { service, load } = setup({ aheadMs: 6000, sentencesPerRequest: 1 });
+    load(manualTrack(3));
+
+    expect(service.captionFile("srt").isNone()).toBe(true);
+
+    await service.toggle();
+    await service.whenIdle();
+    const { content } = service.captionFile("srt").unwrap();
+
+    expect(content.split("\n").filter((row) => row.includes("Sentence"))).toEqual([
+      "fr Sentence 0.",
+      "fr Sentence 1.",
+      "Sentence 2.",
+    ]);
+  });
+
+  test("asking_for_the_whole_video_after_a_failure_starts_again", async () => {
+    let down = true;
+    const { service, load } = setup({
+      translate: async (request) =>
+        down ? Result.fail(providerError("PROVIDER_UNREACHABLE", "")) : frenchOutcomes(request),
+    });
+    load(manualTrack(4));
+    await service.toggle();
+    await service.whenIdle();
+    const failed = service.state().kind;
+    down = false;
+    service.translateWhole();
+    await service.whenIdle();
+
+    expect(failed).toBe("error");
+    expect(statusesOf(service)).toEqual(Array.from({ length: 4 }, () => "translated"));
+  });
+
   test("asking_for_the_whole_video_again_retries_what_was_left_in_the_original", async () => {
     let refused = true;
     const { service, load } = setup({

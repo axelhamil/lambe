@@ -22,6 +22,8 @@ The same panel opens the **Transcript** of the video: every sentence with its mi
 
 Sentences not translated yet show in their own language, dimmed, with a dotted line. Opening the transcript asks the model nothing more: **Translate the whole video** does, with its progress and a way to stop that keeps what is done. The sentences near the playhead always go first.
 
+**SRT** and **VTT**, at the foot of the transcript, download the translated captions as a file that VLC opens, with the times and line breaks seen on screen. The file is named after the video. If sentences are still in their original language, Lambë says how many and offers to translate them first; once they are done, press the button again.
+
 ## Pages
 
 - Toolbar icon or `Alt+L`: translate the current page, then switch between the translation and the original.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Option } from "@lambe/kernel/option";
 import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
 import type { Transcript, TranscriptLine } from "@lambe/translation/domain/caption/transcript";
 import { VideoId } from "@lambe/translation/domain/caption/value-objects/video-id.vo";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
@@ -24,6 +25,7 @@ const TRANSLATED: ViewState = { kind: "translated" };
 const events = {
   onSeek: mock((_ms: number) => {}),
   onToggle: mock((_open: boolean) => {}),
+  download: mock((_format: CaptionFileFormat) => {}),
   start: mock(() => {}),
   retry: mock(() => {}),
   settings: mock(() => {}),
@@ -258,6 +260,39 @@ describe("transcript panel", () => {
     act(".footer .action");
 
     expect(events.stop).toHaveBeenCalledTimes(1);
+  });
+
+  test("a_complete_transcript_downloads_at_once", () => {
+    panel.render(TRANSLATED, Option.some(transcriptOf(LINES.slice(0, 2))));
+    act(".choice button:last-child");
+
+    expect(events.download.mock.calls).toEqual([["vtt"]]);
+  });
+
+  test("an_incomplete_download_says_what_is_missing_and_offers_to_finish_first", () => {
+    const question = (): Element | null => shadow().querySelector(".question:not([hidden])");
+
+    panel.render(TRANSLATED, Option.some(transcriptOf(LINES)));
+    act(".choice button");
+
+    expect(question()?.querySelector("p")?.textContent).toBe("<youtube.transcript.missing 1>");
+    expect(events.download).not.toHaveBeenCalled();
+
+    press(shadow().activeElement, "Escape");
+
+    expect(question()).toBeNull();
+    expect(shadow().activeElement?.textContent).toBe("SRT");
+
+    act(".choice button");
+    act(".question .quiet");
+
+    expect(events.download.mock.calls).toEqual([["srt"]]);
+
+    act(".choice button");
+    act(".question .action");
+
+    expect(events.translateAll).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
   });
 
   test("without_sentences_it_says_what_to_do", () => {

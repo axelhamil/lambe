@@ -16,6 +16,7 @@ import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
 import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";
 import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
 import { listenSentenceKeys } from "../youtube/sentence-keys";
+import { saveFile } from "../youtube/transcript/save-file";
 import { mountTranscriptPanel, type TranscriptPanel } from "../youtube/transcript/transcript-panel";
 import { followSettings } from "./follow-settings";
 import { invalidateWhenOrphaned } from "./orphan-watch";
@@ -164,6 +165,12 @@ export function startYoutube(ctx: ContentScriptContext): void {
       retry: () => retry(),
       settings: () => openSettings(),
       translateAll: () => read(({ captions }) => captions.translateWhole()),
+      download: (format) =>
+        read(({ captions }) => {
+          const file = captions.captionFile(format).toUndefined();
+
+          if (file !== undefined) saveFile(document, file);
+        }),
       stop: () => read(({ captions }) => captions.stopWhole()),
     },
     catalogUiText,

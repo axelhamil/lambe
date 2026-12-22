@@ -3,6 +3,11 @@ import { Result } from "@lambe/kernel/result";
 import type { CaptionBrief, KnownLine } from "../domain/caption/caption-brief";
 import { type CaptionError, noCaptions } from "../domain/caption/caption-error";
 import {
+  type CaptionFile,
+  type CaptionFileFormat,
+  captionFile,
+} from "../domain/caption/caption-file";
+import {
   captionLines,
   spreadOriginal,
   spreadTranslation,
@@ -120,6 +125,10 @@ function shownTranslationOf(
   index: number,
 ): CaptionLine[] | undefined {
   return (settled.get(index) ?? previews.get(index))?.toUndefined();
+}
+
+function shownLinesOf({ originals, previews, settled }: Session): CaptionLine[] {
+  return captionLines(originals, new Map([...previews, ...settled]));
 }
 
 function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLine[] {
@@ -266,7 +275,21 @@ export class CaptionTranslationService extends ViewStateSource {
     };
   }
 
+  public captionFile(format: CaptionFileFormat): Option<CaptionFile> {
+    return Option.fromNullable(this.session).map((session) =>
+      captionFile({
+        format,
+        lines: shownLinesOf(session),
+        title: this.deps.surface.readBrief().title,
+        videoId: session.track.videoId,
+        language: this.isInTargetLanguage(session.track) ? session.track.language : this.target,
+      }),
+    );
+  }
+
   public translateWhole(): void {
+    this.retry();
+
     const { session } = this;
 
     if (session === undefined || !this.canPump()) return;
@@ -589,9 +612,7 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private show(session: Session): void {
-    this.deps.display.update(
-      captionLines(session.originals, new Map([...session.previews, ...session.settled])),
-    );
+    this.deps.display.update(shownLinesOf(session));
     this.tellTranscript();
   }
 

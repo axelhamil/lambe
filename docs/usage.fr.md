@@ -22,6 +22,8 @@ Le même panneau ouvre la **Transcription** de la vidéo : chaque phrase avec sa
 
 Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trait pointillé. Ouvrir la transcription ne demande rien de plus au modèle : c'est **Traduire toute la vidéo** qui le fait, avec sa progression et un arrêt qui garde ce qui est fait. Les phrases proches de la lecture passent toujours en premier.
 
+**SRT** et **VTT**, au pied de la transcription, téléchargent les sous-titres traduits dans un fichier que VLC ouvre, avec les temps et les retours à la ligne vus à l'écran. Le fichier porte le nom de la vidéo. S'il reste des phrases dans la langue d'origine, Lambë dit combien et propose de les traduire d'abord ; une fois terminé, appuyez de nouveau sur le bouton.
+
 ## Pages
 
 - Icône de la barre d'outils ou `Alt+L` : traduit la page courante, puis bascule entre la traduction et l'original.

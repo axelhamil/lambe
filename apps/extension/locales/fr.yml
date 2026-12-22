@@ -104,6 +104,12 @@ youtube:
     sameLanguage: "Ces sous-titres sont déjà dans votre langue."
     off: "La transcription suit les sous-titres traduits, et ils sont désactivés."
     start: "Traduire les sous-titres"
+    download: "Télécharger"
+    downloadAs: "Télécharger les sous-titres en $1"
+    missing: "Phrases encore dans la langue d'origine\u00a0: $1. Le fichier les garderait ainsi."
+    finishFirst: "Les traduire d'abord"
+    wait: "Attendre la fin"
+    anyway: "Télécharger quand même"
     loading: "Chargement des sous-titres…"
 
 menu:

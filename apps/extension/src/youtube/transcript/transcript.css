@@ -293,6 +293,39 @@ mark {
   font-variant-numeric: tabular-nums;
 }
 
+.export {
+  padding: var(--lambe-transcript-pad);
+}
+
+.footer:not([hidden]) + .export {
+  padding-top: 0;
+}
+
+.footer[hidden] + .export {
+  border-top: 1px solid var(--lambe-transcript-line);
+}
+
+.choice,
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lambe-transcript-gap);
+}
+
+.choice > span {
+  flex: 1;
+}
+
+.question > p {
+  flex: 1 0 100%;
+}
+
+.quiet {
+  color: inherit;
+  background: var(--lambe-transcript-hover);
+}
+
 progress {
   width: 100%;
   height: 4px;

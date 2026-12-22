@@ -104,6 +104,12 @@ youtube:
     sameLanguage: "These captions are already in your language."
     off: "The transcript follows the translated captions, and they are off."
     start: "Translate the captions"
+    download: "Download"
+    downloadAs: "Download the captions as $1"
+    missing: "Sentences still in their original language: $1. The file would keep them that way."
+    finishFirst: "Translate them first"
+    wait: "Wait for the end"
+    anyway: "Download anyway"
     loading: "Loading the captions…"
 
 menu:

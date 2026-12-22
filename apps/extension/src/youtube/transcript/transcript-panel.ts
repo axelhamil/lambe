@@ -1,6 +1,7 @@
 import type { Option } from "@lambe/kernel/option";
 import type { ViewState } from "@lambe/translation/application/view-state";
-import type { Transcript } from "@lambe/translation/domain/caption/transcript";
+import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
+import { type Transcript, transcriptProgress } from "@lambe/translation/domain/caption/transcript";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { crossIcon } from "../../brand/cross-icon";
 import type { UiText } from "../../i18n/ui-text";
@@ -8,6 +9,7 @@ import { TRANSCRIPT_TAG } from "../controls-lift";
 import { keepFromPlayer } from "../keep-from-player";
 import panelCss from "./transcript.css?raw";
 import { createTranscriptDock } from "./transcript-dock";
+import { createTranscriptExport } from "./transcript-export";
 import { createTranscriptList, LIST_KEYS } from "./transcript-list";
 import { createTranscriptMessage } from "./transcript-message";
 import { emptyView, footerView, type TranscriptActions } from "./transcript-state";
@@ -15,6 +17,7 @@ import { emptyView, footerView, type TranscriptActions } from "./transcript-stat
 export interface TranscriptPanelEvents extends TranscriptActions {
   onSeek(ms: number): void;
   onToggle(open: boolean): void;
+  download(format: CaptionFileFormat): void;
 }
 
 export interface TranscriptPanel {
@@ -54,6 +57,17 @@ export function mountTranscriptPanel(
   const empty = createTranscriptMessage(doc, "empty");
   const unmatched = createTranscriptMessage(doc, "empty");
   const footer = createTranscriptMessage(doc, "footer");
+  const files = createTranscriptExport(
+    doc,
+    {
+      download: (format) => events.download(format),
+      translateAll: () => events.translateAll(),
+      onAsk: (asking) => {
+        footer.element.hidden = asking || shown === undefined;
+      },
+    },
+    text,
+  );
   const dock = createTranscriptDock(host, () => list.settle());
   let opener: HTMLElement | undefined;
   let opened: AbortController | undefined;
@@ -73,7 +87,15 @@ export function mountTranscriptPanel(
   found.className = "found";
   found.setAttribute("role", "status");
   header.append(title, close, field, found);
-  root.append(style, header, list.element, unmatched.element, empty.element, footer.element);
+  root.append(
+    style,
+    header,
+    list.element,
+    unmatched.element,
+    empty.element,
+    footer.element,
+    files.element,
+  );
   host.setAttribute("role", "region");
   host.setAttribute("aria-label", text.translate("youtube.transcript.title"));
   keepFromPlayer(host, isForThePanel);
@@ -89,6 +111,18 @@ export function mountTranscriptPanel(
     doc
       .querySelector(YOUTUBE_SELECTORS.player)
       ?.classList.contains(YOUTUBE_SELECTORS.adShowingClass) === true;
+
+  const showFiles = (): void => {
+    if (shown === undefined) {
+      files.render(undefined);
+
+      return;
+    }
+
+    const { missed, pending } = transcriptProgress(shown.lines);
+
+    files.render({ missing: missed + pending, finishing: shown.finishing });
+  };
 
   const showResults = (): void => {
     const count = list.count();
@@ -181,7 +215,8 @@ export function mountTranscriptPanel(
 
     event.preventDefault();
 
-    if (isTyping(event) && field.value !== "") clearSearch();
+    if (files.isAsking()) files.cancel();
+    else if (isTyping(event) && field.value !== "") clearSearch();
     else shut(true);
   });
 
@@ -206,6 +241,8 @@ export function mountTranscriptPanel(
 
       empty.render(next === undefined ? emptyView(state, events, text) : undefined);
       footer.render(next === undefined ? undefined : footerView(state, next, events, text));
+      showFiles();
+      footer.element.hidden = next === undefined || files.isAsking();
 
       if (focused?.closest("[hidden]") || focused?.isConnected === false)
         field.focus({ preventScroll: true });
