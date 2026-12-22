@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="A French video with its captions translated into English by Lambë; the Lambë button is lit in the player controls" width="100%">
+  <img src="docs/store/assets/screenshot-1-1280x800.png" alt="A French video with its captions translated into English by Lambë, and its transcript in English beside the player; the Lambë button is lit in the player controls" width="100%">
 </p>
 
 <p align="center"><sub>Demonstration: the real extension on a local page that imitates the player, with prepared translations. The other screenshots are made the same way.</sub></p>
@@ -67,7 +67,7 @@ The dot is a small round control on the edge of the page. Its shape tells you wh
 
 Drag it along the left or right edge, or move it with the arrow keys. Double click translates the page again. Right click opens its [panel](docs/usage.md#the-panel-of-the-dot): the languages, the translation or the original, the Fast or Quality mode, this site, and the last error with what to do.
 
-<img src="docs/store/assets/screenshot-3-1280x800.png" alt="The menu of the dot: translate this page to English, French, German or Japanese, always translate this site, hide the dot on this site, open the settings" width="100%">
+<img src="docs/store/assets/screenshot-3-1280x800.png" alt="The panel of the dot on a French article: the page language, the language to translate to, the translation or the original, the Fast or Quality mode, always translate this site, hide the dot here, open the settings" width="100%">
 
 ### Settings
 

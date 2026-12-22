@@ -21,18 +21,21 @@ Ce qu'il fait :
 - Traduit d'abord la partie visible de la page, puis ce que vous faites défiler.
 - Bascule entre la traduction et l'original d'un clic sur la pastille, sur l'icône de la barre d'outils ou avec Alt+L, sans nouvelle requête.
 - Un double clic sur la pastille relance la traduction et rafraîchit le cache.
+- Un clic droit sur la pastille ouvre un petit panneau : la langue, la traduction ou l'original, le mode Rapide ou Qualité avec Ollama, et ce site.
+- Traduit une sélection dans une petite carte, ou un seul paragraphe quand vous maintenez dessus la touche de votre choix.
 - Traduit les sous-titres YouTube dans le lecteur, sur les vidéos, les Shorts et les lecteurs intégrés à d'autres sites, quelques phrases avant la tête de lecture, avec le style des sous-titres natifs.
+- Affiche la transcription de la vidéo à côté du lecteur, pour y chercher et l'enregistrer en SRT ou VTT.
 - Garde les traductions sur votre appareil : les pages déjà vues s'ouvrent aussitôt.
 
 Réglages :
 
-- Fournisseur : Ollama ou un serveur compatible OpenAI, choix du modèle et test de connexion.
+- Fournisseur : Ollama ou un serveur compatible OpenAI, mode Rapide ou Qualité, choix du modèle et test de connexion.
 - Traduction : la langue dans laquelle vous lisez.
 - Sites : afficher la pastille sur tous les sites, traduire certains sites automatiquement et masquer la pastille sur d'autres.
 - YouTube : activer ou couper les sous-titres traduits, les démarrer automatiquement, régler leur taille et leur fond.
 - Prompt : modifier les consignes que suit le modèle.
 - Cache : voir sa taille et le vider.
-- Raccourci : voir et changer les touches qui traduisent la page et la sélection.
+- Raccourci : voir et changer les touches qui traduisent la page et la sélection, et choisir celle du paragraphe.
 - Confidentialité : savoir ce qui sort du navigateur et retirer votre consentement.
 
 La confidentialité d'abord : Lambë demande votre consentement avant d'envoyer le moindre texte. Le texte des pages et les sous-titres partent uniquement vers le fournisseur que vous configurez. Rien ne part vers le développeur, aucune statistique d'usage, aucun code distant. Lambë ne demande l'accès à un site qu'au moment où vous activez une fonction qui en a besoin.
@@ -121,9 +124,9 @@ https://github.com/axelhamil/lambe/blob/main/docs/privacy-policy.md
 - Icône de la fiche : `apps/extension/public/icon/128.png` (128x128).
 - Petite vignette promotionnelle : `docs/store/assets/promo-440x280.png` (440x280), générée par `bun apps/extension/scripts/render-promo.ts`.
 - Captures d'écran, 1280x800, dans `docs/store/assets/`, interface en anglais :
-  1. `screenshot-1-1280x800.png` : « Les sous-titres dans votre langue, dans le lecteur. » Des sous-titres français affichés en anglais.
+  1. `screenshot-1-1280x800.png` : « Les sous-titres dans votre langue, dans le lecteur. » Des sous-titres français affichés en anglais, en grande taille, avec la transcription à côté du lecteur.
   2. `screenshot-2-1280x800.png` : « La page dans votre langue, le code intact. » Un article traduit, avec la pastille à droite.
-  3. `screenshot-3-1280x800.png` : « Choisissez une langue, traduisez toujours un site ou masquez la pastille. » Le menu de la pastille.
+  3. `screenshot-3-1280x800.png` : « Langue, affichage et mode, sans quitter la page. » Le panneau de la pastille, sur le même article avant sa traduction.
   4. `screenshot-4-1280x800.png` : « Votre modèle, sur votre ordinateur. » Les réglages du fournisseur, connecté.
   5. `screenshot-5-1280x800.png` : « Décidez site par site. » Les réglages des sites, avec les états de la pastille.
 
