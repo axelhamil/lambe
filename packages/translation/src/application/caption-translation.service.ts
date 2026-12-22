@@ -28,6 +28,7 @@ import {
   type CaptionLoadFailure,
   captionLoadError,
 } from "./caption-load-error";
+import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
 import type { CaptionSurface } from "./ports/caption-surface";
@@ -46,6 +47,7 @@ export interface CaptionTranslationDeps {
   aheadMs: number;
   captionWaitMs?: number;
   captionRetryMs?: number;
+  pause?: Pause;
 }
 
 interface Session {
@@ -118,10 +120,12 @@ export class CaptionTranslationService extends ViewStateSource {
         canPump: () => this.canPump(),
         take: (free) => this.takeNext(free),
         run: (sentences, scope) => this.process(sentences, scope),
+        leftOut: () => this.nearLeftOut(),
+        requeue: (sentences, scope) => this.requeue(sentences, scope),
         keyOf: (sentence) => requestKey(this.sessions, sentence),
         drained: (failure) => this.afterDrain(failure),
       },
-      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency },
+      { capacity: deps.capacity, maxConcurrency: deps.maxConcurrency, pause: deps.pause },
     );
   }
 
@@ -380,9 +384,40 @@ export class CaptionTranslationService extends ViewStateSource {
 
     if (session !== this.session || placement === undefined) return;
 
-    if (session.settled.has(sentence.index)) return;
+    if (session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence)) return;
 
     this.queue.enqueue(sentence.id, placement.rank, "content", placement.position);
+  }
+
+  private requeue(sentences: CaptionSentence[], scope: RequestScope): void {
+    const { session } = this;
+
+    if (session === undefined || !this.pump.isCurrent(scope)) return;
+
+    for (const sentence of sentences) this.enqueue(session, sentence);
+  }
+
+  private isLeftOriginal(session: Session, sentence: CaptionSentence): boolean {
+    return (
+      !session.settled.has(sentence.index) &&
+      this.pump.gaveUpOn(requestKey(session.serial, sentence))
+    );
+  }
+
+  private nearLeftOut(): CaptionSentence[] {
+    const { session } = this;
+
+    if (session === undefined || this.queue.size() > 0) return [];
+
+    return session.sentences.filter(
+      (sentence) =>
+        this.isLeftOriginal(session, sentence) &&
+        session.placements.get(requestKey(session.serial, sentence))?.rank === 0,
+    );
+  }
+
+  private untranslatedCount(session: Session): number {
+    return session.sentences.filter((sentence) => this.isLeftOriginal(session, sentence)).length;
   }
 
   private show(session: Session): void {
@@ -390,7 +425,9 @@ export class CaptionTranslationService extends ViewStateSource {
   }
 
   private isComplete(session: Session): boolean {
-    return session.sentences.every((sentence) => session.settled.has(sentence.index));
+    return session.sentences.every(
+      (sentence) => session.settled.has(sentence.index) || this.isLeftOriginal(session, sentence),
+    );
   }
 
   private canPump(): boolean {
@@ -429,6 +466,8 @@ export class CaptionTranslationService extends ViewStateSource {
     const sentence = session.sentences.slice(session.current).find((candidate) => !candidate.sound);
 
     if (sentence === undefined || session.settled.has(sentence.index)) return Option.none();
+
+    if (this.isLeftOriginal(session, sentence)) return Option.none();
 
     if (this.pump.isInFlight(requestKey(session.serial, sentence))) return Option.none();
 
@@ -487,8 +526,6 @@ export class CaptionTranslationService extends ViewStateSource {
         );
     }
 
-    for (const sentence of sentences) this.enqueue(session, sentence);
-
     return result.map(() => undefined);
   }
 
@@ -530,11 +567,7 @@ export class CaptionTranslationService extends ViewStateSource {
 
     const session = this.session;
 
-    if (
-      this.views.current().kind === "translating" &&
-      session !== undefined &&
-      this.isComplete(session)
-    )
-      this.views.set({ kind: "translated" });
+    if (session !== undefined && this.isComplete(session))
+      this.views.complete(this.untranslatedCount(session));
   }
 }
