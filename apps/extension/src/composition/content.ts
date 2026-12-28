@@ -1,6 +1,9 @@
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { Option } from "@lambe/kernel/option";
-import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
+import {
+  createPageTranslation,
+  type PageTranslation,
+} from "@lambe/pages/application/page-translation";
 import { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
@@ -45,7 +48,7 @@ function blockIds(): () => BlockId {
 const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text));
 
 interface ContentApp {
-  page: PageTranslationService;
+  page: PageTranslation;
   surface: DomPageSurface;
   translator: PortBatchTranslator;
 }
@@ -54,7 +57,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
   const surface = new DomPageSurface({ doc: document, window, ids: blockIds() });
-  const service = new PageTranslationService({
+  const page = createPageTranslation({
     surface,
     translator,
     capacity: translator,
@@ -65,13 +68,13 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     firstRequestSegments: config.firstRequestSegments,
   });
 
-  service.subscribe((state) => {
+  page.status.subscribe((state) => {
     if (state.kind === "error") console.warn(`Lambë: ${state.error.message}`);
 
     if (state.kind === "original") translator.close();
   });
 
-  return { page: service, surface, translator };
+  return { page, surface, translator };
 }
 
 interface MountedControl {
@@ -100,12 +103,12 @@ async function pageControl(
         groundAt: deps.groundAt,
       });
       const stops = [
-        page.subscribe((state) => control.render(state, asked())),
-        page.followPassages((waiting) => marks.show(waiting)),
+        page.status.subscribe((state) => control.render(state, asked())),
+        page.status.followPassages((waiting) => marks.show(waiting)),
         marks.destroy,
       ];
 
-      control.render(page.state(), asked());
+      control.render(page.status.state(), asked());
 
       return { control, unsubscribe: () => stops.forEach((stop) => void stop()) };
     },
@@ -143,34 +146,34 @@ export function startContent(ctx: ContentScriptContext): void {
   const toggle = (): void => {
     touched = true;
     run(
-      translating(({ page }) => page.toggle()),
+      translating(({ page }) => page.toggle.execute()),
       "Lambë could not toggle the page.",
     );
   };
   const showTranslation = (): void =>
     run(async ({ page }) => {
-      if (!isShowingTranslation(page.state())) toggle();
+      if (!isShowingTranslation(page.status.state())) toggle();
     }, "Lambë could not show the translation.");
   const retranslate = (): void => {
     touched = true;
     run(
-      translating(({ page }) => page.retranslate()),
+      translating(({ page }) => page.retranslate.execute()),
       "Lambë could not translate the page again.",
     );
   };
   const translateMenus = (): void => {
     touched = true;
     run(
-      translating(({ page }) => page.translateMenus()),
+      translating(({ page }) => page.translateMenus.execute()),
       "Lambë could not translate the menus of the page.",
     );
   };
   const retry = (): void =>
     run(async ({ page, translator }) => {
-      if (page.state().kind === "original") return;
+      if (page.status.state().kind === "original") return;
 
       translator.warmUp();
-      await page.retry();
+      await page.retry.execute();
     }, "Lambë could not retry the page.");
   const retryAsked = (): void => {
     asked = true;
@@ -182,11 +185,11 @@ export function startContent(ctx: ContentScriptContext): void {
     pageTarget = Option.some(language);
     run(
       translating(async ({ page }) => {
-        page.retarget(language);
+        page.changeTarget.execute({ target: language.value });
 
-        if (isShowingTranslation(page.state())) return;
+        if (isShowingTranslation(page.status.state())) return;
 
-        await page.toggle();
+        await page.toggle.execute();
       }),
       "Lambë could not translate the page to this language.",
     );
@@ -203,14 +206,14 @@ export function startContent(ctx: ContentScriptContext): void {
   };
   const translatePassage = (point: Point): void =>
     run(async ({ page, surface, translator }) => {
-      await page.openPage();
+      await page.open.execute();
 
       const passage = surface.passageAt(point).toUndefined();
 
       if (passage === undefined) return;
 
       translator.warmUp();
-      page.togglePassage(passage);
+      page.togglePassage.execute({ passageId: passage.value });
     }, "Lambë could not translate the passage.");
   const hold = watchPassageHold((point) => withConsent(() => translatePassage(point)), ctx.signal);
   const translateSelection = selectionTranslator(ctx, {
@@ -276,7 +279,7 @@ export function startContent(ctx: ContentScriptContext): void {
         languages: rules.languages,
         model: rules.model,
         mode: modes.view(),
-        menusLeftOut: page.leavesTextOut(),
+        menusLeftOut: page.status.leavesTextOut(),
         autoTranslate: rules.siteRule.autoTranslate,
         offersBilingual: rules.offersBilingual,
         pageView: rules.pageView,
@@ -316,17 +319,17 @@ export function startContent(ctx: ContentScriptContext): void {
         .isSome();
 
       latest = Option.some(rules);
-      page.retarget(target);
-      page.pair(rules.pageView === "bilingual");
+      page.changeTarget.execute({ target: target.value });
+      page.changeView.execute({ bilingual: rules.pageView === "bilingual" });
       control.place(rules.dotPlace);
       hold.follow(rules.passageKey);
       control.show(dotVisible(rules, touched));
 
       if (modes.settle(rules.model.model) || glossaryChanged)
         run(async ({ page, translator }) => {
-          if (isShowingTranslation(page.state())) translator.warmUp();
+          if (isShowingTranslation(page.status.state())) translator.warmUp();
 
-          page.outdate();
+          page.outdate.execute();
         }, "Lambë could not translate the page with the new settings.");
 
       control.refresh();
@@ -366,7 +369,7 @@ export function startContent(ctx: ContentScriptContext): void {
   });
 
   ctx.onInvalidated(() =>
-    run(async ({ page }) => page.close(), "Lambë could not give the page back."),
+    run(async ({ page }) => page.close.execute(), "Lambë could not give the page back."),
   );
   run(follow, "Lambë could not follow its settings.");
 }

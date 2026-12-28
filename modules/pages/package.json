@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./application/sessions/page-translation.service": "./src/application/sessions/page-translation.service.ts",
+    "./application/page-translation": "./src/application/page-translation.ts",
     "./infrastructure/dom/surface/dom-page-surface": "./src/infrastructure/dom/surface/dom-page-surface.ts",
     "./infrastructure/dom/tree/protected-nodes": "./src/infrastructure/dom/tree/protected-nodes.ts"
   },
