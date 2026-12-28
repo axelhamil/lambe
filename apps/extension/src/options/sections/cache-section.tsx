@@ -1,3 +1,4 @@
+import { ClearTranslationCacheUseCase } from "@lambe/batches/application/use-cases/clear-translation-cache.use-case";
 import {
   type CacheSize,
   StorageTranslationCache,
@@ -56,8 +57,15 @@ function CacheUnavailable() {
   );
 }
 
+function storedCacheModel() {
+  const stored = new StorageTranslationCache(chrome.storage.local);
+  const clearCache = new ClearTranslationCacheUseCase(stored);
+
+  return cacheModel({ size: () => stored.size(), clear: () => clearCache.execute() });
+}
+
 export function CacheSection() {
-  const model = useMemo(() => cacheModel(new StorageTranslationCache(chrome.storage.local)), []);
+  const model = useMemo(storedCacheModel, []);
   const [size, setSize] = useState<Option<CacheSize> | undefined>(undefined);
 
   useEffect(() => {

@@ -1,17 +1,17 @@
-import type {
-  BatchTranslateOptions,
-  BatchTranslator,
-} from "@lambe/translation/application/ports/batch-translator";
+import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import { invalidBatchRequest } from "../../application/dto/translate-batch.dto";
+import type { TranslateBatchUseCase } from "../../application/use-cases/translate-batch.use-case";
 import {
   clientMessageSchema,
-  fromBatchRequestDto,
   type TranslateBatchResponse,
   translateMessageSchema,
   type WorkerMessage,
 } from "./translate-batch.contract";
+
+export type TranslateBatch = Pick<TranslateBatchUseCase, "execute">;
 
 export type RespondToTranslate = (
   payload: unknown,
@@ -20,13 +20,6 @@ export type RespondToTranslate = (
 
 const reasonOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
-
-function rejected(message: string): TranslateBatchResponse {
-  return {
-    ok: false,
-    error: providerError("PROVIDER_BAD_RESPONSE", `Invalid translate batch request: ${message}`),
-  };
-}
 
 export function unexpectedFailure(cause: unknown): TranslateBatchResponse {
   return {
@@ -40,19 +33,15 @@ export function unexpectedFailure(cause: unknown): TranslateBatchResponse {
 
 export async function respondToTranslateBatch(
   payload: unknown,
-  translator: BatchTranslator,
+  translateBatch: TranslateBatch,
   options: BatchTranslateOptions = {},
 ): Promise<TranslateBatchResponse> {
   const dto = translateMessageSchema.shape.payload.safeParse(payload);
 
-  if (!dto.success) return rejected(dto.error.message);
-
-  const request = fromBatchRequestDto(dto.data);
-
-  if (request.isFailure) return rejected(request.getError());
+  if (!dto.success) return { ok: false, error: invalidBatchRequest(dto.error.message) };
 
   try {
-    const result = await translator.translate(request.getValue(), options);
+    const result = await translateBatch.execute(dto.data, options);
 
     return result.match<TranslateBatchResponse>({
       ok: (outcomes) => ({ ok: true, outcomes }),

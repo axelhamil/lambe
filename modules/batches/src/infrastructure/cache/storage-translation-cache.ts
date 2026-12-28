@@ -1,4 +1,5 @@
 import { z } from "zod/mini";
+import type { StoredTranslations } from "../../application/ports/stored-translations";
 import type { TranslationCache } from "../../application/ports/translation-cache";
 
 export interface StorageAreaLike {
@@ -18,7 +19,7 @@ const KEY_PREFIX = "tc:";
 
 const cachedMarkupSchema = z.string();
 
-export class StorageTranslationCache implements TranslationCache {
+export class StorageTranslationCache implements TranslationCache, StoredTranslations {
   public constructor(private readonly area: StorageAreaLike) {}
 
   public async getMany(keys: string[]): Promise<Map<string, string>> {

@@ -4,9 +4,9 @@ import type { BatchRequest } from "@lambe/translation/domain/contract/batch-requ
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { batchRequestOf } from "../../application/dto/translate-batch.dto";
 import {
   clientMessageSchema,
-  fromBatchRequestDto,
   toBatchRequestDto,
   translateBatchResponseSchema,
   translateMessage,
@@ -37,7 +37,7 @@ describe("translate batch contract", () => {
   test("request_dto_roundtrips_language_codes_and_policy", () => {
     const message = JSON.parse(JSON.stringify(translateMessage("7", request)));
     const parsed = translateMessageSchema.parse(message);
-    const restored = fromBatchRequestDto(parsed.payload).getValue();
+    const restored = batchRequestOf(parsed.payload).getValue();
 
     expect(restored.source.unwrap().value).toBe("en");
     expect(restored.target.value).toBe("pt-BR");
@@ -69,7 +69,7 @@ describe("translate batch contract", () => {
       },
     };
     const message = JSON.parse(JSON.stringify(translateMessage("8", captions)));
-    const restored = fromBatchRequestDto(translateMessageSchema.parse(message).payload).getValue();
+    const restored = batchRequestOf(translateMessageSchema.parse(message).payload).getValue();
 
     expect(restored.brief).toEqual(captions.brief);
     expect(restored.segments).toEqual(captions.segments);

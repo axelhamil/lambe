@@ -1,9 +1,11 @@
-import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
+import { TranslateBatchUseCase } from "@lambe/batches/application/use-cases/translate-batch.use-case";
+import { CutStreak } from "@lambe/batches/domain/attempt/cut-streak";
 import { decodeBatch, decodeStreamedBatch } from "@lambe/batches/domain/piece/batch-format";
 import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import type { ModelProfile } from "@lambe/batches/domain/prompt/model-profile";
 import type { PromptAdapter } from "@lambe/batches/domain/prompt/prompt-adapter";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
+import { toBatchRequestDto } from "@lambe/batches/infrastructure/messaging/translate-batch.contract";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type {
@@ -146,11 +148,12 @@ export async function runQualitySet(
   { provider, profile, now }: QualityRunDeps,
 ): Promise<Result<QualityRun, ProviderError>> {
   const recorder = new RequestRecorder();
-  const translator = new BatchTranslationService({
+  const translateBatch = new TranslateBatchUseCase({
     provider: recorder.provider(provider),
     cache: { getMany: async () => new Map(), setMany: async () => undefined },
     hasher: sha256Hasher,
     prompt: recorder.prompt(profile.prompt),
+    cuts: new CutStreak(),
     contextTokens: profile.contextTokens,
     maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
     guidelines: DEFAULT_GUIDELINES,
@@ -160,14 +163,16 @@ export async function runQualitySet(
   const startedAt = now();
 
   for (const page of set.pages) {
-    const translated = await translator.translate({
-      segments: page.segments.map(({ id, markup }) => ({ id, markup })),
-      source: Option.some(set.source),
-      target: set.target,
-      brief: briefOf(page, set),
-      cachePolicy: "refresh",
-      surroundings: page.surroundings,
-    });
+    const translated = await translateBatch.execute(
+      toBatchRequestDto({
+        segments: page.segments.map(({ id, markup }) => ({ id, markup })),
+        source: Option.some(set.source),
+        target: set.target,
+        brief: briefOf(page, set),
+        cachePolicy: "refresh",
+        surroundings: page.surroundings,
+      }),
+    );
 
     if (translated.isFailure) return Result.fail(translated.getError());
 

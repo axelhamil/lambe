@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./application/batch-translation.service": "./src/application/batch-translation.service.ts",
     "./application/ports/translation-cache": "./src/application/ports/translation-cache.ts",
+    "./application/use-cases/clear-translation-cache.use-case": "./src/application/use-cases/clear-translation-cache.use-case.ts",
+    "./application/use-cases/translate-batch.use-case": "./src/application/use-cases/translate-batch.use-case.ts",
+    "./domain/attempt/cut-streak": "./src/domain/attempt/cut-streak.ts",
     "./domain/glossary/glossary": "./src/domain/glossary/glossary.ts",
     "./domain/piece/batch-format": "./src/domain/piece/batch-format.ts",
     "./domain/prompt/guidelines": "./src/domain/prompt/guidelines.ts",

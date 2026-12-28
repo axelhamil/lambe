@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import type { TranslateBatch } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { SecretsStore } from "../settings/secrets-store";
 import { defaultSettings, type ProviderSettings, type Settings } from "../settings/settings";
@@ -23,10 +22,10 @@ interface SentRequest {
   model: unknown;
 }
 
-const request: BatchRequest = {
+const request = {
   segments: [{ id: "0", markup: "Hello" }],
-  source: Option.none(),
-  target: LanguageCode.create("fr").getValue(),
+  source: null,
+  target: "fr",
   brief: {
     kind: "page",
     host: "x.test",
@@ -34,10 +33,10 @@ const request: BatchRequest = {
     title: "",
     description: "",
     headings: [],
-    sourceLanguage: Option.none(),
+    sourceLanguage: null,
   },
   cachePolicy: "use",
-};
+} satisfies Parameters<TranslateBatch["execute"]>[0];
 
 const consented = (change: Partial<Settings> = {}): Settings => ({
   ...defaultSettings("en"),
@@ -94,7 +93,7 @@ function hostOver(initial: Record<string, unknown>) {
     const before = sent.length;
     const service = await host.service();
 
-    if (service.isSuccess) await service.getValue().translate(request);
+    if (service.isSuccess) await service.getValue().execute(request);
 
     return sent.slice(before).find(({ model }) => model !== undefined);
   };
@@ -243,7 +242,7 @@ describe("WorkerHost", () => {
     const tab = fakeRuntimePort();
     keeper.follow(tab.port);
 
-    await service.translate(request);
+    await service.execute(request);
     tab.disconnect();
     await keeper.whenIdle();
 
@@ -271,7 +270,7 @@ describe("WorkerHost", () => {
     );
     const click = new AbortController();
 
-    const translated = service.translate(request, { signal: click.signal });
+    const translated = service.execute(request, { signal: click.signal });
     await new Promise((resolve) => setTimeout(resolve, 10));
     click.abort();
     const aborted = calls.map(({ signal }) => signal?.aborted);
@@ -304,7 +303,7 @@ describe("WorkerHost", () => {
     );
     const startedAt = performance.now();
 
-    const translated = await service.translate(request);
+    const translated = await service.execute(request);
     const elapsed = performance.now() - startedAt;
 
     expect(translated.isFailure && translated.getError().code).toBe("PROVIDER_TIMEOUT");

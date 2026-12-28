@@ -29,6 +29,31 @@ export function maxInputTokens(contextTokens: number, overheadTokens: number): n
   return Math.floor(((contextTokens - overheadTokens) * 10) / 23);
 }
 
+export interface BatchLimits {
+  contextTokens: number;
+  overheadTokens: number;
+  inputTokens: number;
+  pieceTokens: number;
+  maxSegments: number;
+}
+
+export function batchLimits(
+  contextTokens: number,
+  overheadTokens: number,
+  maxSegments: number,
+): BatchLimits {
+  const inputTokens = maxInputTokens(contextTokens, overheadTokens);
+  const numberTokens = estimateTokens(encodeBatch([{ n: maxSegments, markup: "" }]));
+
+  return {
+    contextTokens,
+    overheadTokens,
+    inputTokens,
+    pieceTokens: inputTokens - numberTokens,
+    maxSegments,
+  };
+}
+
 export function planBatches(
   segments: BatchSegment[],
   maxInputTokens: number,
