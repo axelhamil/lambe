@@ -60,9 +60,9 @@ Each module has 3 layers. An aggregate holds a state that must stay consistent, 
 - A package never imports a module, an app or a tool.
 - Everything goes through the `exports` of a `package.json`, never through a path into another package.
 - In the app, `application` sees neither the screen nor the browser, `infrastructure` draws nothing, `presentation/shell` knows no feature, and only `composition` puts the parts together.
-- Page, YouTube and worker scripts never load React. Calls to the model leave from the worker or the options page, never from a page (no check for this one).
+- Page, YouTube and worker scripts never load React. Calls to the model leave from the worker or the options page, never from a page.
 
-`pnpm check:boundaries` fails on the others; the rules are in `.dependency-cruiser.cjs`.
+`pnpm check:boundaries` fails when one is broken; the rules are in `.dependency-cruiser.cjs`.
 
 ## Events
 

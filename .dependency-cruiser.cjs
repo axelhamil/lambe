@@ -106,6 +106,16 @@ module.exports = {
       to: { path: `${APP}/presentation/` },
     },
     {
+      name: "only-the-worker-and-options-reach-a-model",
+      comment: "A page script asks the worker, which checks the consent.",
+      severity: "error",
+      from: {
+        path: "^apps/extension/",
+        pathNot: [TESTS, `${APP}/composition/(background\\.ts$|worker/|options/)`],
+      },
+      to: { path: "^modules/providers/src/infrastructure/" },
+    },
+    {
       name: "react-only-in-presentation-and-panels",
       severity: "error",
       from: {
