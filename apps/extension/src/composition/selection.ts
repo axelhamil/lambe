@@ -3,12 +3,16 @@ import {
   SelectionTranslation,
   type SelectionTranslationDeps,
   type SelectionView,
-} from "@lambe/translation/application/selection-translation";
+} from "@lambe/selection/application/sessions/selection-translation";
 import {
   type WritingDirection,
   type WritingPlace,
   writingDirectionOf,
-} from "@lambe/translation/application/writing-direction";
+} from "@lambe/selection/application/use-cases/writing-direction";
+import type { ChosenText } from "@lambe/selection/infrastructure/dom/chosen-text";
+import { readSelection } from "@lambe/selection/infrastructure/dom/selected-text";
+import { rememberHiddenFields } from "@lambe/selection/infrastructure/dom/sensitive-field";
+import { readTyped } from "@lambe/selection/infrastructure/dom/typed-text";
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -18,16 +22,12 @@ import { t } from "../i18n/t";
 import { catalogUiText } from "../i18n/ui-text";
 import { connectWorker } from "../messaging/connect-worker";
 import type { CardLanguage } from "../selection/card-view";
-import type { ChosenText } from "../selection/chosen-text";
 import { copyText } from "../selection/copy-text";
-import { readSelection } from "../selection/selected-text";
 import {
   mountSelectionCard,
   type SelectionCard,
   type SelectionCardDeps,
 } from "../selection/selection-card";
-import { rememberHiddenFields } from "../selection/sensitive-field";
-import { readTyped } from "../selection/typed-text";
 import type { SettingsStore } from "../settings/settings-store";
 
 export interface SelectionDeps {

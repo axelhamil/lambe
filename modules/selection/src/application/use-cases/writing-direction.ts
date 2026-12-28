@@ -1,9 +1,9 @@
 import { Option } from "@lambe/kernel/option";
-import type { PageBrief } from "../domain/contract/content-brief";
-import { isTooShortToDetect } from "../domain/language/skip-policy";
-import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { typedLinesOf } from "../domain/plain-text/typed-lines";
-import type { LanguageDetector } from "./ports/language-detector";
+import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
+import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
+import { isTooShortToDetect } from "@lambe/translation/domain/language/skip-policy";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { typedLinesOf } from "../../domain/typed-lines";
 
 export interface WritingPlace {
   brief: PageBrief;

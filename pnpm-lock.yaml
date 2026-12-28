@@ -213,6 +213,9 @@ importers:
       '@lambe/providers':
         specifier: workspace:*
         version: link:../../modules/providers
+      '@lambe/selection':
+        specifier: workspace:*
+        version: link:../../modules/selection
       '@lambe/translation':
         specifier: workspace:*
         version: link:../../packages/translation
@@ -373,6 +376,28 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@lambe/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/bun':
+        specifier: 1.5.0
+        version: 1.5.0
+      '@types/chrome':
+        specifier: 0.3.10
+        version: 0.3.10
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  modules/selection:
+    dependencies:
+      '@lambe/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@lambe/translation':
+        specifier: workspace:*
+        version: link:../../packages/translation
     devDependencies:
       '@lambe/typescript-config':
         specifier: workspace:*

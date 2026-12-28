@@ -1,4 +1,4 @@
-import type { SelectionView } from "@lambe/translation/application/selection-translation";
+import type { SelectionView } from "@lambe/selection/application/sessions/selection-translation";
 
 export type CardView =
   SelectionView | { kind: "notice"; message: string } | { kind: "not-replaced"; text: string };

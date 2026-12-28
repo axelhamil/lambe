@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import type { InlineNode } from "../text/inline-node";
-import { parseMarkup, plainTextOf, toMarkup } from "../text/markup";
+import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
+import { parseMarkup, plainTextOf, toMarkup } from "@lambe/translation/domain/text/markup";
 
 export interface TypedLine {
   before: string;

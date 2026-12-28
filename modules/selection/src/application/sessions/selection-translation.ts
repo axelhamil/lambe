@@ -1,20 +1,29 @@
 import { Option } from "@lambe/kernel/option";
 import type { Result } from "@lambe/kernel/result";
-import type { PageBrief } from "../domain/contract/content-brief";
-import { type ProviderError, providerError } from "../domain/contract/provider-error";
-import type { SegmentDraft, SegmentOutcome } from "../domain/contract/segment";
-import { isTooShortToDetect, shouldSkipBlock } from "../domain/language/skip-policy";
-import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { LINE_BREAKS, restoreKept, typedLinesOf } from "../domain/plain-text/typed-lines";
-import { toMarkup } from "../domain/text/markup";
-import { hasNothingToTranslate } from "../domain/text/nothing-to-translate";
-import type { Pause } from "./dispatch/pause";
-import { RequestPump, type RequestScope } from "./dispatch/request-pump";
-import { settle } from "./dispatch/settle";
-import type { BatchTranslator } from "./ports/batch-translator";
-import type { LanguageDetector } from "./ports/language-detector";
-import type { ProviderCapacity } from "./ports/provider-capacity";
-import { sourceLanguageOf } from "./source-language";
+import type { Pause } from "@lambe/translation/application/dispatch/pause";
+import {
+  RequestPump,
+  type RequestScope,
+} from "@lambe/translation/application/dispatch/request-pump";
+import { settle } from "@lambe/translation/application/dispatch/settle";
+import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
+import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
+import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
+import { sourceLanguageOf } from "@lambe/translation/application/source-language";
+import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
+import {
+  type ProviderError,
+  providerError,
+} from "@lambe/translation/domain/contract/provider-error";
+import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
+import {
+  isTooShortToDetect,
+  shouldSkipBlock,
+} from "@lambe/translation/domain/language/skip-policy";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { toMarkup } from "@lambe/translation/domain/text/markup";
+import { hasNothingToTranslate } from "@lambe/translation/domain/text/nothing-to-translate";
+import { LINE_BREAKS, restoreKept, typedLinesOf } from "../../domain/typed-lines";
 
 export type SelectionView =
   | { kind: "translating"; text: string }
