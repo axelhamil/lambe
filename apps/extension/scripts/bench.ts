@@ -6,7 +6,7 @@ import { EXCLUDED_SELECTOR } from "@lambe/pages/infrastructure/dom/tree/protecte
 import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import { SETTINGS_KEY } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { z } from "zod/mini";
-import type { TabMessage } from "../src/messaging/tab-messages";
+import type { TabMessage } from "../src/infrastructure/messaging/tab-messages";
 import { type Browser, launchBrowser, until } from "./bench/browser";
 import { type ModelBackend, ModelRecorder, modelApi, requestLevels } from "./bench/model-server";
 import { installProbe } from "./bench/page-probe";

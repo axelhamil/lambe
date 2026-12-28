@@ -14,7 +14,7 @@ import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-sto
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { toRuntimeConfig } from "../config/runtime-config";
+import { toRuntimeConfig } from "../application/runtime-config";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 const SECRETS_KEY = "lambe:secrets";

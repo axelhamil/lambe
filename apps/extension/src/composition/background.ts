@@ -27,20 +27,24 @@ import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
-import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
-import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { showUnavailable } from "../activation/show-unavailable";
-import { t } from "../i18n/t";
-import { createLogger, debugSetting } from "../logging/logger";
-import type { TabMessage } from "../messaging/tab-messages";
+import { installSelectionMenu, SELECTION_MENU_ID } from "../infrastructure/chrome/selection-menu";
+import {
+  currentShortcut,
+  SELECTION_COMMAND,
+  TOGGLE_COMMAND,
+} from "../infrastructure/chrome/shortcut";
+import { showUnavailable } from "../infrastructure/chrome/show-unavailable";
+import { createLogger, debugSetting } from "../infrastructure/logging/logger";
+import type { TabMessage } from "../infrastructure/messaging/tab-messages";
 import {
   type OpenOptionsMessage,
   optionsPathOf,
   type WorkerMessage,
   workerMessageSchema,
-} from "../messaging/worker-messages";
-import { accessRules } from "./access-rules";
-import { savedServer } from "./saved-server";
+} from "../infrastructure/messaging/worker-messages";
+import { t } from "../presentation/shell/i18n/t";
+import { accessRules } from "./adapters/access-rules";
+import { savedServer } from "./adapters/saved-server";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 function settingsStore(): SettingsStore {

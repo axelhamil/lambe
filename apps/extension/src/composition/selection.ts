@@ -17,18 +17,18 @@ import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settin
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { loadRuntimeConfig } from "../config/runtime-config";
-import { pageGroundAt } from "../dot/page-ground";
-import { t } from "../i18n/t";
-import { catalogUiText } from "../i18n/ui-text";
-import { connectWorker } from "../messaging/connect-worker";
-import type { CardLanguage } from "../selection/card-view";
-import { copyText } from "../selection/copy-text";
+import { loadRuntimeConfig } from "../application/runtime-config";
+import { copyText } from "../infrastructure/dom/copy-text";
+import { connectWorker } from "../infrastructure/messaging/connect-worker";
+import type { CardLanguage } from "../presentation/selection/card-view";
 import {
   mountSelectionCard,
   type SelectionCard,
   type SelectionCardDeps,
-} from "../selection/selection-card";
+} from "../presentation/selection/selection-card";
+import { t } from "../presentation/shell/i18n/t";
+import { catalogUiText } from "../presentation/shell/i18n/ui-text";
+import { pageGroundAt } from "../presentation/shell/page/page-ground";
 
 export interface SelectionDeps {
   store: SettingsStore;

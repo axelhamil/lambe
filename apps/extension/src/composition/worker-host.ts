@@ -23,7 +23,7 @@ import {
   type ProviderError,
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
-import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
+import { type RuntimeConfig, toRuntimeConfig } from "../application/runtime-config";
 
 export interface Worker {
   service: BatchTranslator;

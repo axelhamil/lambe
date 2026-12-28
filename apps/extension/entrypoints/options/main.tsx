@@ -4,10 +4,10 @@ import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-st
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod/mini";
-import { optionsKit } from "../../src/composition/options-kit";
-import { t } from "../../src/i18n/t";
-import { App } from "../../src/options/app";
-import { OptionsProvider } from "../../src/options/options-context";
+import { App } from "../../src/composition/options/app";
+import { optionsKit } from "../../src/composition/options/options-kit";
+import { t } from "../../src/presentation/shell/i18n/t";
+import { OptionsProvider } from "../../src/presentation/shell/options-page/options-context";
 import "./options.css";
 
 z.config(z.locales.en());

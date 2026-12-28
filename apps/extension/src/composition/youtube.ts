@@ -7,20 +7,32 @@ import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
-import { catalogUiText } from "../i18n/ui-text";
-import { createLogger, debugSetting } from "../logging/logger";
-import { saveSetting, tellWorker } from "../messaging/ask-worker";
-import { connectWorker } from "../messaging/connect-worker";
-import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-overlay";
-import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
-import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";
-import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
-import { listenSentenceKeys } from "../youtube/sentence-keys";
-import { saveFile } from "../youtube/transcript/save-file";
-import { mountTranscriptPanel, type TranscriptPanel } from "../youtube/transcript/transcript-panel";
-import { followSettings } from "./follow-settings";
-import { invalidateWhenOrphaned } from "./orphan-watch";
+import { loadRuntimeConfig, toRuntimeConfig } from "../application/runtime-config";
+import { followSettings } from "../infrastructure/chrome/follow-settings";
+import { invalidateWhenOrphaned } from "../infrastructure/chrome/orphan-watch";
+import { createLogger, debugSetting } from "../infrastructure/logging/logger";
+import { saveSetting, tellWorker } from "../infrastructure/messaging/ask-worker";
+import { connectWorker } from "../infrastructure/messaging/connect-worker";
+import {
+  type CaptionOverlay,
+  mountCaptionOverlay,
+} from "../presentation/captions/overlay/caption-overlay";
+import { type CaptionPanel, mountCaptionPanel } from "../presentation/captions/panel/caption-panel";
+import {
+  type FailureNotice,
+  mountFailureNotice,
+} from "../presentation/captions/player/failure-notice";
+import {
+  mountPlayerButton,
+  type PlayerButton,
+} from "../presentation/captions/player/player-button";
+import { listenSentenceKeys } from "../presentation/captions/player/sentence-keys";
+import { saveFile } from "../presentation/captions/transcript/save-file";
+import {
+  mountTranscriptPanel,
+  type TranscriptPanel,
+} from "../presentation/captions/transcript/transcript-panel";
+import { catalogUiText } from "../presentation/shell/i18n/ui-text";
 import { createStartChoice, type StartChoice } from "./start-choice";
 
 interface YoutubeApp {

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 
-const PALETTE_PATH = resolve(import.meta.dir, "../../src/brand/palette.css");
+const PALETTE_PATH = resolve(import.meta.dir, "../../src/presentation/shell/brand/palette.css");
 
 type PaletteRole = "lit" | "plate" | "glyph" | "alarm";
 

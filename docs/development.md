@@ -16,7 +16,7 @@ Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup
 | `pnpm --filter @lambe/extension build` | Production build in `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | WXT dev mode |
 | `pnpm --filter @lambe/extension fixtures` | Serves the fixtures, the proof pages and the bench pages on `http://localhost:4173` |
-| `bun apps/extension/scripts/render-icons.ts` | Renders `assets/lambe-icon.svg` and the extension icons from `apps/extension/src/brand/palette.css` and the glyph, with Brave headless |
+| `bun apps/extension/scripts/render-icons.ts` | Renders `assets/lambe-icon.svg` and the extension icons from `apps/extension/src/presentation/shell/brand/palette.css` and the glyph, with Brave headless |
 | `bun apps/extension/scripts/render-promo.ts` | Renders the 440x280 store promo tile with Brave headless (`BRAVE_PATH` to use another Chromium) |
 
 ## Layout

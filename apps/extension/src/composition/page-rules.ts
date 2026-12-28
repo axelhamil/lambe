@@ -9,8 +9,8 @@ import type { Settings } from "@lambe/settings/domain/settings";
 import { type SiteRule, siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
 import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { toRuntimeConfig } from "../config/runtime-config";
-import { followSettings } from "./follow-settings";
+import { toRuntimeConfig } from "../application/runtime-config";
+import { followSettings } from "../infrastructure/chrome/follow-settings";
 
 export interface PageRules {
   hideBubble: boolean;

@@ -9,10 +9,10 @@ import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-sto
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
-import { t } from "../i18n/t";
-import { answerAsWorker } from "../messaging/testing/fake-worker";
-import { installPanels, removePanels } from "../panels/testing/install-panels";
-import { CAPTION_PANEL_TAG } from "../youtube/controls-lift";
+import { answerAsWorker } from "../infrastructure/messaging/testing/fake-worker";
+import { CAPTION_PANEL_TAG } from "../presentation/captions/player/controls-lift";
+import { t } from "../presentation/shell/i18n/t";
+import { installPanels, removePanels } from "./panels/testing/install-panels";
 import { startYoutube } from "./youtube";
 
 const YOUTUBE_FIXTURES = "../../../../packages/translation/fixtures/youtube";

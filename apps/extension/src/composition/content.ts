@@ -10,24 +10,33 @@ import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.v
 import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
-import paletteCss from "../brand/palette.css?raw";
-import { loadRuntimeConfig } from "../config/runtime-config";
-import dotCss from "../dot/dot.css?raw";
-import dotFaceCss from "../dot/dot-face.css?raw";
-import { mountPageControl, type PageControl, type PageControlDeps } from "../dot/page-control";
-import { pageGroundAt } from "../dot/page-ground";
-import type { QuickPanelActions } from "../dot/quick-panel-state";
-import { catalogUiText } from "../i18n/ui-text";
-import { askInstalledModels, askShortcut, saveSetting, tellWorker } from "../messaging/ask-worker";
-import { connectWorker } from "../messaging/connect-worker";
-import { tabMessageSchema } from "../messaging/tab-messages";
-import { type Point, watchPassageHold } from "../passage/passage-hold";
-import { mountPassageMarks } from "../passage/passage-marks";
-import passageMarksCss from "../passage/passage-marks.css?raw";
-import { copyText } from "../selection/copy-text";
-import { currentRules } from "./access-rules";
+import { loadRuntimeConfig } from "../application/runtime-config";
+import { invalidateWhenOrphaned } from "../infrastructure/chrome/orphan-watch";
+import { copyText } from "../infrastructure/dom/copy-text";
+import {
+  askInstalledModels,
+  askShortcut,
+  saveSetting,
+  tellWorker,
+} from "../infrastructure/messaging/ask-worker";
+import { connectWorker } from "../infrastructure/messaging/connect-worker";
+import { tabMessageSchema } from "../infrastructure/messaging/tab-messages";
+import dotCss from "../presentation/pages/dot/dot.css?raw";
+import {
+  mountPageControl,
+  type PageControl,
+  type PageControlDeps,
+} from "../presentation/pages/dot/page-control";
+import { type Point, watchPassageHold } from "../presentation/pages/passage/passage-hold";
+import { mountPassageMarks } from "../presentation/pages/passage/passage-marks";
+import passageMarksCss from "../presentation/pages/passage/passage-marks.css?raw";
+import type { QuickPanelActions } from "../presentation/pages/quick-panel/quick-panel-state";
+import dotFaceCss from "../presentation/shell/brand/dot-face.css?raw";
+import paletteCss from "../presentation/shell/brand/palette.css?raw";
+import { catalogUiText } from "../presentation/shell/i18n/ui-text";
+import { pageGroundAt } from "../presentation/shell/page/page-ground";
+import { currentRules } from "./adapters/access-rules";
 import { createModeSwitch } from "./mode-switch";
-import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
 import { pageProse } from "./page-prose";
 import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
