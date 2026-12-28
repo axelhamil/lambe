@@ -1,5 +1,5 @@
+import type { SettingsReader } from "@lambe/settings/application/ports/settings-repository";
 import type { Settings } from "@lambe/settings/domain/settings";
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 
 type LogMethod = (message: string, ...details: unknown[]) => void;
@@ -75,7 +75,7 @@ export function createLogger(settings: CurrentSettings, sink: LogSink = console)
   };
 }
 
-export function debugSetting(store: SettingsStore): CurrentSettings {
+export function debugSetting(store: SettingsReader): CurrentSettings {
   let debug = false;
   let changed = false;
 

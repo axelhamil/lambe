@@ -1,3 +1,4 @@
+import type { SectionId } from "../../infrastructure/messaging/options-sections";
 import { Onboarding } from "../../presentation/access/onboarding";
 import { SitesSection } from "../../presentation/access/sites-section";
 import { YoutubeSection } from "../../presentation/captions/options/youtube-section";
@@ -14,7 +15,6 @@ import { AppSidebar } from "../../presentation/shell/options-page/app-sidebar";
 import {
   SECTION_NAME,
   SECTION_SUMMARY,
-  type SectionId,
   sectionFromHash,
 } from "../../presentation/shell/options-page/section-model";
 import { useHash } from "../../presentation/shell/options-page/use-hash";

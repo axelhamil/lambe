@@ -6,6 +6,12 @@ export interface DotNoteProps extends NoticeProps {
   anchor(): DOMRect;
 }
 
+declare module "../../shell/panels/panel-kit" {
+  interface PanelProps {
+    "dot-note": DotNoteProps;
+  }
+}
+
 export function DotNotePanel({ anchor, ...notice }: DotNoteProps) {
   const note = useRef<HTMLDivElement>(null);
 

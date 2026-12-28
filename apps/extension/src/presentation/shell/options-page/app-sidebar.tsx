@@ -10,6 +10,7 @@ import {
   ServerIcon,
   ShieldIcon,
 } from "lucide-react";
+import type { SectionId } from "../../../infrastructure/messaging/options-sections";
 import { LambeGlyph } from "../brand/lambe-glyph";
 import { Tipped } from "../form/tipped";
 import { t } from "../i18n/t";
@@ -24,7 +25,7 @@ import {
   useSidebar,
 } from "../ui/components/sidebar";
 import { useOptions } from "./options-context";
-import { hashOf, NAV_GROUPS, SECTION_NAME, type SectionId } from "./section-model";
+import { hashOf, NAV_GROUPS, SECTION_NAME } from "./section-model";
 
 const SECTION_ICON = {
   provider: ServerIcon,

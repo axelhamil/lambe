@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { hashOf, NAV_GROUPS, SECTIONS, sectionFromHash } from "./section-model";
+import { SECTIONS } from "../../../infrastructure/messaging/options-sections";
+import { hashOf, NAV_GROUPS, sectionFromHash } from "./section-model";
 
 describe("section model", () => {
   test("hash_selects_the_section", () => {

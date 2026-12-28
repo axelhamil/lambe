@@ -42,6 +42,12 @@ export interface TranscriptViewProps {
   onClose(): void;
 }
 
+declare module "../../shell/panels/panel-kit" {
+  interface PanelProps {
+    transcript: TranscriptViewProps;
+  }
+}
+
 const EMPTY = "grid flex-1 content-center justify-items-center gap-3 overflow-auto p-6 text-center";
 
 function listKey({ videoId, source, target, lines }: Transcript): string {

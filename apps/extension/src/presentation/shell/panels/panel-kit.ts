@@ -1,17 +1,13 @@
-import type { CaptionPanelViewProps } from "../../captions/panel/caption-panel-view";
-import type { TranscriptViewProps } from "../../captions/transcript/transcript-view";
-import type { DotNoteProps } from "../../pages/dot/dot-note-panel";
-import type { QuickPanelViewProps } from "../../pages/quick-panel/quick-panel-view";
-import type { SelectionCardProps } from "../../selection/selection-card-panel";
 import type { NoticeProps } from "./notice";
 
-export type PanelView =
-  | { panel: "captions"; props: CaptionPanelViewProps }
-  | { panel: "dot-note"; props: DotNoteProps }
-  | { panel: "notice"; props: NoticeProps }
-  | { panel: "quick-panel"; props: QuickPanelViewProps }
-  | { panel: "selection-card"; props: SelectionCardProps }
-  | { panel: "transcript"; props: TranscriptViewProps };
+/** Each feature adds its own panel here, next to the props of its view. */
+export interface PanelProps {
+  notice: NoticeProps;
+}
+
+export type PanelView = {
+  [Name in keyof PanelProps]: { panel: Name; props: PanelProps[Name] };
+}[keyof PanelProps];
 
 export interface PanelKit {
   render(root: ShadowRoot, view: PanelView, dark: boolean): void;

@@ -1,7 +1,7 @@
 import { pageChangeSchema } from "@lambe/settings/domain/settings-change";
 import { siteRuleSchema } from "@lambe/settings/domain/sites/site-rule";
 import { z } from "zod/mini";
-import { SECTIONS } from "../../presentation/shell/options-page/section-model";
+import { SECTIONS } from "./options-sections";
 
 const OPTIONS_PAGE = "/options.html";
 

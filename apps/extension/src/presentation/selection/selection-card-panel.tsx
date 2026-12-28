@@ -35,6 +35,12 @@ export interface SelectionCardProps {
   close(): void;
 }
 
+declare module "../shell/panels/panel-kit" {
+  interface PanelProps {
+    "selection-card": SelectionCardProps;
+  }
+}
+
 interface CardWords {
   translation?: string;
   note: string;

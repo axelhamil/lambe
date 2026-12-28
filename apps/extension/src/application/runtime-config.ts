@@ -1,8 +1,8 @@
 import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { Option } from "@lambe/kernel/option";
+import type { SettingsReader } from "@lambe/settings/application/ports/settings-repository";
 import type { ProviderSettings, Settings } from "@lambe/settings/domain/settings";
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 
 export interface RuntimeConfig {
@@ -41,7 +41,7 @@ export function toRuntimeConfig(settings: Settings): RuntimeConfig {
   };
 }
 
-export async function loadRuntimeConfig(store: SettingsStore): Promise<RuntimeConfig> {
+export async function loadRuntimeConfig(store: SettingsReader): Promise<RuntimeConfig> {
   const { settings } = await store.load();
 
   return toRuntimeConfig(settings);

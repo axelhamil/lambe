@@ -24,6 +24,12 @@ export interface QuickPanelViewProps {
   anchor(): DOMRect;
 }
 
+declare module "../../shell/panels/panel-kit" {
+  interface PanelProps {
+    "quick-panel": QuickPanelViewProps;
+  }
+}
+
 type ShownView = PageView | "original";
 
 function viewChoices(text: UiText, offersBilingual: boolean): Choice<ShownView>[] {

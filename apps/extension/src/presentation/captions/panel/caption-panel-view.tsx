@@ -35,6 +35,12 @@ export interface CaptionPanelViewProps extends CaptionStartEvents {
   onTranscript(): void;
 }
 
+declare module "../../shell/panels/panel-kit" {
+  interface PanelProps {
+    captions: CaptionPanelViewProps;
+  }
+}
+
 const SIZE_FACE: Record<CaptionStyle["size"], string> = {
   small: "text-xs",
   normal: "text-base",

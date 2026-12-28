@@ -1,18 +1,6 @@
 import { Option } from "@lambe/kernel/option";
+import { SECTIONS, type SectionId } from "../../../infrastructure/messaging/options-sections";
 import type { MessageKey } from "../i18n/t";
-
-export const SECTIONS = [
-  "provider",
-  "translation",
-  "sites",
-  "youtube",
-  "prompt",
-  "cache",
-  "shortcut",
-  "privacy",
-] as const;
-
-export type SectionId = (typeof SECTIONS)[number];
 
 const DEFAULT_SECTION: SectionId = "provider";
 
