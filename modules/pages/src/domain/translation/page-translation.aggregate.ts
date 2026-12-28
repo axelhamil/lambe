@@ -5,6 +5,12 @@ import {
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import {
+  isShowingTranslation,
+  isTranslatedWith,
+  type TranslationProgress,
+  type ViewState,
+} from "@lambe/translation/domain/state/view-state";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { AwaitedPassagesChangedEvent } from "./events/awaited-passages-changed.event";
 import { OriginalPageShownEvent } from "./events/original-page-shown.event";
@@ -12,13 +18,7 @@ import { PageTranslatedEvent } from "./events/page-translated.event";
 import { PageTranslationFailedEvent } from "./events/page-translation-failed.event";
 import { PageTranslationStartedEvent } from "./events/page-translation-started.event";
 import { TargetLanguageChangedEvent } from "./events/target-language-changed.event";
-import {
-  type PageProgress,
-  type PageStanding,
-  type PageState,
-  stateAt,
-  translatingState,
-} from "./page-state";
+import { type PageStanding, translatingView, viewAt } from "./page-standing";
 import type { SurfaceView } from "./surface-view";
 
 function untranslatable(): ProviderError {
@@ -28,7 +28,7 @@ function untranslatable(): ProviderError {
 export class PageTranslation extends Aggregate {
   private readonly awaited = new Map<string, BlockId>();
   private readonly passageViews = new Map<string, SurfaceView>();
-  private current: PageState = { kind: "original" };
+  private current: ViewState = { kind: "original" };
   private wanted: SurfaceView = "original";
   private menusAsked = false;
   private bilingual = false;
@@ -38,7 +38,7 @@ export class PageTranslation extends Aggregate {
     super();
   }
 
-  public state(): PageState {
+  public state(): ViewState {
     return this.current;
   }
 
@@ -59,7 +59,7 @@ export class PageTranslation extends Aggregate {
   }
 
   public isShowingTranslation(): boolean {
-    return this.current.kind === "translating" || this.current.kind === "translated";
+    return isShowingTranslation(this.current);
   }
 
   public hasFailed(): boolean {
@@ -81,16 +81,16 @@ export class PageTranslation extends Aggregate {
   public resume(standing: PageStanding): void {
     if (!this.wantsTranslation()) this.want("translated");
 
-    this.current = stateAt(standing);
+    this.current = viewAt(standing);
     this.addEvent(
       standing.isComplete ? new PageTranslatedEvent() : new PageTranslationStartedEvent(),
     );
   }
 
-  public advance(progress: PageProgress): boolean {
+  public advance(progress: TranslationProgress): boolean {
     if (this.current.kind !== "translating") return false;
 
-    this.current = translatingState(progress);
+    this.current = translatingView(progress);
 
     return true;
   }
@@ -98,12 +98,9 @@ export class PageTranslation extends Aggregate {
   public complete(standing: PageStanding): void {
     if (!standing.isComplete || !this.isShowingTranslation()) return;
 
-    const { current } = this;
+    if (isTranslatedWith(standing.untranslated, this.current)) return;
 
-    if (current.kind === "translated" && (current.untranslated ?? 0) === standing.untranslated)
-      return;
-
-    this.current = stateAt(standing);
+    this.current = viewAt(standing);
     this.addEvent(new PageTranslatedEvent());
   }
 

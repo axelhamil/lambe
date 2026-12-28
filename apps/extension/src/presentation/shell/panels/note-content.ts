@@ -1,4 +1,4 @@
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import { failureAdvice } from "../i18n/failure-advice";
 import { hiddenReminder } from "../i18n/hidden-reminder";
 import type { UiText } from "../i18n/ui-text";

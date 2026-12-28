@@ -1,5 +1,5 @@
 import type { ModelChoice } from "@lambe/settings/domain/models/translation-mode";
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import { CircleAlertIcon, InfoIcon } from "lucide-react";
 import type { UiText } from "../../shell/i18n/ui-text";
 import type { NoteContent } from "../../shell/panels/note";

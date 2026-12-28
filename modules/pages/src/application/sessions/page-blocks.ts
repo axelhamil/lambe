@@ -2,10 +2,10 @@ import { Option } from "@lambe/kernel/option";
 import type { CachePolicy } from "@lambe/translation/domain/contract/cache-policy";
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { TranslationProgress } from "@lambe/translation/domain/state/view-state";
 import type { Block, TranslatedRole } from "@lambe/translation/domain/text/block";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { isMenu, translatedRoleOf } from "../../domain/block/block-role";
-import type { PageProgress } from "../../domain/translation/page-state";
 import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
 
 export interface QueuePlace {
@@ -196,7 +196,7 @@ export class PageBlocks {
     return [...this.blocks].every(([key, block]) => this.located.has(key) || this.isLeftOut(block));
   }
 
-  public progress(): PageProgress {
+  public progress(): TranslationProgress {
     const inReach = this.nearKeys().filter((key) => this.isWanted(key));
 
     return { done: this.settled.size, total: new Set([...this.settled, ...inReach]).size };

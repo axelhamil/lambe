@@ -1,5 +1,5 @@
 import { DEFAULT_DOT_PLACE, type DotPlace } from "@lambe/settings/domain/pages/dot-place";
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import { createFace } from "../../shell/brand/dot-face";
 import { dotStateOf } from "../../shell/brand/dot-state";
 import type { UiText } from "../../shell/i18n/ui-text";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { ViewState } from "@lambe/translation/application/view-state";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import {
   installPanels,
   removePanels,

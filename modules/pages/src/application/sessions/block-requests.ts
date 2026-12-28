@@ -9,7 +9,7 @@ import type { ProviderError } from "@lambe/translation/domain/contract/provider-
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { PageStanding } from "../../domain/translation/page-state";
+import type { PageStanding } from "../../domain/translation/page-standing";
 import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
 import type { SentRequest, TranslateBatchUseCase } from "../use-cases/translate-batch.use-case";
 import { BlockDispatch, type RequestSizes } from "./block-dispatch";
