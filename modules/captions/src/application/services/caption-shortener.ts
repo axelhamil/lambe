@@ -1,7 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { settle } from "@lambe/translation/application/dispatch/settle";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { SegmentOutcome, SegmentRequest } from "@lambe/translation/domain/contract/segment";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "@lambe/translation/domain/text/markup";
@@ -12,40 +11,32 @@ import {
 } from "../../domain/layout/caption-layout";
 import { isTooFast, readableLength } from "../../domain/layout/reading-speed";
 import type { CaptionLine } from "../../domain/playback/caption-timeline";
-import type { CaptionSentence } from "../../domain/sentence/caption-sentence";
-import { isBetterShort } from "../../domain/shortening/caption-shortening";
-
-export interface ShownSentence {
-  sentence: CaptionSentence;
-  lines: CaptionLine[];
-}
+import { type CaptionSentence, segmentIdOf } from "../../domain/sentence/caption-sentence";
+import { askedLength, isBetterShort } from "../../domain/shortening/caption-shortening";
+import { captionRequest } from "../../domain/track/caption-request";
+import type { ShownSentence, TranslatedTrack } from "../../domain/track/translated-track";
+import type { CaptionSurface } from "../ports/caption-surface";
 
 export interface ShorteningWork {
-  upcoming(): ShownSentence[];
-  isUpcoming(sentence: CaptionSentence): boolean;
-  requestFor(sentences: CaptionSentence[], segments: SegmentRequest[]): Option<BatchRequest>;
-  replace(sentence: CaptionSentence, lines: CaptionLine[]): void;
+  shortenable(): ShownSentence[];
+  track(): Option<TranslatedTrack>;
+  replaced(track: TranslatedTrack): void;
   finished(): void;
 }
 
 export interface CaptionShortenerDeps {
+  surface: CaptionSurface;
   translator: BatchTranslator;
   sentencesPerRequest: number;
 }
 
-const ASKED_LENGTH_RATIO = 0.9;
-
-function askedLength(sentence: CaptionSentence): number {
-  return Math.max(1, Math.floor(readableLength(sentence.slot) * ASKED_LENGTH_RATIO));
-}
-
 function segmentOf({ sentence, lines }: ShownSentence): SegmentRequest {
   return {
-    id: `${sentence.index}`,
+    id: segmentIdOf(sentence),
     markup: toMarkup([{ kind: "text", text: sentence.text }]),
     shortening: {
       draft: toMarkup([{ kind: "text", text: textOfLines(lines) }]),
-      maxLength: askedLength(sentence),
+      maxLength: askedLength(sentence.slot),
     },
   };
 }
@@ -123,18 +114,20 @@ export class CaptionShortener {
 
   private nextBatch(): ShownSentence[] {
     return this.work
-      .upcoming()
+      .shortenable()
+      .filter(({ sentence }) => this.isUpcoming(sentence))
       .filter(({ lines }) => !this.judged.has(lines) && isTooFast(lines))
       .slice(0, Math.max(1, this.deps.sentencesPerRequest));
   }
 
   private async shorten(batch: ShownSentence[], signal: AbortSignal): Promise<boolean> {
     const sentences = batch.map(({ sentence }) => sentence);
-    const asked = this.work.requestFor(sentences, batch.map(segmentOf));
+    const track = this.work.track().toUndefined();
 
-    if (asked.isNone()) return false;
+    if (track === undefined) return false;
 
-    const request = asked.unwrap();
+    const video = this.deps.surface.readBrief();
+    const request = captionRequest(track, video, sentences, batch.map(segmentOf));
     const result = await settle(this.deps.translator.translate(request, { signal }));
 
     if (signal.aborted) return false;
@@ -147,29 +140,37 @@ export class CaptionShortener {
 
     const outcomes = new Map(result.getValue().map((outcome) => [outcome.id, outcome]));
 
-    for (const shown of batch) this.judge(shown, outcomes, request.target);
+    for (const shown of batch) this.judge(track, shown, outcomes);
 
     return true;
   }
 
   private judge(
+    track: TranslatedTrack,
     shown: ShownSentence,
     outcomes: Map<string, SegmentOutcome>,
-    target: LanguageCode,
   ): void {
     const { sentence, lines } = shown;
 
-    if (!this.work.isUpcoming(sentence)) return;
+    if (!this.isUpcoming(sentence)) return;
 
     this.judged.add(lines);
 
-    const shorter = Option.fromNullable(outcomes.get(`${sentence.index}`)).flatMap((outcome) =>
-      shorterLines(shown, outcome, target),
+    const shorter = Option.fromNullable(outcomes.get(segmentIdOf(sentence))).flatMap((outcome) =>
+      shorterLines(shown, outcome, track.target),
     );
 
     if (shorter.isNone()) return;
 
     this.judged.add(shorter.unwrap());
-    this.work.replace(sentence, shorter.unwrap());
+    track.replace(sentence, shorter.unwrap());
+    this.work.replaced(track);
+  }
+
+  private isUpcoming(sentence: CaptionSentence): boolean {
+    return this.deps.surface
+      .playheadMs()
+      .map((playheadMs) => sentence.slot.startMs > playheadMs)
+      .unwrapOr(false);
   }
 }

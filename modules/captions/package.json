@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./captions.module": "./src/captions.module.ts",
     "./application/caption-view-state": "./src/application/caption-view-state.ts",
     "./application/ports/caption-display": "./src/application/ports/caption-display.ts",
     "./application/ports/watched-video-source": "./src/application/ports/watched-video-source.ts",
-    "./application/sessions/caption-autostart.service": "./src/application/sessions/caption-autostart.service.ts",
-    "./application/sessions/caption-translation.service": "./src/application/sessions/caption-translation.service.ts",
+    "./application/use-cases/change-autostart-rule.use-case": "./src/application/use-cases/change-autostart-rule.use-case.ts",
     "./application/testing/in-memory-caption-surface": "./src/application/testing/in-memory-caption-surface.ts",
     "./domain/export/caption-file": "./src/domain/export/caption-file.ts",
     "./domain/export/transcript": "./src/domain/export/transcript.ts",

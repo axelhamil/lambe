@@ -15,3 +15,7 @@ export interface CaptionSentence {
 export function sentenceId(videoId: VideoId, index: number): BlockId {
   return BlockId.create(`${videoId.value}:${index}`).getValue();
 }
+
+export function segmentIdOf({ index }: CaptionSentence): string {
+  return `${index}`;
+}

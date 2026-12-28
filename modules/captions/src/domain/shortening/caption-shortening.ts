@@ -1,4 +1,6 @@
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { readableLength } from "../layout/reading-speed";
+import type { TimeSpan } from "../sentence/caption-track";
 import { type FactWords, factWordsFor } from "./fact-words";
 
 export interface LongCaption {
@@ -6,6 +8,8 @@ export interface LongCaption {
   text: string;
   maxLength: number;
 }
+
+const ASKED_LENGTH_RATIO = 0.9;
 
 const WORTHWHILE_RATIO = 0.9;
 
@@ -71,6 +75,10 @@ function isWorthwhile(shorter: string, { text, maxLength }: LongCaption): boolea
   if (shorter.length >= text.length) return false;
 
   return shorter.length <= maxLength || shorter.length <= text.length * WORTHWHILE_RATIO;
+}
+
+export function askedLength(slot: TimeSpan): number {
+  return Math.max(1, Math.floor(readableLength(slot) * ASKED_LENGTH_RATIO));
 }
 
 export function canCheckMeaning(language: LanguageCode): boolean {

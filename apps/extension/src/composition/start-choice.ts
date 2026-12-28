@@ -1,5 +1,5 @@
 import type { WatchedVideoSource } from "@lambe/captions/application/ports/watched-video-source";
-import type { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
+import type { CaptionsModule } from "@lambe/captions/captions.module";
 import type { VideoChannel } from "@lambe/captions/domain/playback/watched-video";
 import type { Option } from "@lambe/kernel/option";
 import { toRuntimeConfig } from "../config/runtime-config";
@@ -19,14 +19,14 @@ export interface StartChoice {
 
 export interface StartChoiceDeps {
   store: SettingsStore;
-  autostart: CaptionAutostartService;
+  captions: Pick<CaptionsModule, "changeAutostartRule" | "startFromRule">;
   videos: WatchedVideoSource;
   panel: CaptionPanel;
 }
 
 export function createStartChoice({
   store,
-  autostart,
+  captions,
   videos,
   panel,
 }: StartChoiceDeps): StartChoice {
@@ -43,7 +43,9 @@ export function createStartChoice({
 
   const follow = (settings: Settings): void => {
     start = settings.captionStart;
-    autostart.follow(autostartRuleOf(settings, toRuntimeConfig(settings).target));
+    captions.changeAutostartRule.execute(
+      autostartRuleOf(settings, toRuntimeConfig(settings).target),
+    );
     show();
   };
 
@@ -53,7 +55,7 @@ export function createStartChoice({
 
     follow(settings);
 
-    if (isSaved && change.on) autostart.startNow();
+    if (isSaved && change.on) captions.startFromRule.execute();
   };
 
   return {
