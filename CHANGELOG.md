@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.6](https://github.com/axelhamil/lambe/compare/v0.1.5...v0.1.6) (2026-12-28)
+
+
+### Features
+
+* **extension:** say when a command could not be copied ([ece390e](https://github.com/axelhamil/lambe/commit/ece390ec9b713faf015d300f053440215ae69c53))
+* **kernel:** let an aggregate record what happened and a bus tell the others ([88cd7f9](https://github.com/axelhamil/lambe/commit/88cd7f951c0272b4612de3ca76b64c3475f931a2))
+
+
+### Bug fixes
+
+* **pages:** stop asking for a passage that has left the page ([8766bc0](https://github.com/axelhamil/lambe/commit/8766bc024cfb58ffc93e7220e37fed3af654df04))
+* **youtube:** keep captions off when they are turned off during a permission prompt ([32ef37b](https://github.com/axelhamil/lambe/commit/32ef37b5408e9413b13a96be54dec56c5873d87f))
+* **youtube:** leave no youtube captions behind once lambë is off ([0de4e6c](https://github.com/axelhamil/lambe/commit/0de4e6ca647183bf343b30f60a5f0612c43d98b8))
+
+
+### Documentation
+
+* add guides for coding agents and correct the developer docs ([12b3bbc](https://github.com/axelhamil/lambe/commit/12b3bbcc8cb6a718be4bce1a0735b593172e6035))
+* explain the architecture and give each module its own rules ([3a83ff4](https://github.com/axelhamil/lambe/commit/3a83ff464058b8b6292277e219a1c48cd4a51cf6))
+* remove finished plans and keep the open points in a roadmap ([d2d6b85](https://github.com/axelhamil/lambe/commit/d2d6b85d00faafe05335f184ca55fe7812c8b2d7))
+* say exactly what goes to the model and match the user docs with the code ([8e72f7e](https://github.com/axelhamil/lambe/commit/8e72f7e2ebba770d601bc09dd7199f28e4f04f5d))
+
 ## [0.1.5](https://github.com/axelhamil/lambe/compare/v0.1.4...v0.1.5) (2026-12-22)
 
 
