@@ -3,10 +3,10 @@ import { DotPlaceChangedEvent } from "@lambe/settings/domain/settings-in-use/eve
 import { PageViewChangedEvent } from "@lambe/settings/domain/settings-in-use/events/page-view-changed.event";
 import { PassageKeyChangedEvent } from "@lambe/settings/domain/settings-in-use/events/passage-key-changed.event";
 import { SettingsChangedEvent } from "@lambe/settings/domain/settings-in-use/events/settings-changed.event";
-import { TargetLanguageChangedEvent } from "@lambe/settings/domain/settings-in-use/events/target-language-changed.event";
+import { TargetLanguageChosenEvent } from "@lambe/settings/domain/settings-in-use/events/target-language-chosen.event";
 import { TranslationRecipeChangedEvent } from "@lambe/settings/domain/settings-in-use/events/translation-recipe-changed.event";
 import { ChangePassageKeyOnPassageKeyChanged } from "./event-handlers/change-passage-key.on-passage-key-changed";
-import { ChangeTargetOnTargetLanguageChanged } from "./event-handlers/change-target.on-target-language-changed";
+import { ChangeTargetOnTargetLanguageChosen } from "./event-handlers/change-target.on-target-language-chosen";
 import { ChangeViewOnPageViewChanged } from "./event-handlers/change-view.on-page-view-changed";
 import { PlaceDotOnDotPlaceChanged } from "./event-handlers/place-dot.on-dot-place-changed";
 import { RedrawDotOnSettingsChanged } from "./event-handlers/redraw-dot.on-settings-changed";
@@ -35,7 +35,7 @@ export interface FollowPageSettingsDeps {
 
 export function followPageSettings(deps: FollowPageSettingsDeps): void {
   const { events, visit, choice, requests, page, dot, passageHold, run } = deps;
-  const changeTarget = new ChangeTargetOnTargetLanguageChanged(visit, page);
+  const changeTarget = new ChangeTargetOnTargetLanguageChosen(visit, page);
   const changeView = new ChangeViewOnPageViewChanged(visit, page);
   const placeDot = new PlaceDotOnDotPlaceChanged(dot);
   const changePassageKey = new ChangePassageKeyOnPassageKeyChanged(passageHold);
@@ -44,7 +44,7 @@ export function followPageSettings(deps: FollowPageSettingsDeps): void {
   const remindShortcut = new RemindShortcutOnSettingsChanged(visit, dot, deps.shortcut);
   const translatePage = new TranslatePageOnSettingsChanged(visit, requests, deps.declaredLanguage);
 
-  events.subscribe(TargetLanguageChangedEvent, (event) => changeTarget.handle(event));
+  events.subscribe(TargetLanguageChosenEvent, (event) => changeTarget.handle(event));
   events.subscribe(PageViewChangedEvent, (event) => changeView.handle(event));
   events.subscribe(DotPlaceChangedEvent, (event) => placeDot.handle(event));
   events.subscribe(PassageKeyChangedEvent, (event) => changePassageKey.handle(event));

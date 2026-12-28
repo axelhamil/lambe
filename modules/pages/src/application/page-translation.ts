@@ -32,10 +32,10 @@ import { OpenPageUseCase } from "./use-cases/open-page.use-case";
 import { OutdatePageTranslationUseCase } from "./use-cases/outdate-page-translation.use-case";
 import { RetranslatePageUseCase } from "./use-cases/retranslate-page.use-case";
 import { RetryPageTranslationUseCase } from "./use-cases/retry-page-translation.use-case";
+import { SendBlocksUseCase } from "./use-cases/send-blocks.use-case";
 import { SettlePageTranslationUseCase } from "./use-cases/settle-page-translation.use-case";
 import { TogglePageTranslationUseCase } from "./use-cases/toggle-page-translation.use-case";
 import { TogglePassageUseCase } from "./use-cases/toggle-passage.use-case";
-import { TranslateBatchUseCase } from "./use-cases/translate-batch.use-case";
 import { TranslateFoundBlocksUseCase } from "./use-cases/translate-found-blocks.use-case";
 import { TranslateMenusUseCase } from "./use-cases/translate-menus.use-case";
 
@@ -91,7 +91,7 @@ export function createPageTranslation(deps: PageTranslationDeps): PageTranslatio
   const triage = new LanguageTriage(page, blocks, detector);
   const translator = new BlockTranslator(deps.translator, surface, page, triage);
   const repair = new SlotRepair(translator, triage, deps.maxSegmentsPerRequest);
-  const translateBatch = new TranslateBatchUseCase({
+  const translateBatch = new SendBlocksUseCase({
     page,
     visits,
     blocks,

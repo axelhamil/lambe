@@ -80,22 +80,22 @@ An aggregate records what happened, the use case publishes it once the change is
 | `CaptionsFailed` | Autostart holds this video |
 | `CaptionsTranslated` | Autostart releases this video |
 | **Settings** (`modules/settings`) | |
-| `TargetLanguageChanged` | The page or the captions change language |
+| `TargetLanguageChosen` | The page or the captions change language |
 | `PageViewChanged`, `DotPlaceChanged`, `PassageKeyChanged` | The page changes its view, the place of the dot, the key to hold |
 | `TranslationRecipeChanged` (model or glossary) | The page is translated again if it is concerned |
 | `CaptionStyleChanged` | The captions are restyled |
 | `SettingsChanged`, always last | The page redraws the dot, reminds the shortcut and translates on its own if a rule says so; the player follows the start rule |
 
-`TargetLanguageChanged` exists twice: the one of settings says the default changed, the one of pages that this page did. Who listens is written in `page-translation.ts`, `captions.module.ts`, `follow-page-settings.ts` and `follow-caption-settings.ts`. Progress and word by word previews are direct calls, not events: they come too often.
+`TargetLanguageChosen` says the default language changed in the settings, `TargetLanguageChanged` that the language of this page did. Who listens is written in `page-translation.ts`, `captions.module.ts`, `follow-page-settings.ts` and `follow-caption-settings.ts`. Progress and word by word previews are direct calls, not events: they come too often.
 
 ## One click on a page
 
 1. **Presentation.** The dot (`presentation/pages/dot`) calls `TogglePageUseCase`, bound in `composition/page/quick-panel-actions.ts`.
 2. **App.** `PageRequests` checks the consent, asks the worker to load the model and calls the module through the `ShownPage` port.
 3. **Module.** `TogglePageTranslationUseCase` changes the `PageTranslation` aggregate, publishes its events, then opens the page: `DomPageSurface` reads the blocks and watches them.
-4. **Requests.** `BlockRequests` chooses the next blocks, what is on screen first, and its request pump runs the `TranslateBatchUseCase` of `pages` for each batch.
+4. **Requests.** `BlockRequests` chooses the next blocks, what is on screen first, and its request pump runs `SendBlocksUseCase` for each batch.
 5. **To the worker.** `PortBatchTranslator` sends the batch through a port. `serveTranslations` receives it in the background script, and `AnswerBatchUseCase` asks `WorkerHost` for a worker, refused without consent.
-6. **Model.** The `TranslateBatchUseCase` of `batches` reads the cache, writes the prompt, calls the provider, repairs what is lost and saves.
+6. **Model.** `TranslateBatchUseCase`, in `batches`, reads the cache, writes the prompt, calls the provider, repairs what is lost and saves.
 7. **Back.** Each outcome returns through the port as soon as it is ready, and `BatchWriter` paints it through the surface. When nothing is left, `SettlePageTranslationUseCase` completes the aggregate, and `PageTranslated` redraws the dot.
 
 ## One click in the YouTube player

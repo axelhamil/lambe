@@ -30,7 +30,7 @@
     "./domain/settings-in-use/events/page-view-changed.event": "./src/domain/settings-in-use/events/page-view-changed.event.ts",
     "./domain/settings-in-use/events/passage-key-changed.event": "./src/domain/settings-in-use/events/passage-key-changed.event.ts",
     "./domain/settings-in-use/events/settings-changed.event": "./src/domain/settings-in-use/events/settings-changed.event.ts",
-    "./domain/settings-in-use/events/target-language-changed.event": "./src/domain/settings-in-use/events/target-language-changed.event.ts",
+    "./domain/settings-in-use/events/target-language-chosen.event": "./src/domain/settings-in-use/events/target-language-chosen.event.ts",
     "./domain/settings-in-use/events/translation-recipe-changed.event": "./src/domain/settings-in-use/events/translation-recipe-changed.event.ts",
     "./domain/settings-in-use/settings-in-use.aggregate": "./src/domain/settings-in-use/settings-in-use.aggregate.ts",
     "./domain/sites/site-rule": "./src/domain/sites/site-rule.ts",

@@ -6,7 +6,7 @@ import { DotPlaceChangedEvent } from "./events/dot-place-changed.event";
 import { PageViewChangedEvent } from "./events/page-view-changed.event";
 import { PassageKeyChangedEvent } from "./events/passage-key-changed.event";
 import { SettingsChangedEvent } from "./events/settings-changed.event";
-import { TargetLanguageChangedEvent } from "./events/target-language-changed.event";
+import { TargetLanguageChosenEvent } from "./events/target-language-chosen.event";
 import { TranslationRecipeChangedEvent } from "./events/translation-recipe-changed.event";
 
 const isSame = (before: unknown, after: unknown): boolean =>
@@ -35,7 +35,7 @@ export class SettingsInUse extends Aggregate {
   private recordChoices(previous: Settings | undefined, next: Settings): void {
     const { target, pageView, dotPlace, passageKey, captionStyle } = next;
 
-    if (previous?.target !== target) this.addEvent(new TargetLanguageChangedEvent({ target }));
+    if (previous?.target !== target) this.addEvent(new TargetLanguageChosenEvent({ target }));
 
     if (previous?.pageView !== pageView) this.addEvent(new PageViewChangedEvent({ pageView }));
 

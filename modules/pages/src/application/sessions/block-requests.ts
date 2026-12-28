@@ -11,7 +11,7 @@ import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import type { PageStanding } from "../../domain/translation/page-standing";
 import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
-import type { SentRequest, TranslateBatchUseCase } from "../use-cases/translate-batch.use-case";
+import type { SendBlocksUseCase, SentRequest } from "../use-cases/send-blocks.use-case";
 import { BlockDispatch, type RequestSizes } from "./block-dispatch";
 import type { LanguageTriage } from "./language-triage";
 import type { PageBlocks } from "./page-blocks";
@@ -28,7 +28,7 @@ export interface BlockRequestsDeps {
   visits: PageVisits;
   blocks: PageBlocks;
   triage: LanguageTriage;
-  translateBatch: TranslateBatchUseCase;
+  translateBatch: SendBlocksUseCase;
   limits: RequestLimits;
 }
 

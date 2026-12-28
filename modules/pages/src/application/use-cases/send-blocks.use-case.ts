@@ -52,7 +52,7 @@ interface RunningBatch extends TranslateBatchInput {
   writer: BatchWriter;
 }
 
-export class TranslateBatchUseCase {
+export class SendBlocksUseCase {
   public constructor(private readonly deps: TranslateBatchDeps) {}
 
   public async execute(input: TranslateBatchInput): Promise<Result<void, ProviderError>> {
