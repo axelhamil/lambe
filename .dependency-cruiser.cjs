@@ -1,30 +1,25 @@
-const PACKAGE_SRC = "^packages/[^/]+/src";
+const SOURCE = "^(packages|modules)/[^/]+/src";
 
 module.exports = {
   forbidden: [
     {
       name: "pure-domain",
-      comment: "Domain imports only domain and @lambe/kernel.",
+      comment: "Domain imports only domain, @lambe/kernel and zod.",
       severity: "error",
-      from: { path: `${PACKAGE_SRC}/domain/` },
+      from: { path: `${SOURCE}/domain/` },
       to: {
-        pathNot: [
-          `${PACKAGE_SRC}/domain/`,
-          "^packages/kernel/src/",
-          "node_modules/zod/",
-          "^bun:test$",
-        ],
+        pathNot: [`${SOURCE}/domain/`, "^packages/kernel/src/", "node_modules/zod/", "^bun:test$"],
       },
     },
     {
       name: "application-imports-only-domain-and-kernel",
       comment: "Application imports only domain, application, @lambe/kernel and zod.",
       severity: "error",
-      from: { path: `${PACKAGE_SRC}/application/` },
+      from: { path: `${SOURCE}/application/` },
       to: {
         pathNot: [
-          `${PACKAGE_SRC}/domain/`,
-          `${PACKAGE_SRC}/application/`,
+          `${SOURCE}/domain/`,
+          `${SOURCE}/application/`,
           "^packages/kernel/src/",
           "node_modules/zod/",
           "^bun:test$",
@@ -32,23 +27,45 @@ module.exports = {
       },
     },
     {
-      name: "packages-never-import-apps",
+      name: "no-cross-module-import",
+      comment:
+        "A module never reaches another one: it declares the port it needs and the app wires it.",
       severity: "error",
-      from: { path: "^packages/" },
-      to: { path: "^apps/" },
+      from: { path: "^modules/([^/]+)/" },
+      to: { path: "^modules/", pathNot: "^modules/$1/" },
     },
     {
-      name: "apps-import-packages-through-exports",
-      comment: "An app reaches a package by its name and exports, never by a relative path.",
+      name: "packages-never-import-modules-or-hosts",
       severity: "error",
-      from: { path: "^apps/" },
+      from: { path: "^packages/" },
+      to: { path: "^(modules|apps|tools)/" },
+    },
+    {
+      name: "modules-never-import-hosts",
+      comment: "A module receives what the app owns through its ports.",
+      severity: "error",
+      from: { path: "^modules/" },
+      to: { path: "^(apps|tools)/" },
+    },
+    {
+      name: "hosts-import-through-exports",
+      comment:
+        "Apps and tools reach a package or a module by its name and exports, never by a path.",
+      severity: "error",
+      from: { path: "^(apps|tools)/" },
+      to: { path: "^(packages|modules)/", dependencyTypes: ["local"] },
+    },
+    {
+      name: "modules-import-packages-through-exports",
+      severity: "error",
+      from: { path: "^modules/" },
       to: { path: "^packages/", dependencyTypes: ["local"] },
     },
     {
-      name: "apps-use-only-exported-entry-points",
-      comment: "A @lambe/* specifier that the package exports does not resolve is a deep import.",
+      name: "only-exported-entry-points",
+      comment: "A @lambe/* specifier that does not resolve is a deep or an undeclared import.",
       severity: "error",
-      from: { path: "^apps/" },
+      from: {},
       to: { path: "^@lambe/", couldNotResolve: true },
     },
     {

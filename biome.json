@@ -4,11 +4,15 @@
   "plugins": [
     {
       "path": "./tooling/biome-plugins/no-empty-validate.grit",
-      "includes": ["**/packages/translation/src/domain/**"]
+      "includes": ["**/packages/translation/src/domain/**", "**/modules/*/src/domain/**"]
     },
     {
       "path": "./tooling/biome-plugins/no-foreign-props-access.grit",
-      "includes": ["**/packages/translation/src/domain/**", "!**/*.test.ts"]
+      "includes": [
+        "**/packages/translation/src/domain/**",
+        "**/modules/*/src/domain/**",
+        "!**/*.test.ts"
+      ]
     }
   ],
   "files": {
@@ -104,7 +108,11 @@
   },
   "overrides": [
     {
-      "includes": ["apps/extension/src/**", "apps/extension/entrypoints/**"],
+      "includes": [
+        "apps/extension/src/**",
+        "apps/extension/entrypoints/**",
+        "modules/*/src/infrastructure/**"
+      ],
       "javascript": {
         "globals": ["chrome"]
       }
