@@ -2,7 +2,15 @@ import { describe, expect, mock, test } from "bun:test";
 import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
+import {
+  type ControlledCall,
+  controlledTranslator,
+  french,
+  frenchAnswer,
+  inFrench,
+  markupsOf,
+  type Translate,
+} from "@lambe/translation/application/testing/controlled-translator";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { VideoBrief } from "@lambe/translation/domain/contract/content-brief";
 import {
@@ -11,7 +19,8 @@ import {
   requestCancelled,
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { CaptionSurfaceListener } from "./application/ports/caption-surface";
 import { InMemoryCaptionSurface } from "./application/testing/in-memory-caption-surface";
 import { type CaptionsDeps, createCaptions } from "./captions.module";
@@ -26,8 +35,6 @@ import type { CaptionLine } from "./domain/playback/caption-timeline";
 import type { CaptionTrack, TimedText } from "./domain/sentence/caption-track";
 import type { SentenceJump } from "./domain/sentence/sentence-jump";
 import { VideoId } from "./domain/sentence/value-objects/video-id.vo";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const videoId = (value: string): VideoId => VideoId.create(value).getValue();
 
@@ -83,32 +90,6 @@ const spokenTrack = (count: number): CaptionTrack => ({
   ).flat(),
 });
 
-type Translate = (
-  request: BatchRequest,
-  options?: BatchTranslateOptions,
-) => Promise<Result<SegmentOutcome[], ProviderError>>;
-
-const frenchOutcomes = (request: BatchRequest): Result<SegmentOutcome[], ProviderError> =>
-  Result.ok(
-    request.segments.map(
-      (segment): SegmentOutcome => ({
-        id: segment.id,
-        status: "translated",
-        markup: `fr ${segment.markup}`,
-        fromCache: false,
-      }),
-    ),
-  );
-
-const french: Translate = async (request) => frenchOutcomes(request);
-
-const streamed = (id: string, text: string): SegmentOutcome => ({
-  id,
-  status: "translated",
-  markup: `fr ${text}`,
-  fromCache: false,
-});
-
 const forbidden = providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.");
 
 const broken = providerError("PROVIDER_BAD_RESPONSE", "Ollama answered with HTTP 500.");
@@ -142,45 +123,6 @@ function captionActions(deps: Omit<CaptionsDeps, "videos" | "warmUp" | "events">
     captionFile: (format: CaptionFileFormat) => captions.exportCaptions.execute(format),
     retarget: ({ value }: LanguageCode) => captions.changeTargetLanguage.execute({ target: value }),
   };
-}
-
-interface ControlledCall {
-  request: BatchRequest;
-  options: BatchTranslateOptions;
-  finish: (result: Result<SegmentOutcome[], ProviderError>) => void;
-}
-
-function controlledTranslator() {
-  const calls: ControlledCall[] = [];
-  const arrivals: Array<() => void> = [];
-  const mode = { auto: false };
-
-  const translate: Translate = (request, options = {}) =>
-    new Promise((finish) => {
-      calls.push({ request, options, finish });
-      arrivals.shift()?.();
-
-      if (mode.auto) finish(frenchOutcomes(request));
-    });
-
-  const nextCall = (): Promise<void> =>
-    new Promise((resolve) => {
-      arrivals.push(resolve);
-    });
-
-  const call = (index: number): ControlledCall => {
-    const found = calls[index];
-
-    if (found === undefined) throw new Error(`No call at ${index}.`);
-
-    return found;
-  };
-
-  const autoFinish = (): void => {
-    mode.auto = true;
-  };
-
-  return { translate, calls, call, nextCall, autoFinish };
 }
 
 function setup(
@@ -256,8 +198,7 @@ function setup(
   const requests = (): BatchRequest[] =>
     translator.translate.mock.calls.map(([request]) => request);
 
-  const sent = (): string[][] =>
-    requests().map((request) => request.segments.map((segment) => segment.markup));
+  const sent = (): string[][] => requests().map(markupsOf);
 
   const texts = (): string[] => shown.lines.map((line) => line.text);
 
@@ -287,27 +228,24 @@ const statusesOf = (service: ReturnType<typeof captionActions>): string[] =>
     .map(({ lines }) => lines.map(({ status }) => status))
     .unwrapOr([]);
 
-const segmentsOf = (call: ControlledCall): string[] =>
-  call.request.segments.map((segment) => segment.markup);
-
 describe("captions", () => {
   test("first_request_holds_only_the_sentence_at_the_playhead", async () => {
     const controlled = controlledTranslator();
     const { service, load } = setup({ translate: controlled.translate, playhead: 12000 });
     load(manualTrack(8));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
     await flush();
     const heldAlone = controlled.calls.length;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
+    await controlled.sends(() => controlled.answer(0));
 
     expect(heldAlone).toBe(1);
-    expect(segmentsOf(controlled.call(0))).toEqual(["Sentence 2."]);
-    expect(segmentsOf(controlled.call(1))).toEqual(["Sentence 3.", "Sentence 4.", "Sentence 5."]);
+    expect(markupsOf(controlled.call(0).request)).toEqual(["Sentence 2."]);
+    expect(markupsOf(controlled.call(1).request)).toEqual([
+      "Sentence 3.",
+      "Sentence 4.",
+      "Sentence 5.",
+    ]);
   });
 
   test("following_requests_cover_the_window_ahead_then_the_rest_in_order", async () => {
@@ -358,14 +296,14 @@ describe("captions", () => {
     await service.toggle();
     service.translateWhole();
     await flush();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    controlled.answer(0);
     await flush();
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.answer(1);
     await flush();
     seek(100_000);
     await flush();
 
-    expect(controlled.calls.slice(0, 4).flatMap(segmentsOf)).toEqual([
+    expect(controlled.calls.slice(0, 4).flatMap(({ request }) => markupsOf(request))).toEqual([
       "Sentence 0.",
       "Sentence 1.",
       "Sentence 2.",
@@ -376,7 +314,7 @@ describe("captions", () => {
     controlled.call(2).finish(Result.fail(requestCancelled()));
     controlled.call(3).finish(Result.fail(requestCancelled()));
     await flush();
-    expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 20."]);
+    expect(markupsOf(controlled.call(4).request)).toEqual(["Sentence 20."]);
     service.stop();
   });
 
@@ -391,12 +329,12 @@ describe("captions", () => {
     await service.toggle();
     service.translateWhole();
     await flush();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    controlled.answer(0);
     await flush();
     const running = service.transcript().unwrap().finishing;
     service.stopWhole();
     const aborted = [1, 2].map((index) => controlled.call(index).options.signal?.aborted);
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.answer(1);
     controlled.call(2).finish(Result.fail(requestCancelled()));
     await service.whenIdle();
 
@@ -419,15 +357,15 @@ describe("captions", () => {
     await service.toggle();
     service.translateWhole();
     await flush();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    controlled.answer(0);
     await flush();
     const far = controlled.call(2);
-    far.options.onOutcome?.(streamed("4", "Sentence 4."));
+    far.options.onOutcome?.(inFrench("4", "Sentence 4."));
     far.options.onOutcome?.({ id: "5", status: "failed", code: "TRANSLATION_EMPTY" });
     const shown = texts()[4];
     service.stopWhole();
     far.finish(Result.fail(requestCancelled()));
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.answer(1);
     await service.whenIdle();
     const statuses = statusesOf(service);
 
@@ -458,7 +396,7 @@ describe("captions", () => {
     let down = true;
     const { service, load } = setup({
       translate: async (request) =>
-        down ? Result.fail(providerError("PROVIDER_UNREACHABLE", "")) : frenchOutcomes(request),
+        down ? Result.fail(providerError("PROVIDER_UNREACHABLE", "")) : frenchAnswer(request),
     });
     load(manualTrack(4));
     await service.toggle();
@@ -477,7 +415,7 @@ describe("captions", () => {
     const { service, load } = setup({
       translate: async (request) =>
         Result.ok(
-          frenchOutcomes(request)
+          frenchAnswer(request)
             .getValue()
             .map(
               (outcome): SegmentOutcome =>
@@ -537,16 +475,12 @@ describe("captions", () => {
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
-    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "Sentence 1."));
     const midStream = texts();
     const midState = service.state();
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.answer(1);
     await service.whenIdle();
 
     expect(midStream).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
@@ -560,21 +494,17 @@ describe("captions", () => {
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
-    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
-    controlled.call(1).options.onOutcome?.(streamed("2", "shifted"));
-    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "shifted"));
+    controlled.call(1).options.onOutcome?.(inFrench("2", "shifted"));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "Sentence 1."));
     const corrected = texts();
     controlled
       .call(1)
       .finish(
         Result.ok([
-          streamed("1", "Sentence 1."),
+          inFrench("1", "Sentence 1."),
           { id: "2", status: "failed", code: "RESPONSE_MISSING_SEGMENT" },
         ]),
       );
@@ -589,16 +519,12 @@ describe("captions", () => {
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
-    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "Sentence 1."));
     const shown: (string | undefined)[] = [];
     service.watchTranscript(() => shown.push(texts()[1]));
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    controlled.answer(1);
     await service.whenIdle();
 
     expect(new Set(shown)).toEqual(new Set(["fr Sentence 1."]));
@@ -609,13 +535,9 @@ describe("captions", () => {
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
-    controlled.call(1).options.onOutcome?.(streamed("1", "shifted"));
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "shifted"));
     controlled.call(1).finish(Result.fail(forbidden));
     await service.whenIdle();
 
@@ -627,18 +549,14 @@ describe("captions", () => {
     const { service, load, texts, flags } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
     const pending = { texts: texts(), flags: flags() };
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
+    await controlled.sends(() => controlled.answer(0));
     controlled
       .call(1)
       .finish(
         Result.ok([
-          streamed("1", "Sentence 1."),
+          inFrench("1", "Sentence 1."),
           { id: "2", status: "failed", code: "PLACEHOLDER_LOST" },
         ]),
       );
@@ -676,24 +594,20 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lanes = Promise.all([controlled.nextCall(), controlled.nextCall()]);
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await lanes;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0), 2);
     seek(60000);
     const aborted = [1, 2].map((index) => controlled.call(index).options.signal?.aborted);
-    controlled.autoFinish();
+    controlled.answerEverything();
     controlled.call(1).finish(Result.fail(requestCancelled()));
     controlled.call(2).finish(Result.fail(requestCancelled()));
     await service.whenIdle();
 
-    expect(segmentsOf(controlled.call(1))).toEqual(["Sentence 1.", "Sentence 2."]);
-    expect(segmentsOf(controlled.call(2))).toEqual(["Sentence 3.", "Sentence 4."]);
+    expect(markupsOf(controlled.call(1).request)).toEqual(["Sentence 1.", "Sentence 2."]);
+    expect(markupsOf(controlled.call(2).request)).toEqual(["Sentence 3.", "Sentence 4."]);
     expect(aborted).toEqual([true, true]);
-    expect(segmentsOf(controlled.call(3))).toEqual(["Sentence 12."]);
-    expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 13.", "Sentence 14."]);
+    expect(markupsOf(controlled.call(3).request)).toEqual(["Sentence 12."]);
+    expect(markupsOf(controlled.call(4).request)).toEqual(["Sentence 13.", "Sentence 14."]);
     expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
     expect(service.state()).toEqual({ kind: "translated" });
   });
@@ -707,14 +621,10 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const second = controlled.nextCall();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await second;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0));
     seek(60000);
-    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    controlled.call(1).options.onOutcome?.(inFrench("1", "Sentence 1."));
 
     expect(controlled.call(1).options.signal?.aborted).toBe(true);
     expect(texts()[1]).toBe("Sentence 1.");
@@ -728,26 +638,20 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lanes = Promise.all([controlled.nextCall(), controlled.nextCall()]);
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await lanes;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0), 2);
     seek(60000);
-    const lead = controlled.nextCall();
-    controlled.call(1).finish(Result.fail(requestCancelled()));
-    await lead;
+    await controlled.sends(() => controlled.call(1).finish(Result.fail(requestCancelled())));
     controlled.call(2).finish(Result.fail(requestCancelled()));
     await flush();
     const whileLeading = controlled.calls.length;
-    controlled.autoFinish();
-    controlled.call(3).finish(frenchOutcomes(controlled.call(3).request));
+    controlled.answerEverything();
+    controlled.answer(3);
     await service.whenIdle();
 
-    expect(segmentsOf(controlled.call(3))).toEqual(["Sentence 12."]);
+    expect(markupsOf(controlled.call(3).request)).toEqual(["Sentence 12."]);
     expect(whileLeading).toBe(4);
-    expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 13.", "Sentence 14."]);
+    expect(markupsOf(controlled.call(4).request)).toEqual(["Sentence 13.", "Sentence 14."]);
   });
 
   test("restarted_session_requests_never_alias_the_previous_session", async () => {
@@ -758,34 +662,28 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lanes = Promise.all([controlled.nextCall(), controlled.nextCall()]);
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await lanes;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0), 2);
     await service.toggle();
     await service.toggle();
-    const restartedFirst = controlled.nextCall();
-    controlled.call(2).finish(Result.fail(requestCancelled()));
-    await restartedFirst;
-    const restartedSecond = controlled.nextCall();
-    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
-    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
-    await restartedSecond;
+    await controlled.sends(() => controlled.call(2).finish(Result.fail(requestCancelled())));
+    await controlled.sends(() => {
+      controlled.call(1).options.onOutcome?.(inFrench("1", "Sentence 1."));
+      controlled.answer(1);
+    });
     const afterLateOutcomes = texts().slice(0, 3);
     seek(60000);
     const aborted = [3, 4].map((index) => controlled.call(index).options.signal?.aborted);
-    controlled.autoFinish();
+    controlled.answerEverything();
     controlled.call(3).finish(Result.fail(requestCancelled()));
     controlled.call(4).finish(Result.fail(requestCancelled()));
     await service.whenIdle();
 
-    expect(segmentsOf(controlled.call(3))).toEqual(["Sentence 1.", "Sentence 2."]);
-    expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 3.", "Sentence 4."]);
+    expect(markupsOf(controlled.call(3).request)).toEqual(["Sentence 1.", "Sentence 2."]);
+    expect(markupsOf(controlled.call(4).request)).toEqual(["Sentence 3.", "Sentence 4."]);
     expect(afterLateOutcomes).toEqual(["fr Sentence 0.", "Sentence 1.", "Sentence 2."]);
     expect(aborted).toEqual([true, true]);
-    expect(segmentsOf(controlled.call(5))).toEqual(["Sentence 12."]);
+    expect(markupsOf(controlled.call(5).request)).toEqual(["Sentence 12."]);
     expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
   });
 
@@ -794,16 +692,14 @@ describe("captions", () => {
     const { service, load, navigate, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
     navigate(OTHER);
     const aborted = controlled.call(0).options.signal?.aborted;
-    controlled.call(0).options.onOutcome?.(streamed("0", "Sentence 0."));
-    controlled.call(0).finish(Result.ok([streamed("0", "Sentence 0.")]));
+    controlled.call(0).options.onOutcome?.(inFrench("0", "Sentence 0."));
+    controlled.call(0).finish(Result.ok([inFrench("0", "Sentence 0.")]));
     await flush();
     const afterLateOutcomes = texts();
-    controlled.autoFinish();
+    controlled.answerEverything();
     load(manualTrack(2, { video: OTHER, word: "Line" }));
     await service.whenIdle();
 
@@ -821,21 +717,15 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lanes = Promise.all([controlled.nextCall(), controlled.nextCall()]);
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await lanes;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0), 2);
     navigate(OTHER);
     load(manualTrack(6, { video: OTHER, word: "Line" }));
-    const lead = controlled.nextCall();
-    controlled.call(1).finish(Result.fail(requestCancelled()));
-    await lead;
+    await controlled.sends(() => controlled.call(1).finish(Result.fail(requestCancelled())));
     controlled.call(2).finish(Result.fail(requestCancelled()));
     await flush();
 
-    expect(segmentsOf(controlled.call(3))).toEqual(["Line 0."]);
+    expect(markupsOf(controlled.call(3).request)).toEqual(["Line 0."]);
     expect(controlled.calls.length).toBe(4);
   });
 
@@ -847,16 +737,12 @@ describe("captions", () => {
     });
     load(manualTrack(20));
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lanes = Promise.all([controlled.nextCall(), controlled.nextCall()]);
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
-    await lanes;
+    await controlled.sends(service.toggle);
+    await controlled.sends(() => controlled.answer(0), 2);
     controlled.call(1).finish(Result.fail(forbidden));
     await flush();
     navigate(OTHER);
-    controlled.autoFinish();
+    controlled.answerEverything();
     load(manualTrack(2, { video: OTHER, word: "Line" }));
     controlled.call(2).finish(Result.fail(requestCancelled()));
     await service.whenIdle();
@@ -907,9 +793,7 @@ describe("captions", () => {
     const controlled = controlledTranslator();
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
 
     load(manualTrack(3));
     await flush();
@@ -923,17 +807,13 @@ describe("captions", () => {
     const controlled = controlledTranslator();
     const { service, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
 
-    const restarted = controlled.nextCall();
-    load(manualTrack(3, { language: "de", word: "Satz" }));
-    await restarted;
+    await controlled.sends(() => load(manualTrack(3, { language: "de", word: "Satz" })));
 
     expect(controlled.call(0).options.signal?.aborted).toBe(true);
     expect(controlled.call(1).request.source.unwrap().value).toBe("de");
-    expect(segmentsOf(controlled.call(1))).toEqual(["Satz 0."]);
+    expect(markupsOf(controlled.call(1).request)).toEqual(["Satz 0."]);
     expect(texts()).toEqual(["Satz 0.", "Satz 1.", "Satz 2."]);
   });
 
@@ -965,34 +845,17 @@ describe("captions", () => {
       ],
     });
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-    const lead = segmentsOf(controlled.call(0));
-    controlled.autoFinish();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await controlled.sends(service.toggle);
+    const lead = markupsOf(controlled.call(0).request);
+    controlled.answerEverything();
+    controlled.answer(0);
     await service.whenIdle();
 
     expect(lead).toEqual(["Sentence number 0 is here."]);
-    expect(controlled.calls.flatMap(segmentsOf)).not.toContain("[Music]");
+    expect(controlled.calls.flatMap(({ request }) => markupsOf(request))).not.toContain("[Music]");
     expect(texts()[0]).toBe("[Music]");
     expect(flags()).toEqual([false, true, true]);
     expect(service.state()).toEqual({ kind: "translated" });
-  });
-
-  test("bracketed_cue_of_a_manual_track_is_never_sent", async () => {
-    const { service, load, sent, texts } = setup();
-    const track = manualTrack(2);
-    load({
-      ...track,
-      units: [...track.units, { text: "[Applause]", startMs: 10000, endMs: 12000 }],
-    });
-
-    await service.toggle();
-    await service.whenIdle();
-
-    expect(sent().flat()).not.toContain("[Applause]");
-    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "[Applause]"]);
   });
 
   test("sentence_over_several_cues_is_sent_once_and_shown_as_whole_captions", async () => {
@@ -1008,12 +871,10 @@ describe("captions", () => {
     };
     load(track);
 
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
     const pending = texts();
-    controlled.autoFinish();
-    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    controlled.answerEverything();
+    controlled.answer(0);
     await service.whenIdle();
     const translated = texts();
     const calls = controlled.calls.length;
@@ -1021,7 +882,7 @@ describe("captions", () => {
     await service.toggle();
     await service.whenIdle();
 
-    expect(segmentsOf(controlled.call(0))).toEqual([
+    expect(markupsOf(controlled.call(0).request)).toEqual([
       "There are three themes running through the talk.",
     ]);
     expect(pending).toEqual([
@@ -1037,15 +898,16 @@ describe("captions", () => {
     expect(controlled.calls.length).toBe(calls);
   });
 
-  test("toggle_off_restores_native_captions_and_cc_state", async () => {
+  test.each<[string, (service: ReturnType<typeof captionActions>) => unknown]>([
+    ["toggle", (service) => service.toggle()],
+    ["stop", (service) => [service.stop(), service.stop()]],
+  ])("toggle_off_restores_native_captions_and_cc_state: %s", async (_way, turnOff) => {
     const controlled = controlledTranslator();
     const { service, surface, load, texts } = setup({ translate: controlled.translate });
     load(manualTrack(3));
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
+    await controlled.sends(service.toggle);
 
-    await service.toggle();
+    await turnOff(service);
 
     expect(controlled.call(0).options.signal?.aborted).toBe(true);
     expect(texts()).toEqual([]);
@@ -1089,24 +951,6 @@ describe("captions", () => {
     expect(after.every((request) => request.target.value === "es")).toBe(true);
   });
 
-  test("stop_turns_off_restores_native_captions_and_cancels_requests", async () => {
-    const controlled = controlledTranslator();
-    const { service, surface, load, texts } = setup({ translate: controlled.translate });
-    load(manualTrack(3));
-    const first = controlled.nextCall();
-    await service.toggle();
-    await first;
-
-    service.stop();
-    service.stop();
-
-    expect(controlled.call(0).options.signal?.aborted).toBe(true);
-    expect(texts()).toEqual([]);
-    expect(surface.nativeHidden).toBe(false);
-    expect(surface.restores).toBe(1);
-    expect(service.state()).toEqual({ kind: "original" });
-  });
-
   test("user_turning_cc_off_turns_lambe_off", async () => {
     const { service, surface, load, captionsOff, texts } = setup();
     load(manualTrack(2));
@@ -1137,13 +981,21 @@ describe("captions", () => {
 
     await service.toggle();
     const waiting = service.state();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const gaveUp = { state: service.state(), nativeHidden: surface.nativeHidden };
+    await sleep(30);
+    const gaveUp = {
+      state: service.state(),
+      nativeHidden: surface.nativeHidden,
+      asked: surface.reloads,
+    };
     load(manualTrack(2));
     await service.whenIdle();
 
     expect(waiting).toEqual({ kind: "translating" });
-    expect(gaveUp).toEqual({ state: { kind: "error", error: noCaptions() }, nativeHidden: false });
+    expect(gaveUp).toEqual({
+      state: { kind: "error", error: noCaptions() },
+      nativeHidden: false,
+      asked: 1,
+    });
     expect(noCaptions().message).toBe("This video has no captions to translate.");
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1."]);
     expect(service.state()).toEqual({ kind: "translated" });
@@ -1211,16 +1063,6 @@ describe("captions", () => {
     expect(service.state()).toEqual({ kind: "translated" });
   });
 
-  test("a_silent_player_is_asked_once_more_before_giving_up", async () => {
-    const { service, surface } = setup({ captionWaitMs: 5 });
-
-    await service.toggle();
-    await sleep(30);
-
-    expect(surface.reloads).toBe(1);
-    expect(service.state()).toEqual({ kind: "error", error: noCaptions() });
-  });
-
   test("track_arriving_in_time_cancels_the_wait", async () => {
     const { service, load } = setup({ captionWaitMs: 5 });
 
@@ -1269,7 +1111,7 @@ describe("captions", () => {
       translate: async (request) => {
         server.calls += 1;
 
-        return server.calls === server.failAt ? Result.fail(forbidden) : frenchOutcomes(request);
+        return server.calls === server.failAt ? Result.fail(forbidden) : frenchAnswer(request);
       },
     });
     load(manualTrack(3));

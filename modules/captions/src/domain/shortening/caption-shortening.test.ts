@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { canCheckMeaning, isBetterShort } from "./caption-shortening";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const french = language("fr");
 

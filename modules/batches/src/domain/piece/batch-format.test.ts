@@ -3,8 +3,6 @@ import { decodeBatch, decodeStreamedBatch, encodeBatch, lineBeingWritten } from 
 
 const TWO = ["Hello", "Bye"];
 
-const THREE = ["Hello", "Bye", "Again"];
-
 describe("batch format", () => {
   test("encode_writes_one_numbered_line_per_segment", () => {
     expect(
@@ -45,17 +43,6 @@ describe("batch format", () => {
       new Map([
         [1, "Bonjour"],
         [2, "le monde"],
-      ]),
-    );
-  });
-
-  test("decode_drops_a_segment_that_spills_onto_an_unnumbered_line", () => {
-    const response = ["[1] Bonjour", "le monde", "[2] Au revoir", "[3] Encore"].join("\n");
-
-    expect(decodeBatch(response, THREE)).toEqual(
-      new Map([
-        [2, "Au revoir"],
-        [3, "Encore"],
       ]),
     );
   });

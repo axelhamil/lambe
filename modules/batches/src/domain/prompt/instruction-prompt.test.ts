@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type { CaptionBrief, PageBrief } from "@lambe/translation/domain/contract/content-brief";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { instructionPrompt } from "./instruction-prompt";
 import type { PromptInput } from "./prompt-adapter";
 import { translateGemmaPrompt } from "./translategemma-prompt";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const brief: PageBrief = {
   kind: "page",
@@ -26,6 +24,16 @@ const input: PromptInput = {
   form: "numbered",
   guidelines: "",
   glossary: [],
+};
+
+const captionBrief: CaptionBrief = {
+  kind: "captions",
+  videoId: "dQw4w9WgXcQ",
+  host: "www.youtube.com",
+  topics: ["forks", "Git Weekly"],
+  generated: false,
+  preceding: ["So you want a fork."],
+  known: [],
 };
 
 const CUSTOM = "Use formal French and translate every technical term.";
@@ -68,15 +76,6 @@ describe("instructionPrompt", () => {
   });
 
   test("caption_brief_puts_video_context_in_system", () => {
-    const captionBrief: CaptionBrief = {
-      kind: "captions",
-      videoId: "dQw4w9WgXcQ",
-      host: "www.youtube.com",
-      topics: ["forks", "Git Weekly"],
-      generated: false,
-      preceding: ["So you want a fork."],
-      known: [],
-    };
     const messages = instructionPrompt.build({ ...input, brief: captionBrief });
     const system = messages[0]?.content ?? "";
 
@@ -99,25 +98,11 @@ describe("instructionPrompt", () => {
     expect(system).toContain(CUSTOM);
     expect(system).not.toContain("Leave terms of art");
     expect(system).not.toContain("Keep the tone, register and formatting");
-  });
-
-  test("tag_rule_stays_when_guidelines_are_customized", () => {
-    const system = instructionPrompt.build({ ...input, guidelines: CUSTOM })[0]?.content ?? "";
-
     expect(system).toContain("Never translate or change anything inside <xN/>");
     expect(system).toContain("return exactly 1 line, each with its number");
   });
 
   test("caption_prompt_ignores_guidelines", () => {
-    const captionBrief: CaptionBrief = {
-      kind: "captions",
-      videoId: "dQw4w9WgXcQ",
-      host: "www.youtube.com",
-      topics: ["forks", "Git Weekly"],
-      generated: false,
-      preceding: [],
-      known: [],
-    };
     const captions = { ...input, brief: captionBrief };
 
     expect(instructionPrompt.build({ ...captions, guidelines: CUSTOM })).toEqual(
@@ -128,15 +113,6 @@ describe("instructionPrompt", () => {
   test.each([instructionPrompt, translateGemmaPrompt])(
     "drafts_and_length_limits_reach_every_model_family_for_captions_only",
     (prompt) => {
-      const captionBrief: CaptionBrief = {
-        kind: "captions",
-        videoId: "dQw4w9WgXcQ",
-        host: "www.youtube.com",
-        topics: ["forks", "Git Weekly"],
-        generated: false,
-        preceding: [],
-        known: [],
-      };
       const segments = [
         { n: 1, markup: "Here it is.", shortening: { maxLength: 12, draft: "Voici donc." } },
         {

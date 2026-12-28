@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
 import type { BlockRole } from "@lambe/translation/domain/text/block";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
+import { fixtureDocument } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { BlockReader } from "../reading/block-reader";
 import { PageRoles } from "./page-roles";
 
@@ -33,15 +33,6 @@ interface PlacedText {
   role: BlockRole;
 }
 
-const load = async (name: string): Promise<Document> => {
-  const file = new URL(
-    `../../../../../../packages/translation/fixtures/sites/${name}.html`,
-    import.meta.url,
-  );
-
-  return new DOMParser().parseFromString(await readFile(file, "utf8"), "text/html");
-};
-
 function placedTexts(doc: Document, url: string): PlacedText[] {
   let next = 0;
   const ids = (): BlockId => {
@@ -67,14 +58,14 @@ const misplaced = (texts: PlacedText[]): PlacedText[] =>
 
 describe("site text rules", () => {
   test.each(PAGES)("%s_reads_its_main_text_first_and_leaves_its_menus", async (name, url) => {
-    const texts = placedTexts(await load(name), url);
+    const texts = placedTexts(fixtureDocument(`sites/${name}.html`), url);
 
     expect(misplaced(texts)).toEqual([]);
     expect(texts.some(({ role }) => role === "main")).toBe(true);
   });
 
   test.each(PAGES)("%s_is_still_translated_when_its_rule_finds_nothing", async (name, url) => {
-    const doc = await load(name);
+    const doc = fixtureDocument(`sites/${name}.html`);
     const main = [...doc.querySelectorAll('[data-expect="first"]')];
 
     for (const el of doc.querySelectorAll("body *")) {
@@ -92,9 +83,15 @@ describe("site text rules", () => {
 
   test("the_labels_sponsor_button_and_commit_count_of_github_are_never_text_to_translate", async () => {
     const pages = [
-      placedTexts(await load("github-repo"), "https://github.com/acme/widget"),
-      placedTexts(await load("github-issues"), "https://github.com/acme/widget/issues"),
-      placedTexts(await load("github-issue"), "https://github.com/acme/widget/issues/128"),
+      placedTexts(fixtureDocument("sites/github-repo.html"), "https://github.com/acme/widget"),
+      placedTexts(
+        fixtureDocument("sites/github-issues.html"),
+        "https://github.com/acme/widget/issues",
+      ),
+      placedTexts(
+        fixtureDocument("sites/github-issue.html"),
+        "https://github.com/acme/widget/issues/128",
+      ),
     ];
     const fixed = pages
       .flat()
@@ -107,7 +104,7 @@ describe("site text rules", () => {
   test.each(["https://github.com.example/acme/widget", "https://docs.github.com/en/get-started"])(
     "a_rule_stays_on_its_own_site: %s",
     async (url) => {
-      const texts = placedTexts(await load("github-repo"), url);
+      const texts = placedTexts(fixtureDocument("sites/github-repo.html"), url);
 
       expect(texts.some(({ role }) => role === "never")).toBe(false);
     },

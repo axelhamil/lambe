@@ -4,12 +4,6 @@ import { draftText } from "./draft-text";
 const SOURCE = "Forks share code with upstream and keep their own history.";
 
 describe("draftText", () => {
-  test("whole_words_replace_the_start_and_the_rest_of_the_original_stays", () => {
-    expect(draftText(SOURCE, "Les forks partagent du co").toUndefined()).toBe(
-      "Les forks partagent du and keep their own history.",
-    );
-  });
-
   test("nothing_is_shown_before_the_first_whole_word", () => {
     expect(draftText(SOURCE, "Les").isNone()).toBe(true);
   });

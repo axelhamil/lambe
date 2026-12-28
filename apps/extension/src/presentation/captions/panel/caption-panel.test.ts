@@ -1,29 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { Option } from "@lambe/kernel/option";
 import type { CaptionStyle } from "@lambe/settings/domain/captions/caption-style";
+import { element, openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { installPanels, removePanels } from "../../../composition/panels/testing/install-panels";
 import { fakeUiText } from "../../shell/i18n/testing/fake-ui-text";
 import type { Direction } from "../overlay/caption-place";
 import { CAPTION_PANEL_TAG, FAILURE_NOTICE_TAG } from "../player/controls-lift";
 import { mountCaptionPanel } from "./caption-panel";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
-
-function element(selector: string): HTMLElement {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof HTMLElement)) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function steps(): HTMLButtonElement[] {
   const root = document.querySelector(CAPTION_PANEL_TAG)?.shadowRoot;
@@ -87,7 +71,7 @@ const mountOpen = () => {
 
 beforeEach(() => {
   installPanels();
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  openFixture("youtube/watch-player.html");
 });
 
 afterEach(() => {

@@ -11,7 +11,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | # | What it does | Proof | Real browser |
 | --- | --- | --- | --- |
 | P1 | The toolbar icon and `Alt+L` translate the page, on a tab Lambë never touched too | `background.test.ts`: `the_icon_both_shortcuts_and_the_menu_each_send_their_request_to_the_tab`; `activate-tab.use-case.test.ts`: `missing_page_script_is_injected_then_toggled` | Press each one on a fresh tab |
-| P2 | A second press shows the original, a third the translation, with no request | `page-translation.test.ts`: `second_toggle_shows_original_without_calling_the_translator`, `third_toggle_shows_translated_without_calling_the_translator` | |
+| P2 | A second press shows the original, a third the translation, with no request | `page-translation.test.ts`: `second_toggle_shows_the_original_and_the_third_the_translation_without_a_request` | |
 | P3 | The original comes back exactly as the site wrote it | `dom-page-surface.test.ts`: `commit_translated_then_show_original_restores_outerHTML_byte_for_byte` | |
 | P4 | The screen first, then the next one; far text waits for the scroll | `page-translation.test.ts`: `first_toggle_translates_visible_blocks_before_next_screen_blocks`, `far_blocks_dropped_from_the_queue_are_never_sent` | `pnpm bench` gives the times |
 | P5 | Main text first and alone, menus last | `page-translation.test.ts`: `first_request_takes_main_text_before_visible_menus`, `menus_wait_until_no_text_is_queued_then_use_the_free_places`; `general-roles.test.ts`: `without_landmarks_the_element_that_holds_most_of_the_text_is_the_main_one` | |
@@ -173,7 +173,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | O24 | The key to hold over one paragraph | `saved-choices.test.tsx`: `the_key_for_one_paragraph_is_kept` | |
 | O25 | **Privacy and about**: withdraw the consent after a confirmation | `saved-choices.test.tsx`: `the_consent_is_withdrawn_after_a_confirmation` | |
 | O26 | Settings that cannot be read are left alone until you reset them | `saved-choices.test.tsx`: `settings_that_cannot_be_read_are_replaced_only_when_asked`; `settings-store.test.ts`: `invalid_stored_settings_are_reported_not_dropped`, `settings_from_a_newer_version_are_not_overwritten` | |
-| O27 | Settings of older versions still load | `released-settings.test.ts`: `settings_saved_by_0_1_0_load_with_the_defaults_of_what_came_later`, `settings_saved_by_0_1_5_load_as_they_were_written`, `settings_saved_before_the_glossary_keep_every_choice`; `settings-store.test.ts`: `settings_saved_before_the_caption_choices_existed_keep_loading`; `dot-place.test.ts`: `settings_saved_before_the_dot_could_move_still_load` | |
+| O27 | Settings of older versions still load | `released-settings.test.ts`: `settings_saved_by_0_1_0_load_with_the_defaults_of_what_came_later`, `settings_saved_by_0_1_5_load_as_they_were_written`; `settings-store.test.ts`: `settings_saved_before_the_caption_choices_existed_keep_loading` | |
 | O28 | **Glossary**: add a term, for every site or one, and remove it | `glossary-group.test.tsx`: `adds_a_term_for_a_site_then_removes_it`; `glossary.test.ts` (settings): `adding_a_term_again_replaces_it_for_its_site_only` | |
 | O29 | Two settings changed at the same moment, from two tabs for example, are both kept | `background.test.ts`: `two_tabs_that_save_at_the_same_moment_both_keep_their_setting`; `settings-store.test.ts`: `two_settings_written_at_the_same_moment_are_both_kept` | |
 
@@ -198,7 +198,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | # | Error | Proof | Real browser |
 | --- | --- | --- | --- |
 | E1 | `PROVIDER_UNREACHABLE`: the server does not answer | `ollama-provider.test.ts`: `maps_connection_refused_to_PROVIDER_UNREACHABLE`; `page-translation.test.ts`: `unreachable_server_ends_the_last_chances_with_its_error` | |
-| E2 | `PROVIDER_FORBIDDEN_ORIGIN`: Ollama refuses the extension | `ollama-provider.test.ts`: `maps_403_to_PROVIDER_FORBIDDEN_ORIGIN_with_the_origin`, `does_not_retry_on_403` | |
+| E2 | `PROVIDER_FORBIDDEN_ORIGIN`: Ollama refuses the extension | `ollama-provider.test.ts`: `maps_403_to_PROVIDER_FORBIDDEN_ORIGIN_with_the_origin` | |
 | E3 | `PROVIDER_UNAUTHORIZED`: the key is refused | `openai-compatible-provider.test.ts`: `401_maps_to_provider_unauthorized` | |
 | E4 | `PROVIDER_MODEL_MISSING`: the model is not installed | `ollama-provider.test.ts`: `maps_404_to_PROVIDER_MODEL_MISSING`; `page-control.test.ts`: `a_missing_model_offers_the_settings_first_then_a_retry` | |
 | E5 | `PROVIDER_BAD_RESPONSE`: an answer that makes no sense | `ollama-provider.test.ts`: `maps_garbage_body_to_PROVIDER_BAD_RESPONSE` | |

@@ -1,11 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { type CaptionSentence, sentenceId } from "../sentence/caption-sentence";
 import { VideoId } from "../sentence/value-objects/video-id.vo";
 import { captionLines, spreadOriginal, spreadTranslation, textOfLines } from "./caption-layout";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const lasting = (endMs: number, text = "source"): CaptionSentence => ({
   id: sentenceId(VideoId.create("dQw4w9WgXcQ").getValue(), 0),

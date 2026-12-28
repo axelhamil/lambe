@@ -4,13 +4,13 @@ import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-run
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { PortBatchTranslator } from "./port-batch-translator";
 
 const request: BatchRequest = {
   segments: [{ id: "0", markup: "Hello" }],
   source: Option.none(),
-  target: LanguageCode.create("fr").getValue(),
+  target: language("fr"),
   brief: {
     kind: "page",
     host: "x.test",

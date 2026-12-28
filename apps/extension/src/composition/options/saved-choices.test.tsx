@@ -13,25 +13,22 @@ import { TranslationSection } from "../../presentation/settings/text/translation
 import { t } from "../../presentation/shell/i18n/t";
 import { buttonNamed, renderWithSettings } from "./testing/render";
 
-const extensionApis = { ...chrome };
-
 let cleanup = async (): Promise<void> => {};
 
-afterEach(async () => {
-  await cleanup();
-  Reflect.deleteProperty(chrome, "storage");
-  Reflect.deleteProperty(chrome, "commands");
-  Reflect.deleteProperty(chrome, "permissions");
-  Object.assign(chrome, extensionApis);
-});
+afterEach(() => cleanup());
 
-const open = async (ui: ReactNode, settings: Partial<Settings> = {}) => {
+const open = async (
+  ui: ReactNode,
+  settings: Partial<Settings> = {},
+  stored: Record<string, string> = {},
+) => {
   Object.assign(chrome, {
     commands: { getAll: async () => [] },
     permissions: { contains: async () => true, request: async () => true },
   });
   const rendered = await renderWithSettings(ui, {
     [SETTINGS_KEY]: { ...defaultSettings("en"), ...settings },
+    ...stored,
   });
   cleanup = rendered.unmount;
 
@@ -167,26 +164,18 @@ describe("choices made in the settings", () => {
   });
 
   test("the_cache_is_emptied_after_a_confirmation_and_shows_it", async () => {
-    let cached = ["tc:one", "tc:two"];
-
-    Object.assign(chrome, {
-      storage: {
-        local: {
-          getKeys: async () => [...cached, SETTINGS_KEY],
-          getBytesInUse: async () => 2048,
-          remove: async (keys: string[]) => {
-            cached = cached.filter((key) => !keys.includes(key));
-          },
-        },
-      },
-    });
-    const { container } = await open(<CacheSection />);
+    const { container, storage } = await open(
+      <CacheSection />,
+      {},
+      { "tc:one": "un", "tc:two": "deux" },
+    );
     const shown = () => find("data").textContent;
     const before = shown();
 
     await confirm(container, t("options.cache.clear"));
 
-    expect({ before, after: shown(), cached }).toEqual({ before: "2", after: "0", cached: [] });
+    expect({ before, after: shown() }).toEqual({ before: "2", after: "0" });
+    expect(await storage.area.getKeys()).toEqual([SETTINGS_KEY]);
   });
 
   test("settings_that_cannot_be_read_are_replaced_only_when_asked", async () => {

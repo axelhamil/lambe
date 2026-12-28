@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
@@ -7,33 +6,13 @@ import { parseMarkup, toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { BlockReader } from "../reading/block-reader";
 import type { ReadBlock } from "../reading/read-block";
+import { type Scope, scriptedFixture } from "../testing/scripted-fixture";
 import type { WatcherPorts } from "../watching/watcher-ports";
 import { DomPageSurface } from "./dom-page-surface";
 
 const PROTECTED_SELECTOR = "pre, code, kbd, samp, svg";
 
 const COMMENT_SELECTOR = ".pl-c, .hljs-comment";
-
-type Scope = Record<string, unknown>;
-
-const loadFixture = async (name: string): Promise<{ doc: Document; scope: Scope }> => {
-  const html = await readFile(
-    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
-    "utf8",
-  );
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const scope: Scope = {};
-
-  for (const script of doc.querySelectorAll("script")) {
-    new Function("window", "document", "NodeFilter", script.textContent ?? "")(
-      scope,
-      doc,
-      NodeFilter,
-    );
-  }
-
-  return { doc, scope };
-};
 
 const idSource = (): (() => BlockId) => {
   let next = 0;
@@ -62,7 +41,7 @@ interface Setup {
 }
 
 const setup = async (name: string): Promise<Setup> => {
-  const { doc, scope } = await loadFixture(name);
+  const { doc, scope } = scriptedFixture(name);
   const reads = new BlockReader(doc, idSource()).read(doc);
   const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: silentPorts() });
   const blocks = surface.scan();

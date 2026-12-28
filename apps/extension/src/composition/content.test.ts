@@ -14,8 +14,6 @@ import { installPanels, removePanels } from "./panels/testing/install-panels";
 
 const ORIGIN = "https://news.example";
 
-const extensionApis = { ...chrome };
-
 let ctx: ContentScriptContext;
 
 let deliver: (message: unknown) => boolean = () => false;
@@ -83,9 +81,9 @@ const startContentWith = async (
 
   Object.assign(chrome, {
     storage: { local: { ...area, set } },
-    i18n: { ...extensionApis.i18n, detectLanguage: async () => ({ languages: [] }) },
+    i18n: { ...chrome.i18n, detectLanguage: async () => ({ languages: [] }) },
     runtime: {
-      ...extensionApis.runtime,
+      ...chrome.runtime,
       connect,
       sendMessage: mock(answerAsWorker),
       onMessage: {
@@ -138,7 +136,6 @@ afterEach(async () => {
   removePanels();
   Object.assign(globalThis, { IntersectionObserver: BrowserObserver });
   Reflect.deleteProperty(document, "elementsFromPoint");
-  Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
   document.documentElement.removeAttribute("lang");
   window.location.href = "about:blank";

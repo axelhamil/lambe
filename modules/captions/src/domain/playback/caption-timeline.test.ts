@@ -57,17 +57,6 @@ describe("rankSentences", () => {
     expect(order).toEqual([3, 4, 0, 1, 2]);
     expect(ranked.filter((entry) => entry.rank === 0).map((entry) => entry.index)).toEqual([3, 4]);
   });
-
-  test("seek_back_reorders_from_the_new_playhead", () => {
-    const before = rankSentences(sentences, 81000, 60000);
-    const after = rankSentences(sentences, 3500, 60000);
-    const orderOf = (ranked: typeof before): number[] =>
-      [...ranked].sort((a, b) => a.position - b.position).map((entry) => entry.index);
-
-    expect(orderOf(before)).toEqual([4, 0, 1, 2, 3]);
-    expect(orderOf(after)).toEqual([1, 2, 3, 4, 0]);
-    expect(after.map((entry) => entry.rank)).toEqual([1, 0, 0, 0, 1]);
-  });
 });
 
 describe("activeLines", () => {

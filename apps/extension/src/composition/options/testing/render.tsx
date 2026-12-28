@@ -12,6 +12,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 export async function renderWithSettings(ui: ReactNode, initial: Record<string, unknown> = {}) {
   const storage = fakeStorageArea(initial);
+
+  Object.assign(chrome, { storage: { local: storage.area } });
+
   const store = new SettingsStore(storage.area, "en");
   const loaded = await store.load();
   const kit = optionsKit({

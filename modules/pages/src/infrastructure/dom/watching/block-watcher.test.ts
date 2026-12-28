@@ -1,38 +1,17 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { readFile } from "node:fs/promises";
 import type { Option } from "@lambe/kernel/option";
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import type { Block } from "@lambe/translation/domain/text/block";
 import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { DomPageSurface } from "../surface/dom-page-surface";
+import { type Scope, scriptedFixture } from "../testing/scripted-fixture";
 import {
   browserWatcherPorts,
   type IntersectionPort,
   type ProximityEntry,
   type WatcherPorts,
 } from "./watcher-ports";
-
-type Scope = Record<string, unknown>;
-
-const loadFixture = async (name: string): Promise<{ doc: Document; scope: Scope }> => {
-  const html = await readFile(
-    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
-    "utf8",
-  );
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const scope: Scope = {};
-
-  for (const script of doc.querySelectorAll("script")) {
-    new Function("window", "document", "NodeFilter", script.textContent ?? "")(
-      scope,
-      doc,
-      NodeFilter,
-    );
-  }
-
-  return { doc, scope };
-};
 
 const idSource = (): (() => BlockId) => {
   let next = 0;
@@ -153,7 +132,7 @@ const entry = (target: Element, isIntersecting: boolean): ProximityEntry => ({
 
 describe("BlockWatcher through DomPageSurface.watch", () => {
   test("watcher_reports_blocks_added_after_start", async () => {
-    const { doc, scope } = await loadFixture("spa-feed.html");
+    const { doc, scope } = scriptedFixture("spa-feed.html");
     const { ports } = harness(true);
     const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
     const events = listener();
@@ -182,7 +161,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
   });
 
   test("surface_own_mutations_do_not_retrigger_scanning", async () => {
-    const { doc } = await loadFixture("github-fork-a-repo.html");
+    const { doc } = scriptedFixture("github-fork-a-repo.html");
     const { ports, frames } = harness(true);
     const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
     const events = listener();
@@ -245,7 +224,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
   });
 
   test("unsubscribe_disconnects_both_observers", async () => {
-    const { doc, scope } = await loadFixture("spa-feed.html");
+    const { doc, scope } = scriptedFixture("spa-feed.html");
     const { ports, near, viewport } = harness(true);
     const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
     const events = listener();
@@ -345,7 +324,7 @@ describe("BlockWatcher through DomPageSurface.watch", () => {
   });
 
   test("detached_blocks_are_forgotten_by_the_surface", async () => {
-    const { doc, scope } = await loadFixture("spa-feed.html");
+    const { doc, scope } = scriptedFixture("spa-feed.html");
     const { ports, near } = harness(true);
     const surface = new DomPageSurface({ doc, window, ids: idSource(), observers: ports });
     const events = listener();

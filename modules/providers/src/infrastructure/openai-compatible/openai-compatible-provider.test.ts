@@ -143,36 +143,38 @@ describe("OpenAiCompatibleProvider", () => {
     expect(headersOf(anonymous).has("authorization")).toBe(false);
   });
 
-  test("base_url_with_v1_suffix_is_not_doubled", async () => {
-    const fetch = fetchReturning(reply);
+  test.each(["http://localhost:1234/v1", "http://localhost:1234/v1/", "http://localhost:1234//"])(
+    "base_url_with_v1_suffix_is_not_doubled: %s",
+    async (baseUrl) => {
+      const fetch = fetchReturning(reply);
 
-    await providerWith(fetch, { baseUrl: "http://localhost:1234/v1" }).chat(messages, {
-      contextTokens: 2048,
-    });
+      await providerWith(fetch, { baseUrl }).chat(messages, { contextTokens: 2048 });
 
-    expect(String(fetch.mock.calls[0]?.[0])).toBe("http://localhost:1234/v1/chat/completions");
-  });
+      expect(String(fetch.mock.calls[0]?.[0])).toBe("http://localhost:1234/v1/chat/completions");
+    },
+  );
 
-  test("trailing_slash_base_url_is_normalized", async () => {
-    const plain = fetchReturning(reply);
-    const versioned = fetchReturning(reply);
-
-    await providerWith(plain, { baseUrl: "http://localhost:1234//" }).chat(messages, {
-      contextTokens: 2048,
-    });
-    await providerWith(versioned, { baseUrl: "http://localhost:1234/v1/" }).chat(messages, {
-      contextTokens: 2048,
-    });
-
-    expect(String(plain.mock.calls[0]?.[0])).toBe("http://localhost:1234/v1/chat/completions");
-    expect(String(versioned.mock.calls[0]?.[0])).toBe("http://localhost:1234/v1/chat/completions");
-  });
-
-  test("401_maps_to_provider_unauthorized", async () => {
-    const error = await errorOf(fetchReturning(() => json({ error: { message: "bad key" } }, 401)));
-
-    expect(error.code).toBe("PROVIDER_UNAUTHORIZED");
-    expect(error.params).toEqual({ baseUrl: "https://api.example.com" });
+  test.each([
+    {
+      name: "401_maps_to_provider_unauthorized",
+      fetch: fetchReturning(() => json({ error: { message: "bad key" } }, 401)),
+      code: "PROVIDER_UNAUTHORIZED",
+      params: { baseUrl: "https://api.example.com" },
+    },
+    {
+      name: "404_maps_to_model_missing",
+      fetch: fetchReturning(() => json({ error: { message: "no" } }, 404)),
+      code: "PROVIDER_MODEL_MISSING",
+      params: { model: "gpt-4o-mini" },
+    },
+    {
+      name: "unreachable_host_maps_to_provider_unreachable",
+      fetch: fetchRejecting(new TypeError("fetch failed")),
+      code: "PROVIDER_UNREACHABLE",
+      params: { baseUrl: "https://api.example.com" },
+    },
+  ])("$name", async ({ fetch, code, params }) => {
+    expect(await errorOf(fetch)).toMatchObject({ code, params });
   });
 
   test("429_maps_to_rate_limited_with_the_retry_after_delay", async () => {
@@ -183,20 +185,6 @@ describe("OpenAiCompatibleProvider", () => {
 
     expect(error.code).toBe("PROVIDER_RATE_LIMITED");
     expect(error.params).toEqual({ retryAfterMs: "2000" });
-  });
-
-  test("404_maps_to_model_missing", async () => {
-    const error = await errorOf(fetchReturning(() => json({ error: { message: "no" } }, 404)));
-
-    expect(error.code).toBe("PROVIDER_MODEL_MISSING");
-    expect(error.params).toEqual({ model: "gpt-4o-mini" });
-  });
-
-  test("unreachable_host_maps_to_provider_unreachable", async () => {
-    const error = await errorOf(fetchRejecting(new TypeError("fetch failed")));
-
-    expect(error.code).toBe("PROVIDER_UNREACHABLE");
-    expect(error.params).toEqual({ baseUrl: "https://api.example.com" });
   });
 
   test("idle_stream_times_out", async () => {

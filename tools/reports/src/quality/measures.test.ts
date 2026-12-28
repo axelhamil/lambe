@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import {
   checkExpectations,
   checkTags,
@@ -9,7 +9,7 @@ import {
 } from "./measures";
 import type { QualitySegment } from "./quality-set";
 
-const french = LanguageCode.create("fr").getValue();
+const french = language("fr");
 
 const segment = (fields: Partial<QualitySegment>): QualitySegment => ({
   id: "a",

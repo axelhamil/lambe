@@ -2,13 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
-import {
-  type ProviderError,
-  providerError,
-} from "@lambe/translation/domain/contract/provider-error";
-import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { frenchAnswer } from "@lambe/translation/application/testing/controlled-translator";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { CaptionSurfaceListener } from "./application/ports/caption-surface";
 import { InMemoryCaptionSurface } from "./application/testing/in-memory-caption-surface";
 import { type CaptionsDeps, createCaptions } from "./captions.module";
@@ -17,8 +13,6 @@ import { noCaptions } from "./domain/playback/caption-error";
 import { ChannelId } from "./domain/playback/value-objects/channel-id.vo";
 import type { WatchedVideo } from "./domain/playback/watched-video";
 import { VideoId } from "./domain/sentence/value-objects/video-id.vo";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const channel = (letter: string): ChannelId =>
   ChannelId.create(`UC${letter.repeat(22)}`).getValue();
@@ -43,16 +37,6 @@ const SECOND = watched("b");
 const ALWAYS: AutostartRule = { always: true, channels: [], target: language("fr") };
 
 const unreachable = providerError("PROVIDER_UNREACHABLE", "No model server.");
-
-const french = (request: BatchRequest): Result<SegmentOutcome[], ProviderError> =>
-  Result.ok(
-    request.segments.map(({ id, markup }) => ({
-      id,
-      status: "translated",
-      markup: `fr ${markup}`,
-      fromCache: false,
-    })),
-  );
 
 function autostartActions(deps: CaptionsDeps) {
   const module = createCaptions(deps);
@@ -96,7 +80,7 @@ function setup(
     display: { update: () => undefined, clear: () => undefined },
     translator: {
       translate: async (request) =>
-        options.serverDown ? Result.fail(unreachable) : french(request),
+        options.serverDown ? Result.fail(unreachable) : frenchAnswer(request),
     },
     capacity: { concurrency: () => Option.some(1) },
     target: language("fr"),

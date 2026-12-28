@@ -1,19 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { fixtureDocument } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { readPageBrief } from "./page-brief-reader";
-
-const fixture = async (name: string): Promise<Document> => {
-  const html = await readFile(
-    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
-    "utf8",
-  );
-
-  return new DOMParser().parseFromString(html, "text/html");
-};
 
 describe("readPageBrief", () => {
   test("page_brief_has_title_h1_and_html_lang", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
 
     const brief = readPageBrief(doc);
 

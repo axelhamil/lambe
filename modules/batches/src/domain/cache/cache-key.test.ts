@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { cacheKey } from "./cache-key";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const parts = {
   sourceMarkup: "Fork the <g1>repository</g1>.",

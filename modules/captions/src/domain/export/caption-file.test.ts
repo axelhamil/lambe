@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { CaptionLine } from "../playback/caption-timeline";
 import { VideoId } from "../sentence/value-objects/video-id.vo";
 import { captionFile } from "./caption-file";
@@ -19,7 +19,7 @@ const fileOf = (format: "srt" | "vtt", lines: CaptionLine[], title = "Rivers") =
     lines,
     title,
     videoId: VideoId.create("dQw4w9WgXcQ").getValue(),
-    language: LanguageCode.create("fr").getValue(),
+    language: language("fr"),
   });
 
 const LINES = [line(3_725_042, 3_727_000, "Tom & Léa :\n« Où ça ? »"), line(0, 1500.4, "Bonjour.")];

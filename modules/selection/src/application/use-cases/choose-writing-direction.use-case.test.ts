@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { SelectionLanguages } from "../services/selection-languages";
 import { ChooseWritingDirectionUseCase } from "./choose-writing-direction.use-case";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const FRENCH = "Merci beaucoup pour cette correction.";
 const ENGLISH = "Thanks a lot for this correction.";

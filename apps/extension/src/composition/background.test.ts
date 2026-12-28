@@ -9,10 +9,6 @@ import { startBackground } from "./background";
 
 type Listener = (...args: unknown[]) => void;
 
-const extensionApis = { ...chrome };
-
-const API_NAMES = ["action", "commands", "contextMenus", "permissions", "scripting", "tabs"];
-
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
 
 function fakeEvent() {
@@ -43,7 +39,7 @@ const startWorker = () => {
   Object.assign(chrome, {
     storage: { local: area, session: area },
     runtime: {
-      ...extensionApis.runtime,
+      ...chrome.runtime,
       onInstalled: events.installed,
       onStartup: fakeEvent(),
       onMessage: events.message,
@@ -70,11 +66,7 @@ beforeEach(() => {
   mock.clearAllMocks();
 });
 
-afterEach(() => {
-  for (const name of API_NAMES) Reflect.deleteProperty(chrome, name);
-
-  Object.assign(chrome, extensionApis);
-});
+afterEach(() => {});
 
 describe("background", () => {
   test("the_icon_both_shortcuts_and_the_menu_each_send_their_request_to_the_tab", async () => {

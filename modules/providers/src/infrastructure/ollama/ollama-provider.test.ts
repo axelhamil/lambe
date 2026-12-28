@@ -107,14 +107,6 @@ describe("OllamaProvider", () => {
     expect((await stoppedAt("")).getValue()).toEqual({ text: "", isCut: true });
   });
 
-  test("returns_message_content", async () => {
-    const fetch = fetchReturning(() => reply("Bonjour"));
-
-    const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
-
-    expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
-  });
-
   test("a_broken_timing_counter_does_not_lose_the_reply", async () => {
     const fetch = fetchReturning(() =>
       ndjson(
@@ -134,7 +126,11 @@ describe("OllamaProvider", () => {
   });
 
   test("maps_403_to_PROVIDER_FORBIDDEN_ORIGIN_with_the_origin", async () => {
-    const error = await errorOf(fetchReturning(() => new Response("", { status: 403 })));
+    const fetch = fetchReturning(() => new Response("", { status: 403 }));
+
+    const error = await errorOf(fetch);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
 
     expect(error.code).toBe("PROVIDER_FORBIDDEN_ORIGIN");
     expect(error.params).toEqual({ origin: ORIGIN });
@@ -192,18 +188,13 @@ describe("OllamaProvider", () => {
     expect(error.message).toContain("ollama pull translategemma:12b");
   });
 
-  test("maps_garbage_body_to_PROVIDER_BAD_RESPONSE", async () => {
-    const garbage = await errorOf(fetchReturning(() => new Response("<html>nope</html>")));
-    const missingContent = await errorOf(
-      fetchReturning(() => ndjson({ message: { role: "assistant" }, done: true })),
-    );
-    const neverDone = await errorOf(
-      fetchReturning(() => ndjson({ message: { role: "assistant", content: "Bon" }, done: false })),
-    );
-
-    expect(garbage.code).toBe("PROVIDER_BAD_RESPONSE");
-    expect(missingContent.code).toBe("PROVIDER_BAD_RESPONSE");
-    expect(neverDone.code).toBe("PROVIDER_BAD_RESPONSE");
+  test.each<[string, () => Response]>([
+    ["not json", () => new Response("<html>nope</html>")],
+    ["no content", () => ndjson({ message: { role: "assistant" }, done: true })],
+    ["empty content", () => reply("")],
+    ["never done", () => ndjson({ message: { role: "assistant", content: "Bon" }, done: false })],
+  ])("maps_garbage_body_to_PROVIDER_BAD_RESPONSE: %s", async (_case, response) => {
+    expect((await errorOf(fetchReturning(response))).code).toBe("PROVIDER_BAD_RESPONSE");
   });
 
   test("concatenates_a_stream_split_mid_line", async () => {
@@ -268,15 +259,7 @@ describe("OllamaProvider", () => {
           init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
     );
-    const provider = new OllamaProvider({
-      baseUrl: "http://localhost:11434",
-      model: "translategemma:12b",
-      fetch,
-      timeoutMs: 10,
-      origin: ORIGIN,
-    });
-
-    const result = await provider.chat(messages, { contextTokens: 2048 });
+    const result = await providerWith(fetch, 10).chat(messages, { contextTokens: 2048 });
 
     expect(result.getError().code).toBe("PROVIDER_TIMEOUT");
   });
@@ -303,12 +286,6 @@ describe("OllamaProvider", () => {
     const result = await providerWith(fetch).chat(messages, { contextTokens: 2048 });
 
     expect(result.getValue()).toEqual({ text: "Bonjour", isCut: false });
-  });
-
-  test("maps_empty_content_to_PROVIDER_BAD_RESPONSE", async () => {
-    const error = await errorOf(fetchReturning(() => reply("")));
-
-    expect(error.code).toBe("PROVIDER_BAD_RESPONSE");
   });
 
   test("ollama_provider_calls_onText_per_delta_and_aborts_on_signal", async () => {
@@ -422,13 +399,5 @@ describe("OllamaProvider", () => {
       keep_alive: "60s",
       options: { num_ctx: 2048 },
     });
-  });
-
-  test("does_not_retry_on_403", async () => {
-    const fetch = fetchReturning(() => new Response("", { status: 403 }));
-
-    await providerWith(fetch).chat(messages, { contextTokens: 2048 });
-
-    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

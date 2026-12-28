@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { CaptionBrief } from "@lambe/translation/domain/contract/content-brief";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { captionContextLines } from "./caption-context";
 
-const french = LanguageCode.create("fr").getValue();
+const french = language("fr");
 
 const brief: CaptionBrief = {
   kind: "captions",

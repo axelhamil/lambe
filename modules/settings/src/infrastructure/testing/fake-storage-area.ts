@@ -1,5 +1,4 @@
-import type { SecretsArea } from "../chrome/secrets-store";
-import type { SettingsArea, StorageChanges } from "../chrome/settings-store";
+import type { StorageChanges } from "../chrome/settings-store";
 
 export function fakeStorageArea(initial: Record<string, unknown> = {}) {
   const items = new Map(Object.entries(initial));
@@ -14,9 +13,11 @@ export function fakeStorageArea(initial: Record<string, unknown> = {}) {
 
       for (const [key, value] of Object.entries(next)) items.set(key, value);
     },
-    remove: async (key: string) => {
-      items.delete(key);
+    remove: async (keys: string | string[]) => {
+      for (const key of [keys].flat()) items.delete(key);
     },
+    getKeys: async () => [...items.keys()],
+    getBytesInUse: async (keys: string[]) => keys.length * 1024,
     onChanged: {
       addListener: (listener: (changes: StorageChanges) => void) => {
         listeners.add(listener);
@@ -25,7 +26,7 @@ export function fakeStorageArea(initial: Record<string, unknown> = {}) {
         listeners.delete(listener);
       },
     },
-  } satisfies SettingsArea & SecretsArea;
+  };
 
   const changeFromElsewhere = (changes: StorageChanges): void => {
     for (const [key, change] of Object.entries(changes)) items.set(key, change.newValue);

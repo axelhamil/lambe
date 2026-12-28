@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import { entriesIn, type GlossaryEntry, glossaryFor } from "./glossary";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const entry = (term: string, translation = "", site = "", target = "fr"): GlossaryEntry => ({
   term,

@@ -1,36 +1,16 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import { element, openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { fakeUiText } from "../../shell/i18n/testing/fake-ui-text";
 import { mountPlayerButton } from "./player-button";
 
-const fixture = (name: string): string =>
-  readFileSync(
-    new URL(
-      `../../../../../../packages/translation/fixtures/youtube/${name}.html`,
-      import.meta.url,
-    ),
-    "utf8",
-  );
-
 const open = (path: string, name: string): void => {
   window.location.href = `https://www.youtube.com${path}`;
-  document.body.innerHTML = new DOMParser().parseFromString(
-    fixture(name),
-    "text/html",
-  ).body.innerHTML;
+  openFixture(`youtube/${name}.html`);
 };
 
 const flushMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
-function element(selector: string): Element {
-  const found = document.querySelector(selector);
-
-  if (found === null) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function lambeButton(): Element {
   return element(".lambe-ytp-button");

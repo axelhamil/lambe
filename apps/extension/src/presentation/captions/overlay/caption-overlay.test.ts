@@ -1,17 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { CaptionLine } from "@lambe/captions/domain/playback/caption-timeline";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
+import { element, openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { CAPTION_PANEL_TAG, FAILURE_NOTICE_TAG } from "../player/controls-lift";
 import { mountCaptionOverlay } from "./caption-overlay";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 const LINES: CaptionLine[] = [
   {
@@ -41,14 +33,6 @@ const LINES: CaptionLine[] = [
 ];
 
 const flushMutations = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
-function element(selector: string): Element {
-  const found = document.querySelector(selector);
-
-  if (found === null) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function video(): HTMLVideoElement {
   const found = element(YOUTUBE_SELECTORS.video);
@@ -83,7 +67,7 @@ function shownText(): string[] {
 }
 
 beforeEach(() => {
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  openFixture("youtube/watch-player.html");
 });
 
 afterEach(() => {
