@@ -1,6 +1,6 @@
 # Developing Lambë
 
-Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup and the rules of a pull request.
+Commands, fixtures and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup and the rules of a pull request, [architecture.md](architecture.md) what each folder holds and what may import what.
 
 ## Commands
 
@@ -19,34 +19,13 @@ Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup
 | `bun apps/extension/scripts/render-icons.ts` | Renders `assets/lambe-icon.svg` and the extension icons from `apps/extension/src/presentation/shell/brand/palette.css` and the glyph, with Brave headless |
 | `bun apps/extension/scripts/render-promo.ts` | Renders the 440x280 store promo tile with Brave headless (`BRAVE_PATH` to use another Chromium) |
 
-## Layout
-
-```text
-apps/extension/         the WXT extension: background worker, page and YouTube scripts,
-                        options page (React), locales (en, fr), proof pages
-  src/composition/      builds the use cases and plugs the adapters, one file per script,
-                        its parts in page/ and worker/
-  src/application/      actions that join several modules, by domain
-  src/presentation/     what is drawn, one folder per feature; shell/ is what they share
-  src/infrastructure/   messages, logs and browser APIs that belong to no module
-modules/                one folder per domain (pages, captions, selection, batches, providers,
-                        settings, access), each with domain, application and infrastructure
-packages/translation/   the language, text and request contracts the modules share, fixtures
-packages/kernel/        Result, Option and value objects, shared by the other packages
-tools/reports/          the quality and caption reports, run by hand against a real model
-tooling/                Biome plugins and the CI scripts (tooling/ci/)
-docs/                   guides, privacy policy, store listing, roadmap
-```
-
-A module never imports another module nor the extension, the shell never imports a feature, and page scripts never load React: `pnpm verify` checks these boundaries with dependency-cruiser. Provider requests leave from the background worker or the settings page, never from a content script.
-
 ## Fixtures and proof pages
 
 The saved pages and caption tracks used by the tests, with their sources and licences, are described in [`packages/translation/fixtures/README.md`](../packages/translation/fixtures/README.md). `apps/extension/proof` holds `proof.html` (a fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`.
 
 ## Adding a site rule
 
-The main text of a page is found from its tags and roles, or else from where most of its text is (`packages/translation/src/infrastructure/dom/page-text/general-roles.ts`). A site that needs better gets an entry in `site-text-rules.ts`, in the same folder:
+The main text of a page is found from its tags and roles, or else from where most of its text is (`modules/pages/src/infrastructure/dom/page-text/general-roles.ts`). A site that needs better gets an entry in `site-text-rules.ts`, in the same folder:
 
 - `hosts` (`*.` in front for the subdomains), `path` or `marker`, a selector that recognises the software behind the site, say where the rule applies.
 - `first` is the main text, `last` waits with the menus, `never` stays in the original. The closest match around a text wins, so a comment inside a diff is still read. Anything the rule does not name comes after `first`.

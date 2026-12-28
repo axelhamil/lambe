@@ -24,7 +24,7 @@ Optional ideas:
 
 Known gaps:
 
-- The page script target of under 90 kB is missed: 197 kB, mostly the engine.
+- The page script target of under 90 kB is missed: 210 kB.
 - The dot was missing for 20 s twice on an early build, never explained and never seen again.
 - The `N` and `P` keys did not move the video on the mock YouTube page.
 - Glossary: only plurals in "s" or "es" are recognized, 24 terms at most go with a request, and the captions of a video already open follow a change after a reload.

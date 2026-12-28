@@ -23,7 +23,8 @@ New here? Read [the README](../README.md) first ([en français](../README.fr.md)
 
 ## Development and maintenance
 
-- [Development](development.md): commands, layout, fixtures, extension id and store build.
+- [Architecture](architecture.md): the words of the code, the modules and layers, the events, the path of one click.
+- [Development](development.md): commands, fixtures, extension id and store build.
 - [Releases](maintenance/releases.md): branches, the release flow from `develop` to the Chrome Web Store, what each commit releases, the workflows and the repository settings.
 - [Features and their proof](maintenance/features.md): everything Lambë does, the test that covers each line, and the size of the code to compare with.
 

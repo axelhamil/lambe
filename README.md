@@ -95,7 +95,7 @@ pnpm --filter @lambe/extension build   # then load apps/extension/.output/chrome
 pnpm verify                            # lint, types, tests, boundaries
 ```
 
-Commands, architecture and store build are in the [development guide](docs/development.md), and [docs/README.md](docs/README.md) lists every page. Issues and pull requests are welcome in English or French: read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report a vulnerability through [SECURITY.md](SECURITY.md).
+The [architecture page](docs/architecture.md) shows how the code is organized, the [development guide](docs/development.md) has the commands and the store build, and [docs/README.md](docs/README.md) lists every page. Issues and pull requests are welcome in English or French: read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report a vulnerability through [SECURITY.md](SECURITY.md).
 
 ## License
 

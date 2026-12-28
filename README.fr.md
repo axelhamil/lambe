@@ -95,7 +95,7 @@ pnpm --filter @lambe/extension build   # puis chargez apps/extension/.output/chr
 pnpm verify                            # lint, types, tests, frontières
 ```
 
-Commandes, architecture et version du store sont dans le [guide de développement](docs/development.md) (en anglais), et [docs/README.md](docs/README.md) liste toutes les pages. Issues et pull requests sont les bienvenues en français ou en anglais : lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et signalez une faille selon [SECURITY.md](SECURITY.md).
+La [page d'architecture](docs/architecture.md) montre comment le code est organisé, le [guide de développement](docs/development.md) donne les commandes et la version du store (les 2 en anglais), et [docs/README.md](docs/README.md) liste toutes les pages. Issues et pull requests sont les bienvenues en français ou en anglais : lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et signalez une faille selon [SECURITY.md](SECURITY.md).
 
 ## Licence
 

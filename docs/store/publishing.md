@@ -47,7 +47,7 @@ A version already accepted by the store cannot be uploaded twice: retry only a t
 
 ## 6. Ollama and the store id
 
-The store assigns its own id, different from the unpacked dev id derived from the `key` in `wxt.config.ts`. Ollama users of the store build allow it with:
+The store assigns its own id, different from the unpacked dev id derived from the `key` in `apps/extension/wxt.config.ts`. Ollama users of the store build allow it with:
 
 ```
 OLLAMA_ORIGINS=chrome-extension://<store extension id>
