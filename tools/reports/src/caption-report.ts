@@ -13,6 +13,7 @@ import type { CaptionLine } from "@lambe/captions/domain/playback/caption-timeli
 import type { CaptionTrack } from "@lambe/captions/domain/sentence/caption-track";
 import { segmentSentences } from "@lambe/captions/domain/sentence/segmentation";
 import { parseTimedtext } from "@lambe/captions/infrastructure/youtube/timedtext/json3-track";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
@@ -214,6 +215,7 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
   let lines: CaptionLine[] = [];
   let firstLineAt: number | undefined;
   const captions = createCaptions({
+    events: new EventBus(),
     surface,
     videos: { current: () => Option.none() },
     warmUp: () => undefined,

@@ -15,16 +15,19 @@ export class TrackWait {
   private retrying = false;
   private silent = false;
 
-  public constructor(private readonly delays: TrackDelays) {}
+  public constructor(
+    private readonly delays: TrackDelays,
+    private readonly onOver: () => void,
+  ) {}
 
   public startOver(): void {
     this.refusals = 0;
     this.silent = false;
   }
 
-  public expect(onSilence: () => void): void {
+  public expect(): void {
     this.cancel();
-    this.timer = setTimeout(onSilence, this.delays.captionWaitMs ?? CAPTION_WAIT_MS);
+    this.timer = setTimeout(this.onOver, this.delays.captionWaitMs ?? CAPTION_WAIT_MS);
   }
 
   public wasSilentBefore(): boolean {
@@ -43,13 +46,13 @@ export class TrackWait {
     return this.refusals === REFUSED_RETRIES;
   }
 
-  public retryLater(retry: () => void): void {
+  public retryLater(): void {
     const delay = (this.delays.captionRetryMs ?? CAPTION_RETRY_MS) * 2 ** this.refusals;
 
     this.refusals += 1;
     this.cancel();
     this.retrying = true;
-    this.timer = setTimeout(retry, delay);
+    this.timer = setTimeout(this.onOver, delay);
   }
 
   public cancel(): void {

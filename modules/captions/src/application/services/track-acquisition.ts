@@ -1,16 +1,18 @@
 import type { Option } from "@lambe/kernel/option";
-import { isShowingTranslation } from "@lambe/translation/application/view-state";
+import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
 import { type CaptionError, liveVideo, noCaptions } from "../../domain/playback/caption-error";
 import type { VideoId } from "../../domain/sentence/value-objects/video-id.vo";
-import type { CaptionLoadError } from "../caption-load-error";
 import type { CaptionSurface } from "../ports/caption-surface";
-import type { CaptionSession } from "../sessions/caption-session";
-
-const UNTRANSLATABLE = new Set<string>(["NO_CAPTIONS", "LIVE_VIDEO"]);
+import type { CaptionFeed } from "../sessions/caption-feed";
+import type { TrackTranslation } from "../sessions/track-translation";
+import type { TrackWait } from "../sessions/track-wait";
 
 export class TrackAcquisition {
   public constructor(
-    private readonly session: CaptionSession,
+    private readonly captions: VideoCaptions,
+    private readonly translation: TrackTranslation,
+    private readonly wait: TrackWait,
+    private readonly feed: CaptionFeed,
     private readonly surface: CaptionSurface,
   ) {}
 
@@ -23,82 +25,68 @@ export class TrackAcquisition {
 
     const isAvailable = load();
 
-    this.session.expectTranslation();
+    this.surface.hideNative(true);
+    this.captions.expectTranslation();
+    this.feed.tellState();
 
-    const known = this.session.knownTrack(videoId);
+    const known = this.captions.knownTrack(videoId);
 
-    if (known.isSome()) this.session.startTrack(known.unwrap());
+    if (known.isSome()) this.translation.start(known.unwrap());
     else this.awaitTrack(isAvailable);
   }
 
   public retry(): boolean {
-    const { session, surface } = this;
+    const { captions, surface } = this;
 
-    if (!session.isActive() || session.state().kind !== "error") return false;
+    if (captions.state().kind !== "error") return false;
 
-    session.takeOver();
+    captions.takeOver();
 
-    const track = session.translation.current().toUndefined();
+    const track = captions.openTrack().toUndefined();
 
     if (track !== undefined) {
-      session.startTrack(track.source, track.isWhole());
+      this.translation.start(track.source, track.isWhole());
 
       return true;
     }
 
     this.begin(surface.videoId(), () => surface.reloadCaptions());
 
-    return isShowingTranslation(session.state());
+    return captions.isShowingTranslation();
   }
 
   public askAgain(): void {
-    this.session.wait.cancel();
+    this.wait.cancel();
 
-    if (!this.surface.reloadCaptions()) {
-      this.giveUp();
-
-      return;
-    }
-
-    this.expectTrack();
+    if (this.surface.reloadCaptions()) this.wait.expect();
+    else this.giveUp();
   }
 
-  public giveUp(failure: CaptionError | CaptionLoadError = noCaptions()): void {
-    const { session } = this;
+  public giveUp(failure: CaptionError = noCaptions()): void {
+    const { captions } = this;
 
-    if (!session.isActive() || session.translation.current().isSome()) return;
+    if (!captions.isOn() || captions.openTrack().isSome()) return;
 
     const error = this.surface.isLive() ? liveVideo() : failure;
 
-    if (session.isStartedByRule() && UNTRANSLATABLE.has(error.code)) {
-      session.turnOff({ restoreCaptions: true });
+    if (captions.staysSilentAbout(error)) {
+      this.translation.turnOff({ byUser: false, restoreCaptions: true });
 
       return;
     }
 
-    session.fail(error);
+    this.wait.cancel();
+    this.surface.hideNative(false);
+    captions.fail(error);
+    this.feed.tellState();
   }
 
   private awaitTrack(isAvailable: boolean): void {
-    this.session.wait.startOver();
+    this.wait.startOver();
 
     if (this.surface.adShowing()) return;
 
-    if (!isAvailable) {
-      this.giveUp();
-
-      return;
-    }
-
-    this.expectTrack();
-  }
-
-  private expectTrack(): void {
-    this.session.wait.expect(() => this.onSilence());
-  }
-
-  private onSilence(): void {
-    if (this.session.wait.wasSilentBefore()) this.giveUp();
-    else this.askAgain();
+    if (isAvailable) this.wait.expect();
+    else this.giveUp();
   }
 }

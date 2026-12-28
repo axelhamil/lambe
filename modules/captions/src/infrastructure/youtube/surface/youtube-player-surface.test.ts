@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Option } from "@lambe/kernel/option";
-import type { CaptionLoadFailure } from "../../../application/caption-load-error";
 import type { CaptionSurfaceListener } from "../../../application/ports/caption-surface";
+import type { CaptionLoadFailure } from "../../../domain/playback/caption-error";
 import type { CaptionTrack } from "../../../domain/sentence/caption-track";
 import type { VideoId } from "../../../domain/sentence/value-objects/video-id.vo";
 import { answerVideoQuestions } from "../player/player-video-relay";

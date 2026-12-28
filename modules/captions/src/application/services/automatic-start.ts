@@ -1,10 +1,10 @@
 import { Option } from "@lambe/kernel/option";
+import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
+import type { Autostart } from "../../domain/playback/autostart.aggregate";
 import { mayStart } from "../../domain/playback/autostart-rule";
 import type { WatchedVideo } from "../../domain/playback/watched-video";
 import type { CaptionSurface } from "../ports/caption-surface";
 import type { WatchedVideoSource } from "../ports/watched-video-source";
-import type { AutostartSession } from "../sessions/autostart-session";
-import type { CaptionSession } from "../sessions/caption-session";
 import type { TrackAcquisition } from "./track-acquisition";
 
 export interface AutomaticStartDeps {
@@ -15,8 +15,8 @@ export interface AutomaticStartDeps {
 
 export class AutomaticStart {
   public constructor(
-    private readonly autostart: AutostartSession,
-    private readonly session: CaptionSession,
+    private readonly autostart: Autostart,
+    private readonly captions: VideoCaptions,
     private readonly acquisition: TrackAcquisition,
     private readonly deps: AutomaticStartDeps,
   ) {}
@@ -30,15 +30,15 @@ export class AutomaticStart {
 
     if (video === undefined) return;
 
-    if (this.session.isActive() || this.autostart.isHeld() || !mayStart(rule, video)) {
-      this.autostart.decide(false);
+    if (this.captions.isOn() || this.autostart.isHeld() || !mayStart(rule, video)) {
+      this.autostart.decide();
 
       return;
     }
 
     if (!this.start()) return;
 
-    this.autostart.decide(true);
+    this.autostart.decide();
     this.deps.warmUp();
   }
 
@@ -54,7 +54,7 @@ export class AutomaticStart {
 
     if (surface.isLive() || !surface.loadCaptions()) return false;
 
-    this.session.turnOn("rule");
+    this.captions.turnOn("rule");
     this.acquisition.begin(surface.videoId(), () => true);
 
     return true;

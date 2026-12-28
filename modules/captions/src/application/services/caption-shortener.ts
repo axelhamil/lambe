@@ -4,6 +4,7 @@ import type { BatchTranslator } from "@lambe/translation/application/ports/batch
 import type { SegmentOutcome, SegmentRequest } from "@lambe/translation/domain/contract/segment";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "@lambe/translation/domain/text/markup";
+import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
 import {
   spreadTranslation,
   type TranslatedLines,
@@ -16,11 +17,10 @@ import { askedLength, isBetterShort } from "../../domain/shortening/caption-shor
 import { captionRequest } from "../../domain/track/caption-request";
 import type { ShownSentence, TranslatedTrack } from "../../domain/track/translated-track";
 import type { CaptionSurface } from "../ports/caption-surface";
+import type { CaptionFeed } from "../sessions/caption-feed";
 
 export interface ShorteningWork {
   shortenable(): ShownSentence[];
-  track(): Option<TranslatedTrack>;
-  replaced(track: TranslatedTrack): void;
   finished(): void;
 }
 
@@ -68,6 +68,8 @@ export class CaptionShortener {
   private idle: Promise<void> = Promise.resolve();
 
   public constructor(
+    private readonly captions: VideoCaptions,
+    private readonly feed: CaptionFeed,
     private readonly work: ShorteningWork,
     private readonly deps: CaptionShortenerDeps,
   ) {}
@@ -122,7 +124,7 @@ export class CaptionShortener {
 
   private async shorten(batch: ShownSentence[], signal: AbortSignal): Promise<boolean> {
     const sentences = batch.map(({ sentence }) => sentence);
-    const track = this.work.track().toUndefined();
+    const track = this.captions.openTrack().toUndefined();
 
     if (track === undefined) return false;
 
@@ -164,7 +166,7 @@ export class CaptionShortener {
 
     this.judged.add(shorter.unwrap());
     track.replace(sentence, shorter.unwrap());
-    this.work.replaced(track);
+    this.feed.show();
   }
 
   private isUpcoming(sentence: CaptionSentence): boolean {

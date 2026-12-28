@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
@@ -58,6 +59,7 @@ function autostartActions(deps: CaptionsDeps) {
   const autostart = {
     attach: () => module.watchPlayer(),
     toggle: async () => module.toggleCaptions.execute(),
+    retry: () => module.retryCaptions.execute(),
     startNow: () => module.startFromRule.execute(),
     follow: (rule: Option<AutostartRule>) =>
       module.changeAutostartRule.execute(
@@ -73,7 +75,12 @@ function autostartActions(deps: CaptionsDeps) {
 }
 
 function setup(
-  options: { rule?: Option<AutostartRule>; video?: WatchedVideo; serverDown?: boolean } = {},
+  options: {
+    rule?: Option<AutostartRule>;
+    video?: WatchedVideo;
+    serverDown?: boolean;
+    waitMs?: number;
+  } = {},
 ) {
   const page = { video: options.video ?? FIRST };
   const surface = new InMemoryCaptionSurface(Option.some(page.video.id), Option.some(0), {
@@ -96,10 +103,12 @@ function setup(
     maxConcurrency: 1,
     sentencesPerRequest: 3,
     aheadMs: 10000,
-    captionWaitMs: 5,
+    captionWaitMs: options.waitMs ?? 5,
+    captionRetryMs: 1,
     pause: async () => undefined,
     videos: { current: () => Option.some(page.video) },
     warmUp: () => undefined,
+    events: new EventBus(),
   });
   const states: string[] = [];
   const emit = (event: (listener: CaptionSurfaceListener) => void): void => {
@@ -121,6 +130,7 @@ function setup(
         units: [{ text: "Rivers carve valleys.", startMs: 0, endMs: 4000 }],
       }),
     );
+  const refuse = (): void => emit((listener) => listener.onTrackFailure("empty"));
   const captionsOff = (): void => emit((listener) => listener.onCaptionsOff());
   const running = (): boolean => captions.state().kind !== "original";
 
@@ -129,7 +139,18 @@ function setup(
   autostart.follow(options.rule ?? Option.some(ALWAYS));
   play();
 
-  return { surface, captions, autostart, states, play, open, deliver, captionsOff, running };
+  return {
+    surface,
+    captions,
+    autostart,
+    states,
+    play,
+    open,
+    deliver,
+    refuse,
+    captionsOff,
+    running,
+  };
 }
 
 const elapse = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -253,6 +274,46 @@ describe("autostart", () => {
 
     expect(running()).toBe(false);
     expect(states.filter((state) => state === "error")).toHaveLength(1);
+  });
+
+  test("a_failure_the_user_repairs_no_longer_holds_the_video", async () => {
+    const server = { serverDown: true };
+    const { autostart, captions, deliver, open, running } = setup(server);
+    deliver();
+    await captions.whenIdle();
+
+    server.serverDown = false;
+    autostart.retry();
+    await captions.whenIdle();
+    open(watched("b", { languages: [] }));
+    open(FIRST);
+
+    expect(running()).toBe(true);
+  });
+
+  test("captions_turned_off_by_the_page_leaving_a_video_hold_nothing", () => {
+    const { surface, captionsOff, open, running } = setup();
+
+    surface.video = Option.some(SECOND.id);
+    captionsOff();
+    open(SECOND);
+    open(FIRST);
+
+    expect(running()).toBe(true);
+  });
+
+  test("once_the_user_retries_an_automatic_start_its_silence_is_reported", async () => {
+    const { autostart, captions, refuse } = setup({ waitMs: 40 });
+
+    for (let refusal = 0; refusal < 4; refusal += 1) {
+      refuse();
+      await elapse(10);
+    }
+
+    autostart.retry();
+    await elapse(120);
+
+    expect(captions.state()).toEqual({ kind: "error", error: noCaptions() });
   });
 
   test("a_navigation_to_the_video_already_playing_changes_nothing", () => {
