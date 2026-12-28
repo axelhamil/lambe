@@ -218,4 +218,30 @@ describe("youtube captions", () => {
       channels: [{ id: channelId, name: "TED" }],
     });
   });
+
+  test("the_panel_offers_the_channel_of_the_video_open_now", async () => {
+    answerVideoQuestions(document);
+    await startOnVideo();
+    Object.assign(element(YOUTUBE_SELECTORS.player), {
+      getPlayerResponse: () => ({
+        videoDetails: {
+          videoId: "dQw4w9WgXcQ",
+          channelId: "UCAuUUnT6oDeKwE6v1NGQxug",
+          author: "TED",
+        },
+      }),
+    });
+
+    element(".lambe-ytp-button").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+    );
+    await settled();
+    const switches = [
+      ...(document
+        .querySelector(CAPTION_PANEL_TAG)
+        ?.shadowRoot?.querySelectorAll("[role=switch]") ?? []),
+    ].map((control) => control.getAttribute("aria-label"));
+
+    expect(switches).toContain(t("youtube.start.channel"));
+  });
 });

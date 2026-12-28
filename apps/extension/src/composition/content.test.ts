@@ -477,4 +477,57 @@ describe("page content", () => {
 
     await pressInPanel(t("panel.viewOriginal"));
   });
+
+  test("a_page_asked_from_the_toolbar_says_why_it_failed", async () => {
+    await startContentWith({}, () => refused);
+    const quiet = !noteShown();
+
+    deliver({ type: "lambe/toggle" });
+    await settled();
+
+    expect({ quiet, told: noteShown() }).toEqual({ quiet: true, told: true });
+  });
+
+  test("a_mode_that_is_not_installed_is_said_until_the_panel_opens_again", async () => {
+    await startContentWith({}, inCapitals);
+    Object.assign(chrome.runtime, {
+      sendMessage: mock(async (message: { type: string }) =>
+        message.type === "lambe/installed-models"
+          ? ["translategemma:12b"]
+          : answerAsWorker(message),
+      ),
+    });
+    const missing = t("panel.modeMissing", "translategemma:4b");
+    const said = (): boolean =>
+      document.querySelector("lambe-panel")?.shadowRoot?.textContent?.includes(missing) ?? false;
+
+    await openPanel();
+    await pressInPanel(t("options.provider.mode.fast"));
+    const atOnce = said();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settled();
+    await openPanel();
+    await settled();
+
+    expect({ atOnce, reopened: said() }).toEqual({ atOnce: true, reopened: false });
+  });
+
+  test("a_selection_that_failed_is_translated_from_the_retry_of_its_card", async () => {
+    let allowed = false;
+
+    await startContentWith({}, (request) => (allowed ? inCapitals(request) : refused));
+    deliver({ type: "lambe/translate-selection", text: "Forks share code." });
+    await settled();
+    await settled();
+    const card = () => document.querySelector("lambe-card")?.shadowRoot;
+    const retry = [...(card()?.querySelectorAll("button") ?? [])].find(
+      ({ textContent }) => textContent === t("failure.retry"),
+    );
+
+    allowed = true;
+    await click(retry);
+    await settled();
+
+    expect(card()?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
+  });
 });
