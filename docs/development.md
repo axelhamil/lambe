@@ -23,16 +23,21 @@ Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup
 
 ```text
 apps/extension/         the WXT extension: background worker, page and YouTube scripts,
-                        options page (React), dot, locales (en, fr), proof pages
-packages/translation/   the framework free engine: segmentation, prompts, batching, queue,
-                        cache policy, providers, DOM and YouTube adapters, fixtures
+                        options page (React), locales (en, fr), proof pages
+  src/composition/      builds the use cases and plugs the adapters, one file per script
+  src/application/      actions that join several modules, by domain
+  src/presentation/     what is drawn, one folder per feature; shell/ is what they share
+  src/infrastructure/   messages, logs and browser APIs that belong to no module
+modules/                one folder per domain (pages, captions, selection, batches, providers,
+                        settings, access), each with domain, application and infrastructure
+packages/translation/   the language, text and request contracts the modules share, fixtures
 packages/kernel/        Result, Option and value objects, shared by the other packages
 tools/reports/          the quality and caption reports, run by hand against a real model
 tooling/                Biome plugins and the CI scripts (tooling/ci/)
 docs/                   guides, privacy policy, store listing, roadmap
 ```
 
-The engine knows nothing of Chrome or React: `packages/translation` never imports the extension, and `pnpm verify` checks these boundaries with dependency-cruiser. Provider requests leave from the background worker or the settings page, never from a content script.
+A module never imports another module nor the extension, the shell never imports a feature, and page scripts never load React: `pnpm verify` checks these boundaries with dependency-cruiser. Provider requests leave from the background worker or the settings page, never from a content script.
 
 ## Fixtures and proof pages
 
