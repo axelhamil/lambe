@@ -578,6 +578,26 @@ describe("captions", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
   });
 
+  test("a_streamed_line_never_shows_its_original_again_while_it_settles", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    const shown: (string | undefined)[] = [];
+    service.watchTranscript(() => shown.push(texts()[1]));
+    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    await service.whenIdle();
+
+    expect(new Set(shown)).toEqual(new Set(["fr Sentence 1."]));
+  });
+
   test("streamed_translation_of_a_request_that_fails_is_taken_back", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts } = setup({ translate: controlled.translate });
@@ -670,6 +690,28 @@ describe("captions", () => {
     expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 13.", "Sentence 14."]);
     expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
     expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_request_aborted_by_a_seek_shows_nothing_more", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, seek, texts } = setup({
+      translate: controlled.translate,
+      sentencesPerRequest: 2,
+      aheadMs: 20_000,
+    });
+    load(manualTrack(20));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    seek(60000);
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+
+    expect(controlled.call(1).options.signal?.aborted).toBe(true);
+    expect(texts()[1]).toBe("Sentence 1.");
   });
 
   test("aborted_requests_finishing_after_a_seek_leave_the_lead_alone", async () => {
