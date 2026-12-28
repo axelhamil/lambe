@@ -1,10 +1,9 @@
 import { mock } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type { PageView } from "@lambe/settings/domain/pages/page-view";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { QuickPanelState } from "../quick-panel-state";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 export const PANEL_STATE: QuickPanelState = {
   view: { kind: "original" },

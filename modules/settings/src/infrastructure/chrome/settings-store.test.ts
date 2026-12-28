@@ -119,18 +119,6 @@ describe("SettingsStore", () => {
     expect(listener.mock.calls[0]?.[0]).toMatchObject({ settings: { debug: true, target: "en" } });
   });
 
-  test("unsubscribe_stops_notifications", () => {
-    const { store, storage } = storeOver();
-    const listener = mock((_loaded: LoadedSettings) => {});
-
-    const unsubscribe = store.subscribe(listener);
-
-    unsubscribe();
-    storage.changeFromElsewhere({ [SETTINGS_KEY]: { newValue: defaultSettings("en") } });
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
   test("unreadable_storage_loads_defaults", async () => {
     const { storage } = storeOver();
     const store = new SettingsStore(

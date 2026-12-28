@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { readFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import type { CaptionTrack } from "../../../domain/sentence/caption-track";
 import { segmentSentences } from "../../../domain/sentence/segmentation";
 import { parseTimedtext, type TimedtextErrorCode } from "./json3-track";
-
-const fixture = (name: string): Promise<string> =>
-  readFile(
-    new URL(`../../../../../../packages/translation/fixtures/youtube/${name}`, import.meta.url),
-    "utf8",
-  );
 
 const timedtextUrl = (params: Record<string, string>): string =>
   `https://www.youtube.com/api/timedtext?${new URLSearchParams(params).toString()}`;
@@ -27,7 +21,7 @@ const errorCodeOf = (url: string, body: string): TimedtextErrorCode =>
 
 describe("parseTimedtext", () => {
   test("manual_fixture_gives_one_unit_per_cue", async () => {
-    const track = parsedTrack(MANUAL_EN, await fixture("manual-en.json3.json"));
+    const track = parsedTrack(MANUAL_EN, readFixture("youtube/manual-en.json3.json"));
 
     expect(track.videoId.value).toBe("iG9CE55wbtY");
     expect(track.language.value).toBe("en");
@@ -44,7 +38,7 @@ describe("parseTimedtext", () => {
   });
 
   test("asr_fixture_segments_into_sentences_of_at_most_twenty_words", async () => {
-    const track = parsedTrack(ASR_EN, await fixture("asr-en.json3.json"));
+    const track = parsedTrack(ASR_EN, readFixture("youtube/asr-en.json3.json"));
     const sentences = segmentSentences(track);
     const wordCounts = sentences.map(
       (sentence) => sentence.text.split(/\s+/).filter(Boolean).length,
@@ -55,7 +49,7 @@ describe("parseTimedtext", () => {
   });
 
   test("asr_fixture_gives_timed_words_in_order", async () => {
-    const track = parsedTrack(ASR_EN, await fixture("asr-en.json3.json"));
+    const track = parsedTrack(ASR_EN, readFixture("youtube/asr-en.json3.json"));
     const words = track.units.map((unit) => unit.text);
 
     expect(track.generated).toBe(true);
@@ -77,7 +71,7 @@ describe("parseTimedtext", () => {
   });
 
   test("punctuated_automatic_fixture_segments_on_its_punctuation", async () => {
-    const track = parsedTrack(ASR_EN, await fixture("asr-punctuated-en.json3.json"));
+    const track = parsedTrack(ASR_EN, readFixture("youtube/asr-punctuated-en.json3.json"));
     const texts = segmentSentences(track).map((sentence) => sentence.text);
 
     expect(track.generated).toBe(true);
@@ -90,8 +84,8 @@ describe("parseTimedtext", () => {
   });
 
   test("newline_appends_are_not_words", async () => {
-    const english = parsedTrack(ASR_EN, await fixture("asr-en.json3.json"));
-    const french = parsedTrack(ASR_FR, await fixture("asr-fr.json3.json"));
+    const english = parsedTrack(ASR_EN, readFixture("youtube/asr-en.json3.json"));
+    const french = parsedTrack(ASR_FR, readFixture("youtube/asr-fr.json3.json"));
     const units = [...english.units, ...french.units];
 
     expect(english.units).toHaveLength(110);
@@ -128,7 +122,7 @@ describe("parseTimedtext", () => {
   });
 
   test("tlang_sets_the_track_language", async () => {
-    const body = await fixture("asr-en.json3.json");
+    const body = readFixture("youtube/asr-en.json3.json");
     const translated = timedtextUrl({
       v: "iG9CE55wbtY",
       lang: "en",
@@ -143,51 +137,28 @@ describe("parseTimedtext", () => {
     expect(track.generated).toBe(false);
   });
 
-  test("non_json3_format_is_rejected", async () => {
-    const body = await fixture("manual-en.json3.json");
-
-    expect(errorCodeOf(timedtextUrl({ v: "iG9CE55wbtY", lang: "en", fmt: "srv3" }), body)).toBe(
-      "TIMEDTEXT_NOT_JSON3",
-    );
-    expect(errorCodeOf(timedtextUrl({ v: "iG9CE55wbtY", lang: "en" }), body)).toBe(
-      "TIMEDTEXT_NOT_JSON3",
-    );
+  const silent = JSON.stringify({
+    events: [
+      { tStartMs: 0, dDurationMs: 1000, wpWinPosId: 1 },
+      { tStartMs: 10, aAppend: 1, segs: [{ utf8: "\n" }] },
+    ],
   });
+  const heard = readFixture("youtube/manual-en.json3.json");
+  const VIDEO = "iG9CE55wbtY";
 
-  test("missing_video_or_language_is_rejected", async () => {
-    const body = await fixture("manual-en.json3.json");
-
-    expect(errorCodeOf(timedtextUrl({ lang: "en", fmt: "json3" }), body)).toBe(
-      "TIMEDTEXT_NO_VIDEO",
-    );
-    expect(errorCodeOf(timedtextUrl({ v: "short", lang: "en", fmt: "json3" }), body)).toBe(
-      "TIMEDTEXT_NO_VIDEO",
-    );
-    expect(errorCodeOf(timedtextUrl({ v: "iG9CE55wbtY", fmt: "json3" }), body)).toBe(
-      "TIMEDTEXT_NO_LANGUAGE",
-    );
-    expect(errorCodeOf(timedtextUrl({ v: "iG9CE55wbtY", lang: "?", fmt: "json3" }), body)).toBe(
-      "TIMEDTEXT_NO_LANGUAGE",
-    );
-  });
-
-  test("malformed_body_is_rejected", () => {
-    expect(errorCodeOf(MANUAL_EN, "<transcript/>")).toBe("TIMEDTEXT_MALFORMED");
-    expect(errorCodeOf(MANUAL_EN, JSON.stringify({ events: "none" }))).toBe("TIMEDTEXT_MALFORMED");
-    expect(errorCodeOf(MANUAL_EN, JSON.stringify({ events: [{ segs: [] }] }))).toBe(
-      "TIMEDTEXT_MALFORMED",
-    );
-  });
-
-  test("track_without_any_text_is_empty", () => {
-    const body = JSON.stringify({
-      events: [
-        { tStartMs: 0, dDurationMs: 1000, wpWinPosId: 1 },
-        { tStartMs: 10, aAppend: 1, segs: [{ utf8: "\n" }] },
-      ],
-    });
-
-    expect(errorCodeOf(ASR_EN, body)).toBe("TIMEDTEXT_EMPTY");
-    expect(errorCodeOf(MANUAL_EN, body)).toBe("TIMEDTEXT_EMPTY");
+  test.each<[TimedtextErrorCode, string, string]>([
+    ["TIMEDTEXT_NOT_JSON3", timedtextUrl({ v: VIDEO, lang: "en", fmt: "srv3" }), heard],
+    ["TIMEDTEXT_NOT_JSON3", timedtextUrl({ v: VIDEO, lang: "en" }), heard],
+    ["TIMEDTEXT_NO_VIDEO", timedtextUrl({ lang: "en", fmt: "json3" }), heard],
+    ["TIMEDTEXT_NO_VIDEO", timedtextUrl({ v: "short", lang: "en", fmt: "json3" }), heard],
+    ["TIMEDTEXT_NO_LANGUAGE", timedtextUrl({ v: VIDEO, fmt: "json3" }), heard],
+    ["TIMEDTEXT_NO_LANGUAGE", timedtextUrl({ v: VIDEO, lang: "?", fmt: "json3" }), heard],
+    ["TIMEDTEXT_MALFORMED", MANUAL_EN, "<transcript/>"],
+    ["TIMEDTEXT_MALFORMED", MANUAL_EN, JSON.stringify({ events: "none" })],
+    ["TIMEDTEXT_MALFORMED", MANUAL_EN, JSON.stringify({ events: [{ segs: [] }] })],
+    ["TIMEDTEXT_EMPTY", ASR_EN, silent],
+    ["TIMEDTEXT_EMPTY", MANUAL_EN, silent],
+  ])("unusable_track_is_rejected %#: %s", (code, url, body) => {
+    expect(errorCodeOf(url, body)).toBe(code);
   });
 });

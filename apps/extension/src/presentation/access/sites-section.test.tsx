@@ -8,16 +8,9 @@ import { t } from "../shell/i18n/t";
 import { Toaster } from "../shell/ui/components/sonner";
 import { SitesSection } from "./sites-section";
 
-const extensionApis = { ...chrome };
-
 let cleanup = async (): Promise<void> => {};
 
-afterEach(async () => {
-  await cleanup();
-  Reflect.deleteProperty(chrome, "permissions");
-  Reflect.deleteProperty(chrome, "commands");
-  Object.assign(chrome, extensionApis);
-});
+afterEach(() => cleanup());
 
 const event = { addListener: () => {}, removeListener: () => {} };
 

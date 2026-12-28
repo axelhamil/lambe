@@ -1,21 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
 import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
+import { fixtureDocument } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { reflowLines } from "../../../domain/comment/comment-reflow";
 import { BlockReader } from "./block-reader";
 import type { ReadBlock } from "./read-block";
-
-const fixture = async (name: string): Promise<Document> => {
-  const html = await readFile(
-    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
-    "utf8",
-  );
-
-  return new DOMParser().parseFromString(html, "text/html");
-};
 
 const htmlDocument = (body: string): Document =>
   new DOMParser().parseFromString(`<!doctype html><html><body>${body}</body></html>`, "text/html");
@@ -39,7 +30,7 @@ const topLevelKinds = (nodes: InlineNode[]): string[] => nodes.map((node) => nod
 
 describe("BlockReader on the GitHub fixture", () => {
   test("finds_headings_paragraphs_and_list_items", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
 
     const reads = readerFor(doc).read(doc);
 
@@ -49,7 +40,7 @@ describe("BlockReader on the GitHub fixture", () => {
   });
 
   test("no_block_scope_is_inside_pre_code_kbd_samp_or_svg", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
 
     const reads = readerFor(doc).read(doc);
 
@@ -65,7 +56,7 @@ describe("BlockReader on the GitHub fixture", () => {
   });
 
   test("inline_code_becomes_an_atom_and_its_node_is_the_original_node", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
     const code = [...doc.querySelectorAll("p code")].find(
       (el) => el.textContent === "gh repo fork",
     );
@@ -81,7 +72,7 @@ describe("BlockReader on the GitHub fixture", () => {
   });
 
   test("link_whose_text_is_a_url_is_an_atom_and_ordinary_link_is_a_group", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
     const links = [...doc.querySelectorAll("p a")];
     const pathLink = links.find((el) => el.textContent === "octocat/Spoon-Knife");
     const ordinaryLink = links.find((el) => el.textContent === "About forks");
@@ -98,7 +89,7 @@ describe("BlockReader on the GitHub fixture", () => {
   });
 
   test("second_read_of_the_same_root_returns_no_duplicates", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
     const reader = readerFor(doc);
 
     const first = reader.read(doc);
@@ -109,7 +100,7 @@ describe("BlockReader on the GitHub fixture", () => {
   });
 
   test("read_does_not_mutate_the_document", async () => {
-    const doc = await fixture("github-fork-a-repo.html");
+    const doc = fixtureDocument("github-fork-a-repo.html");
     const before = doc.documentElement.outerHTML;
 
     readerFor(doc).read(doc);
@@ -146,7 +137,7 @@ describe("BlockReader exclusions", () => {
 
 describe("BlockReader on highlighted code", () => {
   test("highlighted_comment_in_pre_is_a_block_with_marker_split_and_plain_code_is_not", async () => {
-    const doc = await fixture("react-like-page.html");
+    const doc = fixtureDocument("react-like-page.html");
     const comment = doc.querySelector("pre .pl-c");
 
     const reads = readerFor(doc).read(doc);
@@ -170,7 +161,7 @@ describe("BlockReader on highlighted code", () => {
   });
 
   test("multi_line_comment_is_one_sentence_and_inner_markers_stay_out_of_the_body", async () => {
-    const doc = await fixture("react-like-page.html");
+    const doc = fixtureDocument("react-like-page.html");
 
     const reads = readerFor(doc).read(doc);
 
@@ -359,7 +350,7 @@ describe("BlockReader roles", () => {
   });
 
   test("markdown_body_is_main_text_and_the_rest_of_the_page_is_not", async () => {
-    const doc = await fixture("repo-blob-readme.html");
+    const doc = fixtureDocument("repo-blob-readme.html");
 
     const reads = readerFor(doc).read(doc);
 

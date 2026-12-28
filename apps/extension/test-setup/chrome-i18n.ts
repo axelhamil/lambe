@@ -1,3 +1,4 @@
+import { afterEach } from "bun:test";
 import { resolve } from "node:path";
 import { parseMessagesFile } from "@wxt-dev/i18n/build";
 
@@ -9,7 +10,7 @@ const catalog = new Map(
   ),
 );
 
-if (!("chrome" in globalThis)) {
+const installExtensionApis = (): void => {
   Object.defineProperty(globalThis, "chrome", {
     configurable: true,
     value: {
@@ -23,4 +24,7 @@ if (!("chrome" in globalThis)) {
       },
     },
   });
-}
+};
+
+installExtensionApis();
+afterEach(installExtensionApis);

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { answerVideoQuestions } from "@lambe/captions/infrastructure/youtube/player/player-video-relay";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { TIMEDTEXT_EVENT } from "@lambe/captions/infrastructure/youtube/timedtext/timedtext-relay";
@@ -8,6 +7,11 @@ import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chro
 import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import {
+  element,
+  openFixture,
+  readFixture,
+} from "@lambe/translation/infrastructure/testing/fixture-page";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { answerAsWorker } from "../infrastructure/messaging/testing/fake-worker";
 import { CAPTION_PANEL_TAG } from "../presentation/captions/player/controls-lift";
@@ -15,29 +19,12 @@ import { t } from "../presentation/shell/i18n/t";
 import { installPanels, removePanels } from "./panels/testing/install-panels";
 import { startYoutube } from "./youtube";
 
-const YOUTUBE_FIXTURES = "../../../../packages/translation/fixtures/youtube";
-
-const fixture = (name: string): string =>
-  readFileSync(new URL(`${YOUTUBE_FIXTURES}/${name}`, import.meta.url), "utf8");
-
-const PLAYER_PAGE = fixture("watch-player.html");
-
 const TRACK = JSON.stringify({
   url: "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en&fmt=json3",
-  body: fixture("manual-en.json3.json"),
+  body: readFixture("youtube/manual-en.json3.json"),
 });
 
-const extensionApis = { ...chrome };
-
 let ctx: ContentScriptContext;
-
-function element(selector: string): HTMLElement {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof HTMLElement)) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function video(): HTMLVideoElement {
   const found = element(YOUTUBE_SELECTORS.video);
@@ -81,7 +68,7 @@ const startOnVideo = async () => {
 
   Object.assign(chrome, {
     storage: { local: area },
-    runtime: { ...extensionApis.runtime, id: "lambe", connect, sendMessage: mock(answerAsWorker) },
+    runtime: { ...chrome.runtime, id: "lambe", connect, sendMessage: mock(answerAsWorker) },
   });
   startYoutube(ctx);
   await settled();
@@ -114,10 +101,7 @@ const startOnVideo = async () => {
 beforeEach(() => {
   installPanels();
   window.location.href = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-  document.body.innerHTML = new DOMParser().parseFromString(
-    PLAYER_PAGE,
-    "text/html",
-  ).body.innerHTML;
+  openFixture("youtube/watch-player.html");
   element(YOUTUBE_SELECTORS.subtitlesButton).setAttribute("aria-pressed", "true");
   ctx = new ContentScriptContext("youtube");
 });
@@ -126,7 +110,6 @@ afterEach(async () => {
   ctx.abort("test over");
   await settled();
   removePanels();
-  Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
   window.location.href = "about:blank";
 });

@@ -44,16 +44,17 @@ describe("markup", () => {
     expect(toMarkup(nodes)).toBe("Hello world <x1/> end");
   });
 
-  test("parse_rejects_unclosed_group", () => {
-    const parsed = parseMarkup("Run <g1>read <x2/>");
-
-    expect(parsed.getError().code).toBe("MARKUP_MALFORMED");
-  });
-
-  test("parse_rejects_crossed_tags", () => {
-    const parsed = parseMarkup("<g1>a <g2>b</g1> c</g2>");
-
-    expect(parsed.getError().code).toBe("MARKUP_MALFORMED");
+  test.each([
+    "Run <g1>read <x2/>",
+    "<g1>a <g2>b</g1> c</g2>",
+    "a &hellip; b",
+    "<g1>a &copy;</g1>",
+    "a</g1>",
+    "a <x1 /> b",
+    "a <X1/> b",
+    '<g1 class="a">b</g1>',
+  ])("parse_rejects %s", (markup) => {
+    expect(parseMarkup(markup).getError().code).toBe("MARKUP_MALFORMED");
   });
 
   test("keeps_non_breaking_spaces", () => {
@@ -66,25 +67,12 @@ describe("markup", () => {
     const parsed = parseMarkup("&quot;a&quot; &#39;b&apos; c&nbsp;d &#233;&#xE9;&#X1F600;");
 
     expect(parsed.getValue()).toEqual([{ kind: "text", text: "\"a\" 'b' c\u00a0d éé\u{1F600}" }]);
-  });
-
-  test("parse_rejects_unknown_named_entity", () => {
-    expect(parseMarkup("a &hellip; b").getError().code).toBe("MARKUP_MALFORMED");
-    expect(parseMarkup("<g1>a &copy;</g1>").getError().code).toBe("MARKUP_MALFORMED");
     expect(parseMarkup("a & b; c").getValue()).toEqual([{ kind: "text", text: "a & b; c" }]);
   });
 
-  test("parse_rejects_close_without_open_and_adversarial_tags", () => {
-    for (const markup of ["a</g1>", "a <x1 /> b", "a <X1/> b", '<g1 class="a">b</g1>']) {
-      expect(parseMarkup(markup).getError().code).toBe("MARKUP_MALFORMED");
-    }
-  });
-
-  test("plainTextOf_reads_a_single_text_node", () => {
+  test("plainTextOf_reads_text_and_nothing_with_atoms_or_groups", () => {
     expect(plainTextOf("Bonjour &amp; merci").unwrap()).toBe("Bonjour & merci");
-  });
 
-  test("plainTextOf_is_none_for_atoms_or_groups", () => {
     for (const markup of ["Run <x1/>", "<g1>read</g1>", "", "a <g1>b"]) {
       expect(plainTextOf(markup).isNone()).toBe(true);
     }

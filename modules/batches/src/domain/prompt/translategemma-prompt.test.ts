@@ -1,11 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type { CaptionBrief, PageBrief } from "@lambe/translation/domain/contract/content-brief";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { PromptInput } from "./prompt-adapter";
 import { translateGemmaPrompt } from "./translategemma-prompt";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const brief: PageBrief = {
   kind: "page",
@@ -47,15 +45,11 @@ const contentOf = (prompt: PromptInput): string =>
   translateGemmaPrompt.build(prompt)[0]?.content ?? "";
 
 describe("translateGemmaPrompt", () => {
-  test("produces_one_user_message_and_no_system", () => {
-    const messages = translateGemmaPrompt.build(input());
-
-    expect(messages).toHaveLength(1);
-    expect(messages[0]?.role).toBe("user");
-  });
-
   test("uses_model_card_wording", () => {
+    const messages = translateGemmaPrompt.build(input());
     const content = contentOf(input());
+
+    expect(messages.map(({ role }) => role)).toEqual(["user"]);
 
     expect(content).toStartWith(
       "You are a professional English (en) to French (fr) translator. Your goal is to accurately convey the meaning and nuances of the original English text while adhering to French grammar, vocabulary, and cultural sensitivities.",
@@ -63,13 +57,8 @@ describe("translateGemmaPrompt", () => {
     expect(content).toContain(
       "Produce only the French translation, without any additional explanations or commentary. Please translate the following English text into French:",
     );
-  });
-
-  test("states_tag_preservation_rule", () => {
-    const content = contentOf(input());
-
-    expect(content).toContain(
-      "at the start of every line and every <xN/> and <gN>...</gN> tag exactly as given",
+    expect(content).toEndWith(
+      "into French:\n\n\n[1] Open a <g1>pull request</g1>.\n[2] Run <x1/> first.",
     );
   });
 
@@ -80,14 +69,6 @@ describe("translateGemmaPrompt", () => {
     }
   });
 
-  test("bare_form_never_speaks_of_tags_to_a_text_without_any", () => {
-    const [message] = translateGemmaPrompt.build(
-      input({ form: "bare", segments: [{ n: 1, markup: "Constructor" }] }),
-    );
-
-    expect(message?.content).not.toContain("<xN/>");
-  });
-
   test("bare_form_sends_the_text_alone_without_any_numbering", () => {
     const content = contentOf(
       input({ form: "bare", segments: [{ n: 1, markup: "Run <x1/> first." }] }),
@@ -95,6 +76,9 @@ describe("translateGemmaPrompt", () => {
 
     expect(content).toEndWith("into French:\n\n\nRun <x1/> first.");
     expect(content).not.toContain("number");
+    expect(
+      contentOf(input({ form: "bare", segments: [{ n: 1, markup: "Constructor" }] })),
+    ).not.toContain("<xN/>");
   });
 
   test("unknown_source_uses_generic_wording", () => {
@@ -103,14 +87,6 @@ describe("translateGemmaPrompt", () => {
     expect(content).toStartWith("You are a professional translator into French (fr).");
     expect(content).toContain("Please translate the following text into French:");
     expect(content).not.toContain("English");
-  });
-
-  test("includes_encoded_batch_after_the_instructions", () => {
-    const content = contentOf(input());
-
-    expect(content).toEndWith(
-      "into French:\n\n\n[1] Open a <g1>pull request</g1>.\n[2] Run <x1/> first.",
-    );
   });
 
   test("caption_brief_keeps_one_user_message_and_the_model_card_opening", () => {

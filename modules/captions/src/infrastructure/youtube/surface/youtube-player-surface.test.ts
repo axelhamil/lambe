@@ -1,6 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { Option } from "@lambe/kernel/option";
+import {
+  fixtureDocument,
+  openFixture,
+} from "@lambe/translation/infrastructure/testing/fixture-page";
 import type { CaptionSurfaceListener } from "../../../application/ports/caption-surface";
 import type { CaptionLoadFailure } from "../../../domain/playback/caption-error";
 import type { CaptionTrack } from "../../../domain/sentence/caption-track";
@@ -14,14 +17,6 @@ import { YOUTUBE_SELECTORS } from "./youtube-selectors";
 const VIDEO = "dQw4w9WgXcQ";
 
 const OTHER_VIDEO = "a-b_C1d2E3f";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 const TRACK_BODY = JSON.stringify({
   events: [{ tStartMs: 0, dDurationMs: 1500, segs: [{ utf8: "Rivers carve valleys." }] }],
@@ -71,7 +66,7 @@ const visit = (path: string): void => {
 
 const watchPage = (path = `/watch?v=${VIDEO}`) => {
   visit(path);
-  const doc = new DOMParser().parseFromString(FIXTURE, "text/html");
+  const doc = fixtureDocument("youtube/watch-player.html");
   const surface = new YoutubePlayerSurface({
     doc,
     window,
@@ -497,21 +492,9 @@ describe("YoutubePlayerSurface", () => {
   });
 });
 
-const pageOf = (name: string): string =>
-  readFileSync(
-    new URL(
-      `../../../../../../packages/translation/fixtures/youtube/${name}.html`,
-      import.meta.url,
-    ),
-    "utf8",
-  );
-
 const openPlayer = (path: string, fixture: string, selector: string) => {
   visit(path);
-  document.body.innerHTML = new DOMParser().parseFromString(
-    pageOf(fixture),
-    "text/html",
-  ).body.innerHTML;
+  openFixture(`youtube/${fixture}.html`);
 
   const player = document.querySelector(selector);
   const open = { video: VIDEO, live: false, subtitles: false, toggles: 0 };

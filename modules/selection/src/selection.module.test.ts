@@ -1,20 +1,15 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
-import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
 import {
-  type ProviderError,
-  providerError,
-  requestCancelled,
-} from "@lambe/translation/domain/contract/provider-error";
-import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+  french,
+  type Translate,
+} from "@lambe/translation/application/testing/controlled-translator";
+import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
+import { providerError, requestCancelled } from "@lambe/translation/domain/contract/provider-error";
+import { language } from "@lambe/translation/domain/testing/language";
 import type { SelectionView } from "./domain/selection-translation/selection-view";
 import { createSelection } from "./selection.module";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
 const brief: PageBrief = {
   kind: "page",
@@ -25,20 +20,6 @@ const brief: PageBrief = {
   headings: [],
   sourceLanguage: Option.some(language("en-US")),
 };
-
-type Reply = Promise<Result<SegmentOutcome[], ProviderError>>;
-
-type Translate = (request: BatchRequest, options?: BatchTranslateOptions) => Reply;
-
-const french: Translate = async ({ segments }) =>
-  Result.ok(
-    segments.map(({ id, markup }) => ({
-      id,
-      status: "translated",
-      markup: `fr ${markup}`,
-      fromCache: false,
-    })),
-  );
 
 function setup(
   text: string,

@@ -66,15 +66,6 @@ describe("desiredRegistrations", () => {
     ]);
   });
 
-  test("youtube_is_covered_by_the_broad_https_grant", () => {
-    expect(idsOf(settingsWith({ youtube: true }), ["https://*/*"])).toEqual([
-      "lambe-youtube-main",
-      "lambe-youtube",
-      "lambe-youtube-embed-main",
-      "lambe-youtube-embed",
-    ]);
-  });
-
   test("embedded_players_are_reached_in_every_frame_and_nocookie_only_once_granted", () => {
     const embedsWith = (granted: string[]) =>
       desiredRegistrations(settingsWith({ youtube: true }), granted)

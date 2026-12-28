@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "../language/value-objects/language-code.vo";
+import { language } from "../testing/language";
 import { hasNothingToTranslate } from "./nothing-to-translate";
 
-const french = LanguageCode.create("fr").getValue();
+const french = language("fr");
 
 const isPlain = (text: string): boolean => hasNothingToTranslate([text], french);
 
@@ -91,8 +91,8 @@ describe("hasNothingToTranslate", () => {
   });
 
   test("a_word_of_the_target_language_is_left_alone_only_for_that_target", () => {
-    const german = LanguageCode.create("de").getValue();
-    const canadian = LanguageCode.create("fr-CA").getValue();
+    const german = language("de");
+    const canadian = language("fr-CA");
 
     expect(isPlain("Répondre")).toBe(true);
     expect(isPlain("Commentaires (12)")).toBe(true);

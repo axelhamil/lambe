@@ -1,33 +1,17 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import {
   type CaptionPlace,
   DEFAULT_CAPTION_STYLE,
 } from "@lambe/settings/domain/captions/caption-style";
+import { element, openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { mountCaptionOverlay } from "./caption-overlay";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 const PLAYER = new DOMRect(100, 50, 1000, 500);
 
 const CAPTION = new DOMRect(500, 480, 200, 60);
 
 const SAVE_WAIT_MS = 400;
-
-function element(selector: string): HTMLElement {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof HTMLElement)) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function captionBox(): HTMLElement {
   const found = element("lambe-captions").shadowRoot?.querySelector(".captions");
@@ -75,7 +59,7 @@ const mountMovable = (shown = CAPTION) => {
 };
 
 beforeEach(() => {
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  openFixture("youtube/watch-player.html");
 });
 
 afterEach(() => {

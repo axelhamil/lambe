@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { language } from "../testing/language";
 import { shouldSkipBlock } from "./skip-policy";
-import { LanguageCode } from "./value-objects/language-code.vo";
-
-const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
+import type { LanguageCode } from "./value-objects/language-code.vo";
 
 describe("shouldSkipBlock", () => {
   test("skips_a_reliable_target_language_block", () => {

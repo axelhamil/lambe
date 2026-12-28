@@ -1,22 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import {
   type ProviderErrorCode,
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
+import { openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import { installPanels, removePanels } from "../../../composition/panels/testing/install-panels";
 import { fakeUiText } from "../../shell/i18n/testing/fake-ui-text";
 import { type FailureNotice, mountFailureNotice } from "./failure-notice";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 const ACTION = "[data-slot=alert-description] button";
 
@@ -42,7 +34,7 @@ function failure(code: ProviderErrorCode): ViewState {
 
 beforeEach(() => {
   installPanels();
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  openFixture("youtube/watch-player.html");
   onRetry.mockClear();
   onSettings.mockClear();
   notice = mountFailureNotice(document, { onRetry, onSettings }, fakeUiText);

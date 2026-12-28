@@ -16,6 +16,7 @@
     "./application/ports/runtime-port": "./src/application/ports/runtime-port.ts",
     "./application/ports/translation-provider": "./src/application/ports/translation-provider.ts",
     "./application/source-language": "./src/application/source-language.ts",
+    "./application/testing/controlled-translator": "./src/application/testing/controlled-translator.ts",
     "./application/testing/fake-runtime-port": "./src/application/testing/fake-runtime-port.ts",
     "./domain/contract/batch-request": "./src/domain/contract/batch-request.ts",
     "./domain/contract/cache-policy": "./src/domain/contract/cache-policy.ts",
@@ -30,6 +31,7 @@
     "./domain/language/skip-policy": "./src/domain/language/skip-policy.ts",
     "./domain/language/value-objects/language-code.vo": "./src/domain/language/value-objects/language-code.vo.ts",
     "./domain/state/view-state": "./src/domain/state/view-state.ts",
+    "./domain/testing/language": "./src/domain/testing/language.ts",
     "./domain/text/address-text": "./src/domain/text/address-text.ts",
     "./domain/text/block": "./src/domain/text/block.ts",
     "./domain/text/block-translation": "./src/domain/text/block-translation.ts",
@@ -45,7 +47,8 @@
     "./domain/text/slot-edges": "./src/domain/text/slot-edges.ts",
     "./domain/text/value-objects/block-id.vo": "./src/domain/text/value-objects/block-id.vo.ts",
     "./domain/web/web-url": "./src/domain/web/web-url.ts",
-    "./infrastructure/chrome/chrome-language-detector": "./src/infrastructure/chrome/chrome-language-detector.ts"
+    "./infrastructure/chrome/chrome-language-detector": "./src/infrastructure/chrome/chrome-language-detector.ts",
+    "./infrastructure/testing/fixture-page": "./src/infrastructure/testing/fixture-page.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

@@ -34,6 +34,9 @@ function setup(route: Route = ollamaTags(), grants = true) {
   const storage = fakeStorageArea({ [SETTINGS_KEY]: defaultSettings("en") });
   const store = new SettingsStore(storage.area, "en");
   const { access: hostAccess } = fakeHostAccess({ grants });
+
+  Object.assign(chrome, { storage: { local: storage.area } });
+
   const { actions, reads } = optionsKit({
     store,
     secrets: new SecretsStore(storage.area),

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
 import type { CaptionFileFormat } from "@lambe/captions/domain/export/caption-file";
 import type { Transcript, TranscriptLine } from "@lambe/captions/domain/export/transcript";
@@ -7,7 +6,8 @@ import { VideoId } from "@lambe/captions/domain/sentence/value-objects/video-id.
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { Option } from "@lambe/kernel/option";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { language } from "@lambe/translation/domain/testing/language";
+import { element, openFixture } from "@lambe/translation/infrastructure/testing/fixture-page";
 import {
   installPanels,
   removePanels,
@@ -16,14 +16,6 @@ import {
 import { fakeUiText } from "../../shell/i18n/testing/fake-ui-text";
 import { TRANSCRIPT_TAG } from "../player/controls-lift";
 import { mountTranscriptPanel, type TranscriptPanel } from "./transcript-panel";
-
-const FIXTURE = readFileSync(
-  new URL(
-    "../../../../../../packages/translation/fixtures/youtube/watch-player.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 
 const TRANSLATED: ViewState = { kind: "translated" };
 
@@ -54,20 +46,12 @@ const LINES = [
 
 const transcriptOf = (lines: TranscriptLine[], change: Partial<Transcript> = {}): Transcript => ({
   videoId: VideoId.create("dQw4w9WgXcQ").getValue(),
-  source: LanguageCode.create("en").getValue(),
-  target: LanguageCode.create("fr").getValue(),
+  source: language("en"),
+  target: language("fr"),
   lines,
   finishing: false,
   ...change,
 });
-
-function element(selector: string): HTMLElement {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof HTMLElement)) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function shadow(): ShadowRoot {
   const root = document.querySelector(TRANSCRIPT_TAG)?.shadowRoot;
@@ -129,7 +113,7 @@ function play(seconds: number): void {
 
 beforeEach(() => {
   installPanels();
-  document.body.innerHTML = new DOMParser().parseFromString(FIXTURE, "text/html").body.innerHTML;
+  openFixture("youtube/watch-player.html");
 
   for (const event of Object.values(events)) event.mockClear();
 
