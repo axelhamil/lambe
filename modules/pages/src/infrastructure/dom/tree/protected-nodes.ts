@@ -125,3 +125,5 @@ export function isProtectedInline(el: Element): boolean {
 
   return looksLikeUrlOrPath(el, (el.textContent ?? "").trim());
 }
+
+export const isKept = (el: Element): boolean => isExcluded(el) || isProtectedInline(el);

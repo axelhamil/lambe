@@ -5,7 +5,8 @@ import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { reflowLines } from "../../../domain/comment/comment-reflow";
-import { BlockReader, type ReadBlock } from "./block-reader";
+import { BlockReader } from "./block-reader";
+import type { ReadBlock } from "./read-block";
 
 const fixture = async (name: string): Promise<Document> => {
   const html = await readFile(

@@ -1,3 +1,4 @@
+import { hasLetters } from "@lambe/translation/domain/text/letters";
 import { flatClosest, flatParent, openRootOf } from "./flat-tree";
 
 const HIDDEN_COPY_SELECTOR = '[aria-hidden="true"]';
@@ -6,8 +7,6 @@ const TYPED_FIELD_SELECTOR =
   'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"]';
 
 const FIELD_REACH = 3;
-
-const LETTER = /\p{L}/u;
 
 const found = new WeakSet<Element>();
 
@@ -61,7 +60,7 @@ export function isFieldMirror(el: Element): boolean {
 
   const shown = compact(el.textContent ?? "");
 
-  if (!LETTER.test(shown)) return false;
+  if (!hasLetters(shown)) return false;
 
   const mirrors = fieldsAround(el).some((field) => isCopy(shown, typedIn(field)));
 

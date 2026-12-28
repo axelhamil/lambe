@@ -5,8 +5,9 @@ import type { BlockTranslation } from "@lambe/translation/domain/text/block-tran
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { parseMarkup, toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import { BlockReader, type ReadBlock } from "../reading/block-reader";
-import type { WatcherPorts } from "../watching/block-watcher";
+import { BlockReader } from "../reading/block-reader";
+import type { ReadBlock } from "../reading/read-block";
+import type { WatcherPorts } from "../watching/watcher-ports";
 import { DomPageSurface } from "./dom-page-surface";
 
 const PROTECTED_SELECTOR = "pre, code, kbd, samp, svg";

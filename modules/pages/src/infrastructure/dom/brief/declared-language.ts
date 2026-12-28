@@ -1,10 +1,9 @@
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { hasLetters } from "@lambe/translation/domain/text/letters";
 import { flatClosest, flatParent } from "../tree/flat-tree";
 
 const WHOLE_PAGE_SELECTOR = "html, body, body > div, main, [role=main]";
-
-const LETTER = /\p{L}/u;
 
 const siteLanguages = new WeakMap<Element, string | null>();
 
@@ -57,7 +56,7 @@ export function languageOf(element: Element): Option<LanguageCode> {
 }
 
 function declaringElement(texts: Text[]): Element | undefined {
-  const [first, ...others] = texts.filter((text) => LETTER.test(text.data)).map(statedAround);
+  const [first, ...others] = texts.filter((text) => hasLetters(text.data)).map(statedAround);
 
   return first && others.every((element) => element === first) ? first : undefined;
 }

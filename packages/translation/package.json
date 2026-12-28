@@ -37,6 +37,7 @@
     "./domain/text/edge-shell": "./src/domain/text/edge-shell.ts",
     "./domain/text/empty-groups": "./src/domain/text/empty-groups.ts",
     "./domain/text/inline-node": "./src/domain/text/inline-node.ts",
+    "./domain/text/letters": "./src/domain/text/letters.ts",
     "./domain/text/markup": "./src/domain/text/markup.ts",
     "./domain/text/nothing-to-translate": "./src/domain/text/nothing-to-translate.ts",
     "./domain/text/sentences": "./src/domain/text/sentences.ts",
