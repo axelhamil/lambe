@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { InlineNode } from "./inline-node";
-import { parseMarkup, parseTolerant, plainTextOf, toMarkup } from "./markup";
+import { parseMarkup, plainTextOf, toMarkup } from "./markup";
+import { parseTolerant } from "./tolerant-markup";
 
 describe("markup", () => {
   test("roundtrips_text_atoms_and_nested_groups", () => {

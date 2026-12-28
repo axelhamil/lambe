@@ -3,7 +3,7 @@ import { settle } from "@lambe/translation/application/dispatch/settle";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { SegmentOutcome, SegmentRequest } from "@lambe/translation/domain/contract/segment";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { plainTextOf, toMarkup } from "@lambe/translation/domain/text/markup";
+import { plainMarkup, plainTextOf } from "@lambe/translation/domain/text/markup";
 import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
 import {
   spreadTranslation,
@@ -33,9 +33,9 @@ export interface CaptionShortenerDeps {
 function segmentOf({ sentence, lines }: ShownSentence): SegmentRequest {
   return {
     id: segmentIdOf(sentence),
-    markup: toMarkup([{ kind: "text", text: sentence.text }]),
+    markup: plainMarkup(sentence.text),
     shortening: {
-      draft: toMarkup([{ kind: "text", text: textOfLines(lines) }]),
+      draft: plainMarkup(textOfLines(lines)),
       maxLength: askedLength(sentence.slot),
     },
   };

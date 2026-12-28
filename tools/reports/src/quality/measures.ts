@@ -4,7 +4,8 @@ import type { LanguageCode } from "@lambe/translation/domain/language/value-obje
 import { peelEdges } from "@lambe/translation/domain/text/edge-shell";
 import { withoutEmptyGroups } from "@lambe/translation/domain/text/empty-groups";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
-import { parseMarkup, parseTolerant, toMarkup } from "@lambe/translation/domain/text/markup";
+import { parseMarkup, toMarkup } from "@lambe/translation/domain/text/markup";
+import { parseTolerant } from "@lambe/translation/domain/text/tolerant-markup";
 import { z } from "zod/mini";
 import { type Expectation, plainTextOf, type QualitySegment } from "./quality-set";
 

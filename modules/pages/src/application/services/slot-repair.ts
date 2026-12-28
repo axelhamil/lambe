@@ -3,7 +3,7 @@ import { Result } from "@lambe/kernel/result";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { Block } from "@lambe/translation/domain/text/block";
 import { type BlockTranslation, textSlots } from "@lambe/translation/domain/text/block-translation";
-import { toMarkup } from "@lambe/translation/domain/text/markup";
+import { plainMarkup } from "@lambe/translation/domain/text/markup";
 import { fitSlots } from "@lambe/translation/domain/text/slot-edges";
 import type { BlockSegment, Outcomes } from "../../domain/batch/batch-reading";
 import { translatedText } from "../../domain/batch/segment-reading";
@@ -52,9 +52,7 @@ export class SlotRepair {
     return textSlots(block.nodes).flatMap((text, slotIndex) => {
       if (this.triage.isPlainText(text)) return [];
 
-      return [
-        { id: slotId(blockIndex, slotIndex), markup: toMarkup([{ kind: "text", text }]), block },
-      ];
+      return [{ id: slotId(blockIndex, slotIndex), markup: plainMarkup(text), block }];
     });
   }
 
