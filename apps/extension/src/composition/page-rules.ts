@@ -1,7 +1,7 @@
 import { glossaryFor, glossaryIdOf } from "@lambe/batches/domain/glossary/glossary";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";
+import { isConsented } from "../settings/consent";
 import type { DotPlace } from "../settings/dot-place";
 import { DEFAULT_PAGE_VIEW, type PageView } from "../settings/page-view";
 import type { PassageKey } from "../settings/passage-key";

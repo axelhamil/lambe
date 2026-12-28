@@ -1,5 +1,5 @@
+import { webOriginOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
-import { webOriginOf } from "../access/web-origin";
 
 const originSchema = z.string().check(
   z.refine(

@@ -1,3 +1,4 @@
+import { webUrlOf } from "@lambe/translation/domain/web/web-url";
 import {
   CaptionsIcon,
   DatabaseIcon,
@@ -9,7 +10,6 @@ import {
   ServerIcon,
   ShieldIcon,
 } from "lucide-react";
-import { webUrlOf } from "../access/web-origin";
 import { t } from "../i18n/t";
 import {
   Sidebar,

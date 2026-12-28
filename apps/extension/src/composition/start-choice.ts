@@ -4,11 +4,12 @@ import type { VideoChannel } from "@lambe/captions/domain/playback/watched-video
 import type { Option } from "@lambe/kernel/option";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { saveSetting } from "../messaging/ask-worker";
-import { autostartRuleOf, DEFAULT_CAPTION_START, startsOnChannel } from "../settings/caption-start";
+import { DEFAULT_CAPTION_START, startsOnChannel } from "../settings/caption-start";
 import type { Settings } from "../settings/settings";
 import type { SettingsChange } from "../settings/settings-change";
 import type { SettingsStore } from "../settings/settings-store";
 import type { CaptionPanel } from "../youtube/caption-panel";
+import { autostartRuleOf } from "./autostart-rule";
 
 export interface StartChoice {
   follow(settings: Settings): void;
@@ -38,7 +39,7 @@ export function createStartChoice({
   const show = (): void =>
     panel.renderStart({
       always: start.always,
-      channel: openChannel().map(({ id }) => startsOnChannel(start, id)),
+      channel: openChannel().map(({ id }) => startsOnChannel(start, id.value)),
     });
 
   const follow = (settings: Settings): void => {

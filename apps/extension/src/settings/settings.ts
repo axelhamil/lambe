@@ -1,6 +1,6 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { webUrlOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
-import { webUrlOf } from "../access/web-origin";
 import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
 import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
 import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";

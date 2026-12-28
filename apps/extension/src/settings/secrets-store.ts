@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
+import { webOriginOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
-import { webOriginOf } from "../access/web-origin";
 import type { SettingsArea, StorageChanges } from "./settings-store";
 
 const SECRETS_KEY = "lambe:secrets";

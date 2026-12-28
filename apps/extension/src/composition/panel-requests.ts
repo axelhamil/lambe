@@ -2,8 +2,8 @@ import type { ModelCatalog } from "@lambe/translation/application/ports/model-ca
 import type { HostAccess } from "../access/host-access";
 import { isGranted } from "../access/registrations";
 import { sitePatternOf } from "../access/web-origin";
-import { isConsented } from "../activation/consent-gate";
 import type { OpenOptionsMessage } from "../messaging/worker-messages";
+import { isConsented } from "../settings/consent";
 import type { ProviderSettings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
 import { changeSiteRule } from "../settings/site-rule";

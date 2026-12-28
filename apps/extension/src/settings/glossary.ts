@@ -1,7 +1,6 @@
-import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
 import { Option } from "@lambe/kernel/option";
+import { webUrlOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
-import { webUrlOf } from "../access/web-origin";
 
 export const GLOSSARY_TEXT_LIMIT = 80;
 
@@ -16,7 +15,9 @@ const entrySchema = z.object({
   translation: wordsSchema,
   target: z.string(),
   site: z.string(),
-}) satisfies z.ZodMiniType<GlossaryEntry>;
+});
+
+export type GlossaryEntry = z.output<typeof entrySchema>;
 
 export const glossarySchema = z.array(entrySchema);
 

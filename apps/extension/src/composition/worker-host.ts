@@ -17,8 +17,8 @@ import {
   type ProviderError,
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
-import { isConsented } from "../activation/consent-gate";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
+import { isConsented } from "../settings/consent";
 import { type Credential, keyFor, type SecretsStore } from "../settings/secrets-store";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";

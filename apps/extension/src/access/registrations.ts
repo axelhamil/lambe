@@ -1,4 +1,5 @@
 import { Option } from "@lambe/kernel/option";
+import { isWebProtocol } from "@lambe/translation/domain/web/web-url";
 import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
@@ -10,7 +11,7 @@ import {
 } from "../permissions";
 import type { Settings } from "../settings/settings";
 import type { SiteRule } from "../settings/site-rule";
-import { isWebProtocol, sitePatternOf } from "./web-origin";
+import { sitePatternOf } from "./web-origin";
 
 export interface Registration {
   id: string;

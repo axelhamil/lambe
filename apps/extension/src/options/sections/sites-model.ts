@@ -1,5 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import { sitePatternOf, webOriginOf } from "../../access/web-origin";
+import { webOriginOf } from "@lambe/translation/domain/web/web-url";
+import { sitePatternOf } from "../../access/web-origin";
 import { OPTIONAL_HOSTS } from "../../permissions";
 import type { Settings } from "../../settings/settings";
 import { changeSiteRule, type SiteRule, withSiteRule } from "../../settings/site-rule";

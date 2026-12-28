@@ -6,9 +6,10 @@ import { ReplyQueueService } from "@lambe/providers/application/use-cases/reply-
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
+import { webOriginOf, webUrlOf } from "@lambe/translation/domain/web/web-url";
 import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
-import { extensionOriginOf, remotePatternOf, webOriginOf, webUrlOf } from "../../access/web-origin";
+import { extensionOriginOf, remotePatternOf } from "../../access/web-origin";
 import { providerFor } from "../../composition/provider-factory";
 import { listedModel } from "../../settings/listed-model";
 import type { SecretsStore } from "../../settings/secrets-store";
