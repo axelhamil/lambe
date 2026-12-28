@@ -1,6 +1,6 @@
 # Developing Lambë
 
-Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup and the rules of a pull request; the [design spec](superpowers/specs/2026-10-18-lambe-design.md) says why the pieces are cut this way.
+Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup and the rules of a pull request.
 
 You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.4.4 for tests and scripts (`.bun-version`, also read by CI).
 
@@ -30,14 +30,14 @@ packages/translation/   the framework free engine: segmentation, prompts, batchi
                         cache policy, providers, DOM and YouTube adapters, fixtures
 packages/kernel/        Result, Option and value objects, shared by the other packages
 tooling/                Biome plugins and the CI scripts (tooling/ci/)
-docs/                   guides, privacy policy, store listing, design and plans
+docs/                   guides, privacy policy, store listing, roadmap
 ```
 
 The engine knows nothing of Chrome or React: `packages/translation` never imports the extension, and `pnpm verify` checks these boundaries with dependency-cruiser. Provider requests leave from the background worker or the settings page, never from a content script.
 
 ## Fixtures and proof pages
 
-`packages/translation/fixtures` holds saved pages for the DOM tests and the browser proof. `github-fork-a-repo.html` is GitHub Docs content under CC BY 4.0; its source and the changes made are listed in `packages/translation/fixtures/README.md`. `apps/extension/proof` holds `proof.html` (the fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`. What each plan was measured to do in a real browser is in [verification.md](verification.md).
+`packages/translation/fixtures` holds saved pages for the DOM tests and the browser proof. `github-fork-a-repo.html` is GitHub Docs content under CC BY 4.0; its source and the changes made are listed in `packages/translation/fixtures/README.md`. `apps/extension/proof` holds `proof.html` (the fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`.
 
 ## Adding a site rule
 

@@ -1,6 +1,6 @@
 # Features and their proof
 
-Everything Lambë does, one line each, with what proves it. Use it when you slim or rewrite code: a line may change its proof, never lose it. R07 of the [roadmap](../superpowers/plans/2026-12-22-roadmap-v2.md) replays the whole list on the real extension.
+Everything Lambë does, one line each, with what proves it. Use it when you slim or rewrite code: a line may change its proof, never lose it.
 
 - **Proof** names a test file, then the tests in it. Run one with `bun test -t <name>` in its package. A bench is named by its command.
 - **Real browser** says how to replay the line by hand, only when the tests are not enough. **Real browser only** means no test covers it.
@@ -229,7 +229,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 
 ## Reference figures
 
-Taken on 2026-12-22, before any slimming, without a real model. R05 to R07 compare with these.
+Taken on 2026-12-22, before any slimming, without a real model.
 
 | Package | Code | Tests | Test helpers | Scripts |
 | --- | --- | --- | --- | --- |
