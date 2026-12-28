@@ -3,6 +3,7 @@
 Thanks for helping improve Lambë, the Chrome extension that translates pages and YouTube captions in place with the model you choose.
 
 - To try Lambë first, follow the [README](README.md).
+- Commands and layout are in [docs/development.md](docs/development.md); the traps of the code are in the `AGENTS.md` files.
 - What comes next is in [docs/roadmap.md](docs/roadmap.md); [docs/README.md](docs/README.md) lists every page.
 
 ## Setup

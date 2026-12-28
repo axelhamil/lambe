@@ -2,8 +2,6 @@
 
 Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup and the rules of a pull request.
 
-You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.4.4 for tests and scripts (`.bun-version`, also read by CI).
-
 ## Commands
 
 | Command | What it does |
@@ -17,7 +15,7 @@ You need Node 24.22.1 or newer (`.nvmrc`), pnpm 12 (`packageManager`) and Bun 1.
 | `pnpm zip` | Store zip in `apps/extension/.output/*-chrome-store.zip`, built with `LAMBE_STORE=1` (no `key`) |
 | `pnpm --filter @lambe/extension build` | Production build in `apps/extension/.output/chrome-mv3` |
 | `pnpm --filter @lambe/extension dev` | WXT dev mode |
-| `pnpm --filter @lambe/extension fixtures` | Serves the fixtures and the proof pages on `http://localhost:4173` |
+| `pnpm --filter @lambe/extension fixtures` | Serves the fixtures, the proof pages and the bench pages on `http://localhost:4173` |
 | `bun apps/extension/scripts/render-icons.ts` | Renders `assets/lambe-icon.svg` and the extension icons from `apps/extension/src/brand/palette.css` and the glyph, with Brave headless |
 | `bun apps/extension/scripts/render-promo.ts` | Renders the 440x280 store promo tile with Brave headless (`BRAVE_PATH` to use another Chromium) |
 
@@ -37,7 +35,7 @@ The engine knows nothing of Chrome or React: `packages/translation` never import
 
 ## Fixtures and proof pages
 
-`packages/translation/fixtures` holds saved pages for the DOM tests and the browser proof. `github-fork-a-repo.html` is GitHub Docs content under CC BY 4.0; its source and the changes made are listed in `packages/translation/fixtures/README.md`. `apps/extension/proof` holds `proof.html` (the fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`.
+The saved pages and caption tracks used by the tests, with their sources and licences, are described in [`packages/translation/fixtures/README.md`](../packages/translation/fixtures/README.md). `apps/extension/proof` holds `proof.html` (a fixture in 390, 768 and 1440 px frames, for comparing layouts only: the extension runs in the top frame, so to see a translation open `/github-fork-a-repo.html` directly at each width) and `strict-csp.html`, served with a strict `Content-Security-Policy`.
 
 ## Adding a site rule
 
@@ -63,14 +61,7 @@ jq -r .key apps/extension/.output/chrome-mv3/manifest.json | base64 -d | sha256s
 
 The private key is never committed. The store build has no `key`: the Chrome Web Store assigns its own id.
 
-## Chrome Web Store
+## Releases and the store
 
-- Listing text, single purpose, permission justifications and data disclosures: [`listing.en.md`](store/listing.en.md) and [`listing.fr.md`](store/listing.fr.md). A test checks that the short descriptions fit 132 characters and that every manifest permission is justified, no more.
-- Promo tile and screenshots: `docs/store/assets/`. The [listing](store/listing.en.md#assets) says what each one shows and how it was made.
-- Privacy policy: [`privacy-policy.md`](privacy-policy.md). The listing and the settings link to it on GitHub.
-- Store build: `pnpm zip`, then `LAMBE_STORE=1 pnpm --filter @lambe/extension check:manifest` to check it has no `key`, no static content script and exactly the narrow permissions.
-- Automatic publishing and its one time setup: [`publishing.md`](store/publishing.md).
-
-## Releases
-
-Versions come from Conventional Commits through [release-please](https://github.com/googleapis/release-please). Work lands on `develop`; release-please keeps a release PR against it, and merging that PR tags the release, moves `main` to it, and attaches the zip to install to the GitHub Release. The Chrome Web Store step is skipped until its secrets exist. Lambë stays in `0.x`, and nobody sets a version or a tag by hand. The whole flow and the repository settings are in [maintenance/releases.md](maintenance/releases.md).
+- Releases: [maintenance/releases.md](maintenance/releases.md). Nobody sets a version or a tag by hand.
+- Chrome Web Store: the [listing](store/listing.en.md) (a test checks its short description and permissions) and [publishing](store/publishing.md).

@@ -2,7 +2,7 @@
 
 Everything Lambë does, one line each, with what proves it. Use it when you slim or rewrite code: a line may change its proof, never lose it.
 
-- **Proof** names a test file, then the tests in it. Run one with `bun test -t <name>` in its package. A bench is named by its command.
+- **Proof** names a test file, then the tests in it. Run one with `bun test -t <name>` in its package (for a name starting with `%s_`, leave the `%s` out). A bench is named by its command.
 - **Real browser** says how to replay the line by hand, only when the tests are not enough. **Real browser only** means no test covers it.
 - A new feature adds its line here, in the same pull request.
 
@@ -229,7 +229,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 
 ## Reference figures
 
-Taken on 2026-12-22, before any slimming, without a real model.
+Taken on 2026-12-22, before any slimming, without a real model. They are out of date: the line counts, the built sizes (the page scripts shrank since) and the dependency count have changed. Kept as the baseline to compare with.
 
 | Package | Code | Tests | Test helpers | Scripts |
 | --- | --- | --- | --- | --- |
