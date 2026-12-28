@@ -4,10 +4,10 @@ import type {
   BatchTranslateOptions,
   BatchTranslator,
 } from "@lambe/translation/application/ports/batch-translator";
-import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/domain/contract/model-keep-alive";
 import {
   type ProviderError,
   providerError,

@@ -18,10 +18,10 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
-import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { ListInstalledModelsUseCase } from "@lambe/providers/application/use-cases/list-installed-models.use-case";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
 import { memoryOf, serverConnector } from "@lambe/providers/infrastructure/provider-factory";
+import { createModelKeeper } from "@lambe/providers/model-keeper.module";
 import { ChangeSettingsUseCase } from "@lambe/settings/application/use-cases/change-settings.use-case";
 import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
@@ -62,7 +62,7 @@ function workerEnv(): WorkerEnv {
     now: Date.now,
     log: createLogger(debugSetting(settings)),
   };
-  const keeper = new ModelKeeper({
+  const keeper = createModelKeeper({
     leases: new SessionLeaseStore(chrome.storage.session),
     memoryOf: (target) => memoryOf(target, env),
     currentTarget: async () => (await settings.load()).settings.provider,
@@ -71,7 +71,7 @@ function workerEnv(): WorkerEnv {
     log: env.log,
   });
 
-  settings.subscribe(() => keeper.review());
+  settings.subscribe(() => keeper.reviewModels.execute());
 
   return { ...env, cache: new StorageTranslationCache(chrome.storage.local), keeper };
 }
@@ -285,7 +285,7 @@ export function startBackground(): void {
       void chrome.runtime.lastError;
     });
     serveTranslatePort(port, answer, host);
-    env.keeper.follow(port);
+    env.keeper.followTab(port);
   });
 
   chrome.runtime.onInstalled.addListener(({ reason }) => {

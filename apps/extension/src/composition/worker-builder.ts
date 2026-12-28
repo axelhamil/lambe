@@ -5,13 +5,13 @@ import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { Result } from "@lambe/kernel/result";
-import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { providerFor } from "@lambe/providers/infrastructure/provider-factory";
+import type { ModelKeeper } from "@lambe/providers/model-keeper.module";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
-import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/domain/contract/model-keep-alive";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { BuildWorker } from "../application/worker/sessions/worker-host";
 
@@ -49,7 +49,7 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
     const load = async (): Promise<Result<void, ProviderError>> => {
       if (provider.memory === undefined) return Result.ok();
 
-      return env.keeper.prepare(config.provider, config.contextTokens);
+      return env.keeper.prepareModel.execute(config.provider, config.contextTokens);
     };
     const adaptive = new AdaptiveConcurrencyProvider(loadingFirst(provider, load), {
       maxConcurrency: config.provider.concurrency,
@@ -61,7 +61,11 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
       onSettled: (answered) => {
         if (provider.memory === undefined) return;
 
-        env.keeper.used(config.provider, config.contextTokens, answered);
+        env.keeper.noteModelUse.execute({
+          target: config.provider,
+          contextTokens: config.contextTokens,
+          answered,
+        });
       },
     });
     const translateBatch = new TranslateBatchUseCase({
@@ -79,7 +83,9 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
     return {
       translateBatch: {
         execute: (input, options) =>
-          env.keeper.during(config.provider, () => translateBatch.execute(input, options)),
+          env.keeper.runOnModel.execute(config.provider, () =>
+            translateBatch.execute(input, options),
+          ),
       },
       capacity: adaptive,
       warmUp: async () => {

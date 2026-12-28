@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { TranslateBatch } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
 import { Option } from "@lambe/kernel/option";
-import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { memoryOf } from "@lambe/providers/infrastructure/provider-factory";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
+import { createModelKeeper, type ModelKeeper } from "@lambe/providers/model-keeper.module";
 import {
   defaultSettings,
   type ProviderSettings,
@@ -62,7 +62,7 @@ const modelOf = (body: unknown): unknown => {
 };
 
 const keeperOver = (fetch: WorkerEnv["fetch"]): ModelKeeper =>
-  new ModelKeeper({
+  createModelKeeper({
     leases: { load: async () => [], save: async () => undefined },
     memoryOf: (target) => memoryOf(target, { ...ENV, fetch }),
     currentTarget: async () => defaultSettings("en").provider,
@@ -262,7 +262,7 @@ describe("WorkerHost", () => {
       Option.none(),
     );
     const tab = fakeRuntimePort();
-    keeper.follow(tab.port);
+    keeper.followTab(tab.port);
 
     await translateBatch.execute(request);
     tab.disconnect();

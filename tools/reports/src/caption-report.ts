@@ -18,8 +18,8 @@ import { Option } from "@lambe/kernel/option";
 import { ConnectionCheck } from "@lambe/providers/application/services/connection-check";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
-import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { VideoBrief } from "@lambe/translation/domain/contract/content-brief";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/domain/contract/model-keep-alive";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { type CaptionQuality, measureCaptions } from "./captions/caption-quality";
 

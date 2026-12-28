@@ -1,17 +1,14 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
-import {
-  type LoadedModel,
-  MODEL_KEEP_ALIVE_MS,
-  type ModelMemory,
-} from "@lambe/translation/application/ports/model-memory";
+import type { LoadedModel, ModelMemory } from "@lambe/translation/application/ports/model-memory";
 import type {
   ChatOptions,
   GenerationStats,
   TranslationProvider,
 } from "@lambe/translation/application/ports/translation-provider";
 import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/domain/contract/model-keep-alive";
 import {
   type ProviderError,
   providerError,

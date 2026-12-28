@@ -16,11 +16,6 @@ export type ModelLease = z.infer<typeof modelLeaseSchema>;
 
 export type LeaseTarget = ModelLease["target"];
 
-export interface LeaseStore {
-  load(): Promise<ModelLease[]>;
-  save(leases: ModelLease[]): Promise<void>;
-}
-
 export function leaseKey({ kind, baseUrl, model }: LeaseTarget): string {
   return JSON.stringify([kind, baseUrl, model]);
 }

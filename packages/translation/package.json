@@ -22,6 +22,7 @@
     "./domain/contract/cache-policy": "./src/domain/contract/cache-policy.ts",
     "./domain/contract/chat-message": "./src/domain/contract/chat-message.ts",
     "./domain/contract/content-brief": "./src/domain/contract/content-brief.ts",
+    "./domain/contract/model-keep-alive": "./src/domain/contract/model-keep-alive.ts",
     "./domain/contract/provider-error": "./src/domain/contract/provider-error.ts",
     "./domain/contract/segment": "./src/domain/contract/segment.ts",
     "./domain/contract/surroundings": "./src/domain/contract/surroundings.ts",

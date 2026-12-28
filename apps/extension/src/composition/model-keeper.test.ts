@@ -1,8 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
-import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
-import type { LeaseTarget, ModelLease } from "@lambe/providers/domain/model-lease";
+import type { LeaseTarget, ModelLease } from "@lambe/providers/domain/model-lease/model-lease";
 import { memoryOf } from "@lambe/providers/infrastructure/provider-factory";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
+import { createModelKeeper, type ModelKeeper } from "@lambe/providers/model-keeper.module";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 
 const MINUTE = 60_000;
@@ -24,7 +24,7 @@ function setup(pause: () => Promise<void> = async () => undefined) {
   const debug = mock((_message: string, ..._details: unknown[]) => {});
   let stored: ModelLease[] = [];
   const startWorker = (): ModelKeeper =>
-    new ModelKeeper({
+    createModelKeeper({
       leases: {
         load: async () => stored,
         save: async (leases) => {
@@ -41,14 +41,14 @@ function setup(pause: () => Promise<void> = async () => undefined) {
   const openTab = (keeper: ModelKeeper) => {
     const tab = fakeRuntimePort();
 
-    keeper.follow(tab.port);
+    keeper.followTab(tab.port);
 
     return tab;
   };
   const translate = (keeper: ModelKeeper, target = gemma): Promise<void> =>
-    keeper.during(target, async () => {
+    keeper.runOnModel.execute(target, async () => {
       ollama.running.set(target.model, { contextTokens: 2048, expiresAt: now() + 5 * MINUTE });
-      keeper.used(target, 2048, true);
+      keeper.noteModelUse.execute({ target, contextTokens: 2048, answered: true });
     });
 
   return { clock, ollama, settings, debug, startWorker, openTab, translate };
@@ -96,7 +96,7 @@ describe("ModelKeeper", () => {
     const tab = openTab(keeper);
     await translate(keeper);
     let finish = (): void => undefined;
-    const running = keeper.during(
+    const running = keeper.runOnModel.execute(
       gemma,
       () =>
         new Promise<void>((resolve) => {
@@ -162,7 +162,7 @@ describe("ModelKeeper", () => {
     await translate(keeper);
 
     settings.target = qwen;
-    keeper.review();
+    keeper.reviewModels.execute();
     await translate(keeper, qwen);
     await keeper.whenIdle();
 
@@ -178,8 +178,8 @@ describe("ModelKeeper", () => {
     await translate(keeper);
 
     settings.target = qwen;
-    keeper.review();
-    await keeper.prepare(qwen, 2048);
+    keeper.reviewModels.execute();
+    await keeper.prepareModel.execute(qwen, 2048);
 
     expect(ollama.deadlines).toEqual(["translategemma:12b 0s", "qwen3:8b 60s"]);
   });
@@ -192,7 +192,7 @@ describe("ModelKeeper", () => {
     ollama.state.release = new Promise(() => undefined);
 
     settings.target = qwen;
-    await keeper.prepare(qwen, 2048);
+    await keeper.prepareModel.execute(qwen, 2048);
 
     expect(ollama.deadlines).toEqual(["qwen3:8b 60s"]);
   });
@@ -206,8 +206,8 @@ describe("ModelKeeper", () => {
     await keeper.whenIdle();
 
     settings.target = qwen;
-    keeper.review();
-    keeper.review();
+    keeper.reviewModels.execute();
+    keeper.reviewModels.execute();
     await keeper.whenIdle();
 
     expect(ollama.deadlines).toEqual(["translategemma:12b 60s", "translategemma:12b 0s"]);
@@ -219,7 +219,7 @@ describe("ModelKeeper", () => {
     openTab(keeper);
     await translate(keeper);
     let finish = (): void => undefined;
-    const running = keeper.during(
+    const running = keeper.runOnModel.execute(
       gemma,
       () =>
         new Promise<void>((resolve) => {
@@ -228,7 +228,7 @@ describe("ModelKeeper", () => {
     );
 
     settings.target = qwen;
-    keeper.review();
+    keeper.reviewModels.execute();
     await keeper.whenIdle();
     const whileRunning = [...ollama.deadlines];
     finish();
@@ -243,9 +243,12 @@ describe("ModelKeeper", () => {
     const { ollama, startWorker } = setup();
     const keeper = startWorker();
 
-    await Promise.all([keeper.prepare(gemma, 2048), keeper.prepare(gemma, 2048)]);
+    await Promise.all([
+      keeper.prepareModel.execute(gemma, 2048),
+      keeper.prepareModel.execute(gemma, 2048),
+    ]);
     await keeper.whenIdle();
-    await keeper.prepare(gemma, 2048);
+    await keeper.prepareModel.execute(gemma, 2048);
 
     expect(ollama.deadlines).toEqual(["translategemma:12b 60s"]);
     expect(ollama.state.loads).toBe(1);
@@ -255,7 +258,7 @@ describe("ModelKeeper", () => {
     const { clock, ollama, startWorker } = setup();
     ollama.running.set(gemma.model, { contextTokens: 8192, expiresAt: clock.now + 20 * MINUTE });
 
-    await startWorker().prepare(gemma, 2048);
+    await startWorker().prepareModel.execute(gemma, 2048);
 
     expect(ollama.deadlines).toEqual([]);
     expect(ollama.state.loads).toBe(0);
