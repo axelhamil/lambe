@@ -128,7 +128,7 @@ module.exports = {
         path: [
           "^apps/extension/entrypoints/[^/]+\\.ts$",
           `${APP}/(application|infrastructure)/.*\\.ts$`,
-          `${APP}/composition/([^/]+|adapters/[^/]+)\\.ts$`,
+          `${APP}/composition/([^/]+|(adapters|page|worker)/[^/]+)\\.ts$`,
           `${APP}/presentation/(pages|selection|captions|shell)/.*\\.ts$`,
         ],
         pathNot: [

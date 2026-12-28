@@ -17,7 +17,7 @@ import { WorkerHost } from "../application/worker/sessions/worker-host";
 import { AnswerBatchUseCase } from "../application/worker/use-cases/answer-batch.use-case";
 import { WarmUpModelUseCase } from "../application/worker/use-cases/warm-up-model.use-case";
 import { toWorkerConfig } from "../application/worker/worker-config";
-import { type WorkerEnv, workerBuilder } from "./worker-builder";
+import { type WorkerEnv, workerBuilder } from "./worker/worker-builder";
 
 const SECRETS_KEY = "lambe:secrets";
 

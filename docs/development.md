@@ -24,7 +24,8 @@ Commands, layout and builds. [CONTRIBUTING.md](../CONTRIBUTING.md) has the setup
 ```text
 apps/extension/         the WXT extension: background worker, page and YouTube scripts,
                         options page (React), locales (en, fr), proof pages
-  src/composition/      builds the use cases and plugs the adapters, one file per script
+  src/composition/      builds the use cases and plugs the adapters, one file per script,
+                        its parts in page/ and worker/
   src/application/      actions that join several modules, by domain
   src/presentation/     what is drawn, one folder per feature; shell/ is what they share
   src/infrastructure/   messages, logs and browser APIs that belong to no module

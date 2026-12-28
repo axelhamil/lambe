@@ -13,7 +13,7 @@ import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/domain/contract/model-keep-alive";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
-import type { BuildWorker } from "../application/worker/sessions/worker-host";
+import type { BuildWorker } from "../../application/worker/sessions/worker-host";
 
 export interface WorkerEnv {
   fetch: OllamaConfig["fetch"];
