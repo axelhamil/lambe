@@ -1,4 +1,5 @@
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import {
   createPageTranslation,
@@ -63,6 +64,7 @@ async function buildApp(store: SettingsStore): Promise<ContentApp> {
     capacity: translator,
     detector: pageDetector,
     target: config.target,
+    events: new EventBus(),
     maxConcurrency: config.provider.concurrency,
     maxSegmentsPerRequest: config.maxSegmentsPerRequest,
     firstRequestSegments: config.firstRequestSegments,

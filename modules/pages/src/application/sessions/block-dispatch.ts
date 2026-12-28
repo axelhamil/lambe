@@ -1,4 +1,5 @@
 import { Option } from "@lambe/kernel/option";
+import type { RequestPump } from "@lambe/translation/application/dispatch/request-pump";
 import {
   type QueueStep,
   type TextMeasure,
@@ -18,6 +19,8 @@ export interface RequestSizes {
   firstRequestSegments: number;
 }
 
+type SentRequests = Pick<RequestPump<Block>, "isInFlight" | "gaveUpOn">;
+
 export class BlockDispatch {
   private readonly queue = new TranslationQueue();
   private readonly maxSize: number;
@@ -26,7 +29,7 @@ export class BlockDispatch {
 
   public constructor(
     private readonly blocks: PageBlocks,
-    private readonly isInFlight: (key: string) => boolean,
+    private readonly sent: SentRequests,
     { maxSegmentsPerRequest, firstRequestSegments }: RequestSizes,
   ) {
     this.maxSize = Math.max(1, maxSegmentsPerRequest);
@@ -38,6 +41,8 @@ export class BlockDispatch {
   }
 
   public enqueue(key: string): void {
+    if (this.blocks.isSettled(key) || this.sent.gaveUpOn(key)) return;
+
     const place = this.blocks.placeInQueue(key);
 
     if (place.isNone()) return;
@@ -48,7 +53,7 @@ export class BlockDispatch {
   }
 
   public enqueueIfIdle(key: string): void {
-    if (!this.isInFlight(key)) this.enqueue(key);
+    if (!this.sent.isInFlight(key)) this.enqueue(key);
   }
 
   public enqueueNear(): void {
@@ -77,9 +82,7 @@ export class BlockDispatch {
     return this.nextStep().map((step) => {
       this.firstRequestPending = false;
 
-      return this.blocks.among(
-        this.queue.takeFirst(this.firstSize, step, (id) => this.measure(id)),
-      );
+      return this.blocksOf(this.queue.takeFirst(this.firstSize, step, (id) => this.measure(id)));
     });
   }
 
@@ -102,7 +105,7 @@ export class BlockDispatch {
   }
 
   private takeFrom(step: QueueStep, max: number): Block[] {
-    return this.blocks.among(this.queue.take(max, step));
+    return this.blocksOf(this.queue.take(max, step));
   }
 
   private nextStep(): Option<QueueStep> {
@@ -112,11 +115,15 @@ export class BlockDispatch {
   private mayStart({ role, rank }: QueueStep): boolean {
     if (role === VISIBLE_MAIN_TEXT.role && rank === VISIBLE_MAIN_TEXT.rank) return true;
 
-    return !this.blocks.mainTextOnScreen().some((key) => this.isInFlight(key));
+    return !this.blocks.mainTextOnScreen().some((key) => this.sent.isInFlight(key));
+  }
+
+  private blocksOf(ids: BlockId[]): Block[] {
+    return this.blocks.among(ids.map(({ value }) => value));
   }
 
   private measure(id: BlockId): TextMeasure {
-    const [block] = this.blocks.among([id]);
+    const [block] = this.blocksOf([id]);
 
     if (block === undefined) return { letters: 0, length: 0 };
 

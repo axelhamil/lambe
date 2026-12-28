@@ -1,24 +1,28 @@
+import type { EventPublisher } from "@lambe/kernel/event-bus";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
+import type { PageReading } from "../services/page-reading";
 import type { PageBlocks } from "../sessions/page-blocks";
 import type { PageOpening } from "../sessions/page-opening";
-import type { PageSession } from "../sessions/page-session";
-import type { PageVisits } from "../sessions/page-visits";
 
 export class RetranslatePageUseCase {
   public constructor(
-    private readonly session: PageSession,
-    private readonly visits: PageVisits,
+    private readonly page: PageTranslation,
     private readonly opening: PageOpening,
     private readonly blocks: PageBlocks,
+    private readonly reading: PageReading,
+    private readonly events: EventPublisher,
   ) {}
 
   public async execute(): Promise<void> {
-    if (!this.visits.hasBegun()) {
+    if (this.opening.isDone()) {
+      this.blocks.refreshAll();
+      this.reading.restart();
+    } else {
       this.opening.refreshFirstScan();
-
-      return this.session.start();
+      this.page.start();
     }
 
-    this.blocks.refreshAll();
-    this.session.restart();
+    this.events.publish(this.page.pullDomainEvents());
+    await this.reading.send();
   }
 }

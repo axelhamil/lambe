@@ -7,8 +7,7 @@ import type { LanguageCode } from "@lambe/translation/domain/language/value-obje
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-
-export type SurfaceView = "original" | "translated";
+import type { SurfaceView } from "../../domain/translation/surface-view";
 
 export interface SurfaceListener {
   onBlocks(blocks: Block[]): void;

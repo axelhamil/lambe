@@ -1,15 +1,20 @@
-import type { ViewStateStore } from "@lambe/translation/application/view-state";
-import type { PageSession } from "../sessions/page-session";
+import type { EventPublisher } from "@lambe/kernel/event-bus";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
+import type { PageReading } from "../services/page-reading";
 
 export class TogglePageTranslationUseCase {
   public constructor(
-    private readonly session: PageSession,
-    private readonly views: ViewStateStore,
+    private readonly page: PageTranslation,
+    private readonly reading: PageReading,
+    private readonly events: EventPublisher,
   ) {}
 
   public async execute(): Promise<void> {
-    if (this.views.isShowingTranslation()) return this.session.showOriginal();
+    if (this.page.isShowingTranslation()) this.reading.showOriginal();
+    else this.reading.showTranslation();
 
-    return this.session.showTranslation();
+    this.events.publish(this.page.pullDomainEvents());
+
+    if (this.page.isShowingTranslation()) await this.reading.send();
   }
 }

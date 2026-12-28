@@ -55,3 +55,23 @@ export function readReplies(segments: BlockSegment[], outcomes: Outcomes): Batch
 
   return reading;
 }
+
+export function repairableIn(missing: MissingBlock[]): Block[] {
+  return missing.filter(({ repairable }) => repairable).map(({ block }) => block);
+}
+
+export function planOf(
+  batch: Block[],
+  { translations, missing }: BatchReading,
+  near: MissingBlock[],
+  repaired: BlockTranslation[],
+): BatchPlan {
+  const far = new Set(missing.filter((left) => !near.includes(left)).map(({ block }) => block));
+  const repairedKeys = new Set(repaired.map(({ blockId }) => blockId.value));
+
+  return {
+    translations: [...translations, ...repaired],
+    settled: batch.filter((block) => !far.has(block)),
+    refused: near.map(({ block }) => block).filter(({ id }) => !repairedKeys.has(id.value)),
+  };
+}

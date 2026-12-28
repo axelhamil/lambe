@@ -12,6 +12,7 @@ import {
 } from "@lambe/translation/domain/contract/surroundings";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { BlockSegment, Outcomes } from "../../domain/batch/batch-reading";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
 import type { PageSurface } from "../ports/page-surface";
 import type { LanguageTriage } from "../sessions/language-triage";
 import type { PageVisit } from "../sessions/page-visits";
@@ -25,6 +26,7 @@ export class BlockTranslator {
   public constructor(
     private readonly translator: BatchTranslator,
     private readonly surface: PageSurface,
+    private readonly page: PageTranslation,
     private readonly triage: LanguageTriage,
   ) {}
 
@@ -44,7 +46,7 @@ export class BlockTranslator {
         {
           segments: alike.map(({ id, markup }) => ({ id, markup })),
           source: this.triage.languageOf(first.block, page),
-          target: this.triage.targetLanguage(),
+          target: this.page.targetLanguage(),
           brief: visit.brief,
           cachePolicy,
           surroundings: this.surroundingsOf(alike),

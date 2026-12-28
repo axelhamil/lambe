@@ -1,4 +1,5 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { Pause } from "@lambe/translation/application/dispatch/pause";
@@ -114,6 +115,7 @@ function setup(
     capacity,
     detector,
     target,
+    events: new EventBus(),
     maxConcurrency: options.maxConcurrency ?? 8,
     maxSegmentsPerRequest: options.maxSegmentsPerRequest ?? 8,
     firstRequestSegments: options.firstRequestSegments ?? 8,

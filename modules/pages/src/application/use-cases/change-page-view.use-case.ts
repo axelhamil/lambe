@@ -1,5 +1,5 @@
-import type { LanguageTriage } from "../sessions/language-triage";
-import type { PassageReading } from "../sessions/passage-reading";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
+import type { PageSurface } from "../ports/page-surface";
 
 export interface ChangePageViewInput {
   bilingual: boolean;
@@ -7,13 +7,11 @@ export interface ChangePageViewInput {
 
 export class ChangePageViewUseCase {
   public constructor(
-    private readonly reading: PassageReading,
-    private readonly triage: LanguageTriage,
+    private readonly page: PageTranslation,
+    private readonly surface: PageSurface,
   ) {}
 
   public execute({ bilingual }: ChangePageViewInput): void {
-    if (bilingual === this.reading.isPaired()) return;
-
-    this.reading.pair(bilingual, this.triage.targetLanguage());
+    if (this.page.changeView(bilingual)) this.surface.pair(this.page.pairedLanguage());
   }
 }
