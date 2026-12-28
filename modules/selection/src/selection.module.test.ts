@@ -11,7 +11,10 @@ import {
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { SelectionTranslation, type SelectionView } from "./selection-translation";
+import {
+  SelectionTranslation,
+  type SelectionView,
+} from "./application/sessions/selection-translation";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 

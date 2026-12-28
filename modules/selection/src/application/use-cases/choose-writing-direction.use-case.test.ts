@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { writingDirectionOf } from "./writing-direction";
+import { writingDirectionOf } from "./choose-writing-direction.use-case";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 

@@ -3,7 +3,7 @@ import type { LanguageDetector } from "@lambe/translation/application/ports/lang
 import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
 import { isTooShortToDetect } from "@lambe/translation/domain/language/skip-policy";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { typedLinesOf } from "../../domain/typed-lines";
+import { typedLinesOf } from "../../domain/text/typed-lines";
 
 export interface WritingPlace {
   brief: PageBrief;

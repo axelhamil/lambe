@@ -8,7 +8,7 @@ import {
   type WritingDirection,
   type WritingPlace,
   writingDirectionOf,
-} from "@lambe/selection/application/use-cases/writing-direction";
+} from "@lambe/selection/application/use-cases/choose-writing-direction.use-case";
 import type { ChosenText } from "@lambe/selection/infrastructure/dom/chosen-text";
 import { readSelection } from "@lambe/selection/infrastructure/dom/selected-text";
 import { rememberHiddenFields } from "@lambe/selection/infrastructure/dom/sensitive-field";

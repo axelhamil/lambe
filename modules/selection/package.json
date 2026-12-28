@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     "./application/sessions/selection-translation": "./src/application/sessions/selection-translation.ts",
-    "./application/use-cases/writing-direction": "./src/application/use-cases/writing-direction.ts",
+    "./application/use-cases/choose-writing-direction.use-case": "./src/application/use-cases/choose-writing-direction.use-case.ts",
     "./infrastructure/dom/chosen-text": "./src/infrastructure/dom/chosen-text.ts",
     "./infrastructure/dom/selected-text": "./src/infrastructure/dom/selected-text.ts",
     "./infrastructure/dom/sensitive-field": "./src/infrastructure/dom/sensitive-field.ts",

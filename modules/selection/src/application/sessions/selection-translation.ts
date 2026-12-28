@@ -23,7 +23,7 @@ import {
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toMarkup } from "@lambe/translation/domain/text/markup";
 import { hasNothingToTranslate } from "@lambe/translation/domain/text/nothing-to-translate";
-import { LINE_BREAKS, restoreKept, typedLinesOf } from "../../domain/typed-lines";
+import { LINE_BREAKS, restoreKept, typedLinesOf } from "../../domain/text/typed-lines";
 
 export type SelectionView =
   | { kind: "translating"; text: string }
