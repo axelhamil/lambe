@@ -1,20 +1,19 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import {
-  BatchTranslationService,
-  type SegmentOutcome,
-} from "../../src/application/batch-translation.service";
+import { BatchTranslationService } from "../../src/application/batch-translation.service";
 import type {
   ChatReply,
   GenerationStats,
   TranslationProvider,
 } from "../../src/application/ports/translation-provider";
 import { decodeBatch, decodeStreamedBatch } from "../../src/domain/batch/batch-format";
+import type { ChatMessage } from "../../src/domain/contract/chat-message";
+import type { PageBrief } from "../../src/domain/contract/content-brief";
 import type { ProviderError } from "../../src/domain/contract/provider-error";
-import type { PageBrief } from "../../src/domain/page/page-brief";
+import type { SegmentOutcome } from "../../src/domain/contract/segment";
 import { DEFAULT_GUIDELINES } from "../../src/domain/prompt/guidelines";
 import type { ModelProfile } from "../../src/domain/prompt/model-profile";
-import type { ChatMessage, PromptAdapter } from "../../src/domain/prompt/prompt-adapter";
+import type { PromptAdapter } from "../../src/domain/prompt/prompt-adapter";
 import { sha256Hasher } from "../../src/infrastructure/hashing/sha256-hasher";
 import { measureSegment, sentMarkupOf } from "./measures";
 import type { QualityPage, QualitySegment, QualitySet } from "./quality-set";

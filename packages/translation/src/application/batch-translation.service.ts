@@ -5,7 +5,6 @@ import {
   decodeStreamedBatch,
   encodeBatch,
   lineBeingWritten,
-  type Shortening,
   type WrittenLine,
 } from "../domain/batch/batch-format";
 import {
@@ -19,16 +18,24 @@ import { draftText } from "../domain/batch/draft-text";
 import { isOverlong } from "../domain/batch/overlong";
 import { splitNodes } from "../domain/batch/split";
 import { cacheKey } from "../domain/cache/cache-key";
+import type { BatchRequest } from "../domain/contract/batch-request";
 import type { CachePolicy } from "../domain/contract/cache-policy";
+import type { ContentBrief } from "../domain/contract/content-brief";
 import { type ProviderError, requestCancelled } from "../domain/contract/provider-error";
-import { hasSurroundings, type Surroundings } from "../domain/contract/surroundings";
+import type {
+  SegmentDraft,
+  SegmentFailureCode,
+  SegmentOutcome,
+  SegmentRequest,
+  Shortening,
+} from "../domain/contract/segment";
+import { hasSurroundings } from "../domain/contract/surroundings";
 import {
   entriesIn,
   type GlossaryEntry,
   glossaryFor,
   glossaryIdOf,
 } from "../domain/glossary/glossary";
-import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { withoutAddedStop } from "../domain/markup/added-stop";
 import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
@@ -37,7 +44,6 @@ import { missingGroups } from "../domain/markup/structure-check";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
   type BatchForm,
-  type ContentBrief,
   type PromptAdapter,
   shorteningTokens,
 } from "../domain/prompt/prompt-adapter";
@@ -45,42 +51,13 @@ import { promptVersionOf } from "../domain/prompt/prompt-version";
 import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/text/edge-shell";
 import { withoutEmptyGroups } from "../domain/text/empty-groups";
 import type { InlineNode } from "../domain/text/inline-node";
-import { type MarkupErrorCode, parseMarkup, parseTolerant, toMarkup } from "../domain/text/markup";
+import { parseMarkup, parseTolerant, toMarkup } from "../domain/text/markup";
 import { CutStreak } from "./cut-streak";
+import type { BatchTranslateOptions } from "./ports/batch-translator";
 import type { Hasher } from "./ports/hasher";
 import type { TranslationCache } from "./ports/translation-cache";
 import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
 import { type Question, type Repair, repairSentences } from "./sentence-repair";
-
-export interface SegmentRequest {
-  id: string;
-  markup: string;
-  shortening?: Shortening;
-}
-
-export interface BatchRequest {
-  segments: SegmentRequest[];
-  source: Option<LanguageCode>;
-  target: LanguageCode;
-  brief: ContentBrief;
-  cachePolicy: CachePolicy;
-  surroundings?: Surroundings | undefined;
-}
-
-export type SegmentFailureCode = MarkupErrorCode | "SEGMENT_TOO_LONG" | "RESPONSE_MISSING_SEGMENT";
-
-export type SegmentOutcome =
-  | { id: string; status: "translated"; markup: string; fromCache: boolean; lostGroups?: number }
-  | { id: string; status: "failed"; code: SegmentFailureCode };
-
-export type SegmentDraft =
-  { id: string; status: "written"; markup: string } | { id: string; status: "withdrawn" };
-
-export interface BatchTranslateOptions {
-  onOutcome?: (outcome: SegmentOutcome) => void;
-  onDraft?: (draft: SegmentDraft) => void;
-  signal?: AbortSignal;
-}
 
 export interface BatchTranslationDeps {
   provider: TranslationProvider;

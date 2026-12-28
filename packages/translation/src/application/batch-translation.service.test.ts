@@ -4,29 +4,24 @@ import { Result } from "@lambe/kernel/result";
 import { encodeBatch } from "../domain/batch/batch-format";
 import { estimateTokens, maxInputTokens } from "../domain/batch/budget";
 import { cacheKey } from "../domain/cache/cache-key";
-import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { BatchRequest } from "../domain/contract/batch-request";
 import type { CachePolicy } from "../domain/contract/cache-policy";
+import type { ChatMessage } from "../domain/contract/chat-message";
+import type { CaptionBrief, PageBrief } from "../domain/contract/content-brief";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
 } from "../domain/contract/provider-error";
+import type { SegmentDraft, SegmentOutcome, SegmentRequest } from "../domain/contract/segment";
 import type { GlossaryEntry } from "../domain/glossary/glossary";
 import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
 import { DEFAULT_GUIDELINES } from "../domain/prompt/guidelines";
-import type { ChatMessage } from "../domain/prompt/prompt-adapter";
 import { CAPTION_PROMPT_VERSION, PROMPT_VERSION } from "../domain/prompt/prompt-version";
 import { translateGemmaPrompt } from "../domain/prompt/translategemma-prompt";
 import type { InlineNode } from "../domain/text/inline-node";
 import { toMarkup } from "../domain/text/markup";
-import {
-  type BatchRequest,
-  BatchTranslationService,
-  type SegmentDraft,
-  type SegmentOutcome,
-  type SegmentRequest,
-} from "./batch-translation.service";
+import { BatchTranslationService } from "./batch-translation.service";
 import type { ChatOptions, ChatReply } from "./ports/translation-provider";
 
 const CONTEXT_TOKENS = 2048;

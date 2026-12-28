@@ -1,21 +1,15 @@
 import type { Option } from "@lambe/kernel/option";
-import { type BatchSegment, encodeBatch, type Shortening } from "../batch/batch-format";
+import { type BatchSegment, encodeBatch } from "../batch/batch-format";
 import { estimateTokens } from "../batch/budget";
-import type { CaptionBrief } from "../caption/caption-brief";
+import type { ChatMessage } from "../contract/chat-message";
+import type { ContentBrief } from "../contract/content-brief";
+import type { Shortening } from "../contract/segment";
 import type { Surroundings } from "../contract/surroundings";
 import type { GlossaryEntry } from "../glossary/glossary";
 import { languageName } from "../language/language-name";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
-import type { PageBrief } from "../page/page-brief";
-
-export type ContentBrief = PageBrief | CaptionBrief;
 
 export type ModelFamily = "translategemma" | "instruction";
-
-export interface ChatMessage {
-  role: "system" | "user";
-  content: string;
-}
 
 export type BatchForm = "numbered" | "bare";
 

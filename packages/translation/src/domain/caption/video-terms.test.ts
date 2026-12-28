@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { KnownLine, VideoBrief } from "./caption-brief";
+import type { KnownLine, VideoBrief } from "../contract/content-brief";
 import { knownLinesFor, spokenWordsOf, topicsOf } from "./video-terms";
 
 const video = (changes: Partial<VideoBrief>): VideoBrief => ({

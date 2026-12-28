@@ -1,13 +1,10 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type {
-  BatchRequest,
-  SegmentDraft,
-  SegmentOutcome,
-} from "@lambe/translation/application/batch-translation.service";
+import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
+import type { ContentBrief } from "@lambe/translation/domain/contract/content-brief";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
+import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { ContentBrief } from "@lambe/translation/domain/prompt/prompt-adapter";
 import { z } from "zod/mini";
 
 export const TRANSLATE_PORT_NAME = "lambe/translate";

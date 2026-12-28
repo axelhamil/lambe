@@ -7,8 +7,8 @@ import type {
   GenerationStats,
   TranslationProvider,
 } from "../../application/ports/translation-provider";
+import type { ChatMessage } from "../../domain/contract/chat-message";
 import { type ProviderError, providerError } from "../../domain/contract/provider-error";
-import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
 
 export interface AdaptiveConcurrencyOptions {
   maxConcurrency: number;

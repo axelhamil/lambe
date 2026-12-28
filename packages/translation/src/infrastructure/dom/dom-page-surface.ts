@@ -5,10 +5,10 @@ import type {
   SurfaceListener,
   SurfaceView,
 } from "../../application/ports/page-surface";
+import type { PageBrief } from "../../domain/contract/content-brief";
 import { NO_SURROUNDINGS, type Surroundings } from "../../domain/contract/surroundings";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
-import type { PageBrief } from "../../domain/page/page-brief";
 import type { Block } from "../../domain/text/block";
 import { type BlockTranslation, textSlots } from "../../domain/text/block-translation";
 import { cleanText } from "../../domain/text/clean-text";

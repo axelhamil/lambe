@@ -8,10 +8,11 @@ import type { CaptionSentence } from "../domain/caption/caption-sentence";
 import { isBetterShort } from "../domain/caption/caption-shortening";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import { isTooFast, readableLength } from "../domain/caption/reading-speed";
+import type { BatchRequest } from "../domain/contract/batch-request";
+import type { SegmentOutcome, SegmentRequest } from "../domain/contract/segment";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/text/markup";
-import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
-import { settle } from "./dispatch/request-pump";
+import { settle } from "./dispatch/settle";
 import type { BatchTranslator } from "./ports/batch-translator";
 
 export interface ShownSentence {

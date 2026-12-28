@@ -1,18 +1,16 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import type { BatchRequest } from "../domain/contract/batch-request";
+import type { PageBrief } from "../domain/contract/content-brief";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
 } from "../domain/contract/provider-error";
+import type { SegmentOutcome } from "../domain/contract/segment";
 import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
-import type {
-  BatchRequest,
-  BatchTranslateOptions,
-  SegmentOutcome,
-} from "./batch-translation.service";
+import type { BatchTranslateOptions } from "./ports/batch-translator";
 import { SelectionTranslation, type SelectionView } from "./selection-translation";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();

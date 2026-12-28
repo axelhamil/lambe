@@ -5,9 +5,9 @@ import type {
 } from "../../application/ports/caption-surface";
 import type { DebugLog } from "../../application/ports/debug-log";
 import type { WatchedVideoSource } from "../../application/ports/watched-video-source";
-import type { VideoBrief } from "../../domain/caption/caption-brief";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { WatchedVideo } from "../../domain/caption/watched-video";
+import type { VideoBrief } from "../../domain/contract/content-brief";
 import { cleanText } from "../../domain/text/clean-text";
 import {
   type CaptionsSwitch,

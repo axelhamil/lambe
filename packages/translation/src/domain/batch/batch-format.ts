@@ -1,9 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-
-export interface Shortening {
-  draft: string;
-  maxLength: number;
-}
+import type { Shortening } from "../contract/segment";
 
 export interface BatchSegment {
   n: number;

@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import type { BatchTranslateOptions } from "@lambe/translation/application/batch-translation.service";
+import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
 import { chromeScriptRegistrar } from "../access/script-registrar";

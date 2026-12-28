@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import type { BatchRequest } from "@lambe/translation/application/batch-translation.service";
+import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";

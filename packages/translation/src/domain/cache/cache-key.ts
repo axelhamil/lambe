@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import type { Shortening } from "../batch/batch-format";
+import type { Shortening } from "../contract/segment";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 
 const SEPARATOR = "\u001f";

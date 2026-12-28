@@ -1,4 +1,4 @@
-import type { PageBrief } from "../../domain/page/page-brief";
+import type { PageBrief } from "../../domain/contract/content-brief";
 import { cleanText } from "../../domain/text/clean-text";
 import { languageOf } from "./declared-language";
 

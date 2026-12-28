@@ -1,4 +1,4 @@
-import type { KnownLine, VideoBrief } from "./caption-brief";
+import type { KnownLine, VideoBrief } from "../contract/content-brief";
 
 export interface KnownLinesQuery {
   asked: string[];

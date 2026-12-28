@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import type {
-  BatchRequest,
-  SegmentOutcome,
-} from "@lambe/translation/application/batch-translation.service";
+import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
+import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import {
   clientMessageSchema,

@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import type { VideoBrief } from "../../domain/caption/caption-brief";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
+import type { VideoBrief } from "../../domain/contract/content-brief";
 import type { CaptionSurface, CaptionSurfaceListener } from "../ports/caption-surface";
 
 export class InMemoryCaptionSurface implements CaptionSurface {

@@ -1,19 +1,18 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type {
-  BatchRequest,
   BatchTranslateOptions,
-  SegmentDraft,
-  SegmentOutcome,
-} from "@lambe/translation/application/batch-translation.service";
-import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
+  BatchTranslator,
+} from "@lambe/translation/application/ports/batch-translator";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
+import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
 } from "@lambe/translation/domain/contract/provider-error";
+import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import type { RuntimePort } from "../../messaging/runtime-port";
 import {
   addressedMessageSchema,

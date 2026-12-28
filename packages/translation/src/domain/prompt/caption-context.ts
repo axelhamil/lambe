@@ -1,4 +1,4 @@
-import type { CaptionBrief } from "../caption/caption-brief";
+import type { CaptionBrief } from "../contract/content-brief";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import { languageLabel } from "./prompt-adapter";
 

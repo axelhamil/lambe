@@ -1,7 +1,7 @@
 import type { Option } from "@lambe/kernel/option";
-import type { VideoBrief } from "../../domain/caption/caption-brief";
 import type { CaptionTrack } from "../../domain/caption/caption-track";
 import type { VideoId } from "../../domain/caption/value-objects/video-id.vo";
+import type { VideoBrief } from "../../domain/contract/content-brief";
 import type { CaptionLoadFailure } from "../caption-load-error";
 
 export interface CaptionSurfaceListener {

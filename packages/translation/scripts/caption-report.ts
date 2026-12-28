@@ -6,11 +6,11 @@ import { CaptionTranslationService } from "../src/application/caption-translatio
 import { MODEL_KEEP_ALIVE_MS } from "../src/application/ports/model-memory";
 import { ProviderCheckService } from "../src/application/provider-check.service";
 import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
-import type { VideoBrief } from "../src/domain/caption/caption-brief";
 import { spreadOriginal, textOfLines } from "../src/domain/caption/caption-layout";
 import type { CaptionLine } from "../src/domain/caption/caption-timeline";
 import type { CaptionTrack } from "../src/domain/caption/caption-track";
 import { segmentSentences } from "../src/domain/caption/segmentation";
+import type { VideoBrief } from "../src/domain/contract/content-brief";
 import { LanguageCode } from "../src/domain/language/value-objects/language-code.vo";
 import { DEFAULT_GUIDELINES } from "../src/domain/prompt/guidelines";
 import { modelProfileOf } from "../src/domain/prompt/model-profile";

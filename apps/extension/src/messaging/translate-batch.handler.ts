@@ -1,5 +1,7 @@
-import type { BatchTranslateOptions } from "@lambe/translation/application/batch-translation.service";
-import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
+import type {
+  BatchTranslateOptions,
+  BatchTranslator,
+} from "@lambe/translation/application/ports/batch-translator";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import type { RuntimePort } from "./runtime-port";

@@ -1,24 +1,22 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { VideoBrief } from "../domain/caption/caption-brief";
 import { liveVideo, noCaptions } from "../domain/caption/caption-error";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import type { CaptionTrack, TimedText } from "../domain/caption/caption-track";
 import { VideoId } from "../domain/caption/value-objects/video-id.vo";
+import type { BatchRequest } from "../domain/contract/batch-request";
+import type { VideoBrief } from "../domain/contract/content-brief";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
 } from "../domain/contract/provider-error";
+import type { SegmentOutcome } from "../domain/contract/segment";
 import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type {
-  BatchRequest,
-  BatchTranslateOptions,
-  SegmentOutcome,
-} from "./batch-translation.service";
 import { type CaptionLoadFailure, captionLoadError } from "./caption-load-error";
 import { CaptionTranslationService } from "./caption-translation.service";
+import type { BatchTranslateOptions } from "./ports/batch-translator";
 import type { CaptionSurfaceListener } from "./ports/caption-surface";
 import { InMemoryCaptionSurface } from "./testing/in-memory-caption-surface";
 

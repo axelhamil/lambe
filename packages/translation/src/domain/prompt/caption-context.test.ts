@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { CaptionBrief } from "../caption/caption-brief";
+import type { CaptionBrief } from "../contract/content-brief";
 import { LanguageCode } from "../language/value-objects/language-code.vo";
 import { captionContextLines } from "./caption-context";
 

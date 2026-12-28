@@ -1,6 +1,6 @@
 import type { Option } from "@lambe/kernel/option";
+import type { PageBrief } from "../domain/contract/content-brief";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
 import type { LanguageDetector } from "./ports/language-detector";
 
 export async function sourceLanguageOf(

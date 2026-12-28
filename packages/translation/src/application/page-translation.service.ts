@@ -1,7 +1,9 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { CachePolicy } from "../domain/contract/cache-policy";
+import type { PageBrief } from "../domain/contract/content-brief";
 import { type ProviderError, providerError } from "../domain/contract/provider-error";
+import type { SegmentDraft, SegmentOutcome, SegmentRequest } from "../domain/contract/segment";
 import { needsSurroundings, type Surroundings } from "../domain/contract/surroundings";
 import {
   type ProximityRank,
@@ -16,7 +18,6 @@ import {
   shouldSkipBlock,
 } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
 import type { Block, TranslatedRole } from "../domain/text/block";
 import { type BlockTranslation, letterCount, textSlots } from "../domain/text/block-translation";
 import { peelEdges } from "../domain/text/edge-shell";
@@ -26,16 +27,11 @@ import { parseMarkup, plainTextOf, toMarkup } from "../domain/text/markup";
 import { hasNothingToTranslate } from "../domain/text/nothing-to-translate";
 import { fitSlots } from "../domain/text/slot-edges";
 import type { BlockId } from "../domain/text/value-objects/block-id.vo";
-import type {
-  BatchTranslateOptions,
-  SegmentDraft,
-  SegmentOutcome,
-  SegmentRequest,
-} from "./batch-translation.service";
 import type { Pause } from "./dispatch/pause";
-import { RequestPump, type RequestScope, settle } from "./dispatch/request-pump";
+import { RequestPump, type RequestScope } from "./dispatch/request-pump";
+import { settle } from "./dispatch/settle";
 import { Passages, type PassagesListener } from "./passages";
-import type { BatchTranslator } from "./ports/batch-translator";
+import type { BatchTranslateOptions, BatchTranslator } from "./ports/batch-translator";
 import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface, SurfaceView } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";

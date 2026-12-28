@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import type { CaptionBrief } from "../caption/caption-brief";
+import type { CaptionBrief, PageBrief } from "../contract/content-brief";
 import { LanguageCode } from "../language/value-objects/language-code.vo";
-import type { PageBrief } from "../page/page-brief";
 import type { PromptInput } from "./prompt-adapter";
 import { translateGemmaPrompt } from "./translategemma-prompt";
 

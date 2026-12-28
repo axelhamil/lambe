@@ -1,7 +1,8 @@
-import type { PageBrief } from "../page/page-brief";
+import type { ChatMessage } from "../contract/chat-message";
+import type { PageBrief } from "../contract/content-brief";
 import { captionContextLines } from "./caption-context";
 import { guidelinesTextOf } from "./guidelines";
-import type { ChatMessage, PromptAdapter, PromptInput } from "./prompt-adapter";
+import type { PromptAdapter, PromptInput } from "./prompt-adapter";
 import { batchText, formatRules, languageLabel, overheadTokensOf } from "./prompt-adapter";
 import { surroundingsLines } from "./surroundings-line";
 

@@ -1,6 +1,5 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { CaptionBrief, KnownLine } from "../domain/caption/caption-brief";
 import { type CaptionError, liveVideo, noCaptions } from "../domain/caption/caption-error";
 import {
   type CaptionFile,
@@ -28,11 +27,13 @@ import { jumpTarget, type SentenceJump } from "../domain/caption/sentence-jump";
 import type { Transcript, TranscriptLine, TranscriptStatus } from "../domain/caption/transcript";
 import type { VideoId } from "../domain/caption/value-objects/video-id.vo";
 import { knownLinesFor, spokenWordsOf, topicsOf } from "../domain/caption/video-terms";
+import type { BatchRequest } from "../domain/contract/batch-request";
+import type { CaptionBrief, KnownLine } from "../domain/contract/content-brief";
 import type { ProviderError } from "../domain/contract/provider-error";
+import type { SegmentOutcome, SegmentRequest } from "../domain/contract/segment";
 import { TranslationQueue, VISIBLE_MAIN_TEXT } from "../domain/dispatch/translation-queue";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { plainTextOf, toMarkup } from "../domain/text/markup";
-import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
 import {
   type CaptionLoadError,
   type CaptionLoadFailure,
@@ -40,7 +41,8 @@ import {
 } from "./caption-load-error";
 import { CaptionShortener, type ShownSentence } from "./caption-shortener";
 import type { Pause } from "./dispatch/pause";
-import { RequestPump, type RequestScope, settle } from "./dispatch/request-pump";
+import { RequestPump, type RequestScope } from "./dispatch/request-pump";
+import { settle } from "./dispatch/settle";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
 import type { CaptionSurface, CaptionSurfaceListener } from "./ports/caption-surface";

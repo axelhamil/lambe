@@ -1,9 +1,9 @@
 import type { Option } from "@lambe/kernel/option";
 import type { Result } from "@lambe/kernel/result";
+import type { PageBrief } from "../../domain/contract/content-brief";
 import type { Surroundings } from "../../domain/contract/surroundings";
 import type { ProximityRank } from "../../domain/dispatch/translation-queue";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../../domain/page/page-brief";
 import type { Block } from "../../domain/text/block";
 import type { BlockTranslation } from "../../domain/text/block-translation";
 import type { BlockId } from "../../domain/text/value-objects/block-id.vo";

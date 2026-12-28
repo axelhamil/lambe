@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import type { GenerationStats } from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
+import type { ChatMessage } from "../../domain/contract/chat-message";
 import { OpenAiCompatibleProvider } from "./openai-compatible-provider";
 import type { FetchFn } from "./stream-support";
 

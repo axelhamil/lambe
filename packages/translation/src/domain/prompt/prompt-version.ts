@@ -1,4 +1,4 @@
-import type { ContentBrief } from "./prompt-adapter";
+import type { ContentBrief } from "../contract/content-brief";
 
 export const PROMPT_VERSION = "6";
 
