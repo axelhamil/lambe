@@ -1,11 +1,8 @@
+import { Aggregate } from "@lambe/kernel/aggregate";
 import { Option } from "@lambe/kernel/option";
-import {
-  type AutostartRule,
-  canEverStart,
-  ruleSignature,
-} from "../../domain/playback/autostart-rule";
-import type { VideoId } from "../../domain/sentence/value-objects/video-id.vo";
-import type { CaptionViewState } from "../caption-view-state";
+import type { StartedBy } from "../captions/events/captions-turned-on.event";
+import type { VideoId } from "../sentence/value-objects/video-id.vo";
+import { type AutostartRule, canEverStart, ruleSignature } from "./autostart-rule";
 
 function idOf(video: Option<VideoId>): string | undefined {
   return video.map((id) => id.value).toUndefined();
@@ -15,7 +12,7 @@ function signatureOf(rule: Option<AutostartRule>): string {
   return rule.map(ruleSignature).unwrapOr("");
 }
 
-export class AutostartSession {
+export class Autostart extends Aggregate {
   private readonly held = new Set<string>();
   private rule: Option<AutostartRule> = Option.none();
   private video: string | undefined;
@@ -23,6 +20,7 @@ export class AutostartSession {
   private startedVideo = false;
 
   public constructor(openVideo: Option<VideoId>) {
+    super();
     this.video = idOf(openVideo);
   }
 
@@ -41,10 +39,8 @@ export class AutostartSession {
     return this.undecided ? this.rule.filter(canEverStart) : Option.none();
   }
 
-  public decide(started: boolean): void {
+  public decide(): void {
     this.undecided = false;
-
-    if (started) this.startedVideo = true;
   }
 
   public decideAgain(): void {
@@ -62,16 +58,9 @@ export class AutostartSession {
     this.undecided = true;
   }
 
-  public followUser({ turnsOn }: { turnsOn: boolean }): void {
-    if (turnsOn) this.release();
-    else this.hold();
-
-    this.startedVideo = false;
-  }
-
-  public followState({ kind }: CaptionViewState): void {
-    if (kind === "error") this.hold();
-    if (kind === "translated") this.release();
+  public followStart(startedBy: StartedBy): void {
+    this.release();
+    this.startedVideo = startedBy === "rule";
   }
 
   public isHeld(): boolean {
@@ -82,7 +71,7 @@ export class AutostartSession {
     if (this.video !== undefined) this.held.add(this.video);
   }
 
-  private release(): void {
+  public release(): void {
     if (this.video !== undefined) this.held.delete(this.video);
   }
 }

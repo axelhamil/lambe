@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
@@ -11,12 +12,16 @@ import {
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { type CaptionLoadFailure, captionLoadError } from "./application/caption-load-error";
 import type { CaptionSurfaceListener } from "./application/ports/caption-surface";
 import { InMemoryCaptionSurface } from "./application/testing/in-memory-caption-surface";
 import { type CaptionsDeps, createCaptions } from "./captions.module";
 import type { CaptionFileFormat } from "./domain/export/caption-file";
-import { liveVideo, noCaptions } from "./domain/playback/caption-error";
+import {
+  type CaptionLoadFailure,
+  captionLoadError,
+  liveVideo,
+  noCaptions,
+} from "./domain/playback/caption-error";
 import type { CaptionLine } from "./domain/playback/caption-timeline";
 import type { CaptionTrack, TimedText } from "./domain/sentence/caption-track";
 import type { SentenceJump } from "./domain/sentence/sentence-jump";
@@ -112,11 +117,12 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-function captionActions(deps: Omit<CaptionsDeps, "videos" | "warmUp">) {
+function captionActions(deps: Omit<CaptionsDeps, "videos" | "warmUp" | "events">) {
   const captions = createCaptions({
     ...deps,
     videos: { current: () => Option.none() },
     warmUp: () => undefined,
+    events: new EventBus(),
   });
   const { view } = captions;
 

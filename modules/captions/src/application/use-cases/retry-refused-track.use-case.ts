@@ -1,21 +1,27 @@
-import { type CaptionLoadFailure, captionLoadError } from "../caption-load-error";
+import type { EventPublisher } from "@lambe/kernel/event-bus";
+import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
+import { type CaptionLoadFailure, captionLoadError } from "../../domain/playback/caption-error";
 import type { CaptionSurface } from "../ports/caption-surface";
 import type { TrackAcquisition } from "../services/track-acquisition";
-import type { CaptionSession } from "../sessions/caption-session";
+import type { TrackWait } from "../sessions/track-wait";
 
 export class RetryRefusedTrackUseCase {
   public constructor(
-    private readonly session: CaptionSession,
+    private readonly captions: VideoCaptions,
     private readonly acquisition: TrackAcquisition,
+    private readonly wait: TrackWait,
     private readonly surface: CaptionSurface,
+    private readonly events: EventPublisher,
   ) {}
 
   public execute(failure: CaptionLoadFailure): void {
-    const { wait } = this.session;
+    const { captions, wait } = this;
 
-    if (!this.session.isAwaitingTrack() || wait.isRetrying() || this.surface.adShowing()) return;
+    if (!captions.isAwaitingTrack() || wait.isRetrying() || this.surface.adShowing()) return;
 
     if (wait.isOutOfRetries()) this.acquisition.giveUp(captionLoadError(failure));
-    else wait.retryLater(() => this.acquisition.askAgain());
+    else wait.retryLater();
+
+    this.events.publish(captions.pullDomainEvents());
   }
 }

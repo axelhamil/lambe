@@ -2,6 +2,7 @@ import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/por
 import { type CaptionsModule, createCaptions } from "@lambe/captions/captions.module";
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
@@ -54,6 +55,7 @@ async function buildApp(
     log: createLogger(debugSetting(store)),
   });
   const captions = createCaptions({
+    events: new EventBus(),
     surface,
     videos,
     display: overlay,

@@ -1,18 +1,22 @@
+import type { EventPublisher } from "@lambe/kernel/event-bus";
+import type { VideoCaptions } from "../../domain/captions/video-captions.aggregate";
+import type { Autostart } from "../../domain/playback/autostart.aggregate";
 import type { CaptionSurface } from "../ports/caption-surface";
-import type { AutostartSession } from "../sessions/autostart-session";
-import type { CaptionSession } from "../sessions/caption-session";
+import type { TrackTranslation } from "../sessions/track-translation";
 
 export class FollowCaptionsOffUseCase {
   public constructor(
-    private readonly session: CaptionSession,
-    private readonly autostart: AutostartSession,
+    private readonly captions: VideoCaptions,
+    private readonly autostart: Autostart,
+    private readonly translation: TrackTranslation,
     private readonly surface: CaptionSurface,
+    private readonly events: EventPublisher,
   ) {}
 
   public execute(): void {
-    if (this.session.isActive() && this.autostart.isOn(this.surface.videoId()))
-      this.autostart.hold();
+    const byUser = this.autostart.isOn(this.surface.videoId());
 
-    this.session.turnOff({ restoreCaptions: false });
+    this.translation.turnOff({ byUser, restoreCaptions: false });
+    this.events.publish(this.captions.pullDomainEvents());
   }
 }
