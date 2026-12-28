@@ -17,8 +17,8 @@ import { LanguageCode } from "@lambe/translation/domain/language/value-objects/l
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
+import { PageTranslationService } from "../sessions/page-translation.service";
 import { InMemoryPageSurface } from "../testing/in-memory-page-surface";
-import { PageTranslationService } from "./page-translation.service";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
