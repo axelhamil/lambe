@@ -1,4 +1,4 @@
-import type { SettingsChange } from "@lambe/settings/domain/settings-change";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { z } from "zod/mini";
 import type { WorkerMessage } from "./worker-messages";
 
@@ -24,7 +24,7 @@ export async function askInstalledModels(): Promise<string[] | undefined> {
   return modelsSchema.parse(await askWorker({ type: "lambe/installed-models" }));
 }
 
-export async function saveSetting(change: SettingsChange): Promise<boolean> {
+export async function saveSetting(change: PageChange): Promise<boolean> {
   try {
     const isSaved = (await askWorker({ type: "lambe/save-setting", change })) === true;
 

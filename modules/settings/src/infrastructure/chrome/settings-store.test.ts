@@ -1,7 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
+import type { LoadedSettings } from "../../application/ports/settings-repository";
 import { defaultSettings } from "../../domain/settings";
 import { fakeStorageArea } from "../testing/fake-storage-area";
-import { type LoadedSettings, SETTINGS_KEY, SettingsStore } from "./settings-store";
+import { SETTINGS_KEY, SettingsStore } from "./settings-store";
 
 const storeOver = (initial: Record<string, unknown> = {}) => {
   const storage = fakeStorageArea(initial);

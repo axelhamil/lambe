@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./application/ports/settings-repository": "./src/application/ports/settings-repository.ts",
+    "./application/queries/follow-settings": "./src/application/queries/follow-settings.ts",
     "./domain/captions/caption-start": "./src/domain/captions/caption-start.ts",
     "./domain/captions/caption-style": "./src/domain/captions/caption-style.ts",
     "./domain/consent": "./src/domain/consent.ts",
+    "./domain/credential": "./src/domain/credential.ts",
     "./domain/glossary/glossary": "./src/domain/glossary/glossary.ts",
     "./domain/languages/recent-targets": "./src/domain/languages/recent-targets.ts",
     "./domain/models/listed-model": "./src/domain/models/listed-model.ts",

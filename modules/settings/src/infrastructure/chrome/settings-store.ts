@@ -1,6 +1,12 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import { z } from "zod/mini";
+import type {
+  LoadedSettings,
+  SavedSettings,
+  SettingsProblem,
+  SettingsRepository,
+} from "../../application/ports/settings-repository";
 import {
   defaultSettings,
   SETTINGS_VERSION,
@@ -26,16 +32,6 @@ export interface SettingsArea {
   };
 }
 
-export interface SettingsProblem {
-  code: "SETTINGS_INVALID" | "SETTINGS_FROM_NEWER_VERSION";
-  issues: string[];
-}
-
-export interface LoadedSettings {
-  settings: Settings;
-  problem: Option<SettingsProblem>;
-}
-
 interface Resolved {
   loaded: LoadedSettings;
   migrated: boolean;
@@ -53,7 +49,7 @@ function invalid(error: z.core.$ZodError): SettingsProblem {
   return { code: "SETTINGS_INVALID", issues: issuesOf(error) };
 }
 
-export class SettingsStore {
+export class SettingsStore implements SettingsRepository {
   private readonly defaults: Settings;
 
   public constructor(
@@ -79,11 +75,11 @@ export class SettingsStore {
     return resolved.loaded;
   }
 
-  public save(next: Settings): Promise<Result<void, SettingsProblem>> {
+  public save(next: Settings): Promise<SavedSettings> {
     return navigator.locks.request(SETTINGS_KEY, () => this.write(next));
   }
 
-  public update(change: (current: Settings) => Settings): Promise<Result<void, SettingsProblem>> {
+  public update(change: (current: Settings) => Settings): Promise<SavedSettings> {
     return navigator.locks.request(SETTINGS_KEY, async () => {
       const { settings, problem } = await this.load();
 
@@ -93,14 +89,14 @@ export class SettingsStore {
     });
   }
 
-  private async write(next: Settings): Promise<Result<void, SettingsProblem>> {
+  private async write(next: Settings): Promise<SavedSettings> {
     const parsed = settingsSchema.safeParse(next);
 
     if (!parsed.success) return Result.fail(invalid(parsed.error));
 
     await this.area.set({ [SETTINGS_KEY]: parsed.data });
 
-    return Result.ok();
+    return Result.ok(parsed.data);
   }
 
   public subscribe(listener: (loaded: LoadedSettings) => void): () => void {

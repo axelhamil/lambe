@@ -4,6 +4,10 @@ import { Result } from "@lambe/kernel/result";
 import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
 import { ReplyQueueService } from "@lambe/providers/application/use-cases/reply-queue.service";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
+import type {
+  SavedSettings,
+  SettingsProblem,
+} from "@lambe/settings/application/ports/settings-repository";
 import { listedModel } from "@lambe/settings/domain/models/listed-model";
 import {
   defaultSettings,
@@ -11,7 +15,6 @@ import {
   type Settings,
 } from "@lambe/settings/domain/settings";
 import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
-import type { SettingsProblem } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { webOriginOf, webUrlOf } from "@lambe/translation/domain/web/web-url";
@@ -52,7 +55,7 @@ export interface ProviderModelDeps {
   fetch: OllamaConfig["fetch"];
   hostAccess: HostAccess;
   secrets: SecretsStore;
-  update(change: (current: Settings) => Settings): Promise<Result<void, SettingsProblem>>;
+  update(change: (current: Settings) => Settings): Promise<SavedSettings>;
 }
 
 const CHECK_TIMEOUT_MS = 10_000;

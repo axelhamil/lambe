@@ -1,4 +1,4 @@
-import { settingsChangeSchema } from "@lambe/settings/domain/settings-change";
+import { pageChangeSchema } from "@lambe/settings/domain/settings-change";
 import { siteRuleSchema } from "@lambe/settings/domain/sites/site-rule";
 import { z } from "zod/mini";
 import { SECTIONS } from "../options/section-model";
@@ -24,7 +24,7 @@ export const workerMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lambe/auto-translate"), origin }),
   z.object({ type: z.literal("lambe/installed-models") }),
   z.object({ type: z.literal("lambe/load-panels") }),
-  z.object({ type: z.literal("lambe/save-setting"), change: settingsChangeSchema }),
+  z.object({ type: z.literal("lambe/save-setting"), change: pageChangeSchema }),
   z.object({ type: z.literal("lambe/shortcut") }),
   z.object({ type: z.literal("lambe/warm-up") }),
 ]);

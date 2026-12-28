@@ -1,6 +1,7 @@
 import { Option } from "@lambe/kernel/option";
-import { webOriginOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
+import type { SecretsRepository } from "../../application/ports/secrets-repository";
+import { type Credential, keyFor } from "../../domain/credential";
 import type { SettingsArea, StorageChanges } from "./settings-store";
 
 const SECRETS_KEY = "lambe:secrets";
@@ -14,23 +15,13 @@ const credentialSchema = z.object({
   origin: z.string().check(z.minLength(1)),
 });
 
-export type Credential = z.output<typeof credentialSchema>;
-
 function credentialOf(raw: unknown): Option<Credential> {
   const parsed = credentialSchema.safeParse(raw);
 
   return parsed.success ? Option.some(parsed.data) : Option.none();
 }
 
-export function keyFor(credential: Option<Credential>, baseUrl: string): Option<string> {
-  const origin = webOriginOf(baseUrl);
-
-  return credential
-    .filter((stored) => origin.filter((wanted) => wanted === stored.origin).isSome())
-    .map((stored) => stored.apiKey);
-}
-
-export class SecretsStore {
+export class SecretsStore implements SecretsRepository {
   public constructor(private readonly area: SecretsArea) {}
 
   public async credential(): Promise<Option<Credential>> {

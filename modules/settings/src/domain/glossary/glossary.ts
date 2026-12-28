@@ -31,6 +31,20 @@ export function glossarySiteOf(input: string): Option<string> {
   );
 }
 
+export function glossaryEntryOf(
+  words: Omit<GlossaryEntry, "target">,
+  target: string,
+): GlossaryEntry {
+  const translation = words.translation.trim();
+
+  return {
+    term: words.term.trim(),
+    translation,
+    target: translation === "" ? "" : target,
+    site: words.site,
+  };
+}
+
 const isSameTerm = (left: GlossaryEntry, right: GlossaryEntry): boolean =>
   left.site === right.site && left.term.toLowerCase() === right.term.toLowerCase();
 

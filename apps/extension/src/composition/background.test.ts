@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { defaultSettings } from "@lambe/settings/domain/settings";
-import type { SettingsChange } from "@lambe/settings/domain/settings-change";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { SELECTION_MENU_ID } from "../activation/selection-menu";
@@ -109,7 +109,7 @@ describe("background", () => {
   test("two_tabs_that_save_at_the_same_moment_both_keep_their_setting", async () => {
     const { events, area } = startWorker();
     const reply = mock((_saved: unknown) => {});
-    const save = (change: SettingsChange): Promise<void> =>
+    const save = (change: PageChange): Promise<void> =>
       events.message.fire({ type: "lambe/save-setting", change }, {}, reply);
 
     await Promise.all([

@@ -9,12 +9,9 @@ import type { ModelKeeper } from "@lambe/providers/application/services/model-ke
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { isConsented } from "@lambe/settings/domain/consent";
+import { type Credential, keyFor } from "@lambe/settings/domain/credential";
 import type { Settings } from "@lambe/settings/domain/settings";
-import {
-  type Credential,
-  keyFor,
-  type SecretsStore,
-} from "@lambe/settings/infrastructure/chrome/secrets-store";
+import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";

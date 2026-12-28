@@ -7,7 +7,7 @@ import {
   startsOnChannel,
 } from "@lambe/settings/domain/captions/caption-start";
 import type { Settings } from "@lambe/settings/domain/settings";
-import type { SettingsChange } from "@lambe/settings/domain/settings-change";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
 import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { saveSetting } from "../messaging/ask-worker";
@@ -51,7 +51,7 @@ export function createStartChoice({
     show();
   };
 
-  const save = async (change: Extract<SettingsChange, { on: boolean }>): Promise<void> => {
+  const save = async (change: Extract<PageChange, { on: boolean }>): Promise<void> => {
     const isSaved = await saveSetting(change);
     const { settings } = await store.load();
 

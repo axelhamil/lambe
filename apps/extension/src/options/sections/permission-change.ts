@@ -1,7 +1,10 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import type {
+  SavedSettings,
+  SettingsProblem,
+} from "@lambe/settings/application/ports/settings-repository";
 import type { Settings } from "@lambe/settings/domain/settings";
-import type { SettingsProblem } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
 import { remotePatternOf, sitePatternOf } from "../../access/web-origin";
@@ -11,7 +14,7 @@ import { problemNotice } from "./settings-access";
 
 export interface PermissionDeps {
   access: HostAccess;
-  update(change: (current: Settings) => Settings): Promise<Result<void, SettingsProblem>>;
+  update(change: (current: Settings) => Settings): Promise<SavedSettings>;
 }
 
 export type ChangeError = { code: "PERMISSION_DENIED" } | SettingsProblem;

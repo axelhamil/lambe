@@ -11,7 +11,7 @@ import {
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
-import { type SettingsChange, withChange } from "@lambe/settings/domain/settings-change";
+import { type PageChange, withChange } from "@lambe/settings/domain/settings-change";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
@@ -129,7 +129,7 @@ async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): 
   });
 }
 
-async function saveSetting(settings: SettingsStore, change: SettingsChange): Promise<boolean> {
+async function saveSetting(settings: SettingsStore, change: PageChange): Promise<boolean> {
   const saved = await settings.update((current) => withChange(current, change));
 
   if (saved.isFailure) console.warn("Lambë could not save a setting.", saved.getError().code);

@@ -1,19 +1,16 @@
-import type { Result } from "@lambe/kernel/result";
-import type { Settings } from "@lambe/settings/domain/settings";
-import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import type {
   LoadedSettings,
-  SettingsProblem,
-  SettingsStore,
-} from "@lambe/settings/infrastructure/chrome/settings-store";
+  SavedSettings,
+} from "@lambe/settings/application/ports/settings-repository";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-
-type Saved = Result<void, SettingsProblem>;
 
 interface SettingsContextValue {
   loaded: LoadedSettings;
-  update(change: (current: Settings) => Settings): Promise<Saved>;
-  reset(): Promise<Saved>;
+  update(change: (current: Settings) => Settings): Promise<SavedSettings>;
+  reset(): Promise<SavedSettings>;
   secrets: SecretsStore;
   uiLanguage: string;
 }
@@ -42,7 +39,7 @@ export function SettingsProvider({
   useEffect(() => store.subscribe(setLoaded), [store]);
 
   const value = useMemo<SettingsContextValue>(() => {
-    const reloaded = async (saving: Promise<Saved>): Promise<Saved> => {
+    const reloaded = async (saving: Promise<SavedSettings>): Promise<SavedSettings> => {
       const saved = await saving;
 
       if (saved.isSuccess) setLoaded(await store.load());
