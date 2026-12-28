@@ -7,6 +7,10 @@ import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
+import {
+  createStartChoice,
+  type StartChoice,
+} from "../application/captions/sessions/caption-start-choice";
 import { loadRuntimeConfig, toRuntimeConfig } from "../application/runtime-config";
 import { followSettings } from "../infrastructure/chrome/follow-settings";
 import { invalidateWhenOrphaned } from "../infrastructure/chrome/orphan-watch";
@@ -33,7 +37,6 @@ import {
   type TranscriptPanel,
 } from "../presentation/captions/transcript/transcript-panel";
 import { catalogUiText } from "../presentation/shell/i18n/ui-text";
-import { createStartChoice, type StartChoice } from "./start-choice";
 
 interface YoutubeApp {
   captions: CaptionTranslationService;

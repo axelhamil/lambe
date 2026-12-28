@@ -9,10 +9,10 @@ import {
 import type { Settings } from "@lambe/settings/domain/settings";
 import type { PageChange } from "@lambe/settings/domain/settings-change";
 import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
-import { toRuntimeConfig } from "../application/runtime-config";
-import { saveSetting } from "../infrastructure/messaging/ask-worker";
-import type { CaptionPanel } from "../presentation/captions/panel/caption-panel";
-import { autostartRuleOf } from "./autostart-rule";
+import { saveSetting } from "../../../infrastructure/messaging/ask-worker";
+import type { CaptionPanel } from "../../../presentation/captions/panel/caption-panel";
+import { toRuntimeConfig } from "../../runtime-config";
+import { autostartRuleOf } from "../autostart-rule";
 
 export interface StartChoice {
   follow(settings: Settings): void;

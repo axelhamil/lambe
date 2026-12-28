@@ -10,9 +10,18 @@ import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.v
 import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
+import { pageLanguageOf } from "../application/pages/page-language";
+import {
+  dotVisible,
+  followPageRules,
+  type PageRules,
+  pageNeedsTranslation,
+} from "../application/pages/page-rules";
+import { createModeSwitch } from "../application/pages/use-cases/choose-mode.use-case";
 import { loadRuntimeConfig } from "../application/runtime-config";
 import { invalidateWhenOrphaned } from "../infrastructure/chrome/orphan-watch";
 import { copyText } from "../infrastructure/dom/copy-text";
+import { pageProse } from "../infrastructure/dom/page-prose";
 import {
   askInstalledModels,
   askShortcut,
@@ -36,10 +45,6 @@ import paletteCss from "../presentation/shell/brand/palette.css?raw";
 import { catalogUiText } from "../presentation/shell/i18n/ui-text";
 import { pageGroundAt } from "../presentation/shell/page/page-ground";
 import { currentRules } from "./adapters/access-rules";
-import { createModeSwitch } from "./mode-switch";
-import { pageLanguageOf } from "./page-language";
-import { pageProse } from "./page-prose";
-import { dotVisible, followPageRules, type PageRules, pageNeedsTranslation } from "./page-rules";
 import { selectionTranslator } from "./selection";
 
 function blockIds(): () => BlockId {

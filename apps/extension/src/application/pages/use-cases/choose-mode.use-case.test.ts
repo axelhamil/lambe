@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import { createModeSwitch } from "./mode-switch";
+import { createModeSwitch } from "./choose-mode.use-case";
 
 function setup(models: string[] | undefined) {
   const save = mock(async (_model: string) => true);
