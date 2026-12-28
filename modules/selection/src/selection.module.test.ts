@@ -11,10 +11,8 @@ import {
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import {
-  SelectionTranslation,
-  type SelectionView,
-} from "./application/sessions/selection-translation";
+import type { SelectionView } from "./domain/selection-translation/selection-view";
+import { createSelection } from "./selection.module";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -52,23 +50,34 @@ function setup(
 ) {
   const views: SelectionView[] = [];
   const translate = mock(options.translate ?? french);
-  const selection = new SelectionTranslation(
-    {
-      translator: { translate },
-      capacity: { concurrency: () => Option.some(1) },
-      detector: {
-        detect: async (input) => Option.fromNullable(options.detect?.(input)).map(language),
-      },
-      brief,
-      target: language("fr"),
-      typedIn: options.typedIn === undefined ? undefined : language(options.typedIn),
-      maxConcurrency: 1,
-      maxSegmentsPerRequest: 8,
-      pause: async () => undefined,
+  const {
+    translate: translateChosen,
+    retry,
+    cancel,
+  } = createSelection({
+    translator: { translate },
+    capacity: { concurrency: () => Option.some(1) },
+    detector: {
+      detect: async (input) => Option.fromNullable(options.detect?.(input)).map(language),
     },
-    text,
-    (view) => views.push(view),
-  );
+    pause: async () => undefined,
+  });
+  const selection = {
+    start: () =>
+      translateChosen.execute(
+        {
+          text,
+          brief,
+          target: language("fr"),
+          typedIn: options.typedIn === undefined ? undefined : language(options.typedIn),
+          maxConcurrency: 1,
+          maxSegmentsPerRequest: 8,
+        },
+        (view) => views.push(view),
+      ),
+    retry: () => retry.execute(),
+    cancel: () => cancel.execute(),
+  };
 
   return { selection, translate, views, last: () => views.at(-1) };
 }
@@ -154,7 +163,7 @@ describe("translating a selection", () => {
     await selection.start();
     const failed = last();
     allowed = true;
-    await selection.start();
+    await selection.retry();
 
     expect(failed).toEqual({ kind: "error", error: unauthorized });
     expect(last()).toMatchObject({ kind: "translated" });

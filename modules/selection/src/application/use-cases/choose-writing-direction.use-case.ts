@@ -1,9 +1,8 @@
 import { Option } from "@lambe/kernel/option";
-import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
 import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
-import { isTooShortToDetect } from "@lambe/translation/domain/language/skip-policy";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { typedLinesOf } from "../../domain/text/typed-lines";
+import type { SelectionLanguages } from "../services/selection-languages";
 
 export interface WritingPlace {
   brief: PageBrief;
@@ -25,31 +24,40 @@ function wordsOf(text: string): string {
     .join("\n");
 }
 
-export async function writingDirectionOf(
-  text: string,
-  { brief, seen, around, reading }: WritingPlace,
-  detector: LanguageDetector,
-): Promise<WritingDirection> {
-  const detect = async (sample: string): Promise<Option<LanguageCode>> => {
-    if (isTooShortToDetect(sample.trim().length)) return Option.none();
+export class ChooseWritingDirectionUseCase {
+  public constructor(private readonly languages: SelectionLanguages) {}
 
-    return detector.detect(sample).catch(() => Option.none());
-  };
-  const written = await detect(wordsOf(text));
-  const from = written.isSome()
-    ? written.unwrap()
-    : (await detect(wordsOf((around?.() ?? "").slice(0, LONGEST_SAMPLE)))).unwrapOr(reading);
-  const pageLanguages = [
-    async () => brief.sourceLanguage,
-    () => detect([brief.title, ...brief.headings].join(" ")),
-    () => detect(seen()),
-  ];
+  public async execute(text: string, place: WritingPlace): Promise<WritingDirection> {
+    const { around, reading } = place;
+    const written = await this.detect(wordsOf(text));
+    const from = written.isSome()
+      ? written.unwrap()
+      : (await this.detect(wordsOf((around?.() ?? "").slice(0, LONGEST_SAMPLE)))).unwrapOr(reading);
+    const other = await this.otherPageLanguage(from, place);
 
-  for (const read of pageLanguages) {
-    const other = (await read()).filter((language) => !language.sharesPrimarySubtagWith(from));
-
-    if (other.isSome()) return { from, to: other.unwrap() };
+    return { from, to: other.unwrapOr(reading) };
   }
 
-  return { from, to: reading };
+  private async otherPageLanguage(
+    from: LanguageCode,
+    { brief, seen }: WritingPlace,
+  ): Promise<Option<LanguageCode>> {
+    const pageLanguages = [
+      async () => brief.sourceLanguage,
+      () => this.detect([brief.title, ...brief.headings].join(" ")),
+      () => this.detect(seen()),
+    ];
+
+    for (const read of pageLanguages) {
+      const other = (await read()).filter((language) => !language.sharesPrimarySubtagWith(from));
+
+      if (other.isSome()) return other;
+    }
+
+    return Option.none();
+  }
+
+  private detect(sample: string): Promise<Option<LanguageCode>> {
+    return this.languages.detect(sample, sample.trim().length);
+  }
 }

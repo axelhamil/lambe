@@ -1,18 +1,15 @@
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
-import {
-  SelectionTranslation,
-  type SelectionTranslationDeps,
-  type SelectionView,
-} from "@lambe/selection/application/sessions/selection-translation";
-import {
-  type WritingDirection,
-  type WritingPlace,
-  writingDirectionOf,
+import type {
+  WritingDirection,
+  WritingPlace,
 } from "@lambe/selection/application/use-cases/choose-writing-direction.use-case";
+import type { SelectionView } from "@lambe/selection/domain/selection-translation/selection-view";
 import type { ChosenText } from "@lambe/selection/infrastructure/dom/chosen-text";
 import { readSelection } from "@lambe/selection/infrastructure/dom/selected-text";
 import { rememberHiddenFields } from "@lambe/selection/infrastructure/dom/sensitive-field";
 import { readTyped } from "@lambe/selection/infrastructure/dom/typed-text";
+import { createSelection } from "@lambe/selection/selection.module";
+import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -32,7 +29,7 @@ import type { SettingsStore } from "../settings/settings-store";
 
 export interface SelectionDeps {
   store: SettingsStore;
-  detector: SelectionTranslationDeps["detector"];
+  detector: LanguageDetector;
   readPage(): Promise<Pick<WritingPlace, "brief" | "seen">>;
   targetOr(target: LanguageCode): LanguageCode;
   openSettings(): void;
@@ -102,19 +99,22 @@ export function selectionTranslator(
   rememberHiddenFields(ctx.signal);
 
   const translator = new PortBatchTranslator(connectWorker);
+  const selection = createSelection({
+    translator,
+    capacity: translator,
+    detector: deps.detector,
+  });
   let card: SelectionCard | undefined;
-  let current: SelectionTranslation | undefined;
   let turn = 0;
 
   const stop = (): void => {
     turn += 1;
-    current?.cancel();
-    current = undefined;
+    selection.cancel.execute();
     translator.close();
   };
 
   const events: CardEvents = {
-    retry: () => void current?.start(),
+    retry: () => void selection.retry.execute(),
     openSettings: deps.openSettings,
     onClose: stop,
   };
@@ -123,7 +123,7 @@ export function selectionTranslator(
     { text, isTyped, around }: ChosenText,
     place: WritingPlace,
   ): Promise<Partial<WritingDirection> & Pick<WritingDirection, "to">> =>
-    isTyped ? writingDirectionOf(text, { ...place, around }, deps.detector) : { to: place.reading };
+    isTyped ? selection.chooseDirection.execute(text, { ...place, around }) : { to: place.reading };
 
   return async (sent) => {
     card?.close();
@@ -156,20 +156,16 @@ export function selectionTranslator(
 
     shown.open({ language, box, replace, isRich, isWriting: writesAlone(chosen) });
     translator.warmUp();
-    current = new SelectionTranslation(
+    await selection.translate.execute(
       {
-        translator,
-        capacity: translator,
-        detector: deps.detector,
+        text,
         brief: page.brief,
         target: to,
         typedIn: from,
         maxConcurrency: config.provider.concurrency,
         maxSegmentsPerRequest: config.maxSegmentsPerRequest,
       },
-      text,
       (view) => void show(view),
     );
-    await current.start();
   };
 }

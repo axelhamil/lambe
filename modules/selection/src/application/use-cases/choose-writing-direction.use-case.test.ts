@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { writingDirectionOf } from "./choose-writing-direction.use-case";
+import { SelectionLanguages } from "../services/selection-languages";
+import { ChooseWritingDirectionUseCase } from "./choose-writing-direction.use-case";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -22,24 +23,22 @@ const direction = async (
   text: string,
   page: { declared?: string; title?: string; seen?: string; around?: string },
 ) => {
-  const { from, to } = await writingDirectionOf(
-    text,
-    {
-      brief: {
-        kind: "page",
-        host: "a.dev",
-        url: "https://a.dev",
-        title: page.title ?? "",
-        description: "",
-        headings: [],
-        sourceLanguage: Option.fromNullable(page.declared).map(language),
-      },
-      seen: () => page.seen ?? "",
-      around: () => page.around ?? "",
-      reading: language("fr"),
+  const { from, to } = await new ChooseWritingDirectionUseCase(
+    new SelectionLanguages(detector),
+  ).execute(text, {
+    brief: {
+      kind: "page",
+      host: "a.dev",
+      url: "https://a.dev",
+      title: page.title ?? "",
+      description: "",
+      headings: [],
+      sourceLanguage: Option.fromNullable(page.declared).map(language),
     },
-    detector,
-  );
+    seen: () => page.seen ?? "",
+    around: () => page.around ?? "",
+    reading: language("fr"),
+  });
 
   return `${from.value}>${to.value}`;
 };
