@@ -25,6 +25,7 @@ import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
 import passageMarksCss from "../passage/passage-marks.css?raw";
 import { copyText } from "../selection/copy-text";
+import { accessRules } from "./access-rules";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
@@ -197,9 +198,9 @@ export function startContent(ctx: ContentScriptContext): void {
   };
   const withConsent = (action: () => void): void => {
     asked = true;
-    void runWithConsent(store, action, () => tellWorker({ type: "lambe/open-options" })).catch(
-      (cause: unknown) => console.error("Lambë could not read its settings.", cause),
-    );
+    void runWithConsent(accessRules(store), action, () =>
+      tellWorker({ type: "lambe/open-options" }),
+    ).catch((cause: unknown) => console.error("Lambë could not read its settings.", cause));
   };
   const translatePassage = (point: Point): void =>
     run(async ({ page, surface, translator }) => {

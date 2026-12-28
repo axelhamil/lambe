@@ -1,10 +1,10 @@
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import type { AccessRules } from "./access-rules";
 import type { HostAccess } from "./host-access";
 import { desiredRegistrations, type Registration } from "./registrations";
 import type { ScriptRegistrar } from "./script-registrar";
 
 export interface ReconcileDeps {
-  settings: SettingsStore;
+  rules: AccessRules;
   access: HostAccess;
   registrar: ScriptRegistrar;
 }
@@ -27,13 +27,13 @@ function sameRegistration(left: Registration, right: Registration): boolean {
   );
 }
 
-async function converge({ settings, access, registrar }: ReconcileDeps): Promise<void> {
-  const [loaded, granted, registered] = await Promise.all([
-    settings.load(),
+async function converge({ rules, access, registrar }: ReconcileDeps): Promise<void> {
+  const [needs, granted, registered] = await Promise.all([
+    rules.current(),
     access.granted(),
     registrar.registered(),
   ]);
-  const desired = desiredRegistrations(loaded.settings, granted);
+  const desired = desiredRegistrations(needs, granted);
   const current = new Map(registered.map((registration) => [registration.id, registration]));
   const changed = desired.filter((registration) => {
     const existing = current.get(registration.id);

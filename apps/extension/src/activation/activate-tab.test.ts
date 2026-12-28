@@ -1,13 +1,12 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { defaultSettings } from "@lambe/settings/domain/settings";
-import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
-import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
-import type { TabMessage } from "../messaging/tab-messages";
+import { fakeAccessRules } from "../access/testing/fake-access-rules";
 import { PAGE_SCRIPT } from "../permissions";
 import { activateTab, type TabScripting } from "./activate-tab";
 
 const TAB = 7;
+
+const TOGGLE = { type: "lambe/toggle" };
 
 const MISSING_RECEIVER = "Could not establish connection. Receiving end does not exist.";
 
@@ -40,21 +39,17 @@ function fakeTabs(tab: FakeTab) {
 }
 
 function activation(tab: FakeTab, consentAt: Option<number> = Option.some(1)) {
-  const storage = fakeStorageArea({
-    [SETTINGS_KEY]: { ...defaultSettings("en"), consentAt: consentAt.toUndefined() },
-  });
+  const { rules } = fakeAccessRules({ consentAt: consentAt.toUndefined() });
   const fake = fakeTabs(tab);
   const openOptions = mock(async () => {});
-  const deps = { tabs: fake.tabs, settings: new SettingsStore(storage.area, "en"), openOptions };
+  const deps = { tabs: fake.tabs, rules, openOptions };
 
   return {
     ...fake,
     openOptions,
-    activate: (request?: TabMessage) => activateTab(deps, TAB, request),
+    activate: (request: unknown = TOGGLE) => activateTab(deps, TAB, request),
   };
 }
-
-const TOGGLE: TabMessage = { type: "lambe/toggle" };
 
 describe("activateTab", () => {
   test("click_before_consent_opens_the_options_page", async () => {

@@ -1,6 +1,4 @@
 import { Option } from "@lambe/kernel/option";
-import type { Settings } from "@lambe/settings/domain/settings";
-import type { SiteRule } from "@lambe/settings/domain/sites/site-rule";
 import { isWebProtocol } from "@lambe/translation/domain/web/web-url";
 import {
   OPTIONAL_HOSTS,
@@ -11,6 +9,7 @@ import {
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
 } from "../permissions";
+import type { AccessNeeds, SiteNeeds } from "./access-needs";
 import { sitePatternOf } from "./web-origin";
 
 export interface Registration {
@@ -129,7 +128,7 @@ function youtubeRegistrations(granted: string[]): Registration[] {
   ];
 }
 
-function siteRegistration(rule: SiteRule, granted: string[]): Registration[] {
+function siteRegistration(rule: SiteNeeds, granted: string[]): Registration[] {
   if (!rule.autoTranslate && !rule.hideBubble) return [];
 
   return sitePatternOf(rule.origin)
@@ -141,7 +140,7 @@ function siteRegistration(rule: SiteRule, granted: string[]): Registration[] {
     .unwrapOr([]);
 }
 
-export function desiredRegistrations(settings: Settings, granted: string[]): Registration[] {
+export function desiredRegistrations(settings: AccessNeeds, granted: string[]): Registration[] {
   const allowed = (matches: string[]): boolean =>
     matches.every((pattern) => isGranted(granted, pattern));
 

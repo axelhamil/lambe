@@ -1,20 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { defaultSettings } from "@lambe/settings/domain/settings";
-import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
-import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
+import { fakeAccessRules } from "../access/testing/fake-access-rules";
 import { runWithConsent } from "./consent-gate";
-
-const storeWith = (consentAt: number | undefined): SettingsStore =>
-  new SettingsStore(
-    fakeStorageArea({ [SETTINGS_KEY]: { ...defaultSettings("en"), consentAt } }).area,
-    "en",
-  );
 
 const run = async (consentAt: number | undefined) => {
   const done: string[] = [];
 
   await runWithConsent(
-    storeWith(consentAt),
+    fakeAccessRules({ consentAt }).rules,
     () => done.push("translated"),
     () => done.push("settings opened"),
   );

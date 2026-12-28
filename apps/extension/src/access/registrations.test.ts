@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
@@ -9,16 +8,14 @@ import {
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
 } from "../permissions";
+import type { AccessNeeds } from "./access-needs";
 import { desiredRegistrations } from "./registrations";
+import { needsWith } from "./testing/fake-access-rules";
 
-const settingsWith = (change: Partial<Settings>): Settings => ({
-  ...defaultSettings("en"),
-  bubbleEverywhere: false,
-  youtube: false,
-  ...change,
-});
+const settingsWith = (change: Partial<AccessNeeds>): AccessNeeds =>
+  needsWith({ bubbleEverywhere: false, youtube: false, ...change });
 
-const idsOf = (settings: Settings, granted: string[]): string[] =>
+const idsOf = (settings: AccessNeeds, granted: string[]): string[] =>
   desiredRegistrations(settings, granted).map((registration) => registration.id);
 
 describe("desiredRegistrations", () => {

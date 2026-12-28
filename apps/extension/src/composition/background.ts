@@ -32,6 +32,7 @@ import {
   workerMessageSchema,
 } from "../messaging/worker-messages";
 import { PANELS_SCRIPT } from "../permissions";
+import { accessRules } from "./access-rules";
 import { panelRequests } from "./panel-requests";
 import { memoryOf, providerFor } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
@@ -77,12 +78,15 @@ const tabScripting: TabScripting = {
   },
 };
 
-async function activate(tabId: number | undefined, request?: TabMessage): Promise<void> {
+async function activate(
+  tabId: number | undefined,
+  request: TabMessage = { type: "lambe/toggle" },
+): Promise<void> {
   if (tabId === undefined) return;
 
   const deps = {
     tabs: tabScripting,
-    settings: settingsStore(),
+    rules: accessRules(settingsStore()),
     openOptions: () => chrome.runtime.openOptionsPage(),
   };
 
@@ -207,7 +211,11 @@ const COMMAND_REQUESTS: Record<string, TabMessage> = {
 
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
-  const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
+  const sync = reconciler({
+    rules: accessRules(settings),
+    access: chromeHostAccess,
+    registrar: chromeScriptRegistrar,
+  });
   const resync = (): void => {
     void sync();
   };

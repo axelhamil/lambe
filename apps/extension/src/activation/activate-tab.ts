@@ -1,5 +1,4 @@
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
-import type { TabMessage } from "../messaging/tab-messages";
+import type { AccessRules } from "../access/access-rules";
 import { PAGE_SCRIPT } from "../permissions";
 import { hasConsent } from "./consent-gate";
 
@@ -12,7 +11,7 @@ export type ActivationOutcome = "delivered" | "injected" | "needs-consent" | "un
 
 interface ActivationDeps {
   tabs: TabScripting;
-  settings: SettingsStore;
+  rules: AccessRules;
   openOptions(): Promise<void>;
 }
 
@@ -34,7 +33,7 @@ function isMissingReceiver(cause: unknown): boolean {
   return cause instanceof Error && cause.message.includes(MISSING_RECEIVER);
 }
 
-async function delivered(tabs: TabScripting, tabId: number, request: TabMessage): Promise<boolean> {
+async function delivered(tabs: TabScripting, tabId: number, request: unknown): Promise<boolean> {
   try {
     await tabs.sendMessage(tabId, request);
 
@@ -49,7 +48,7 @@ async function delivered(tabs: TabScripting, tabId: number, request: TabMessage)
 async function injectThenDeliver(
   tabs: TabScripting,
   tabId: number,
-  request: TabMessage,
+  request: unknown,
 ): Promise<ActivationOutcome> {
   try {
     await tabs.injectFiles(tabId, [PAGE_SCRIPT]);
@@ -64,9 +63,9 @@ async function injectThenDeliver(
 export async function activateTab(
   deps: ActivationDeps,
   tabId: number,
-  request: TabMessage = { type: "lambe/toggle" },
+  request: unknown,
 ): Promise<ActivationOutcome> {
-  if (!(await hasConsent(deps.settings))) {
+  if (!(await hasConsent(deps.rules))) {
     await deps.openOptions();
 
     return "needs-consent";

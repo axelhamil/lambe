@@ -1,18 +1,17 @@
-import { isConsented } from "@lambe/settings/domain/consent";
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import type { AccessRules } from "../access/access-rules";
 
-export async function hasConsent(settings: SettingsStore): Promise<boolean> {
-  const { settings: current } = await settings.load();
+export async function hasConsent(rules: AccessRules): Promise<boolean> {
+  const { consentAt } = await rules.current();
 
-  return isConsented(current);
+  return consentAt !== undefined;
 }
 
 export async function runWithConsent(
-  settings: SettingsStore,
+  rules: AccessRules,
   action: () => void,
   openSettings: () => void,
 ): Promise<void> {
-  if (await hasConsent(settings)) {
+  if (await hasConsent(rules)) {
     action();
 
     return;

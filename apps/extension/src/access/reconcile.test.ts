@@ -1,15 +1,14 @@
 import { describe, expect, mock, test } from "bun:test";
-import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
-import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
-import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../permissions";
+import type { AccessNeeds } from "./access-needs";
 import { reconcile } from "./reconcile";
 import type { Registration } from "./registrations";
 import type { ScriptRegistrar } from "./script-registrar";
+import { fakeAccessRules } from "./testing/fake-access-rules";
 import { fakeHostAccess } from "./testing/fake-host-access";
 
-const fakeChrome = (settings: Partial<Settings>, origins: string[]) => {
-  const storage = fakeStorageArea({ [SETTINGS_KEY]: { ...defaultSettings("en"), ...settings } });
+const fakeChrome = (needs: Partial<AccessNeeds>, origins: string[]) => {
+  const { rules, stored } = fakeAccessRules(needs);
   const scripts = new Map<string, Registration>();
   const { access, origins: granted } = fakeHostAccess({ granted: origins });
   let staleSnapshot: Registration[] | undefined;
@@ -41,7 +40,7 @@ const fakeChrome = (settings: Partial<Settings>, origins: string[]) => {
     }),
   } satisfies ScriptRegistrar;
 
-  const deps = { settings: new SettingsStore(storage.area, "en"), access, registrar };
+  const deps = { rules, access, registrar };
 
   return {
     deps,
@@ -52,7 +51,7 @@ const fakeChrome = (settings: Partial<Settings>, origins: string[]) => {
       staleSnapshot = snapshot;
     },
     scripts,
-    storage,
+    stored,
   };
 };
 
@@ -86,7 +85,7 @@ describe("reconcile", () => {
     await reconcile(chrome.deps);
 
     expect(chrome.ids()).toEqual(YOUTUBE_IDS);
-    expect(chrome.storage.stored(SETTINGS_KEY)).toMatchObject({ bubbleEverywhere: true });
+    expect(chrome.stored()).toMatchObject({ bubbleEverywhere: true });
   });
 
   test("changed_registration_is_updated_in_place", async () => {
