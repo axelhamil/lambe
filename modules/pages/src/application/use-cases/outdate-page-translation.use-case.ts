@@ -35,11 +35,11 @@ export class OutdatePageTranslationUseCase {
 
   private restartPassages(): void {
     const { blocks, page, reading } = this.deps;
-    const waiting = page.waitingPassages().filter(({ value }) => !blocks.isPlain(value));
+    const waiting = page.waitingPassages();
 
     reading.startOver();
     page.leaveFailedPassages();
 
-    for (const id of waiting) reading.askPassage(id);
+    for (const id of waiting) if (blocks.holdsText(id.value)) reading.askPassage(id);
   }
 }

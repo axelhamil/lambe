@@ -2524,6 +2524,23 @@ describe("one passage alone", () => {
     expect(service.status.state()).toEqual({ kind: "original" });
   });
 
+  test("a_passage_leaving_the_page_while_it_is_outdated_is_no_longer_waited_for", async () => {
+    const { service, surface, detach } = setup({
+      blocks: [paragraph("alpha", "Forks share code with upstream.")],
+      translate: () => new Promise(() => undefined),
+    });
+    const waited: string[][] = [];
+
+    service.status.followPassages((ids) => waited.push(ids.map(({ value }) => value)));
+    await service.open.execute();
+    service.togglePassage.execute({ passageId: "alpha" });
+
+    spyOn(surface, "show").mockImplementation(() => detach("alpha"));
+    service.outdate.execute();
+
+    expect(waited.at(-1)).toEqual([]);
+  });
+
   test("a_new_target_language_translates_the_passage_again", async () => {
     const { service, translator } = setup({ blocks: story });
 

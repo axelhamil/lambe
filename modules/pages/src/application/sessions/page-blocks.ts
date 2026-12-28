@@ -126,10 +126,6 @@ export class PageBlocks {
     else this.plain.delete(key);
   }
 
-  public isPlain(key: string): boolean {
-    return this.plain.has(key);
-  }
-
   public holdsText(key: string): boolean {
     return this.blocks.has(key) && !this.plain.has(key);
   }
