@@ -131,32 +131,6 @@ describe("SettingsStore", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  test("v0_shaped_legacy_override_is_migrated", async () => {
-    const { store, storage } = storeOver({
-      "lambe:config": {
-        target: "pt-BR",
-        provider: { model: "qwen3:8b", timeoutMs: 5000 },
-        contextTokens: 4096,
-      },
-    });
-
-    const loaded = await store.load();
-    const defaults = defaultSettings("fr-FR");
-    const expected = {
-      ...defaults,
-      target: "pt-BR",
-      provider: { ...defaults.provider, model: "qwen3:8b", timeoutMs: 5000 },
-    };
-
-    expect(loaded.problem.isNone()).toBe(true);
-    expect(loaded.settings).toEqual(expected);
-    expect(storage.stored(SETTINGS_KEY)).toEqual(expected);
-
-    await store.load();
-
-    expect(storage.writes).toHaveLength(1);
-  });
-
   test("unreadable_storage_loads_defaults", async () => {
     const { storage } = storeOver();
     const store = new SettingsStore(

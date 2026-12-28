@@ -13,11 +13,8 @@ import {
   type Settings,
   settingsSchema,
 } from "../../domain/settings";
-import { legacyEnvelope, migrate } from "./migrations";
 
 export const SETTINGS_KEY = "lambe:settings";
-
-const LEGACY_KEY = "lambe:config";
 
 export type StorageChanges = Record<string, { newValue?: unknown }>;
 
@@ -30,11 +27,6 @@ export interface SettingsArea {
     addListener(listener: ChangesListener): void;
     removeListener(listener: ChangesListener): void;
   };
-}
-
-interface Resolved {
-  loaded: LoadedSettings;
-  migrated: boolean;
 }
 
 const versionSchema = z.object({ version: z.int().check(z.nonnegative()) });
@@ -60,19 +52,7 @@ export class SettingsStore implements SettingsRepository {
   }
 
   public async load(): Promise<LoadedSettings> {
-    const items = await this.read();
-    const stored = items[SETTINGS_KEY];
-    const legacy = items[LEGACY_KEY];
-
-    if (stored === undefined && legacy === undefined) return this.clean(this.defaults);
-
-    const resolved = this.resolve(stored ?? legacyEnvelope(legacy));
-
-    if (resolved.migrated && resolved.loaded.problem.isNone()) {
-      await this.persistMigration(resolved.loaded.settings);
-    }
-
-    return resolved.loaded;
+    return this.resolve(await this.read());
   }
 
   public save(next: Settings): Promise<SavedSettings> {
@@ -103,9 +83,7 @@ export class SettingsStore implements SettingsRepository {
     const onChanged: ChangesListener = (changes) => {
       if (!Object.hasOwn(changes, SETTINGS_KEY)) return;
 
-      const raw = changes[SETTINGS_KEY]?.newValue;
-
-      listener(raw === undefined ? this.clean(this.defaults) : this.resolve(raw).loaded);
+      listener(this.resolve(changes[SETTINGS_KEY]?.newValue));
     };
 
     this.area.onChanged.addListener(onChanged);
@@ -113,23 +91,19 @@ export class SettingsStore implements SettingsRepository {
     return () => this.area.onChanged.removeListener(onChanged);
   }
 
-  private async read(): Promise<Record<string, unknown>> {
+  private async read(): Promise<unknown> {
     try {
-      return await this.area.get([SETTINGS_KEY, LEGACY_KEY]);
+      const items = await this.area.get([SETTINGS_KEY]);
+
+      return items[SETTINGS_KEY];
     } catch {
-      return {};
+      return undefined;
     }
   }
 
-  private async persistMigration(settings: Settings): Promise<void> {
-    try {
-      await this.area.set({ [SETTINGS_KEY]: settings });
-    } catch (cause) {
-      console.warn("Lambë could not store the migrated settings.", cause);
-    }
-  }
+  private resolve(raw: unknown): LoadedSettings {
+    if (raw === undefined) return this.clean(this.defaults);
 
-  private resolve(raw: unknown): Resolved {
     const version = versionSchema.safeParse(raw);
 
     if (!version.success) return this.withProblem(invalid(version.error));
@@ -143,15 +117,15 @@ export class SettingsStore implements SettingsRepository {
       });
     }
 
-    const parsed = settingsSchema.safeParse(migrate(raw, from, this.defaults));
+    const parsed = settingsSchema.safeParse(raw);
 
     if (!parsed.success) return this.withProblem(invalid(parsed.error));
 
-    return { loaded: this.clean(parsed.data), migrated: from < SETTINGS_VERSION };
+    return this.clean(parsed.data);
   }
 
-  private withProblem(problem: SettingsProblem): Resolved {
-    return { loaded: { settings: this.defaults, problem: Option.some(problem) }, migrated: false };
+  private withProblem(problem: SettingsProblem): LoadedSettings {
+    return { settings: this.defaults, problem: Option.some(problem) };
   }
 
   private clean(settings: Settings): LoadedSettings {
