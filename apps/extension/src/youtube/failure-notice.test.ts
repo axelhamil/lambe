@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
 import {
   type ProviderErrorCode,
   providerError,

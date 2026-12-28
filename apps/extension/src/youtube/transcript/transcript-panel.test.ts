@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Option } from "@lambe/kernel/option";
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
 import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
 import type { Transcript, TranscriptLine } from "@lambe/translation/domain/caption/transcript";
 import { VideoId } from "@lambe/translation/domain/caption/value-objects/video-id.vo";

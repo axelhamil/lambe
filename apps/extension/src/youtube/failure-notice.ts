@@ -1,4 +1,4 @@
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
 import {
   type FailureAction,
   type FailureAdvice,

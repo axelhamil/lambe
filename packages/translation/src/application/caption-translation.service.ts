@@ -40,6 +40,7 @@ import {
   captionLoadError,
 } from "./caption-load-error";
 import { CaptionShortener, type ShownSentence } from "./caption-shortener";
+import type { CaptionFailure } from "./caption-view-state";
 import type { Pause } from "./dispatch/pause";
 import { RequestPump, type RequestScope } from "./dispatch/request-pump";
 import { settle } from "./dispatch/settle";
@@ -149,7 +150,7 @@ function translatedLinesOf(session: Session, asked: CaptionSentence[]): KnownLin
 const hasPending = (lines: TranscriptLine[]): boolean =>
   lines.some(({ status }) => status === "pending");
 
-export class CaptionTranslationService extends ViewStateSource {
+export class CaptionTranslationService extends ViewStateSource<CaptionFailure> {
   private readonly queue = new TranslationQueue();
   private readonly tracks = new Map<string, CaptionTrack>();
   private readonly memory = new Map<string, Map<number, TranslatedLines>>();

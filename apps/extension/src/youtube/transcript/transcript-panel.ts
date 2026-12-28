@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
 import { spokenLineAt, type Transcript } from "@lambe/translation/domain/caption/transcript";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import type { UiText } from "../../i18n/ui-text";

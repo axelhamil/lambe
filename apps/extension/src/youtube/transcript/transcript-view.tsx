@@ -1,4 +1,4 @@
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
 import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
 import type { Transcript } from "@lambe/translation/domain/caption/transcript";
 import { SearchIcon, XIcon } from "lucide-react";
