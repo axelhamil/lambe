@@ -11,6 +11,7 @@ export interface PageOpeningDeps {
   blocks: PageBlocks;
   requests: BlockRequests;
   listener: SurfaceListener;
+  failed: (error: ProviderError) => void;
 }
 
 export class PageOpening {
@@ -20,14 +21,22 @@ export class PageOpening {
 
   public constructor(private readonly deps: PageOpeningDeps) {}
 
-  public open(): Promise<Result<void, ProviderError>> {
+  public async open(): Promise<boolean> {
     this.opening ??= this.readPage();
 
-    return this.opening;
+    const opened = await this.opening;
+
+    if (opened.isFailure) this.deps.failed(opened.getError());
+
+    return opened.isSuccess;
   }
 
   public hasStarted(): boolean {
     return this.opening !== undefined;
+  }
+
+  public isDone(): boolean {
+    return this.deps.visits.hasBegun();
   }
 
   public refreshFirstScan(): void {

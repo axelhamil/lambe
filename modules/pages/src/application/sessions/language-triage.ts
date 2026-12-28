@@ -11,31 +11,24 @@ import {
   needsNoTranslation,
   textOf,
 } from "../../domain/block/block-language";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
 import type { PageBlocks } from "./page-blocks";
 
 export class LanguageTriage {
   private lastSorting: Promise<unknown> = Promise.resolve();
 
   public constructor(
+    private readonly page: PageTranslation,
     private readonly blocks: PageBlocks,
     private readonly detector: LanguageDetector,
-    private target: LanguageCode,
   ) {}
 
-  public targetLanguage(): LanguageCode {
-    return this.target;
-  }
-
-  public retarget(target: LanguageCode): void {
-    this.target = target;
-  }
-
   public isPlain(block: Block): boolean {
-    return needsNoTranslation(block, this.target);
+    return needsNoTranslation(block, this.page.targetLanguage());
   }
 
   public isPlainText(text: string): boolean {
-    return hasNothingToTranslate([text], this.target);
+    return hasNothingToTranslate([text], this.page.targetLanguage());
   }
 
   public languageOf(block: Block, page: Option<LanguageCode>): Option<LanguageCode> {
@@ -69,6 +62,6 @@ export class LanguageTriage {
 
     this.blocks.noteLanguage(block.id.value, detected);
 
-    return isWrittenIn(this.target, block, detected);
+    return isWrittenIn(this.page.targetLanguage(), block, detected);
   }
 }

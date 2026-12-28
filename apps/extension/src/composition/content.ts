@@ -74,7 +74,7 @@ function blockIds(): () => BlockId {
 
 const pageDetector = new ChromeLanguageDetector((text) => chrome.i18n.detectLanguage(text));
 
-async function buildApp(store: SettingsStore): Promise<PageParts> {
+async function buildApp(store: SettingsStore, events: EventBus): Promise<PageParts> {
   const config = await loadRuntimeConfig(store);
   const translator = new PortBatchTranslator(connectWorker);
   const surface = new DomPageSurface({ doc: document, window, ids: blockIds() });
@@ -84,6 +84,7 @@ async function buildApp(store: SettingsStore): Promise<PageParts> {
     capacity: translator,
     detector: pageDetector,
     target: config.target,
+    events,
     maxConcurrency: config.provider.concurrency,
     maxSegmentsPerRequest: config.maxSegmentsPerRequest,
     firstRequestSegments: config.firstRequestSegments,
@@ -261,9 +262,9 @@ export function startContent(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
-  const parts = buildApp(store);
-  const page = parts.then(shownPage);
   const events = new EventBus();
+  const parts = buildApp(store, events);
+  const page = parts.then(shownPage);
   const settingsInUse = new SettingsInUse();
   const receiveSettings = new ReceiveSettingsUseCase(settingsInUse, events);
   const visit = new PageVisit(location.origin, settingsInUse);

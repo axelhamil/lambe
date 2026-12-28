@@ -1,11 +1,12 @@
 import { Option } from "@lambe/kernel/option";
-import type { TranslationProgress } from "@lambe/translation/application/view-state";
 import type { CachePolicy } from "@lambe/translation/domain/contract/cache-policy";
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { Block, TranslatedRole } from "@lambe/translation/domain/text/block";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { isMenu, translatedRoleOf } from "../../domain/block/block-role";
+import type { PageProgress } from "../../domain/translation/page-state";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
 
 export interface QueuePlace {
   id: BlockId;
@@ -26,9 +27,8 @@ export class PageBlocks {
   private readonly menusToFinish = new Set<string>();
   private readonly refreshing = new Set<string>();
   private nextPosition = 0;
-  private menusAsked = false;
 
-  public constructor(private readonly gaveUpOn: (key: string) => boolean) {}
+  public constructor(private readonly page: PageTranslation) {}
 
   public add(block: Block): void {
     const key = block.id.value;
@@ -65,8 +65,12 @@ export class PageBlocks {
     return [...this.blocks.values()];
   }
 
-  public among(ids: BlockId[]): Block[] {
-    return ids.flatMap(({ value }) => this.blocks.get(value) ?? []);
+  public among(keys: string[]): Block[] {
+    return keys.flatMap((key) => this.blocks.get(key) ?? []);
+  }
+
+  public awaited(): Block[] {
+    return this.among(this.page.waitingPassages().map(({ value }) => value));
   }
 
   public locate(key: string, rank: Option<ProximityRank>): void {
@@ -80,12 +84,18 @@ export class PageBlocks {
     return [...this.ranks.keys()];
   }
 
-  public isNear(key: string): boolean {
-    return this.ranks.has(key);
+  public nearestFirst(): Block[] {
+    return this.among(
+      [...this.ranks].sort(([, left], [, right]) => left - right).map(([key]) => key),
+    );
   }
 
-  public isOnScreen(key: string): boolean {
-    return this.ranks.get(key) === 0;
+  public isWatched(key: string): boolean {
+    return this.ranks.has(key) || this.page.awaitsPassage(key);
+  }
+
+  public isInSight(key: string): boolean {
+    return this.isOnScreen(key) || this.page.awaitsPassage(key);
   }
 
   public mainTextOnScreen(): string[] {
@@ -106,8 +116,6 @@ export class PageBlocks {
 
     if (block === undefined || rank === undefined) return Option.none();
 
-    if (this.settled.has(key) || this.gaveUpOn(key)) return Option.none();
-
     const position = this.positions.get(key) ?? 0;
 
     return this.roleOf(block).map((role) => ({ id: block.id, rank, role, position }));
@@ -116,10 +124,6 @@ export class PageBlocks {
   public markPlain(key: string, plain: boolean): void {
     if (plain) this.plain.add(key);
     else this.plain.delete(key);
-  }
-
-  public isPlain(key: string): boolean {
-    return this.plain.has(key);
   }
 
   public holdsText(key: string): boolean {
@@ -133,14 +137,6 @@ export class PageBlocks {
 
   public notedLanguage(key: string): Option<LanguageCode> {
     return Option.fromNullable(this.detected.get(key));
-  }
-
-  public askMenus(): void {
-    this.menusAsked = true;
-  }
-
-  public leaveMenusOut(): void {
-    this.menusAsked = false;
   }
 
   public finishMenus(keys: string[]): void {
@@ -176,8 +172,12 @@ export class PageBlocks {
     for (const key of this.stillHere(blocks)) this.refused.add(key);
   }
 
+  public isSettled(key: string): boolean {
+    return this.settled.has(key);
+  }
+
   public settledBlocks(): Block[] {
-    return [...this.settled].flatMap((key) => this.blocks.get(key) ?? []);
+    return this.among([...this.settled]);
   }
 
   public isTranslated(key: string): boolean {
@@ -188,25 +188,6 @@ export class PageBlocks {
     return this.refused.has(key);
   }
 
-  public isSetAside(key: string): boolean {
-    return !this.settled.has(key) && this.gaveUpOn(key);
-  }
-
-  public nearSetAside(): Block[] {
-    return [...this.ranks]
-      .filter(([key]) => this.isSetAside(key))
-      .sort(([, left], [, right]) => left - right)
-      .flatMap(([key]) => this.blocks.get(key) ?? []);
-  }
-
-  public isLeftOriginal(key: string): boolean {
-    return this.refused.has(key) || this.isSetAside(key);
-  }
-
-  public leftOriginal(): string[] {
-    return [...this.blocks.keys()].filter((key) => this.isLeftOriginal(key));
-  }
-
   public leavesTextOut(): boolean {
     return this.all().some((block) => !this.plain.has(block.id.value) && this.isLeftOut(block));
   }
@@ -215,10 +196,14 @@ export class PageBlocks {
     return [...this.blocks].every(([key, block]) => this.located.has(key) || this.isLeftOut(block));
   }
 
-  public progress(): TranslationProgress {
+  public progress(): PageProgress {
     const inReach = this.nearKeys().filter((key) => this.isWanted(key));
 
     return { done: this.settled.size, total: new Set([...this.settled, ...inReach]).size };
+  }
+
+  private isOnScreen(key: string): boolean {
+    return this.ranks.get(key) === 0;
   }
 
   private isWanted(key: string): boolean {
@@ -232,7 +217,9 @@ export class PageBlocks {
   }
 
   private roleOf({ id, role }: Block): Option<TranslatedRole> {
-    return this.plain.has(id.value) ? Option.none() : translatedRoleOf(role, this.menusAsked);
+    return this.plain.has(id.value)
+      ? Option.none()
+      : translatedRoleOf(role, this.page.hasMenusAsked());
   }
 
   private stillHere(blocks: Block[]): string[] {

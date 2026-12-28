@@ -9,7 +9,8 @@ import type { LanguageCode } from "@lambe/translation/domain/language/value-obje
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { PageSurface, SurfaceListener, SurfaceView } from "../ports/page-surface";
+import type { SurfaceView } from "../../domain/translation/surface-view";
+import type { PageSurface, SurfaceListener } from "../ports/page-surface";
 
 export class InMemoryPageSurface implements PageSurface {
   public readonly listeners: SurfaceListener[] = [];

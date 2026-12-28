@@ -1,19 +1,27 @@
-import type { ViewStateStore } from "@lambe/translation/application/view-state";
-import type { PageBlocks } from "../sessions/page-blocks";
-import type { PageSession } from "../sessions/page-session";
+import type { EventPublisher } from "@lambe/kernel/event-bus";
+import type { PageTranslation } from "../../domain/translation/page-translation.aggregate";
+import type { PageReading } from "../services/page-reading";
+import type { BlockRequests } from "../sessions/block-requests";
 
 export class TranslateMenusUseCase {
   public constructor(
-    private readonly session: PageSession,
-    private readonly views: ViewStateStore,
-    private readonly blocks: PageBlocks,
+    private readonly page: PageTranslation,
+    private readonly reading: PageReading,
+    private readonly requests: BlockRequests,
+    private readonly events: EventPublisher,
   ) {}
 
   public async execute(): Promise<void> {
-    this.blocks.askMenus();
+    this.page.askMenus();
 
-    if (!this.views.isShowingTranslation()) return this.session.showTranslation();
+    const wasShown = this.page.isShowingTranslation();
 
-    this.session.resume();
+    if (wasShown) this.reading.resume();
+    else this.reading.showTranslation();
+
+    this.events.publish(this.page.pullDomainEvents());
+
+    if (wasShown) this.requests.schedule();
+    else await this.reading.send();
   }
 }

@@ -11,12 +11,9 @@ import { type BlockTranslation, textSlots } from "@lambe/translation/domain/text
 import { cleanText } from "@lambe/translation/domain/text/clean-text";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type {
-  PageSurface,
-  SurfaceListener,
-  SurfaceView,
-} from "../../../application/ports/page-surface";
+import type { PageSurface, SurfaceListener } from "../../../application/ports/page-surface";
 import { reflowLines } from "../../../domain/comment/comment-reflow";
+import type { SurfaceView } from "../../../domain/translation/surface-view";
 import { readPageBrief } from "../brief/page-brief-reader";
 import { readSurroundings } from "../brief/surroundings-reader";
 import { LabelWatcher } from "../page-labels/label-watcher";

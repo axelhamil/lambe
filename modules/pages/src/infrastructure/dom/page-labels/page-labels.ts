@@ -3,7 +3,7 @@ import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import { cleanText } from "@lambe/translation/domain/text/clean-text";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { SurfaceView } from "../../../application/ports/page-surface";
+import type { SurfaceView } from "../../../domain/translation/surface-view";
 import { declaredLanguageAt } from "../brief/declared-language";
 import type { PageRoles } from "../page-text/page-roles";
 import { hasLetters } from "../reading/block-reader";
