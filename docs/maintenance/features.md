@@ -209,7 +209,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | E10 | `LIVE_VIDEO`: said without asking the model | `captions.module.test.ts`: `a_live_video_is_refused_without_asking_anything_and_the_next_one_is_translated` | Open one live video |
 | E11 | `CAPTIONS_REFUSED`: YouTube sent an empty track | `captions.module.test.ts`: `an_empty_reply_makes_the_player_load_the_track_again` | |
 | E12 | `CAPTIONS_RATE_LIMITED`: YouTube asks to wait | `captions.module.test.ts`: `a_rate_limit_is_retried_three_times_spaced_then_reported` | |
-| E13 | `CONSENT_REQUIRED`: nothing leaves before you agree | `worker-host.test.ts`: `translate_before_consent_never_calls_the_provider`; `consent-gate.test.ts`: `dot_click_before_consent_opens_the_settings_instead_of_translating` | |
+| E13 | `CONSENT_REQUIRED`: nothing leaves before you agree | `worker-host.test.ts`: `translate_before_consent_never_calls_the_provider`; `page-actions.test.ts`: `without_consent_the_dot_opens_the_settings_and_translates_nothing` | |
 | E14 | `PAGE_UNAVAILABLE`: a `!` on the icon for 3 seconds on a closed page | `activate-tab.use-case.test.ts`: `restricted_page_reports_instead_of_throwing` | Press the icon on `chrome://extensions` |
 | E15 | `SETTINGS_INVALID`: the defaults are used, and it says so | `onboarding.test.tsx`: `consent_that_cannot_be_saved_says_why` | |
 | E16 | `SETTINGS_FROM_NEWER_VERSION`: the same, after going back to an old version | `settings-store.test.ts`: `settings_from_a_newer_version_are_not_overwritten` | |

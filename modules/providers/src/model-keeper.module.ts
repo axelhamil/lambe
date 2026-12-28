@@ -8,7 +8,6 @@ import { CloseTabUseCase } from "./application/use-cases/close-tab.use-case";
 import { NoteModelUseUseCase } from "./application/use-cases/note-model-use.use-case";
 import { OpenTabUseCase } from "./application/use-cases/open-tab.use-case";
 import { PrepareModelUseCase } from "./application/use-cases/prepare-model.use-case";
-import { ReviewModelsUseCase } from "./application/use-cases/review-models.use-case";
 import { RunOnModelUseCase } from "./application/use-cases/run-on-model.use-case";
 import { ModelLeases } from "./domain/model-lease/model-leases.aggregate";
 
@@ -21,7 +20,7 @@ export interface ModelKeeper {
   prepareModel: PrepareModelUseCase;
   runOnModel: RunOnModelUseCase;
   noteModelUse: NoteModelUseUseCase;
-  reviewModels: ReviewModelsUseCase;
+  reviewModels(): void;
   followTab(port: Pick<RuntimePort, "onDisconnect">): void;
   whenIdle(): Promise<void>;
 }
@@ -45,7 +44,7 @@ export function createModelKeeper(deps: ModelKeeperDeps): ModelKeeper {
     }),
     runOnModel: new RunOnModelUseCase(leases, review),
     noteModelUse: new NoteModelUseUseCase(leases, work, deps),
-    reviewModels: new ReviewModelsUseCase(review),
+    reviewModels: () => review.start(),
     followTab(port) {
       port.onDisconnect.addListener(() => closeTab.execute());
       openTab.execute();

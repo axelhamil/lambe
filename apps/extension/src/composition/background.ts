@@ -71,7 +71,7 @@ function workerEnv(): WorkerEnv {
     log: env.log,
   });
 
-  settings.subscribe(() => keeper.reviewModels.execute());
+  settings.subscribe(() => keeper.reviewModels());
 
   return { ...env, cache: new StorageTranslationCache(chrome.storage.local), keeper };
 }

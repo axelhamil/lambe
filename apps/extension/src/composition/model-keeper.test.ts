@@ -162,7 +162,7 @@ describe("ModelKeeper", () => {
     await translate(keeper);
 
     settings.target = qwen;
-    keeper.reviewModels.execute();
+    keeper.reviewModels();
     await translate(keeper, qwen);
     await keeper.whenIdle();
 
@@ -178,7 +178,7 @@ describe("ModelKeeper", () => {
     await translate(keeper);
 
     settings.target = qwen;
-    keeper.reviewModels.execute();
+    keeper.reviewModels();
     await keeper.prepareModel.execute(qwen, 2048);
 
     expect(ollama.deadlines).toEqual(["translategemma:12b 0s", "qwen3:8b 60s"]);
@@ -206,8 +206,8 @@ describe("ModelKeeper", () => {
     await keeper.whenIdle();
 
     settings.target = qwen;
-    keeper.reviewModels.execute();
-    keeper.reviewModels.execute();
+    keeper.reviewModels();
+    keeper.reviewModels();
     await keeper.whenIdle();
 
     expect(ollama.deadlines).toEqual(["translategemma:12b 60s", "translategemma:12b 0s"]);
@@ -228,7 +228,7 @@ describe("ModelKeeper", () => {
     );
 
     settings.target = qwen;
-    keeper.reviewModels.execute();
+    keeper.reviewModels();
     await keeper.whenIdle();
     const whileRunning = [...ollama.deadlines];
     finish();

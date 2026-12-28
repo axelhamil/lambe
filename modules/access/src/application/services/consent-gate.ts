@@ -8,14 +8,4 @@ export class ConsentGate {
 
     return consentAt !== undefined;
   }
-
-  public async pass(action: () => void, openSettings: () => void): Promise<void> {
-    if (await this.isOpen()) {
-      action();
-
-      return;
-    }
-
-    openSettings();
-  }
 }
