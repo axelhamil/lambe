@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
+import type { CaptionFileFormat } from "@lambe/captions/domain/export/caption-file";
+import type { Transcript, TranscriptLine } from "@lambe/captions/domain/export/transcript";
+import { VideoId } from "@lambe/captions/domain/sentence/value-objects/video-id.vo";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { Option } from "@lambe/kernel/option";
-import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
-import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
-import type { Transcript, TranscriptLine } from "@lambe/translation/domain/caption/transcript";
-import { VideoId } from "@lambe/translation/domain/caption/value-objects/video-id.vo";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../../i18n/testing/fake-ui-text";
 import { installPanels, removePanels, settled } from "../../panels/testing/install-panels";
 import { TRANSCRIPT_TAG } from "../controls-lift";

@@ -1,6 +1,6 @@
-import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
-import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
-import type { Transcript } from "@lambe/translation/domain/caption/transcript";
+import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
+import type { CaptionFileFormat } from "@lambe/captions/domain/export/caption-file";
+import type { Transcript } from "@lambe/captions/domain/export/transcript";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import type { UiText } from "../../i18n/ui-text";

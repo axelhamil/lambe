@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { answerVideoQuestions } from "@lambe/captions/infrastructure/youtube/player/player-video-relay";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
+import { TIMEDTEXT_EVENT } from "@lambe/captions/infrastructure/youtube/timedtext/timedtext-relay";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
-import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
-import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { t } from "../i18n/t";
 import { answerAsWorker } from "../messaging/testing/fake-worker";

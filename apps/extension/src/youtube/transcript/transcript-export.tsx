@@ -1,4 +1,4 @@
-import type { CaptionFileFormat } from "@lambe/translation/domain/caption/caption-file";
+import type { CaptionFileFormat } from "@lambe/captions/domain/export/caption-file";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { UiText } from "../../i18n/ui-text";
 import { Button } from "../../ui/components/button";

@@ -1,4 +1,4 @@
-import type { TextMatch } from "@lambe/translation/domain/caption/transcript-search";
+import type { TextMatch } from "@lambe/captions/domain/export/transcript-search";
 import { memo, type ReactNode } from "react";
 import { cn } from "../../ui/cn";
 import { Button } from "../../ui/components/button";

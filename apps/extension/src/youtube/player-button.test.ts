@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { mountPlayerButton } from "./player-button";
 

@@ -1,9 +1,9 @@
-import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
+import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
 import {
   type Transcript,
   type TranscriptProgress,
   transcriptProgress,
-} from "@lambe/translation/domain/caption/transcript";
+} from "@lambe/captions/domain/export/transcript";
 import { type FailureAction, failureAdvice } from "../../i18n/failure-advice";
 import type { UiText } from "../../i18n/ui-text";
 

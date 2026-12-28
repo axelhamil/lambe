@@ -1,5 +1,5 @@
-import type { PlayerPage } from "@lambe/translation/infrastructure/youtube/player-page";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import type { PlayerPage } from "@lambe/captions/infrastructure/youtube/player/player-page";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { controlsRoot, type PlayerStage } from "./player-stage";
 
 export const CAPTION_PANEL_TAG = "lambe-caption-panel";

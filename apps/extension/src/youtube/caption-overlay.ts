@@ -1,6 +1,6 @@
-import type { CaptionDisplay } from "@lambe/translation/application/ports/caption-display";
-import { activeLines, type CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import type { CaptionDisplay } from "@lambe/captions/application/ports/caption-display";
+import { activeLines, type CaptionLine } from "@lambe/captions/domain/playback/caption-timeline";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import {
   type CaptionPlace,
   type CaptionStyle,

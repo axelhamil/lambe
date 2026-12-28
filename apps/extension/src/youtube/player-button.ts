@@ -1,6 +1,6 @@
-import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
+import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { GLYPH_PATH } from "../brand/glyph-path";
 import { svgElement } from "../brand/svg-element";
 import { isExpected } from "../i18n/failure-advice";

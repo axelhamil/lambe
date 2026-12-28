@@ -1,8 +1,8 @@
-import { CaptionAutostartService } from "@lambe/translation/application/caption-autostart.service";
-import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
+import { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
+import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
+import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
+import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
-import { PlayerVideoSource } from "@lambe/translation/infrastructure/youtube/player-video-source";
-import { YoutubePlayerSurface } from "@lambe/translation/infrastructure/youtube/youtube-player-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";

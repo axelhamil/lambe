@@ -1,0 +1,53 @@
+{
+  "name": "@lambe/captions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/caption-view-state": "./src/application/caption-view-state.ts",
+    "./application/ports/caption-display": "./src/application/ports/caption-display.ts",
+    "./application/ports/watched-video-source": "./src/application/ports/watched-video-source.ts",
+    "./application/sessions/caption-autostart.service": "./src/application/sessions/caption-autostart.service.ts",
+    "./application/sessions/caption-translation.service": "./src/application/sessions/caption-translation.service.ts",
+    "./application/testing/in-memory-caption-surface": "./src/application/testing/in-memory-caption-surface.ts",
+    "./domain/export/caption-file": "./src/domain/export/caption-file.ts",
+    "./domain/export/transcript": "./src/domain/export/transcript.ts",
+    "./domain/export/transcript-search": "./src/domain/export/transcript-search.ts",
+    "./domain/layout/caption-layout": "./src/domain/layout/caption-layout.ts",
+    "./domain/layout/caption-limits": "./src/domain/layout/caption-limits.ts",
+    "./domain/layout/caption-marks": "./src/domain/layout/caption-marks.ts",
+    "./domain/layout/reading-speed": "./src/domain/layout/reading-speed.ts",
+    "./domain/playback/caption-timeline": "./src/domain/playback/caption-timeline.ts",
+    "./domain/playback/value-objects/channel-id.vo": "./src/domain/playback/value-objects/channel-id.vo.ts",
+    "./domain/playback/watched-video": "./src/domain/playback/watched-video.ts",
+    "./domain/sentence/caption-track": "./src/domain/sentence/caption-track.ts",
+    "./domain/sentence/segmentation": "./src/domain/sentence/segmentation.ts",
+    "./domain/sentence/sentence-jump": "./src/domain/sentence/sentence-jump.ts",
+    "./domain/sentence/value-objects/video-id.vo": "./src/domain/sentence/value-objects/video-id.vo.ts",
+    "./domain/shortening/caption-shortening": "./src/domain/shortening/caption-shortening.ts",
+    "./domain/shortening/fact-words": "./src/domain/shortening/fact-words.ts",
+    "./infrastructure/youtube/player/player-page": "./src/infrastructure/youtube/player/player-page.ts",
+    "./infrastructure/youtube/player/player-video-relay": "./src/infrastructure/youtube/player/player-video-relay.ts",
+    "./infrastructure/youtube/player/player-video-source": "./src/infrastructure/youtube/player/player-video-source.ts",
+    "./infrastructure/youtube/surface/youtube-player-surface": "./src/infrastructure/youtube/surface/youtube-player-surface.ts",
+    "./infrastructure/youtube/surface/youtube-selectors": "./src/infrastructure/youtube/surface/youtube-selectors.ts",
+    "./infrastructure/youtube/timedtext/json3-track": "./src/infrastructure/youtube/timedtext/json3-track.ts",
+    "./infrastructure/youtube/timedtext/timedtext-hook": "./src/infrastructure/youtube/timedtext/timedtext-hook.ts",
+    "./infrastructure/youtube/timedtext/timedtext-relay": "./src/infrastructure/youtube/timedtext/timedtext-relay.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

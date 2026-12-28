@@ -1,6 +1,6 @@
+import type { AutostartRule } from "@lambe/captions/application/sessions/caption-autostart.service";
+import { ChannelId } from "@lambe/captions/domain/playback/value-objects/channel-id.vo";
 import { Option } from "@lambe/kernel/option";
-import type { AutostartRule } from "@lambe/translation/application/caption-autostart.service";
-import { ChannelId } from "@lambe/translation/domain/caption/value-objects/channel-id.vo";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { z } from "zod/mini";
 

@@ -1,5 +1,5 @@
-import { hasNegation } from "@lambe/translation/domain/caption/caption-shortening";
-import { factWordsFor } from "@lambe/translation/domain/caption/fact-words";
+import { hasNegation } from "@lambe/captions/domain/shortening/caption-shortening";
+import { factWordsFor } from "@lambe/captions/domain/shortening/fact-words";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { peelEdges } from "@lambe/translation/domain/text/edge-shell";
 import { withoutEmptyGroups } from "@lambe/translation/domain/text/empty-groups";

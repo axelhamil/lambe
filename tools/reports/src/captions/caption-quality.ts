@@ -1,20 +1,14 @@
-import { Option } from "@lambe/kernel/option";
 import {
   columnsOf,
   LINE_COLUMNS,
   MAX_DURATION_MS,
   MIN_DURATION_MS,
   MIN_GAP_MS,
-} from "@lambe/translation/domain/caption/caption-limits";
-import {
-  CLOSED_TERMINAL_MARK,
-  SOUND_CAPTION,
-} from "@lambe/translation/domain/caption/caption-marks";
-import type { TimedText } from "@lambe/translation/domain/caption/caption-track";
-import {
-  charsPerSecond,
-  MAX_CHARS_PER_SECOND,
-} from "@lambe/translation/domain/caption/reading-speed";
+} from "@lambe/captions/domain/layout/caption-limits";
+import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "@lambe/captions/domain/layout/caption-marks";
+import { charsPerSecond, MAX_CHARS_PER_SECOND } from "@lambe/captions/domain/layout/reading-speed";
+import type { TimedText } from "@lambe/captions/domain/sentence/caption-track";
+import { Option } from "@lambe/kernel/option";
 
 const MAX_LINES = 2;
 

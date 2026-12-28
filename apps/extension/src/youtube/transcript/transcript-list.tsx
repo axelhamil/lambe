@@ -1,4 +1,4 @@
-import type { Transcript, TranscriptStatus } from "@lambe/translation/domain/caption/transcript";
+import type { Transcript, TranscriptStatus } from "@lambe/captions/domain/export/transcript";
 import {
   type FocusEvent,
   type KeyboardEvent,

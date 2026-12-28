@@ -1,4 +1,4 @@
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { controlsLift } from "../controls-lift";
 import { type PlayerStage, playerStage } from "../player-stage";
 import { dotCover } from "./dot-cover";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import type { CaptionLine } from "@lambe/captions/domain/playback/caption-timeline";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { mountCaptionOverlay } from "./caption-overlay";
 import { CAPTION_PANEL_TAG, FAILURE_NOTICE_TAG } from "./controls-lift";
 

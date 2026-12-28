@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import type { SentenceJump } from "@lambe/translation/domain/caption/sentence-jump";
+import type { SentenceJump } from "@lambe/captions/domain/sentence/sentence-jump";
 import { listenSentenceKeys } from "./sentence-keys";
 
 const onJump = mock((_jump: SentenceJump) => {});

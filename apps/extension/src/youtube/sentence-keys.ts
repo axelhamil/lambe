@@ -1,4 +1,4 @@
-import type { SentenceJump } from "@lambe/translation/domain/caption/sentence-jump";
+import type { SentenceJump } from "@lambe/captions/domain/sentence/sentence-jump";
 import type { MessageKey } from "../i18n/t";
 
 export interface SentenceKey {

@@ -1,7 +1,7 @@
+import type { WatchedVideoSource } from "@lambe/captions/application/ports/watched-video-source";
+import type { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
+import type { VideoChannel } from "@lambe/captions/domain/playback/watched-video";
 import type { Option } from "@lambe/kernel/option";
-import type { CaptionAutostartService } from "@lambe/translation/application/caption-autostart.service";
-import type { WatchedVideoSource } from "@lambe/translation/application/ports/watched-video-source";
-import type { VideoChannel } from "@lambe/translation/domain/caption/watched-video";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { saveSetting } from "../messaging/ask-worker";
 import { autostartRuleOf, DEFAULT_CAPTION_START, startsOnChannel } from "../settings/caption-start";

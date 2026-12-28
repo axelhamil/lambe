@@ -1,4 +1,4 @@
-import type { CaptionFile } from "@lambe/translation/domain/caption/caption-file";
+import type { CaptionFile } from "@lambe/captions/domain/export/caption-file";
 
 const RELEASE_MS = 60_000;
 

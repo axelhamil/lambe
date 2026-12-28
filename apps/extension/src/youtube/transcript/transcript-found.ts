@@ -1,10 +1,10 @@
-import type { TranscriptLine } from "@lambe/translation/domain/caption/transcript";
+import type { TranscriptLine } from "@lambe/captions/domain/export/transcript";
 import {
   matchesIn,
   type SearchableText,
   searchable,
   type TextMatch,
-} from "@lambe/translation/domain/caption/transcript-search";
+} from "@lambe/captions/domain/export/transcript-search";
 
 export interface FoundLine {
   index: number;

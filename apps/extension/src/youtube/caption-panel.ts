@@ -1,5 +1,5 @@
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { Option } from "@lambe/kernel/option";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import type { UiText } from "../i18n/ui-text";
 import { createPanel } from "../panels/panel";
 import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";

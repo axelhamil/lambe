@@ -2,8 +2,8 @@ import {
   type PlayerPage,
   playerOf,
   playerPageOf,
-} from "@lambe/translation/infrastructure/youtube/player-page";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+} from "@lambe/captions/infrastructure/youtube/player/player-page";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 
 export interface PlayerStage {
   page: PlayerPage;

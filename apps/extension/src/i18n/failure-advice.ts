@@ -1,5 +1,5 @@
+import type { CaptionFailure } from "@lambe/captions/application/caption-view-state";
 import { Option } from "@lambe/kernel/option";
-import type { CaptionFailure } from "@lambe/translation/application/caption-view-state";
 import type { MessageKey } from "./t";
 import type { UiText } from "./ui-text";
 

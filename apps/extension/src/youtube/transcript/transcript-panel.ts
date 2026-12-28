@@ -1,7 +1,7 @@
+import type { CaptionViewState as ViewState } from "@lambe/captions/application/caption-view-state";
+import { spokenLineAt, type Transcript } from "@lambe/captions/domain/export/transcript";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import type { Option } from "@lambe/kernel/option";
-import type { CaptionViewState as ViewState } from "@lambe/translation/application/caption-view-state";
-import { spokenLineAt, type Transcript } from "@lambe/translation/domain/caption/transcript";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import type { UiText } from "../../i18n/ui-text";
 import { createPanel } from "../../panels/panel";
 import { TRANSCRIPT_TAG } from "../controls-lift";
