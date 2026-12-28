@@ -1,4 +1,4 @@
-import { runWithConsent } from "@lambe/access/application/services/consent-gate";
+import { ConsentGate } from "@lambe/access/application/services/consent-gate";
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
@@ -25,7 +25,7 @@ import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
 import passageMarksCss from "../passage/passage-marks.css?raw";
 import { copyText } from "../selection/copy-text";
-import { accessRules } from "./access-rules";
+import { currentRules } from "./access-rules";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";
@@ -127,6 +127,7 @@ export function startContent(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
+  const consent = new ConsentGate(currentRules(store));
   const app = buildApp(store);
   let touched = false;
   let asked = false;
@@ -198,9 +199,9 @@ export function startContent(ctx: ContentScriptContext): void {
   };
   const withConsent = (action: () => void): void => {
     asked = true;
-    void runWithConsent(accessRules(store), action, () =>
-      tellWorker({ type: "lambe/open-options" }),
-    ).catch((cause: unknown) => console.error("Lambë could not read its settings.", cause));
+    void consent
+      .pass(action, () => tellWorker({ type: "lambe/open-options" }))
+      .catch((cause: unknown) => console.error("Lambë could not read its settings.", cause));
   };
   const translatePassage = (point: Point): void =>
     run(async ({ page, surface, translator }) => {

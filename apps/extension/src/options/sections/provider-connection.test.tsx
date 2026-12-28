@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { renderWithSettings } from "../testing/render";
+import type { ConnectionView } from "./connection-view";
 import { Connection } from "./provider-connection";
-import type { ConnectionView } from "./provider-model";
 
 let cleanup = async (): Promise<void> => {};
 

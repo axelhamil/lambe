@@ -1,8 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { PAGE_SCRIPT } from "../../domain/extension-scripts";
+import type { TabScripting } from "../ports/tab-scripting";
+import { ConsentGate } from "../services/consent-gate";
 import { fakeAccessRules } from "../testing/fake-access-rules";
-import { activateTab, type TabScripting } from "./activate-tab.use-case";
+import { ActivateTabUseCase } from "./activate-tab.use-case";
 
 const TAB = 7;
 
@@ -42,16 +44,20 @@ function activation(tab: FakeTab, consentAt: Option<number> = Option.some(1)) {
   const { rules } = fakeAccessRules({ consentAt: consentAt.toUndefined() });
   const fake = fakeTabs(tab);
   const openOptions = mock(async () => {});
-  const deps = { tabs: fake.tabs, rules, openOptions };
+  const activateTab = new ActivateTabUseCase({
+    tabs: fake.tabs,
+    consent: new ConsentGate(rules),
+    openOptions,
+  });
 
   return {
     ...fake,
     openOptions,
-    activate: (request: unknown = TOGGLE) => activateTab(deps, TAB, request),
+    activate: (message: unknown = TOGGLE) => activateTab.execute({ tabId: TAB, message }),
   };
 }
 
-describe("activateTab", () => {
+describe("ActivateTab", () => {
   test("click_before_consent_opens_the_options_page", async () => {
     const given = activation({ pageScript: true, restricted: false }, Option.none());
 

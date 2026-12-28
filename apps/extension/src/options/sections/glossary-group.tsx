@@ -1,22 +1,17 @@
-import {
-  GLOSSARY_TEXT_LIMIT,
-  type GlossaryEntry,
-  glossarySiteOf,
-  withoutTerm,
-  withTerm,
-} from "@lambe/settings/domain/glossary/glossary";
+import { GLOSSARY_TEXT_LIMIT, type GlossaryEntry } from "@lambe/settings/domain/glossary/glossary";
 import { PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { languageLabel } from "../../i18n/language-label";
+import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
+import { useOptions } from "../options-context";
 import { RemoveButton } from "../remove-button";
-import { toastSaved, useSavedChange } from "../saved-toast";
+import { toastResult, useSavedChange } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
-import { useSettings } from "../use-settings";
 
 const SITE_ID = "glossary-site";
 
@@ -81,44 +76,32 @@ function GlossaryItem({ entry, uiLanguage, onRemove }: GlossaryItemProps) {
 }
 
 export function GlossaryGroup() {
-  const { loaded, update, uiLanguage } = useSettings();
+  const { loaded, actions, host } = useOptions();
   const save = useSavedChange();
   const [draft, setDraft] = useState(EMPTY);
   const [invalid, setInvalid] = useState(false);
-  const { glossary, target } = loaded.settings;
+  const { glossary } = loaded.settings;
   const term = draft.term.trim();
 
   const add = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
 
-    const site = glossarySiteOf(draft.site);
+    if (term === "") return;
 
-    setInvalid(site.isNone());
+    const added = await actions.addGlossaryTerm.execute(draft);
+    const isSiteWrong = added.isFailure && added.getError().code === "SITE_ADDRESS_INVALID";
 
-    if (site.isNone() || term === "") return;
+    setInvalid(isSiteWrong);
 
-    const translation = draft.translation.trim();
-    const entry = {
-      term,
-      translation,
-      target: translation === "" ? "" : target,
-      site: site.unwrap(),
-    };
-    const saved = await update((current) => ({
-      ...current,
-      glossary: withTerm(current.glossary, entry),
-    }));
+    if (isSiteWrong) return;
 
-    toastSaved(saved, t("options.translation.glossary.added", term));
+    toastResult(added, t("options.translation.glossary.added", term), renderError);
 
-    if (saved.isSuccess) setDraft({ ...EMPTY, site: draft.site });
+    if (added.isSuccess) setDraft({ ...EMPTY, site: draft.site });
   };
 
   const remove = (entry: GlossaryEntry): void =>
-    save(
-      (current) => ({ ...current, glossary: withoutTerm(current.glossary, entry) }),
-      t("options.translation.glossary.removed", entry.term),
-    );
+    save({ kind: "glossary-remove", entry }, t("options.translation.glossary.removed", entry.term));
 
   return (
     <SettingsGroup
@@ -176,7 +159,7 @@ export function GlossaryGroup() {
             <GlossaryItem
               key={`${entry.site} ${entry.target} ${entry.term}`}
               entry={entry}
-              uiLanguage={uiLanguage}
+              uiLanguage={host.uiLanguage}
               onRemove={() => remove(entry)}
             />
           ))}

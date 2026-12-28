@@ -3,9 +3,10 @@ import type { AccessNeeds } from "../../domain/access-needs";
 import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../../domain/hosts";
 import type { Registration } from "../../domain/registrations/registrations";
 import type { ScriptRegistrar } from "../ports/script-registrar";
+import { SyncQueue } from "../sessions/sync-queue";
 import { fakeAccessRules } from "../testing/fake-access-rules";
 import { fakeHostAccess } from "../testing/fake-host-access";
-import { reconcile } from "./sync-scripts.use-case";
+import { SyncScriptsUseCase } from "./sync-scripts.use-case";
 
 const fakeChrome = (needs: Partial<AccessNeeds>, origins: string[]) => {
   const { rules, stored } = fakeAccessRules(needs);
@@ -40,10 +41,10 @@ const fakeChrome = (needs: Partial<AccessNeeds>, origins: string[]) => {
     }),
   } satisfies ScriptRegistrar;
 
-  const deps = { rules, access, registrar };
+  const syncScripts = new SyncScriptsUseCase({ rules, access, registrar, queue: new SyncQueue() });
 
   return {
-    deps,
+    sync: () => syncScripts.execute(),
     registrar,
     ids: () => [...scripts.keys()].sort(),
     revoke: (origin: string) => granted.splice(granted.indexOf(origin), 1),
@@ -62,12 +63,12 @@ const YOUTUBE_IDS = [
   "lambe-youtube-main",
 ];
 
-describe("reconcile", () => {
+describe("SyncScripts", () => {
   test("reconcile_is_idempotent", async () => {
     const chrome = fakeChrome({ bubbleEverywhere: true, youtube: true }, OPTIONAL_HOSTS);
 
-    await reconcile(chrome.deps);
-    await reconcile(chrome.deps);
+    await chrome.sync();
+    await chrome.sync();
 
     expect(chrome.ids()).toEqual(["lambe-page", ...YOUTUBE_IDS]);
     expect(chrome.registrar.register).toHaveBeenCalledTimes(1);
@@ -80,9 +81,9 @@ describe("reconcile", () => {
       ...YOUTUBE_MATCHES,
     ]);
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
     chrome.revoke("http://*/*");
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     expect(chrome.ids()).toEqual(YOUTUBE_IDS);
     expect(chrome.stored()).toMatchObject({ bubbleEverywhere: true });
@@ -91,14 +92,14 @@ describe("reconcile", () => {
   test("changed_registration_is_updated_in_place", async () => {
     const chrome = fakeChrome({ youtube: true }, YOUTUBE_MATCHES);
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     const current = chrome.scripts.get("lambe-youtube");
 
     if (current === undefined) throw new Error("lambe-youtube should be registered");
 
     chrome.scripts.set("lambe-youtube", { ...current, css: [] });
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     expect(chrome.registrar.update).toHaveBeenCalledWith([current]);
     expect(chrome.registrar.unregister).not.toHaveBeenCalled();
@@ -109,12 +110,12 @@ describe("reconcile", () => {
   test("scripts_chrome_lists_in_another_order_are_left_alone", async () => {
     const chrome = fakeChrome({ youtube: true }, OPTIONAL_HOSTS);
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     for (const [id, script] of chrome.scripts)
       chrome.scripts.set(id, { ...script, matches: script.matches.toReversed() });
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     expect(chrome.registrar.update).not.toHaveBeenCalled();
   });
@@ -122,9 +123,9 @@ describe("reconcile", () => {
   test("already_registered_id_does_not_throw", async () => {
     const chrome = fakeChrome({ youtube: true }, YOUTUBE_MATCHES);
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
     chrome.serveStaleSnapshot([]);
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     expect(chrome.registrar.register).toHaveBeenCalledTimes(2);
     expect(chrome.ids()).toEqual(YOUTUBE_IDS);
@@ -133,14 +134,14 @@ describe("reconcile", () => {
   test("already_removed_id_does_not_throw", async () => {
     const chrome = fakeChrome({ youtube: true }, YOUTUBE_MATCHES);
 
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     const snapshot = [...chrome.scripts.values()];
 
     chrome.scripts.clear();
     chrome.revoke(YOUTUBE_MATCHES[0] ?? "");
     chrome.serveStaleSnapshot(snapshot);
-    await reconcile(chrome.deps);
+    await chrome.sync();
 
     expect(chrome.ids()).toEqual([]);
   });

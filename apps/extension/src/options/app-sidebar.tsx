@@ -22,9 +22,9 @@ import {
   useSidebar,
 } from "../ui/components/sidebar";
 import { LambeGlyph } from "./lambe-glyph";
+import { useOptions } from "./options-context";
 import { hashOf, NAV_GROUPS, SECTION_NAME, type SectionId } from "./section-model";
 import { Tipped } from "./tipped";
-import { useSettings } from "./use-settings";
 
 const SECTION_ICON = {
   provider: ServerIcon,
@@ -53,7 +53,7 @@ function hostOf(baseUrl: string): string {
 }
 
 function ModelInUse() {
-  const { loaded } = useSettings();
+  const { loaded } = useOptions();
   const { setOpenMobile } = useSidebar();
   const { provider } = loaded.settings;
 

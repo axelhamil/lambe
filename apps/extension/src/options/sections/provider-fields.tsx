@@ -1,4 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
+import type { ServerDraft, ServerKind } from "@lambe/providers/domain/server";
 import { t } from "../../i18n/t";
 import { FieldDescription } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
@@ -9,11 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/components/select";
+import { useOptions } from "../options-context";
 import { localModelGuideUrl } from "../project-links";
 import { RadioChoice } from "../radio-choice";
 import { hintIdOf } from "../setting-row";
-import { useSettings } from "../use-settings";
-import type { ProviderDraft, ProviderKind } from "./provider-model";
 
 const KIND_LABEL = {
   ollama: "options.provider.kind.ollama",
@@ -25,12 +25,12 @@ const KIND_DESCRIPTION = {
   "openai-compatible": "options.provider.kindDescription.openaiCompatible",
 } as const;
 
-const PROVIDER_KINDS: ProviderKind[] = ["ollama", "openai-compatible"];
-export const isProviderKind = (value: string): value is ProviderKind =>
+const PROVIDER_KINDS: ServerKind[] = ["ollama", "openai-compatible"];
+export const isProviderKind = (value: string): value is ServerKind =>
   PROVIDER_KINDS.some((kind) => kind === value);
 
 export interface ModelFieldProps {
-  draft: ProviderDraft;
+  draft: ServerDraft;
   models: string[];
   listed: Option<string>;
   onChange(model: string): void;
@@ -74,12 +74,12 @@ export function ModelField({ draft, models, listed, onChange }: ModelFieldProps)
 }
 
 export interface KindChoiceProps {
-  value: ProviderKind;
+  value: ServerKind;
   onChange(value: string): void;
 }
 
 export function KindChoice({ value, onChange }: KindChoiceProps) {
-  const { uiLanguage } = useSettings();
+  const { uiLanguage } = useOptions().host;
 
   return (
     <RadioChoice

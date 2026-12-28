@@ -12,7 +12,7 @@ export interface GlossaryTermDraft {
 
 export type AddGlossaryTermError = { code: "SITE_ADDRESS_INVALID" } | SettingsProblem;
 
-export class AddGlossaryTerm {
+export class AddGlossaryTermUseCase {
   public constructor(private readonly settings: Pick<SettingsRepository, "update">) {}
 
   public async execute(draft: GlossaryTermDraft): Promise<Result<Settings, AddGlossaryTermError>> {

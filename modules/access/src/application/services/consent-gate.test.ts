@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { fakeAccessRules } from "../testing/fake-access-rules";
-import { runWithConsent } from "./consent-gate";
+import { ConsentGate } from "./consent-gate";
 
 const run = async (consentAt: number | undefined) => {
   const done: string[] = [];
 
-  await runWithConsent(
-    fakeAccessRules({ consentAt }).rules,
+  await new ConsentGate(fakeAccessRules({ consentAt }).rules).pass(
     () => done.push("translated"),
     () => done.push("settings opened"),
   );
@@ -14,7 +13,7 @@ const run = async (consentAt: number | undefined) => {
   return done;
 };
 
-describe("runWithConsent", () => {
+describe("ConsentGate", () => {
   test("dot_click_before_consent_opens_the_settings_instead_of_translating", async () => {
     expect(await run(undefined)).toEqual(["settings opened"]);
   });

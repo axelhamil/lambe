@@ -1,26 +1,22 @@
-import {
-  type CacheSize,
-  StorageTranslationCache,
-} from "@lambe/batches/infrastructure/cache/storage-translation-cache";
-import type { Option } from "@lambe/kernel/option";
+import type { CacheSize } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
 import { CircleAlertIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { t } from "../../i18n/t";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Skeleton } from "../../ui/components/skeleton";
 import { ConfirmAction } from "../confirm-action";
+import { useOptions } from "../options-context";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
-import { useSettings } from "../use-settings";
-import { cacheModel, formatBytes, formatCount } from "./cache-model";
+import { formatBytes, formatCount } from "./cache-figures";
+import { useCacheSize } from "./use-cache-size";
 
 export interface CacheFiguresProps {
   size: CacheSize | undefined;
 }
 
 function CacheFigures({ size }: CacheFiguresProps) {
-  const { uiLanguage: locale } = useSettings();
+  const { uiLanguage: locale } = useOptions().host;
 
   return (
     <>
@@ -57,18 +53,11 @@ function CacheUnavailable() {
 }
 
 export function CacheSection() {
-  const model = useMemo(() => cacheModel(new StorageTranslationCache(chrome.storage.local)), []);
-  const [size, setSize] = useState<Option<CacheSize> | undefined>(undefined);
-
-  useEffect(() => {
-    void model.read().then(setSize);
-  }, [model]);
+  const { size, clear: clearCache } = useCacheSize();
 
   const clear = async (): Promise<void> => {
-    const next = await model.clear();
-    const cleared = next.map(({ entries }) => entries === 0).unwrapOr(false);
-
-    setSize(next);
+    const left = await clearCache();
+    const cleared = left.map(({ entries }) => entries === 0).unwrapOr(false);
 
     if (cleared) toast.success(t("options.cache.cleared"));
   };

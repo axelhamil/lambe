@@ -1,21 +1,21 @@
 import type { AccessRules } from "../ports/access-rules";
 
-export async function hasConsent(rules: AccessRules): Promise<boolean> {
-  const { consentAt } = await rules.current();
+export class ConsentGate {
+  public constructor(private readonly rules: Pick<AccessRules, "current">) {}
 
-  return consentAt !== undefined;
-}
+  public async isOpen(): Promise<boolean> {
+    const { consentAt } = await this.rules.current();
 
-export async function runWithConsent(
-  rules: AccessRules,
-  action: () => void,
-  openSettings: () => void,
-): Promise<void> {
-  if (await hasConsent(rules)) {
-    action();
-
-    return;
+    return consentAt !== undefined;
   }
 
-  openSettings();
+  public async pass(action: () => void, openSettings: () => void): Promise<void> {
+    if (await this.isOpen()) {
+      action();
+
+      return;
+    }
+
+    openSettings();
+  }
 }

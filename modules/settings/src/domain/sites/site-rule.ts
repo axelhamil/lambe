@@ -44,3 +44,7 @@ export function withSiteRule(sites: SiteRule[], rule: SiteRule): SiteRule[] {
 
   return [...others, rule];
 }
+
+export function dotStaysOnListedSites(sites: SiteRule[]): boolean {
+  return sites.some((rule) => !rule.hideBubble);
+}

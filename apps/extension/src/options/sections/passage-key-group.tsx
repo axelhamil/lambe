@@ -1,15 +1,10 @@
-import {
-  PASSAGE_KEYS,
-  type PassageKey,
-  passageKeySchema,
-} from "@lambe/settings/domain/pages/passage-key";
-import { z } from "zod/mini";
+import { PASSAGE_KEYS, type PassageKey } from "@lambe/settings/domain/pages/passage-key";
 import type { MessageKey } from "../../i18n/t";
 import { t } from "../../i18n/t";
+import { useOptions } from "../options-context";
 import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { StepSelect } from "../step-select";
-import { useSettings } from "../use-settings";
 
 const KEY_LABEL: Record<PassageKey, MessageKey> = {
   off: "options.shortcut.passageKey.off",
@@ -19,17 +14,11 @@ const KEY_LABEL: Record<PassageKey, MessageKey> = {
 };
 
 export function PassageKeyGroup() {
-  const { loaded } = useSettings();
+  const { loaded } = useOptions();
   const save = useSavedChange();
 
-  const choose = (key: string): void =>
-    save(
-      (current) => ({
-        ...current,
-        passageKey: z.catch(passageKeySchema, current.passageKey).parse(key),
-      }),
-      t("options.shortcut.passageSaved"),
-    );
+  const choose = (passageKey: PassageKey): void =>
+    save({ kind: "passage-key", passageKey }, t("options.shortcut.passageSaved"));
 
   return (
     <SettingsGroup title={t("options.shortcut.passageTitle")}>

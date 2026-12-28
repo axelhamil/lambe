@@ -1,25 +1,27 @@
+import { Option } from "@lambe/kernel/option";
 import { ExternalLinkIcon } from "lucide-react";
 import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import { ConfirmAction } from "../confirm-action";
+import { useOptions } from "../options-context";
 import { PRIVACY_POLICY_URL } from "../project-links";
 import { toastSaved } from "../saved-toast";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
-import { useSettings } from "../use-settings";
-import { formatConsentDate, privacyModel } from "./privacy-model";
+
+function formatConsentDate(at: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(at);
+}
 
 export function PrivacySection() {
-  const { loaded, update, uiLanguage: locale } = useSettings();
-  const model = privacyModel({
-    settings: loaded.settings,
-    update,
-    manifest: () => chrome.runtime.getManifest(),
-  });
-  const consentAt = model.consentAt();
+  const { loaded, actions, host } = useOptions();
+  const consentAt = Option.fromNullable(loaded.settings.consentAt);
 
   const withdraw = async (): Promise<void> =>
-    toastSaved(await model.withdraw(), t("options.privacy.withdrawn"));
+    toastSaved(
+      await actions.changeSettings.execute({ kind: "consent-withdrawn" }),
+      t("options.privacy.withdrawn"),
+    );
 
   return (
     <>
@@ -34,7 +36,7 @@ export function PrivacySection() {
           .map((at) => (
             <SettingRow
               key="given"
-              label={t("options.privacy.consentGiven", formatConsentDate(at, locale))}
+              label={t("options.privacy.consentGiven", formatConsentDate(at, host.uiLanguage))}
               hint={t("options.privacy.withdrawHint")}
             >
               <ConfirmAction
@@ -53,7 +55,7 @@ export function PrivacySection() {
           )}
       </SettingsGroup>
       <SettingsGroup title={t("options.privacy.aboutTitle")}>
-        <SettingRow label={t("options.privacy.version", model.version())}>
+        <SettingRow label={t("options.privacy.version", host.version())}>
           <Button asChild variant="outline">
             <a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer">
               <ExternalLinkIcon />

@@ -1,11 +1,12 @@
-import { defaultSettings } from "@lambe/settings/domain/settings";
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { optionsKit } from "../../composition/options-kit";
 import { TooltipProvider } from "../../ui/components/tooltip";
-import { SettingsProvider } from "../use-settings";
+import { OptionsProvider } from "../options-context";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -13,6 +14,13 @@ export async function renderWithSettings(ui: ReactNode, initial: Record<string, 
   const storage = fakeStorageArea(initial);
   const store = new SettingsStore(storage.area, "en");
   const loaded = await store.load();
+  const kit = optionsKit({
+    store,
+    secrets: new SecretsStore(storage.area),
+    hostAccess: chromeHostAccess,
+    fetch: (input, init) => globalThis.fetch(input, init),
+    uiLanguage: "en",
+  });
   const container = document.createElement("div");
   const root = createRoot(container);
 
@@ -20,15 +28,9 @@ export async function renderWithSettings(ui: ReactNode, initial: Record<string, 
 
   await act(async () => {
     root.render(
-      <SettingsProvider
-        store={store}
-        secrets={new SecretsStore(storage.area)}
-        initial={loaded}
-        defaults={defaultSettings("en")}
-        uiLanguage="en"
-      >
+      <OptionsProvider kit={kit} initial={loaded}>
         <TooltipProvider>{ui}</TooltipProvider>
-      </SettingsProvider>,
+      </OptionsProvider>,
     );
   });
 

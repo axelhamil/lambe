@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { memoryOf } from "@lambe/providers/infrastructure/provider-factory";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
 import {
   defaultSettings,
@@ -14,7 +15,6 @@ import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-run
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
-import { memoryOf } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 const SECRETS_KEY = "lambe:secrets";

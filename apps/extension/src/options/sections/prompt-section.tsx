@@ -1,39 +1,42 @@
-import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
+import { DEFAULT_GUIDELINES, guidelinesTextOf } from "@lambe/batches/domain/prompt/guidelines";
+import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
+import { storedGuidelinesOf } from "@lambe/settings/domain/guidelines";
 import { RotateCcwIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../../i18n/t";
 import { Badge } from "../../ui/components/badge";
 import { Button } from "../../ui/components/button";
 import { Field, FieldDescription } from "../../ui/components/field";
 import { Textarea } from "../../ui/components/textarea";
+import { useOptions } from "../options-context";
 import { toastSaved } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
-import { useSettings } from "../use-settings";
-import { type PromptVersion, promptModel } from "./prompt-model";
 
 const ID = "prompt-cache-note";
 
-type PromptModel = ReturnType<typeof promptModel>;
-
 export interface PromptEditorProps {
-  model: PromptModel;
+  prompt: string;
 }
 
-function PromptEditor({ model }: PromptEditorProps) {
-  const [draft, setDraft] = useState(model.text);
-  const [version, setVersion] = useState<PromptVersion | undefined>(undefined);
-  const custom = model.isCustom();
-  const changed = model.hasChanges(draft);
+function PromptEditor({ prompt }: PromptEditorProps) {
+  const { actions, reads } = useOptions();
+  const [draft, setDraft] = useState(() => guidelinesTextOf(prompt));
+  const [guidelinesId, setGuidelinesId] = useState<string | undefined>(undefined);
+  const custom = prompt !== "";
+  const changed = storedGuidelinesOf(draft, DEFAULT_GUIDELINES) !== prompt;
 
   useEffect(() => {
-    void model.version().then(setVersion);
-  }, [model]);
+    void reads.guidelinesIdOf(prompt).then(setGuidelinesId);
+  }, [reads, prompt]);
 
   const save = async (): Promise<void> =>
-    toastSaved(await model.save(draft), t("options.prompt.saved"));
+    toastSaved(await actions.saveGuidelines.execute(draft), t("options.prompt.saved"));
 
   const reset = async (): Promise<void> =>
-    toastSaved(await model.reset(), t("options.prompt.restored"));
+    toastSaved(
+      await actions.changeSettings.execute({ kind: "prompt", prompt: "" }),
+      t("options.prompt.restored"),
+    );
 
   const saved = custom ? "options.prompt.custom" : "options.prompt.default";
 
@@ -64,10 +67,10 @@ function PromptEditor({ model }: PromptEditorProps) {
       </Field>
       <Field>
         <FieldDescription id={ID}>{t("options.prompt.cacheNote")}</FieldDescription>
-        {version && (
+        {guidelinesId !== undefined && (
           <FieldDescription>
-            {t("options.prompt.version", version.prompt)}{" "}
-            {version.guidelinesId !== "" && t("options.prompt.guidelinesId", version.guidelinesId)}
+            {t("options.prompt.version", PROMPT_VERSION)}{" "}
+            {guidelinesId !== "" && t("options.prompt.guidelinesId", guidelinesId)}
           </FieldDescription>
         )}
       </Field>
@@ -76,11 +79,7 @@ function PromptEditor({ model }: PromptEditorProps) {
 }
 
 export function PromptSection() {
-  const { loaded, update } = useSettings();
-  const model = useMemo(
-    () => promptModel({ settings: loaded.settings, update, hasher: sha256Hasher }),
-    [loaded.settings, update],
-  );
+  const { prompt } = useOptions().loaded.settings;
 
-  return <PromptEditor key={loaded.settings.prompt} model={model} />;
+  return <PromptEditor key={prompt} prompt={prompt} />;
 }

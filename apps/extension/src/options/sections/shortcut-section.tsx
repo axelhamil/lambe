@@ -1,14 +1,15 @@
 import { ExternalLinkIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../../i18n/t";
 import { Badge } from "../../ui/components/badge";
 import { Button } from "../../ui/components/button";
 import { Kbd, KbdGroup } from "../../ui/components/kbd";
 import { Skeleton } from "../../ui/components/skeleton";
+import { useOptions } from "../options-context";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { PassageKeyGroup } from "./passage-key-group";
-import { shortcutKeys, shortcutModel } from "./shortcut-model";
+import { shortcutKeys } from "./shortcut-keys";
 
 export interface ShortcutKeysProps {
   shortcut: string | undefined;
@@ -29,14 +30,14 @@ function ShortcutKeys({ shortcut }: ShortcutKeysProps) {
 }
 
 export function ShortcutSection() {
-  const model = useMemo(() => shortcutModel({ commands: chrome.commands, tabs: chrome.tabs }), []);
+  const { reads, host } = useOptions();
   const [shortcut, setShortcut] = useState<string | undefined>(undefined);
   const [selection, setSelection] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    void model.current().then(setShortcut);
-    void model.selection().then(setSelection);
-  }, [model]);
+    void reads.toggleShortcut().then(setShortcut);
+    void reads.selectionShortcut().then(setSelection);
+  }, [reads]);
 
   return (
     <>
@@ -54,7 +55,7 @@ export function ShortcutSection() {
           label={t("options.shortcut.changeLabel")}
           hint={t("options.shortcut.changeHint")}
         >
-          <Button variant="outline" onClick={() => void model.openShortcutSettings()}>
+          <Button variant="outline" onClick={() => void host.openShortcutsPage()}>
             <ExternalLinkIcon />
             {t("options.shortcut.change")}
           </Button>

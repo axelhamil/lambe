@@ -10,7 +10,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 
 | # | What it does | Proof | Real browser |
 | --- | --- | --- | --- |
-| P1 | The toolbar icon and `Alt+L` translate the page, on a tab Lambë never touched too | `background.test.ts`: `the_icon_both_shortcuts_and_the_menu_each_send_their_request_to_the_tab`; `activate-tab.test.ts`: `missing_page_script_is_injected_then_toggled` | Press each one on a fresh tab |
+| P1 | The toolbar icon and `Alt+L` translate the page, on a tab Lambë never touched too | `background.test.ts`: `the_icon_both_shortcuts_and_the_menu_each_send_their_request_to_the_tab`; `activate-tab.use-case.test.ts`: `missing_page_script_is_injected_then_toggled` | Press each one on a fresh tab |
 | P2 | A second press shows the original, a third the translation, with no request | `page-translation.service.test.ts`: `second_toggle_shows_original_without_calling_the_translator`, `third_toggle_shows_translated_without_calling_the_translator` | |
 | P3 | The original comes back exactly as the site wrote it | `dom-page-surface.test.ts`: `commit_translated_then_show_original_restores_outerHTML_byte_for_byte` | |
 | P4 | The screen first, then the next one; far text waits for the scroll | `page-translation.service.test.ts`: `first_toggle_translates_visible_blocks_before_next_screen_blocks`, `far_blocks_dropped_from_the_queue_are_never_sent` | `pnpm bench` gives the times |
@@ -77,7 +77,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | Q7 | **Mode**: Fast or Quality, and the page is translated again | `content.test.ts`: `a_new_mode_translates_the_shown_page_again_and_an_original_one_when_asked`; `mode-switch.test.ts`: `only_the_page_that_asked_takes_the_new_model_as_its_own_change` | |
 | Q8 | A mode whose model is missing changes nothing and gives the command | `mode-switch.test.ts`: `a_mode_whose_model_is_missing_changes_nothing_and_says_so`; `quick-panel.test.ts`: `a_missing_model_gives_the_command_whether_it_was_asked_or_in_use` | |
 | Q9 | Another model or server is named, never replaced on its own | `quick-panel.test.ts`: `the_modes_are_for_ollama_and_another_model_is_named_instead` | |
-| Q10 | **Always translate this site**: at once, or through the settings when Chrome must ask | `panel-requests.test.ts`: `a_site_already_open_to_lambe_is_translated_from_now_on_without_the_settings`, `a_site_that_still_needs_an_access_or_the_consent_goes_through_the_settings`; `content.test.ts`: `a_site_translated_on_its_own_stops_from_the_panel_and_keeps_its_other_rule` | |
+| Q10 | **Always translate this site**: at once, or through the settings when Chrome must ask | `auto-translate-site.use-case.test.ts`: `a_site_already_open_to_lambe_is_translated_from_now_on_without_the_settings`, `a_site_that_still_needs_an_access_or_the_consent_goes_through_the_settings`; `content.test.ts`: `a_site_translated_on_its_own_stops_from_the_panel_and_keeps_its_other_rule` | |
 | Q11 | **Hide the dot here** | `content.test.ts`: `a_site_hidden_from_the_panel_hides_the_dot_and_keeps_its_other_rule` | |
 | Q12 | **Settings** and **More languages…** open the settings on the right section | `worker-messages.test.ts`: `sites_request_keeps_the_encoded_origin_in_the_hash`; `section-model.test.ts`: `hash_selects_the_section` | Click both |
 | Q13 | On a failure it opens on the cause and the fix | `page-control.test.ts`: `a_failure_shows_in_the_open_panel_instead_of_a_note_over_it` | |
@@ -149,26 +149,26 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | --- | --- | --- | --- |
 | O1 | 8 sections, each with its own address | `app.test.tsx`: `every_section_is_reachable_from_the_navigation`, `the_hash_opens_its_section_and_marks_it_current` | 390, 768 and 1440 px, light and dark |
 | O2 | English and French | `catalog.test.ts`: `fr_has_exactly_the_keys_of_en`, `placeholders_match_between_en_and_fr` | |
-| O3 | A change applies to every open tab | `use-settings.test.tsx`: `reflects_changes_made_in_another_context`; `page-rules.test.ts`: `target_change_applies_to_the_next_translation_without_reload` | |
+| O3 | A change applies to every open tab | `options-context.test.tsx`: `reflects_changes_made_in_another_context`; `page-rules.test.ts`: `target_change_applies_to_the_next_translation_without_reload` | |
 | O4 | **Provider**: address and model, kept only once saved | `saved-choices.test.tsx`: `the_address_and_the_model_are_kept_only_once_saved` | |
-| O5 | API key kept apart, sent only to its own server | `provider-model.test.ts`: `api_key_is_saved_to_secrets_not_to_settings`, `editing_the_base_url_to_another_origin_never_sends_the_stored_key`; `worker-host.test.ts`: `key_saved_for_one_origin_is_never_sent_to_another` | |
-| O6 | Chrome is asked for a server outside the computer; a refusal keeps the old one | `provider-model.test.ts`: `saving_a_non_local_base_url_requests_its_origin_first`, `denied_origin_prompt_keeps_the_old_provider` | |
-| O7 | The connection test lists the models and explains each failure | `provider-model.test.ts`: `test_connection_lists_models_and_flags_a_missing_one`, `forbidden_origin_returns_fixes_for_the_three_systems_with_the_runtime_id`; `provider-connection.test.tsx`: `a_stopped_server_shows_the_command_that_starts_it` | |
-| O8 | It says when Ollama answers one request at a time | `reply-queue.service.test.ts`: `a_server_that_starts_a_reply_only_after_the_other_ended_answers_one_by_one`; `provider-connection.test.tsx`: `a_server_that_answers_one_by_one_stays_connected_and_shows_the_command` | |
+| O5 | API key kept apart, sent only to its own server | `options-kit.test.ts`: `api_key_is_saved_to_secrets_not_to_settings`, `editing_the_base_url_to_another_origin_never_sends_the_stored_key`; `worker-host.test.ts`: `key_saved_for_one_origin_is_never_sent_to_another` | |
+| O6 | Chrome is asked for a server outside the computer; a refusal keeps the old one | `options-kit.test.ts`: `saving_a_non_local_base_url_requests_its_origin_first`, `denied_origin_prompt_keeps_the_old_provider` | |
+| O7 | The connection test lists the models and explains each failure | `options-kit.test.ts`: `test_connection_lists_models_and_flags_a_missing_one`; `connection-view.test.ts`: `forbidden_origin_returns_fixes_for_the_three_systems_with_the_runtime_id`; `provider-connection.test.tsx`: `a_stopped_server_shows_the_command_that_starts_it` | |
+| O8 | It says when Ollama answers one request at a time | `reply-queue.test.ts`: `a_server_that_starts_a_reply_only_after_the_other_ended_answers_one_by_one`; `provider-connection.test.tsx`: `a_server_that_answers_one_by_one_stays_connected_and_shows_the_command` | |
 | O9 | **Mode** gives the install command of a missing model | `provider-mode.test.tsx`: `a_mode_whose_model_is_missing_gives_the_command_that_installs_it`, `another_model_leaves_both_modes_unchosen` | |
 | O10 | **Translation**: the target language, by default the one of the browser | `saved-choices.test.tsx`: `the_language_picked_in_the_list_is_kept`; `settings.test.ts`: `defaults_follow_the_browser_ui_language` | |
 | O11 | The language list can be searched, accents or not | `languages.test.ts`: `search_ignores_case_and_diacritics` | |
 | O12 | The bilingual view | `saved-choices.test.tsx`: `the_bilingual_view_is_kept_when_turned_on_then_off` | |
-| O13 | **Sites**: the dot on every site, after Chrome agrees | `sites-model.test.ts`: `bubble_everywhere_is_saved_only_after_the_grant`, `denied_grant_leaves_the_setting_off` | |
-| O14 | Turning it off gives back only the access nothing else needs | `sites-model.test.ts`: `turning_it_off_keeps_origins_a_site_rule_still_needs`, `turning_it_off_keeps_the_access_a_remote_provider_needs` | |
-| O15 | Add or remove a site and its 2 rules | `sites-model.test.ts`: `pending_origin_from_the_menu_is_prefilled`, `removing_the_last_flag_removes_the_rule_and_its_permission` | Add a site by hand, with a wrong address first |
-| O16 | A permission taken back in Chrome is said, with a way to grant it again | `sites-model.test.ts`: `revoked_permission_is_reported_not_hidden` | |
-| O17 | **YouTube** on or off, and the embedded videos to allow | `youtube-model.test.ts`: `enabling_requests_the_youtube_origin_then_saves`, `someone_who_only_opened_youtube_is_offered_the_embedded_videos_without_losing_captions` | |
+| O13 | **Sites**: the dot on every site, after Chrome agrees | `show-dot-everywhere.use-case.test.ts`: `bubble_everywhere_is_saved_only_after_the_grant`, `denied_grant_leaves_the_setting_off` | |
+| O14 | Turning it off gives back only the access nothing else needs | `show-dot-everywhere.use-case.test.ts`: `turning_it_off_keeps_origins_a_site_rule_still_needs`, `turning_it_off_keeps_the_access_a_remote_provider_needs` | |
+| O15 | Add or remove a site and its 2 rules | `site-rows.test.ts`: `pending_origin_from_the_menu_is_prefilled`; `change-site-rule.use-case.test.ts`: `removing_the_last_flag_removes_the_rule_and_its_permission` | Add a site by hand, with a wrong address first |
+| O16 | A permission taken back in Chrome is said, with a way to grant it again | `access-state.test.ts`: `revoked_permission_is_reported_not_hidden` | |
+| O17 | **YouTube** on or off, and the embedded videos to allow | `switch-youtube-captions.use-case.test.ts`: `enabling_requests_the_youtube_origin_then_saves`; `allow-youtube-embeds.use-case.test.ts`: `someone_who_only_opened_youtube_is_offered_the_embedded_videos_without_losing_captions` | |
 | O18 | Caption size and background, with a preview | `saved-choices.test.tsx`: `the_size_and_the_background_of_the_captions_are_kept_together` | Look at the preview |
 | O19 | The channels that start on their own can be searched and removed | `channel-list.test.tsx`: `removing_a_channel_keeps_the_others_and_moves_the_focus_to_the_next`; `channel-list-model.test.ts`: `search_ignores_case_and_accents` | |
 | O20 | **Prompt**: your guidelines, and a reset | `saved-choices.test.tsx`: `guidelines_are_kept_once_saved_and_leave_with_the_reset`; `batch-translation.service.test.ts`: `custom_guidelines_change_only_their_own_keys` | |
 | O21 | **Cache**: its size, and a button that empties it after a confirmation | `saved-choices.test.tsx`: `the_cache_is_emptied_after_a_confirmation_and_shows_it`; `storage-translation-cache.test.ts`: `clear_keeps_settings_and_secrets` | |
-| O22 | **Shortcut**: the keys in use, or "Not set" | `shortcut-model.test.ts`: `reads_the_binding_of_the_toggle_command`, `unset_binding_reads_as_empty` | |
+| O22 | **Shortcut**: the keys in use, or "Not set" | `shortcut.test.ts`: `reads_the_binding_of_the_toggle_command`, `unset_binding_reads_as_empty` | |
 | O23 | **Change the shortcuts** opens the page of Chrome | Real browser only | Click it |
 | O24 | The key to hold over one paragraph | `saved-choices.test.tsx`: `the_key_for_one_paragraph_is_kept` | |
 | O25 | **Privacy and about**: withdraw the consent after a confirmation | `saved-choices.test.tsx`: `the_consent_is_withdrawn_after_a_confirmation` | |
@@ -210,7 +210,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | E11 | `CAPTIONS_REFUSED`: YouTube sent an empty track | `caption-translation.service.test.ts`: `an_empty_reply_makes_the_player_load_the_track_again` | |
 | E12 | `CAPTIONS_RATE_LIMITED`: YouTube asks to wait | `caption-translation.service.test.ts`: `a_rate_limit_is_retried_three_times_spaced_then_reported` | |
 | E13 | `CONSENT_REQUIRED`: nothing leaves before you agree | `worker-host.test.ts`: `translate_before_consent_never_calls_the_provider`; `consent-gate.test.ts`: `dot_click_before_consent_opens_the_settings_instead_of_translating` | |
-| E14 | `PAGE_UNAVAILABLE`: a `!` on the icon for 3 seconds on a closed page | `activate-tab.test.ts`: `restricted_page_reports_instead_of_throwing` | Press the icon on `chrome://extensions` |
+| E14 | `PAGE_UNAVAILABLE`: a `!` on the icon for 3 seconds on a closed page | `activate-tab.use-case.test.ts`: `restricted_page_reports_instead_of_throwing` | Press the icon on `chrome://extensions` |
 | E15 | `SETTINGS_INVALID`: the defaults are used, and it says so | `onboarding.test.tsx`: `consent_that_cannot_be_saved_says_why` | |
 | E16 | `SETTINGS_FROM_NEWER_VERSION`: the same, after going back to an old version | `settings-store.test.ts`: `settings_from_a_newer_version_are_not_overwritten` | |
 | E17 | `UNKNOWN`: any other error gets a plain message | `render-error.test.ts`: `unknown_code_uses_the_generic_message` | |
@@ -221,8 +221,8 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | --- | --- | --- | --- |
 | A1 | The settings open after the install, not after an update | `background.test.ts`: `the_settings_open_after_the_first_install_and_not_after_an_update` | |
 | A2 | The welcome screen explains what is sent and stores your consent | `onboarding.test.tsx`: `consent_click_stores_consent_at_and_hides_the_welcome`, `translation_stays_blocked_until_the_consent_button_is_clicked` | Install it in a new profile |
-| A3 | Refusing the access to sites still lets the icon and the shortcut work | `onboarding-model.test.ts`: `refused_access_still_records_consent_and_reports_missing_permission` | |
-| A4 | Scripts follow the permissions, both ways | `reconcile.test.ts`: `removed_permission_unregisters_its_scripts`, `reconcile_is_idempotent` | Take the access back in `chrome://extensions` |
+| A3 | Refusing the access to sites still lets the icon and the shortcut work | `accept-disclosure.use-case.test.ts`: `refused_access_still_records_consent_and_reports_missing_permission` | |
+| A4 | Scripts follow the permissions, both ways | `sync-scripts.use-case.test.ts`: `removed_permission_unregisters_its_scripts`, `reconcile_is_idempotent` | Take the access back in `chrome://extensions` |
 | A5 | The store listing names every permission, and no other | `listing.test.ts`: `both_listings_cover_every_manifest_permission`, `listings_mention_no_permission_the_manifest_lacks` | |
 | A6 | The API key is never logged nor shown in an error | `logger.test.ts`: `a_payload_with_an_api_key_field_is_redacted`; `openai-compatible-provider.test.ts`: `api_key_never_appears_in_error_messages` | |
 | A7 | On YouTube, the script in the page never runs text as code | `timedtext-relay.test.ts`: `main_world_modules_never_build_code_from_strings` | |

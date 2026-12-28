@@ -5,3 +5,15 @@ export const chromeHostAccess: HostAccess = {
   request: (origins) => chrome.permissions.request({ origins }),
   remove: (origins) => chrome.permissions.remove({ origins }),
 };
+
+export function onGrantsChanged(listener: () => void): () => void {
+  const { onAdded, onRemoved } = chrome.permissions;
+
+  onAdded.addListener(listener);
+  onRemoved.addListener(listener);
+
+  return () => {
+    onAdded.removeListener(listener);
+    onRemoved.removeListener(listener);
+  };
+}

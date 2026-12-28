@@ -13,7 +13,7 @@ import {
   ItemTitle,
 } from "../../ui/components/item";
 import { toastResult } from "../saved-toast";
-import { type Change, changeNoticeOf } from "./permission-change";
+import { type Change, changeNoticeOf } from "./permission-notice";
 
 export interface PermissionMissingProps {
   site?: string;

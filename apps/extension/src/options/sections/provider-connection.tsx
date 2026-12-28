@@ -1,3 +1,4 @@
+import type { ServerKind } from "@lambe/providers/domain/server";
 import type { DotStatus } from "../../dot/dot-state";
 import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
@@ -7,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/components/ta
 import { CommandLine } from "../command-line";
 import { DotFace } from "../dot-face";
 import { type FixGuide, ollamaParallelFix } from "../ollama-fix";
-import type { ConnectionView, ProviderKind } from "./provider-model";
+import type { ConnectionView } from "./connection-view";
 
 export interface StepsBySystemProps {
   intro: string;
@@ -55,7 +56,7 @@ interface ConnectionNotice {
 
 export interface ConnectionProps {
   view: ConnectionView | undefined;
-  kind: ProviderKind;
+  kind: ServerKind;
   installed: boolean;
   testing: boolean;
   onTest(): void;

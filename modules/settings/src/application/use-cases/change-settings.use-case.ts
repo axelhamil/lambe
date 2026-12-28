@@ -1,7 +1,7 @@
 import { type SettingsChange, withChange } from "../../domain/settings-change";
 import type { SavedSettings, SettingsRepository } from "../ports/settings-repository";
 
-export class ChangeSettings {
+export class ChangeSettingsUseCase {
   public constructor(private readonly settings: Pick<SettingsRepository, "update">) {}
 
   public execute(change: SettingsChange): Promise<SavedSettings> {

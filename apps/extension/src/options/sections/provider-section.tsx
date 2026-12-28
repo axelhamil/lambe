@@ -1,126 +1,78 @@
-import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
-import { Option } from "@lambe/kernel/option";
-import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import type {
+  SavedProvider,
+  SaveProviderError,
+} from "@lambe/providers/application/use-cases/save-provider.use-case";
+import { listedModel } from "@lambe/providers/domain/listed-model";
+import { type ServerDraft, withBaseUrl } from "@lambe/providers/domain/server";
 import { defaultSettings } from "@lambe/settings/domain/settings";
 import { CircleXIcon } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { renderError } from "../../i18n/render-error";
 import { t } from "../../i18n/t";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Button } from "../../ui/components/button";
 import { Field, FieldDescription } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
+import { useOptions } from "../options-context";
 import { toastResult } from "../saved-toast";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
-import { useSettings } from "../use-settings";
 import { Connection } from "./provider-connection";
+import { draftOf, switchKind } from "./provider-draft";
 import { isProviderKind, KindChoice, ModelField } from "./provider-fields";
 import { ModeChoice } from "./provider-mode";
-import {
-  type ConnectionView,
-  editBaseUrl,
-  type ProviderDraft,
-  type ProviderSaveError,
-  providerDraft,
-  providerModel,
-  type SaveResult,
-  switchKind,
-} from "./provider-model";
-import { problemNotice } from "./settings-access";
+import { useConnection } from "./use-connection";
 
 const DEFAULT_PROVIDER = defaultSettings("en").provider;
 
-function saveMessage(error: ProviderSaveError): string {
+function saveMessage(error: SaveProviderError): string {
   switch (error.code) {
     case "ORIGIN_DENIED":
     case "BASE_URL_INVALID":
     case "MODEL_REQUIRED":
       return t(`options.provider.saveFailed.${error.code}`);
     default:
-      return problemNotice(error);
+      return renderError(error);
   }
 }
 
 export function ProviderSection() {
-  const { loaded, update, secrets } = useSettings();
-  const [draft, setDraft] = useState(() => providerDraft(loaded.settings.provider, Option.none()));
-  const [view, setView] = useState<ConnectionView>();
-  const [testing, setTesting] = useState(false);
-  const [saved, setSaved] = useState<SaveResult>();
-  const repliesCheck = useRef(new AbortController());
-  const savedBaseUrl = loaded.settings.provider.baseUrl;
+  const { loaded, actions, reads } = useOptions();
+  const { provider } = loaded.settings;
+  const [draft, setDraft] = useState(() => draftOf(provider));
+  const [saved, setSaved] = useState<SavedProvider>();
+  const connection = useConnection();
+  const { view, testing } = connection;
 
   useEffect(() => {
-    void secrets.apiKeyFor(savedBaseUrl).then((apiKey) => {
+    void reads.apiKeyFor(provider.baseUrl).then((apiKey) => {
       setDraft((current) => ({ ...current, apiKey: apiKey.unwrapOr(current.apiKey) }));
     });
-  }, [secrets, savedBaseUrl]);
+  }, [reads, provider.baseUrl]);
 
-  useEffect(() => () => repliesCheck.current.abort(), []);
-
-  const model = () =>
-    providerModel({
-      extensionId: chrome.runtime.id,
-      fetch: globalThis.fetch.bind(globalThis),
-      hostAccess: chromeHostAccess,
-      secrets,
-      update,
-    });
-
-  const edit = (change: Partial<ProviderDraft>, keepView = false): void => {
+  const edit = (change: Partial<ServerDraft>, keepView = false): void => {
     setDraft((current) => ({ ...current, ...change }));
     setSaved(undefined);
 
-    if (!keepView) setView(undefined);
+    if (!keepView) connection.forget();
   };
 
   const changeKind = (value: string): void => {
     if (!isProviderKind(value)) return;
 
     setDraft((current) => switchKind(current, value));
-    setView(undefined);
+    connection.forget();
     setSaved(undefined);
-  };
-
-  const checkReplies = async (connected: ConnectionView): Promise<void> => {
-    if (connected.kind !== "ok" || !connected.modelInstalled || draft.kind !== "ollama") return;
-
-    const checking: ConnectionView = { ...connected, replies: "checking" };
-
-    setView(checking);
-
-    const oneByOne = await model().answersOneByOne(draft, repliesCheck.current.signal);
-
-    setView((current) => {
-      if (current !== checking) return current;
-
-      return oneByOne ? { ...connected, replies: "oneByOne" } : connected;
-    });
   };
 
   const test = (): void => {
-    repliesCheck.current.abort();
-    repliesCheck.current = new AbortController();
-    setTesting(true);
     setSaved(undefined);
-    void model()
-      .testConnection(draft)
-      .finally(() => setTesting(false))
-      .then((tested) => {
-        setView(tested);
-
-        return checkReplies(tested);
-      });
+    connection.test(draft);
   };
 
-  const chooseMode = (next: string): void => {
-    edit({ model: next }, true);
-
-    if (view !== undefined || testing) return;
-
-    void model()
-      .lookUp({ ...draft, model: next })
-      .then((found) => setView((current) => current ?? found.toUndefined()));
+  const chooseMode = (model: string): void => {
+    edit({ model }, true);
+    connection.lookUp({ ...draft, model });
   };
 
   const connected = view?.kind === "ok" ? view : undefined;
@@ -129,13 +81,10 @@ export function ProviderSection() {
 
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    void model()
-      .save(draft)
-      .then((result) => {
-        setSaved(result);
-
-        toastResult(result, t("options.provider.saved"));
-      });
+    void actions.saveProvider.execute(draft).then((result) => {
+      setSaved(result);
+      toastResult(result, t("options.provider.saved"));
+    });
   };
 
   const failure = saved?.isFailure ? saveMessage(saved.getError()) : undefined;
@@ -154,9 +103,7 @@ export function ProviderSection() {
             type="url"
             inputMode="url"
             value={draft.baseUrl}
-            onChange={(event) =>
-              edit(editBaseUrl(draft, event.target.value, loaded.settings.provider))
-            }
+            onChange={(event) => edit(withBaseUrl(draft, event.target.value, provider.baseUrl))}
             aria-describedby={hintIdOf("provider-base-url")}
             autoComplete="off"
             spellCheck={false}

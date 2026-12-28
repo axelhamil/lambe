@@ -1,95 +1,65 @@
 import { PAGE_SCRIPT } from "../../domain/extension-scripts";
-import type { AccessRules } from "../ports/access-rules";
-import { hasConsent } from "../services/consent-gate";
-
-export interface TabScripting {
-  sendMessage(tabId: number, message: unknown): Promise<unknown>;
-  injectFiles(tabId: number, files: string[]): Promise<void>;
-}
+import type { TabScripting } from "../ports/tab-scripting";
+import type { ConsentGate } from "../services/consent-gate";
 
 export type ActivationOutcome = "delivered" | "injected" | "needs-consent" | "unavailable";
 
-interface ActivationDeps {
+export interface ActivateTabDeps {
   tabs: TabScripting;
-  rules: AccessRules;
+  consent: ConsentGate;
   openOptions(): Promise<void>;
 }
 
-export interface ActionBadge {
-  setBadgeText(details: { tabId: number; text: string }): Promise<void>;
-  setTitle(details: { tabId: number; title: string }): Promise<void>;
-}
-
-interface UnavailableTitles {
-  unavailable: string;
-  idle: string;
+export interface TabRequest {
+  tabId: number;
+  message: unknown;
 }
 
 const MISSING_RECEIVER = "Receiving end does not exist";
-
-const UNAVAILABLE_MS = 3000;
 
 function isMissingReceiver(cause: unknown): boolean {
   return cause instanceof Error && cause.message.includes(MISSING_RECEIVER);
 }
 
-async function delivered(tabs: TabScripting, tabId: number, request: unknown): Promise<boolean> {
-  try {
-    await tabs.sendMessage(tabId, request);
+export class ActivateTabUseCase {
+  public constructor(private readonly deps: ActivateTabDeps) {}
 
-    return true;
-  } catch (cause) {
-    if (isMissingReceiver(cause)) return false;
+  public async execute(request: TabRequest): Promise<ActivationOutcome> {
+    if (!(await this.deps.consent.isOpen())) {
+      await this.deps.openOptions();
 
-    throw cause;
-  }
-}
+      return "needs-consent";
+    }
 
-async function injectThenDeliver(
-  tabs: TabScripting,
-  tabId: number,
-  request: unknown,
-): Promise<ActivationOutcome> {
-  try {
-    await tabs.injectFiles(tabId, [PAGE_SCRIPT]);
-    await tabs.sendMessage(tabId, request);
+    try {
+      if (await this.isDelivered(request)) return "delivered";
+    } catch {
+      return "unavailable";
+    }
 
-    return "injected";
-  } catch {
-    return "unavailable";
-  }
-}
-
-export async function activateTab(
-  deps: ActivationDeps,
-  tabId: number,
-  request: unknown,
-): Promise<ActivationOutcome> {
-  if (!(await hasConsent(deps.rules))) {
-    await deps.openOptions();
-
-    return "needs-consent";
+    return this.injectThenDeliver(request);
   }
 
-  try {
-    if (await delivered(deps.tabs, tabId, request)) return "delivered";
-  } catch {
-    return "unavailable";
+  private async isDelivered({ tabId, message }: TabRequest): Promise<boolean> {
+    try {
+      await this.deps.tabs.sendMessage(tabId, message);
+
+      return true;
+    } catch (cause) {
+      if (isMissingReceiver(cause)) return false;
+
+      throw cause;
+    }
   }
 
-  return injectThenDeliver(deps.tabs, tabId, request);
-}
+  private async injectThenDeliver({ tabId, message }: TabRequest): Promise<ActivationOutcome> {
+    try {
+      await this.deps.tabs.injectFiles(tabId, [PAGE_SCRIPT]);
+      await this.deps.tabs.sendMessage(tabId, message);
 
-export async function showUnavailable(
-  action: ActionBadge,
-  tabId: number,
-  titles: UnavailableTitles,
-): Promise<void> {
-  await action.setBadgeText({ tabId, text: "!" });
-  await action.setTitle({ tabId, title: titles.unavailable });
-
-  setTimeout(() => {
-    void action.setBadgeText({ tabId, text: "" }).catch(() => undefined);
-    void action.setTitle({ tabId, title: titles.idle }).catch(() => undefined);
-  }, UNAVAILABLE_MS);
+      return "injected";
+    } catch {
+      return "unavailable";
+    }
+  }
 }

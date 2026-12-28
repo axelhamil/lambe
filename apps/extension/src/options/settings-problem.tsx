@@ -1,13 +1,13 @@
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
+import { renderError } from "../i18n/render-error";
 import { t } from "../i18n/t";
 import { Alert, AlertDescription, AlertTitle } from "../ui/components/alert";
 import { Button } from "../ui/components/button";
-import { problemNotice } from "./sections/settings-access";
-import { useSettings } from "./use-settings";
+import { useOptions } from "./options-context";
 
 export function SettingsProblem() {
-  const { loaded, reset } = useSettings();
+  const { loaded, actions } = useOptions();
   const [keeping, setKeeping] = useState(false);
 
   if (keeping || loaded.problem.isNone()) return null;
@@ -20,7 +20,7 @@ export function SettingsProblem() {
         <CircleAlertIcon />
         <AlertTitle>{t("options.shell.problemTitle")}</AlertTitle>
         <AlertDescription className="flex flex-col gap-3">
-          <p>{problemNotice(problem)}</p>
+          <p>{renderError(problem)}</p>
           <ul className="flex flex-col gap-1">
             {problem.issues.map((issue) => (
               <li key={issue}>
@@ -29,7 +29,9 @@ export function SettingsProblem() {
             ))}
           </ul>
           <span className="flex flex-wrap gap-2">
-            <Button onClick={() => void reset()}>{t("options.shell.resetDefaults")}</Button>
+            <Button onClick={() => void actions.resetSettings.execute()}>
+              {t("options.shell.resetDefaults")}
+            </Button>
             <Button variant="outline" onClick={() => setKeeping(true)}>
               {t("options.shell.keepAndFix")}
             </Button>

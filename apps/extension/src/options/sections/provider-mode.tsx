@@ -1,4 +1,5 @@
-import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import { listedModel } from "@lambe/providers/domain/listed-model";
+import type { ServerKind } from "@lambe/providers/domain/server";
 import {
   MODE_MODEL,
   modeOf,
@@ -10,7 +11,6 @@ import { t } from "../../i18n/t";
 import { FieldDescription } from "../../ui/components/field";
 import { CommandLine } from "../command-line";
 import { RadioChoice } from "../radio-choice";
-import type { ProviderKind } from "./provider-model";
 
 const MODE_DESCRIPTION = {
   fast: "options.provider.modeDescription.fast",
@@ -21,7 +21,7 @@ const isMode = (value: string): value is TranslationMode =>
   TRANSLATION_MODES.some((mode) => mode === value);
 
 export interface ModeChoiceProps {
-  kind: ProviderKind;
+  kind: ServerKind;
   model: string;
   models: string[] | undefined;
   onChange(model: string): void;

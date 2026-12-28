@@ -1,25 +1,15 @@
-import { type CaptionStart, withoutChannel } from "@lambe/settings/domain/captions/caption-start";
 import { t } from "../../i18n/t";
+import { useOptions } from "../options-context";
 import { useSavedChange } from "../saved-toast";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
-import { useSettings } from "../use-settings";
 import { ChannelList } from "./channel-list";
 import { channelLabel } from "./channel-list-model";
 
-function useCaptionStart() {
-  const { loaded } = useSettings();
-  const save = useSavedChange();
-
-  const change = (next: (current: CaptionStart) => CaptionStart, success: string): void =>
-    save((current) => ({ ...current, captionStart: next(current.captionStart) }), success);
-
-  return { ...loaded.settings.captionStart, change };
-}
-
 export function AlwaysStartField() {
-  const { always, change } = useCaptionStart();
+  const { always } = useOptions().loaded.settings.captionStart;
+  const save = useSavedChange();
 
   return (
     <SwitchField
@@ -28,8 +18,8 @@ export function AlwaysStartField() {
       description={t("options.youtube.alwaysHint")}
       checked={always}
       onCheckedChange={(on) =>
-        change(
-          (current) => ({ ...current, always: on }),
+        save(
+          { kind: "start-always", on },
           t(on ? "options.youtube.alwaysOn" : "options.youtube.alwaysOff"),
         )
       }
@@ -38,7 +28,8 @@ export function AlwaysStartField() {
 }
 
 export function StartChannelsGroup() {
-  const { channels, change } = useCaptionStart();
+  const { channels } = useOptions().loaded.settings.captionStart;
+  const save = useSavedChange();
 
   return (
     <SettingsGroup
@@ -54,8 +45,8 @@ export function StartChannelsGroup() {
         <ChannelList
           channels={channels}
           onRemove={(channel) =>
-            change(
-              (current) => withoutChannel(current, channel.id),
+            save(
+              { kind: "start-channel", channel, on: false },
               t("options.youtube.channelRemoved", channelLabel(channel)),
             )
           }

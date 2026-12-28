@@ -12,7 +12,7 @@ import type { CaptionTrack } from "@lambe/captions/domain/sentence/caption-track
 import { segmentSentences } from "@lambe/captions/domain/sentence/segmentation";
 import { parseTimedtext } from "@lambe/captions/infrastructure/youtube/timedtext/json3-track";
 import { Option } from "@lambe/kernel/option";
-import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
+import { ConnectionCheck } from "@lambe/providers/application/services/connection-check";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
@@ -164,8 +164,8 @@ function providerOf(model: string): OllamaProvider {
 }
 
 async function unavailability(model: string): Promise<Option<string>> {
-  const check = new ProviderCheckService({ catalog: providerOf(model) });
-  const report = await check.check(model);
+  const check = new ConnectionCheck({ connect: () => providerOf(model) });
+  const report = await check.check({ kind: "ollama", baseUrl: OLLAMA_URL, model, apiKey: "" });
 
   if (report.isFailure) return Option.some(report.getError().message);
 

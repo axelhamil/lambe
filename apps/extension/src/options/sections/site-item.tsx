@@ -1,15 +1,13 @@
 import { useId } from "react";
-import { currentShortcut } from "../../activation/shortcut";
 import { hiddenReminder } from "../../i18n/hidden-reminder";
 import { t } from "../../i18n/t";
 import { catalogUiText } from "../../i18n/ui-text";
 import { Label } from "../../ui/components/label";
 import { Switch } from "../../ui/components/switch";
+import { useOptions } from "../options-context";
 import { RemoveButton } from "../remove-button";
 import { PermissionMissing, type useChangeFeedback } from "./permission-feedback";
-import { type SiteRow, siteHost, siteLabel, type sitesModel } from "./sites-model";
-
-export type SitesModel = ReturnType<typeof sitesModel>;
+import { type SiteRow, siteHost, siteLabel } from "./site-rows";
 
 export type Follow = ReturnType<typeof useChangeFeedback>["follow"];
 
@@ -24,12 +22,7 @@ export interface RuleSwitchProps {
 export interface SiteItemProps {
   row: SiteRow;
   missing: boolean;
-  model: SitesModel;
   follow: Follow;
-}
-
-export async function hiddenToast(): Promise<string> {
-  return hiddenReminder(await currentShortcut(chrome.commands), catalogUiText);
 }
 
 function RuleSwitch({ id, siteId, label, checked, onCheckedChange }: RuleSwitchProps) {
@@ -48,10 +41,19 @@ function RuleSwitch({ id, siteId, label, checked, onCheckedChange }: RuleSwitchP
   );
 }
 
-export function SiteItem({ row, missing, model, follow }: SiteItemProps) {
+export function SiteItem({ row, missing, follow }: SiteItemProps) {
+  const { actions, reads } = useOptions();
   const { rule } = row;
   const host = siteHost(rule.origin);
   const id = useId();
+
+  const hideDot = (on: boolean): void => {
+    const reminder = on
+      ? reads.toggleShortcut().then((shortcut) => hiddenReminder(shortcut, catalogUiText))
+      : undefined;
+
+    follow(actions.changeSiteRule.execute({ ...rule, hideBubble: on }), reminder);
+  };
 
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 *:data-remove:col-start-3 *:data-remove:row-start-1 *:data-[slot=item]:col-span-full @md/field-group:col-span-full @md/field-group:grid-cols-subgrid @md/field-group:*:data-remove:col-start-4">
@@ -63,23 +65,30 @@ export function SiteItem({ row, missing, model, follow }: SiteItemProps) {
         siteId={id}
         label={t("options.sites.autoTranslate")}
         checked={rule.autoTranslate}
-        onCheckedChange={(on) => follow(model.setRule({ ...rule, autoTranslate: on }))}
+        onCheckedChange={(on) =>
+          follow(actions.changeSiteRule.execute({ ...rule, autoTranslate: on }))
+        }
       />
       <RuleSwitch
         id={`${id}-hide`}
         siteId={id}
         label={t("options.sites.hideBubble")}
         checked={rule.hideBubble}
-        onCheckedChange={(on) =>
-          follow(model.setRule({ ...rule, hideBubble: on }), on ? hiddenToast() : undefined)
-        }
+        onCheckedChange={hideDot}
       />
       <RemoveButton
         label={t("options.sites.remove", host)}
         tip={t("options.sites.removeTip")}
-        onRemove={() => follow(model.removeRule(rule.origin), t("options.sites.removed", host))}
+        onRemove={() =>
+          follow(actions.removeSite.execute(rule.origin), t("options.sites.removed", host))
+        }
       />
-      {missing && <PermissionMissing site={host} onRegrant={() => follow(model.setRule(rule))} />}
+      {missing && (
+        <PermissionMissing
+          site={host}
+          onRegrant={() => follow(actions.changeSiteRule.execute(rule))}
+        />
+      )}
     </li>
   );
 }

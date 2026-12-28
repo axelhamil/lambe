@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import { listedModel } from "@lambe/providers/domain/listed-model";
 import { MODE_MODEL, type TranslationMode } from "@lambe/settings/domain/models/translation-mode";
 import type { ModeView } from "../dot/quick-panel-state";
 

@@ -1,26 +1,24 @@
-import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
+import { disclosureOrigins } from "@lambe/access/domain/access-state";
 import { isConsented } from "@lambe/settings/domain/consent";
 import { toast } from "sonner";
+import { renderError } from "../i18n/render-error";
 import { t } from "../i18n/t";
 import { Button } from "../ui/components/button";
 import { Card, CardContent } from "../ui/components/card";
 import { DotFace } from "./dot-face";
-import { onboardingModel, onboardingOrigins } from "./onboarding-model";
-import { problemNotice } from "./sections/settings-access";
-import { useSettings } from "./use-settings";
+import { useOptions } from "./options-context";
 
 const TITLE_ID = "onboarding-title";
 
 export function Onboarding() {
-  const { loaded, update } = useSettings();
+  const { loaded, actions } = useOptions();
 
   if (isConsented(loaded.settings)) return null;
 
   const consent = async (): Promise<void> => {
-    const model = onboardingModel({ access: chromeHostAccess, update });
-    const saved = await model.consent(loaded.settings, Date.now());
+    const saved = await actions.acceptDisclosure.execute(loaded.settings);
 
-    if (saved.isFailure) toast.error(problemNotice(saved.getError()));
+    if (saved.isFailure) toast.error(renderError(saved.getError()));
   };
 
   return (
@@ -34,7 +32,7 @@ export function Onboarding() {
             </h2>
             <p>{t("onboarding.disclosure")}</p>
             <p>{t("onboarding.local")}</p>
-            {onboardingOrigins(loaded.settings).length > 0 && (
+            {disclosureOrigins(loaded.settings).length > 0 && (
               <p>
                 <strong>{t("onboarding.accessTitle")}</strong> {t("onboarding.access")}
               </p>

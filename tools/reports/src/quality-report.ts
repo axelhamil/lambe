@@ -6,7 +6,7 @@ import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { Option } from "@lambe/kernel/option";
-import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
+import { ConnectionCheck } from "@lambe/providers/application/services/connection-check";
 import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { OpenAiCompatibleProvider } from "@lambe/providers/infrastructure/openai-compatible/openai-compatible-provider";
 import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
@@ -57,7 +57,12 @@ function providerOf(model: string, baseUrl: string): TranslationProvider & Model
 
 async function assertReady(provider: TranslationProvider & ModelCatalog): Promise<void> {
   const { model } = provider;
-  const checked = await new ProviderCheckService({ catalog: provider }).check(model);
+  const checked = await new ConnectionCheck({ connect: () => provider }).check({
+    kind: provider.id === "ollama" ? "ollama" : "openai-compatible",
+    baseUrl: options["base-url"],
+    model,
+    apiKey: "",
+  });
 
   if (checked.isFailure) throw new Error(checked.getError().message);
 

@@ -1,9 +1,9 @@
-import {
-  activateTab,
-  showUnavailable,
-  type TabScripting,
-} from "@lambe/access/application/use-cases/activate-tab.use-case";
-import { reconciler } from "@lambe/access/application/use-cases/sync-scripts.use-case";
+import type { TabScripting } from "@lambe/access/application/ports/tab-scripting";
+import { ConsentGate } from "@lambe/access/application/services/consent-gate";
+import { SyncQueue } from "@lambe/access/application/sessions/sync-queue";
+import { ActivateTabUseCase } from "@lambe/access/application/use-cases/activate-tab.use-case";
+import { AutoTranslateSiteUseCase } from "@lambe/access/application/use-cases/auto-translate-site.use-case";
+import { SyncScriptsUseCase } from "@lambe/access/application/use-cases/sync-scripts.use-case";
 import { PANELS_SCRIPT } from "@lambe/access/domain/extension-scripts";
 import { extensionOriginOf } from "@lambe/access/domain/patterns/site-pattern";
 import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
@@ -18,15 +18,18 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
-import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { ListInstalledModelsUseCase } from "@lambe/providers/application/use-cases/list-installed-models.use-case";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
-import { type PageChange, withChange } from "@lambe/settings/domain/settings-change";
+import { memoryOf, serverConnector } from "@lambe/providers/infrastructure/provider-factory";
+import { ChangeSettingsUseCase } from "@lambe/settings/application/use-cases/change-settings.use-case";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
 import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
+import { showUnavailable } from "../activation/show-unavailable";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
 import type { TabMessage } from "../messaging/tab-messages";
@@ -37,8 +40,7 @@ import {
   workerMessageSchema,
 } from "../messaging/worker-messages";
 import { accessRules } from "./access-rules";
-import { panelRequests } from "./panel-requests";
-import { memoryOf, providerFor } from "./provider-factory";
+import { savedServer } from "./saved-server";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 function settingsStore(): SettingsStore {
@@ -88,14 +90,14 @@ async function activate(
 ): Promise<void> {
   if (tabId === undefined) return;
 
-  const deps = {
+  const activateTab = new ActivateTabUseCase({
     tabs: tabScripting,
-    rules: accessRules(settingsStore()),
+    consent: new ConsentGate(accessRules(settingsStore())),
     openOptions: () => chrome.runtime.openOptionsPage(),
-  };
+  });
 
   try {
-    const outcome = await activateTab(deps, tabId, request);
+    const outcome = await activateTab.execute({ tabId, message: request });
 
     if (outcome !== "unavailable") return;
 
@@ -137,8 +139,11 @@ async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): 
   });
 }
 
-async function saveSetting(settings: SettingsStore, change: PageChange): Promise<boolean> {
-  const saved = await settings.update((current) => withChange(current, change));
+async function saveSetting(
+  changeSettings: ChangeSettingsUseCase,
+  change: PageChange,
+): Promise<boolean> {
+  const saved = await changeSettings.execute(change);
 
   if (saved.isFailure) console.warn("Lambë could not save a setting.", saved.getError().code);
 
@@ -147,11 +152,16 @@ async function saveSetting(settings: SettingsStore, change: PageChange): Promise
 
 function serveMessages(env: WorkerEnv, host: WorkerHost): void {
   const settings = settingsStore();
-  const requests = panelRequests({
-    settings,
+  const changeSettings = new ChangeSettingsUseCase(settings);
+  const listInstalledModels = new ListInstalledModelsUseCase(
+    savedServer(settings),
+    serverConnector(env),
+  );
+  const autoTranslateSite = new AutoTranslateSiteUseCase({
+    rules: accessRules(settings),
     access: chromeHostAccess,
-    catalogOf: (provider) => providerFor(provider, { ...env, apiKey: Option.none() }),
-    openOptions,
+    askInSettings: (origin) =>
+      openOptions({ type: "lambe/open-options", section: "sites", origin }),
   });
 
   const answer = async (
@@ -162,13 +172,13 @@ function serveMessages(env: WorkerEnv, host: WorkerHost): void {
       case "lambe/open-options":
         return openOptions(message);
       case "lambe/auto-translate":
-        return requests.autoTranslate(message.origin);
+        return autoTranslateSite.execute(message.origin);
       case "lambe/installed-models":
-        return requests.installedModels();
+        return (await listInstalledModels.execute()).toUndefined();
       case "lambe/load-panels":
         return injectPanels(sender);
       case "lambe/save-setting":
-        return saveSetting(settings, message.change);
+        return saveSetting(changeSettings, message.change);
       case "lambe/shortcut":
         return currentShortcut(chrome.commands);
       case "lambe/warm-up":
@@ -215,13 +225,14 @@ const COMMAND_REQUESTS: Record<string, TabMessage> = {
 
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
-  const sync = reconciler({
+  const syncScripts = new SyncScriptsUseCase({
     rules: accessRules(settings),
     access: chromeHostAccess,
     registrar: chromeScriptRegistrar,
+    queue: new SyncQueue(),
   });
   const resync = (): void => {
-    void sync();
+    void syncScripts.execute();
   };
 
   chrome.runtime.onInstalled.addListener(resync);

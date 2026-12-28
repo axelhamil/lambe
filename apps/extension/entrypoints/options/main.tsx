@@ -1,12 +1,13 @@
-import { defaultSettings } from "@lambe/settings/domain/settings";
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod/mini";
+import { optionsKit } from "../../src/composition/options-kit";
 import { t } from "../../src/i18n/t";
 import { App } from "../../src/options/app";
-import { SettingsProvider } from "../../src/options/use-settings";
+import { OptionsProvider } from "../../src/options/options-context";
 import "./options.css";
 
 z.config(z.locales.en());
@@ -14,6 +15,14 @@ z.config(z.locales.en());
 async function start(container: HTMLElement): Promise<void> {
   const uiLanguage = chrome.i18n.getUILanguage();
   const store = new SettingsStore(chrome.storage.local, uiLanguage);
+  const secrets = new SecretsStore(chrome.storage.local);
+  const kit = optionsKit({
+    store,
+    secrets,
+    hostAccess: chromeHostAccess,
+    fetch: (input, init) => globalThis.fetch(input, init),
+    uiLanguage,
+  });
   const initial = await store.load();
 
   document.documentElement.lang = uiLanguage;
@@ -21,15 +30,9 @@ async function start(container: HTMLElement): Promise<void> {
 
   createRoot(container).render(
     <StrictMode>
-      <SettingsProvider
-        store={store}
-        secrets={new SecretsStore(chrome.storage.local)}
-        initial={initial}
-        defaults={defaultSettings(uiLanguage)}
-        uiLanguage={uiLanguage}
-      >
+      <OptionsProvider kit={kit} initial={initial}>
         <App />
-      </SettingsProvider>
+      </OptionsProvider>
     </StrictMode>,
   );
 }

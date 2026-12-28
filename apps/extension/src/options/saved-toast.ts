@@ -1,8 +1,9 @@
 import type { Result } from "@lambe/kernel/result";
-import type { Settings } from "@lambe/settings/domain/settings";
+import type { SavedSettings } from "@lambe/settings/application/ports/settings-repository";
+import type { SettingsChange } from "@lambe/settings/domain/settings-change";
 import { toast } from "sonner";
-import { problemNotice, type Saved } from "./sections/settings-access";
-import { useSettings } from "./use-settings";
+import { renderError } from "../i18n/render-error";
+import { useOptions } from "./options-context";
 
 export function toastResult<E>(
   result: Result<unknown, E>,
@@ -18,14 +19,14 @@ export function toastResult<E>(
   if (failure) toast.error(failure(result.getError()));
 }
 
-export function toastSaved(saved: Saved, success: string): void {
-  toastResult(saved, success, problemNotice);
+export function toastSaved(saved: SavedSettings, success: string): void {
+  toastResult(saved, success, renderError);
 }
 
 export function useSavedChange() {
-  const { update } = useSettings();
+  const { actions } = useOptions();
 
-  return (change: (current: Settings) => Settings, success: string): void => {
-    void update(change).then((saved) => toastSaved(saved, success));
+  return (change: SettingsChange, success: string): void => {
+    void actions.changeSettings.execute(change).then((saved) => toastSaved(saved, success));
   };
 }

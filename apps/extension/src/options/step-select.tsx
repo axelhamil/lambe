@@ -15,7 +15,7 @@ export interface StepSelectProps<T extends string> {
   value: T;
   steps: readonly T[];
   stepLabel: Record<T, MessageKey>;
-  onChange(value: string): void;
+  onChange(step: T): void;
 }
 
 export function StepSelect<T extends string>({
@@ -27,9 +27,15 @@ export function StepSelect<T extends string>({
   stepLabel,
   onChange,
 }: StepSelectProps<T>) {
+  const choose = (value: string): void => {
+    const chosen = steps.find((step) => step === value);
+
+    if (chosen !== undefined) onChange(chosen);
+  };
+
   return (
     <SettingRow htmlFor={id} label={label} hint={hint}>
-      <Select value={value} onValueChange={onChange}>
+      <Select value={value} onValueChange={choose}>
         <SelectTrigger id={id} aria-describedby={hintIdOf(id)}>
           <SelectValue />
         </SelectTrigger>

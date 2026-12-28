@@ -1,58 +1,49 @@
-import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
-import type { Settings } from "@lambe/settings/domain/settings";
-import { siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
+import { bubbleEverywhereState } from "@lambe/access/domain/access-state";
+import { siteOriginOf } from "@lambe/access/domain/site-address";
+import { dotStaysOnListedSites, siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
 import { GlobeIcon, PlusIcon } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
-import { currentShortcut } from "../../activation/shortcut";
+import { type FormEvent, useState } from "react";
+import { hiddenReminder } from "../../i18n/hidden-reminder";
 import { t } from "../../i18n/t";
+import { catalogUiText } from "../../i18n/ui-text";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Button } from "../../ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
+import { useOptions } from "../options-context";
 import { hashOf } from "../section-model";
 import { hintIdOf, SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
 import { useGrantedOrigins } from "../use-granted-origins";
 import { useHash } from "../use-hash";
-import { useSettings } from "../use-settings";
 import { DotLegend } from "./dot-legend";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
-import { type Follow, hiddenToast, SiteItem, type SitesModel } from "./site-item";
-import {
-  bubbleEverywhereState,
-  dotStaysOnListedSites,
-  originOf,
-  pendingOriginOf,
-  siteHost,
-  siteRows,
-  sitesModel,
-} from "./sites-model";
+import { type Follow, SiteItem } from "./site-item";
+import { pendingOriginOf, siteHost, siteRows } from "./site-rows";
 
 const ADD_ID = "add-site";
 
 export interface PendingSiteProps {
   origin: string;
-  model: SitesModel;
   follow: Follow;
   onDismiss(): void;
 }
 
-async function hiddenEverywhereToast(settings: Settings): Promise<string> {
-  if (!dotStaysOnListedSites(settings)) return hiddenToast();
-
-  const shortcut = await currentShortcut(chrome.commands);
+function hiddenEverywhereReminder(shortcut: string, isDotKept: boolean): string {
+  if (!isDotKept) return hiddenReminder(shortcut, catalogUiText);
 
   return shortcut === ""
     ? t("options.sites.hiddenElsewhereWithoutShortcut")
     : t("options.sites.hiddenElsewhere", shortcut);
 }
 
-function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
+function PendingSite({ origin, follow, onDismiss }: PendingSiteProps) {
+  const { actions } = useOptions();
   const host = siteHost(origin);
 
   const confirm = (): void => {
-    const change = model.addSite(origin);
+    const change = actions.allowSite.execute(origin);
 
     follow(change, t("options.sites.added", host));
     void change.then((result) => {
@@ -80,31 +71,40 @@ function PendingSite({ origin, model, follow, onDismiss }: PendingSiteProps) {
 }
 
 export function SitesSection() {
-  const { loaded, update } = useSettings();
+  const { loaded, actions, reads } = useOptions();
   const granted = useGrantedOrigins();
   const { hash, go } = useHash();
   const { notice, follow } = useChangeFeedback();
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const model = useMemo(() => sitesModel({ access: chromeHostAccess, update }), [update]);
   const settings = loaded.settings;
   const origins = granted.unwrapOr([]);
   const everywhere = bubbleEverywhereState(settings, origins);
-  const rows = siteRows(settings, origins);
+  const rows = siteRows(settings.sites, origins);
   const prompt = pendingOriginOf(hash)
     .filter((origin) => !siteRuleOf(settings.sites, origin).autoTranslate)
     .toUndefined();
 
+  const showEverywhere = (on: boolean): void => {
+    const change = actions.showDotEverywhere.execute(on);
+    const isDotKept = dotStaysOnListedSites(settings.sites);
+    const reminder = on
+      ? undefined
+      : reads.toggleShortcut().then((shortcut) => hiddenEverywhereReminder(shortcut, isDotKept));
+
+    follow(change, reminder);
+  };
+
   const addSite = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
 
-    const origin = originOf(draft);
+    const origin = siteOriginOf(draft);
 
     setInvalid(origin.isNone());
 
     if (origin.isNone()) return;
 
-    const change = model.addSite(origin.unwrap());
+    const change = actions.allowSite.execute(origin.unwrap());
 
     follow(change, t("options.sites.added", siteHost(origin.unwrap())));
     void change.then((result) => {
@@ -115,12 +115,7 @@ export function SitesSection() {
   return (
     <>
       {prompt && (
-        <PendingSite
-          origin={prompt}
-          model={model}
-          follow={follow}
-          onDismiss={() => go(hashOf("sites"))}
-        />
+        <PendingSite origin={prompt} follow={follow} onDismiss={() => go(hashOf("sites"))} />
       )}
       <ChangeNotice notice={notice} />
       <SettingsGroup title={t("options.sites.dotTitle")}>
@@ -129,12 +124,10 @@ export function SitesSection() {
           label={t("options.sites.everywhereLabel")}
           description={t("options.sites.everywhereHint")}
           checked={everywhere.on}
-          onCheckedChange={(on) =>
-            follow(model.setBubbleEverywhere(on), on ? undefined : hiddenEverywhereToast(settings))
-          }
+          onCheckedChange={showEverywhere}
         >
           {granted.isSome() && everywhere.permissionMissing && (
-            <PermissionMissing onRegrant={() => follow(model.setBubbleEverywhere(true))} />
+            <PermissionMissing onRegrant={() => showEverywhere(true)} />
           )}
         </SwitchField>
         <DotLegend />
@@ -178,7 +171,6 @@ export function SitesSection() {
                 key={row.rule.origin}
                 row={row}
                 missing={granted.isSome() && row.permissionMissing}
-                model={model}
                 follow={follow}
               />
             ))}

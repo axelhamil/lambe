@@ -1,18 +1,16 @@
-import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
-import { useMemo } from "react";
+import { lacksEmbeds, youtubeState } from "@lambe/access/domain/access-state";
 import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import { Kbd } from "../../ui/components/kbd";
 import { SENTENCE_KEYS } from "../../youtube/sentence-keys";
+import { useOptions } from "../options-context";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";
 import { SwitchField } from "../switch-field";
 import { useGrantedOrigins } from "../use-granted-origins";
-import { useSettings } from "../use-settings";
 import { AlwaysStartField, StartChannelsGroup } from "./caption-start-groups";
 import { CaptionStyleGroup } from "./caption-style-group";
 import { ChangeNotice, PermissionMissing, useChangeFeedback } from "./permission-feedback";
-import { lacksEmbeds, youtubeModel, youtubeState } from "./youtube-model";
 
 function SentenceKeysGroup() {
   return (
@@ -35,10 +33,9 @@ function SentenceKeysGroup() {
 }
 
 export function YoutubeSection() {
-  const { loaded, update } = useSettings();
+  const { loaded, actions } = useOptions();
   const granted = useGrantedOrigins();
   const { notice, follow } = useChangeFeedback();
-  const model = useMemo(() => youtubeModel({ access: chromeHostAccess, update }), [update]);
   const state = youtubeState(loaded.settings, granted.unwrapOr([]));
   const missing = granted.isSome() && state.permissionMissing;
 
@@ -54,10 +51,17 @@ export function YoutubeSection() {
           description={t("options.youtube.enableHint")}
           checked={state.on}
           onCheckedChange={(on) =>
-            follow(model.setEnabled(on), t(on ? "options.youtube.on" : "options.youtube.off"))
+            follow(
+              actions.switchYoutubeCaptions.execute(on),
+              t(on ? "options.youtube.on" : "options.youtube.off"),
+            )
           }
         >
-          {missing && <PermissionMissing onRegrant={() => follow(model.setEnabled(true))} />}
+          {missing && (
+            <PermissionMissing
+              onRegrant={() => follow(actions.switchYoutubeCaptions.execute(true))}
+            />
+          )}
         </SwitchField>
         {embedsClosed && (
           <SettingRow
@@ -67,7 +71,9 @@ export function YoutubeSection() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => follow(model.allowEmbeds(), t("options.youtube.embedsAllowed"))}
+              onClick={() =>
+                follow(actions.allowYoutubeEmbeds.execute(), t("options.youtube.embedsAllowed"))
+              }
             >
               {t("options.youtube.embedsAllow")}
             </Button>

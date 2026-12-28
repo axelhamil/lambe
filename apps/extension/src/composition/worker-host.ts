@@ -8,6 +8,7 @@ import { Result } from "@lambe/kernel/result";
 import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
+import { providerFor } from "@lambe/providers/infrastructure/provider-factory";
 import { isConsented } from "@lambe/settings/domain/consent";
 import { type Credential, keyFor } from "@lambe/settings/domain/credential";
 import type { Settings } from "@lambe/settings/domain/settings";
@@ -23,7 +24,6 @@ import {
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
-import { providerFor } from "./provider-factory";
 
 export interface Worker {
   service: BatchTranslator;
