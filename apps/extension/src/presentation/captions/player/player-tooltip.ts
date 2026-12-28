@@ -1,3 +1,4 @@
+import { clamp } from "../../shell/page/placement";
 import { playerStage, setOn } from "./player-stage";
 
 export interface PlayerTooltip {
@@ -23,10 +24,7 @@ export function mountPlayerTooltip(doc: Document): PlayerTooltip {
     const box = anchor.getBoundingClientRect();
     const width = tooltip.offsetWidth;
     const center = box.left + box.width / 2 - frame.left;
-    const left = Math.max(
-      TOOLTIP_EDGE,
-      Math.min(frame.width - width - TOOLTIP_EDGE, center - width / 2),
-    );
+    const left = clamp(center - width / 2, TOOLTIP_EDGE, frame.width - width - TOOLTIP_EDGE);
 
     tooltip.style.setProperty("--lambe-ytp-tooltip-left", `${left}px`);
     const above = box.top - frame.top - TOOLTIP_GAP - tooltip.offsetHeight;

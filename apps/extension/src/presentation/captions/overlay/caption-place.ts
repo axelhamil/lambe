@@ -1,4 +1,5 @@
 import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
+import { clamp } from "../../shell/page/placement";
 
 export type Direction = "left" | "up" | "down" | "right";
 
@@ -25,11 +26,11 @@ const PRECISION = 10_000;
 function share(length: number, whole: number): number {
   if (whole <= 0) return 0;
 
-  return Math.max(0, Math.min(1, Math.round((length / whole) * PRECISION) / PRECISION));
+  return clamp(Math.round((length / whole) * PRECISION) / PRECISION, 0, 1);
 }
 
 function within(start: number, length: number, room: number): number {
-  return Math.max(0, Math.min(start, room - length));
+  return clamp(start, 0, room - length);
 }
 
 export function heldEdge({ y }: CaptionPlace): HeldEdge {

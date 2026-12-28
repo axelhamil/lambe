@@ -1,3 +1,5 @@
+import { clamp } from "../../shell/page/placement";
+
 const PAGE_ROWS = 10;
 
 const STEPS: Record<string, number> = {
@@ -21,5 +23,5 @@ export function rowAfterKey(
 
   if (step === undefined || row === null) return undefined;
 
-  return rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(row) + step))];
+  return rows[clamp(rows.indexOf(row) + step, 0, rows.length - 1)];
 }

@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../../shell/page/motion";
+
 const READING_LINE = 0.35;
 
 const SETTLING_FRAMES = 4;
@@ -32,9 +34,8 @@ export function settleOnCurrent(
 export function glideToCurrent(scroller: HTMLElement, isFollowed: () => boolean): void {
   const top = readingTop(scroller);
   const near = Math.abs(top - scroller.scrollTop) < scroller.clientHeight;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (near && !calm) scroller.scrollTo({ top, behavior: "smooth" });
+  if (near && !prefersReducedMotion()) scroller.scrollTo({ top, behavior: "smooth" });
   else settleOnCurrent(scroller, isFollowed);
 }
 

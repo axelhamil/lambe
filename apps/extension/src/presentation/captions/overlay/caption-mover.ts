@@ -1,4 +1,5 @@
 import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
+import { glideFrom } from "../../shell/page/motion";
 import {
   type Box,
   type Direction,
@@ -32,8 +33,7 @@ interface Drag {
 
 const DRAG_THRESHOLD = 4;
 const SAVE_DELAY_MS = 300;
-const GLIDE = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const GLIDE = { duration: 200, composite: "add" } as const;
 
 export function mountCaptionMover(
   host: HTMLElement,
@@ -79,21 +79,12 @@ export function mountCaptionMover(
   };
 
   const goHome = (): void => {
-    const before = shownBox();
+    const before = box.getBoundingClientRect();
 
     stopGlide();
     saved = undefined;
     withoutLiftGlide(draw);
-
-    if (window.matchMedia(REDUCED_MOTION).matches) return;
-
-    const after = shownBox();
-    const start = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
-
-    glide = box.animate([{ transform: start }, { transform: "translate(0px, 0px)" }], {
-      ...GLIDE,
-      composite: "add",
-    });
+    glide = glideFrom(before, box, GLIDE);
   };
 
   const save = (): void => {

@@ -1,5 +1,6 @@
 import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
-import { viewport } from "../../shell/page/placement";
+import { glideFrom } from "../../shell/page/motion";
+import { clamp, viewport } from "../../shell/page/placement";
 
 export interface DotMoverEvents {
   onMove(): void;
@@ -25,8 +26,7 @@ const MOUSE_THRESHOLD = 4;
 const TOUCH_THRESHOLD = 10;
 const KEY_STEP = 24;
 const SAVE_DELAY_MS = 300;
-const GLIDE = { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const GLIDE = { duration: 240 };
 
 const KEY_MOVES: Record<string, { by: number } | { side: DotPlace["side"] }> = {
   ArrowUp: { by: -KEY_STEP },
@@ -56,7 +56,7 @@ export function mountDotMover(
   const heightAt = (top: number): number => {
     const room = viewport().height - dot.offsetHeight;
 
-    return room > 0 ? Math.max(0, Math.min(1, top / room)) : 0;
+    return room > 0 ? clamp(top / room, 0, 1) : 0;
   };
 
   const topNow = (): number => place.height * (viewport().height - dot.offsetHeight);
@@ -66,13 +66,7 @@ export function mountDotMover(
 
     glide?.cancel();
     draw(next);
-
-    if (window.matchMedia(REDUCED_MOTION).matches) return;
-
-    const after = dot.getBoundingClientRect();
-    const start = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
-
-    glide = dot.animate([{ transform: start }, { transform: "translate(0px, 0px)" }], GLIDE);
+    glide = glideFrom(before, dot, GLIDE);
   };
 
   const endDrag = (): Drag | undefined => {
