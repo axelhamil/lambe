@@ -1,0 +1,21 @@
+const UNITS = [
+  { unit: "gigabyte", bytes: 1e9 },
+  { unit: "megabyte", bytes: 1e6 },
+  { unit: "kilobyte", bytes: 1e3 },
+] as const;
+
+export function formatBytes(bytes: number, locale: string): string {
+  const fitting = UNITS.find(({ bytes: size }) => bytes >= size);
+  const unit = fitting?.unit ?? "byte";
+  const value = bytes / (fitting?.bytes ?? 1);
+
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+export function formatCount(count: number, locale: string): string {
+  return new Intl.NumberFormat(locale).format(count);
+}

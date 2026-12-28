@@ -41,6 +41,7 @@
     "./domain/text/sentences": "./src/domain/text/sentences.ts",
     "./domain/text/slot-edges": "./src/domain/text/slot-edges.ts",
     "./domain/text/value-objects/block-id.vo": "./src/domain/text/value-objects/block-id.vo.ts",
+    "./domain/web/web-url": "./src/domain/web/web-url.ts",
     "./infrastructure/chrome/chrome-language-detector": "./src/infrastructure/chrome/chrome-language-detector.ts"
   },
   "scripts": {

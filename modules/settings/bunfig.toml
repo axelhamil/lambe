@@ -1,0 +1,2 @@
+[test]
+preload = ["../../packages/translation/test-setup/happy-dom.ts", "../../packages/translation/test-setup/web-locks.ts"]

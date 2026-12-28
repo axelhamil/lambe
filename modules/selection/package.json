@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./selection.module": "./src/selection.module.ts",
+    "./application/use-cases/cancel-selection.use-case": "./src/application/use-cases/cancel-selection.use-case.ts",
     "./application/use-cases/choose-writing-direction.use-case": "./src/application/use-cases/choose-writing-direction.use-case.ts",
+    "./application/use-cases/translate-selection.use-case": "./src/application/use-cases/translate-selection.use-case.ts",
     "./domain/selection-translation/selection-view": "./src/domain/selection-translation/selection-view.ts",
-    "./infrastructure/dom/chosen-text": "./src/infrastructure/dom/chosen-text.ts",
     "./infrastructure/dom/selected-text": "./src/infrastructure/dom/selected-text.ts",
     "./infrastructure/dom/sensitive-field": "./src/infrastructure/dom/sensitive-field.ts",
-    "./infrastructure/dom/typed-text": "./src/infrastructure/dom/typed-text.ts"
+    "./infrastructure/dom/typed-text": "./src/infrastructure/dom/typed-text.ts",
+    "./selection.module": "./src/selection.module.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

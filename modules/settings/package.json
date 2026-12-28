@@ -1,0 +1,48 @@
+{
+  "name": "@lambe/settings",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/ports/secrets-repository": "./src/application/ports/secrets-repository.ts",
+    "./application/ports/settings-repository": "./src/application/ports/settings-repository.ts",
+    "./application/queries/follow-settings": "./src/application/queries/follow-settings.ts",
+    "./application/use-cases/add-glossary-term.use-case": "./src/application/use-cases/add-glossary-term.use-case.ts",
+    "./application/use-cases/change-settings.use-case": "./src/application/use-cases/change-settings.use-case.ts",
+    "./application/use-cases/reset-settings.use-case": "./src/application/use-cases/reset-settings.use-case.ts",
+    "./application/use-cases/save-guidelines.use-case": "./src/application/use-cases/save-guidelines.use-case.ts",
+    "./domain/captions/caption-start": "./src/domain/captions/caption-start.ts",
+    "./domain/captions/caption-style": "./src/domain/captions/caption-style.ts",
+    "./domain/consent": "./src/domain/consent.ts",
+    "./domain/credential": "./src/domain/credential.ts",
+    "./domain/glossary/glossary": "./src/domain/glossary/glossary.ts",
+    "./domain/guidelines": "./src/domain/guidelines.ts",
+    "./domain/languages/recent-targets": "./src/domain/languages/recent-targets.ts",
+    "./domain/models/translation-mode": "./src/domain/models/translation-mode.ts",
+    "./domain/pages/dot-place": "./src/domain/pages/dot-place.ts",
+    "./domain/pages/page-view": "./src/domain/pages/page-view.ts",
+    "./domain/pages/passage-key": "./src/domain/pages/passage-key.ts",
+    "./domain/settings": "./src/domain/settings.ts",
+    "./domain/settings-change": "./src/domain/settings-change.ts",
+    "./domain/sites/site-rule": "./src/domain/sites/site-rule.ts",
+    "./infrastructure/announcing-settings": "./src/infrastructure/announcing-settings.ts",
+    "./infrastructure/chrome/secrets-store": "./src/infrastructure/chrome/secrets-store.ts",
+    "./infrastructure/chrome/settings-store": "./src/infrastructure/chrome/settings-store.ts",
+    "./infrastructure/testing/fake-storage-area": "./src/infrastructure/testing/fake-storage-area.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

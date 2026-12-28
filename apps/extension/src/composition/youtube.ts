@@ -3,31 +3,53 @@ import { type CaptionsModule, createCaptions } from "@lambe/captions/captions.mo
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
 import { EventBus } from "@lambe/kernel/event-bus";
-import { isShowingTranslation } from "@lambe/translation/application/view-state";
+import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
-import { catalogUiText } from "../i18n/ui-text";
-import { createLogger, debugSetting } from "../logging/logger";
-import { saveSetting, tellWorker } from "../messaging/ask-worker";
-import { connectWorker } from "../messaging/connect-worker";
-import type { CaptionPlace } from "../settings/caption-style";
-import { SettingsStore } from "../settings/settings-store";
-import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-overlay";
-import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
-import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";
-import { mountPlayerButton, type PlayerButton } from "../youtube/player-button";
-import { listenSentenceKeys } from "../youtube/sentence-keys";
-import { saveFile } from "../youtube/transcript/save-file";
-import { mountTranscriptPanel, type TranscriptPanel } from "../youtube/transcript/transcript-panel";
-import { followSettings } from "./follow-settings";
-import { invalidateWhenOrphaned } from "./orphan-watch";
-import { createStartChoice, type StartChoice } from "./start-choice";
+import type { CaptionControls } from "../application/captions/ports/caption-controls";
+import { CaptionStartChoice } from "../application/captions/sessions/caption-start-choice";
+import { ChooseCaptionStartUseCase } from "../application/captions/use-cases/choose-caption-start.use-case";
+import { FollowCaptionSettingsUseCase } from "../application/captions/use-cases/follow-caption-settings.use-case";
+import { OpenCaptionPanelUseCase } from "../application/captions/use-cases/open-caption-panel.use-case";
+import { RetryPlayerCaptionsUseCase } from "../application/captions/use-cases/retry-player-captions.use-case";
+import { TogglePlayerCaptionsUseCase } from "../application/captions/use-cases/toggle-player-captions.use-case";
+import { loadRuntimeConfig } from "../application/runtime-config";
+import { FixSettingsUseCase } from "../application/settings/use-cases/fix-settings.use-case";
+import { followSettings } from "../infrastructure/chrome/follow-settings";
+import { invalidateWhenOrphaned } from "../infrastructure/chrome/orphan-watch";
+import { createLogger, debugSetting } from "../infrastructure/logging/logger";
+import { saveSetting } from "../infrastructure/messaging/ask-worker";
+import { connectWorker } from "../infrastructure/messaging/connect-worker";
+import {
+  type CaptionOverlay,
+  mountCaptionOverlay,
+} from "../presentation/captions/overlay/caption-overlay";
+import { type CaptionPanel, mountCaptionPanel } from "../presentation/captions/panel/caption-panel";
+import {
+  type FailureNotice,
+  mountFailureNotice,
+} from "../presentation/captions/player/failure-notice";
+import {
+  mountPlayerButton,
+  type PlayerButton,
+} from "../presentation/captions/player/player-button";
+import { listenSentenceKeys } from "../presentation/captions/player/sentence-keys";
+import { saveFile } from "../presentation/captions/transcript/save-file";
+import {
+  mountTranscriptPanel,
+  type TranscriptPanel,
+} from "../presentation/captions/transcript/transcript-panel";
+import { catalogUiText } from "../presentation/shell/i18n/ui-text";
+import { playerCaptions } from "./adapters/player-captions";
+import { settingsScreen } from "./adapters/settings-screen";
 
 interface YoutubeApp {
   captions: CaptionsModule;
-  translator: PortBatchTranslator;
   overlay: CaptionOverlay;
-  start: StartChoice;
+  toggleCaptions: TogglePlayerCaptionsUseCase;
+  retryCaptions: RetryPlayerCaptionsUseCase;
+  chooseStart: ChooseCaptionStartUseCase;
+  openPanel: OpenCaptionPanelUseCase;
   showTranscript(): void;
   release(): void;
 }
@@ -67,7 +89,20 @@ async function buildApp(
     aheadMs: config.captionAheadMs,
     warmUp: () => translator.warmUp(),
   });
-  const start = createStartChoice({ store, captions, videos, panel });
+  const player = playerCaptions({ captions, videos, translator });
+  const controls: CaptionControls = {
+    showStart: (view) => panel.renderStart(view),
+    showStyle(style) {
+      overlay.restyle(style);
+      panel.render(style);
+    },
+  };
+  const choice = new CaptionStartChoice(player, controls);
+  const followCaptionSettings = new FollowCaptionSettingsUseCase({
+    captions: player,
+    choice,
+    controls,
+  });
   const detach = captions.watchPlayer();
   const showTranscript = (): void => {
     if (transcript.isOpen()) transcript.render(captions.view.state(), captions.view.transcript());
@@ -83,18 +118,22 @@ async function buildApp(
 
   const unlisten = listenSentenceKeys(document, (jump) => captions.jumpToSentence.execute(jump));
 
-  const unfollow = await followSettings(store, (settings) => {
-    captions.changeTargetLanguage.execute({ target: toRuntimeConfig(settings).target.value });
-    start.follow(settings);
-    overlay.restyle(settings.captionStyle);
-    panel.render(settings.captionStyle);
-  });
+  const unfollow = await followSettings(store, (settings) =>
+    followCaptionSettings.execute(settings),
+  );
 
   return {
     captions,
-    translator,
     overlay,
-    start,
+    toggleCaptions: new TogglePlayerCaptionsUseCase(player),
+    retryCaptions: new RetryPlayerCaptionsUseCase(player),
+    chooseStart: new ChooseCaptionStartUseCase({
+      captions: player,
+      choice,
+      settings: store,
+      save: saveSetting,
+    }),
+    openPanel: new OpenCaptionPanelUseCase(choice),
     showTranscript,
     release() {
       unfollow();
@@ -121,12 +160,14 @@ export function startYoutube(ctx: ContentScriptContext): void {
         if (!open) return;
 
         panel.offerTranscript(transcript.hasRoom());
-        changeStart((start) => start.show());
+        changeStart(({ openPanel }) => openPanel.execute());
       },
       onNudge: (direction) => move((overlay) => overlay.nudge(direction)),
       onHome: () => move((overlay) => overlay.goHome()),
-      onStartAlways: (on) => changeStart((start) => start.setAlways(on)),
-      onStartChannel: (on) => changeStart((start) => start.setChannel(on)),
+      onStartAlways: (on) =>
+        changeStart(({ chooseStart }) => chooseStart.execute({ scope: "always", on })),
+      onStartChannel: (on) =>
+        changeStart(({ chooseStart }) => chooseStart.execute({ scope: "channel", on })),
       onTranscript: (opener) => transcript.toggle(opener),
     },
     catalogUiText,
@@ -138,7 +179,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
   );
   const notice = mountFailureNotice(
     document,
-    { onRetry: () => retry(), onSettings: () => openSettings() },
+    { onRetry: () => retry(), onSettings: () => fixSettings.execute() },
     catalogUiText,
   );
   const transcript = mountTranscriptPanel(
@@ -152,7 +193,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
       },
       start: () => toggle(),
       retry: () => retry(),
-      settings: () => openSettings(),
+      settings: () => fixSettings.execute(),
       translateAll: () => read(({ captions }) => captions.translateWholeVideo.execute()),
       download: (format) =>
         read(({ captions }) => {
@@ -175,22 +216,13 @@ export function startYoutube(ctx: ContentScriptContext): void {
     run(({ overlay }) => change(overlay), "Lambë could not move the captions.");
   const read = (use: (started: YoutubeApp) => void): void =>
     run(use, "Lambë could not use the transcript.");
-  const changeStart = (change: (start: StartChoice) => void | Promise<void>): void =>
-    run(({ start }) => change(start), "Lambë could not change the start.");
+  const changeStart = (change: (started: YoutubeApp) => void | Promise<void>): void =>
+    run(change, "Lambë could not change the start.");
   const toggle = (): void =>
-    run(({ captions, translator }) => {
-      captions.toggleCaptions.execute();
-
-      if (isShowingTranslation(captions.view.state())) translator.warmUp();
-    }, "Lambë could not toggle the captions.");
+    run(({ toggleCaptions }) => toggleCaptions.execute(), "Lambë could not toggle the captions.");
   const retry = (): void =>
-    run(({ captions, translator }) => {
-      if (captions.retryCaptions.execute()) translator.warmUp();
-    }, "Lambë could not retry the captions.");
-  const openSettings = (): void => {
-    window.addEventListener("focus", retry, { once: true, signal: ctx.signal });
-    tellWorker({ type: "lambe/open-options" });
-  };
+    run(({ retryCaptions }) => retryCaptions.execute(), "Lambë could not retry the captions.");
+  const fixSettings = new FixSettingsUseCase(settingsScreen(ctx.signal), retry);
 
   app.catch((cause: unknown) => console.error("Lambë could not start on YouTube.", cause));
   ctx.onInvalidated(() => {

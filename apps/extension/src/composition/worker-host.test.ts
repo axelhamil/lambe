@@ -2,15 +2,22 @@ import { describe, expect, test } from "bun:test";
 import type { TranslateBatch } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { memoryOf } from "@lambe/providers/infrastructure/provider-factory";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
+import {
+  defaultSettings,
+  type ProviderSettings,
+  type Settings,
+} from "@lambe/settings/domain/settings";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
-import { toRuntimeConfig } from "../config/runtime-config";
-import { SecretsStore } from "../settings/secrets-store";
-import { defaultSettings, type ProviderSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { memoryOf } from "./provider-factory";
-import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
+import { WorkerHost } from "../application/worker/sessions/worker-host";
+import { AnswerBatchUseCase } from "../application/worker/use-cases/answer-batch.use-case";
+import { WarmUpModelUseCase } from "../application/worker/use-cases/warm-up-model.use-case";
+import { toWorkerConfig } from "../application/worker/worker-config";
+import { type WorkerEnv, workerBuilder } from "./worker-builder";
 
 const SECRETS_KEY = "lambe:secrets";
 
@@ -71,6 +78,18 @@ const ENV = {
   log: { debug: () => undefined },
 };
 
+const actionsOver = (host: WorkerHost) => {
+  const answerBatch = new AnswerBatchUseCase(host, (_payload, translateBatch) =>
+    translateBatch.execute(request),
+  );
+  const warmUpModel = new WarmUpModelUseCase(host);
+
+  return {
+    translate: () => answerBatch.execute(request),
+    warmUp: () => warmUpModel.execute(),
+  };
+};
+
 function hostOver(initial: Record<string, unknown>) {
   const storage = fakeStorageArea(initial);
   const sent: SentRequest[] = [];
@@ -84,16 +103,17 @@ function hostOver(initial: Record<string, unknown>) {
     return new Response("", { status: 500 });
   };
   const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
-  const host = new WorkerHost({
-    settings: new SettingsStore(storage.area, "en"),
-    secrets: new SecretsStore(storage.area),
-    build,
-  });
+  const host = actionsOver(
+    new WorkerHost({
+      settings: new SettingsStore(storage.area, "en"),
+      secrets: new SecretsStore(storage.area),
+      build,
+    }),
+  );
   const translateOnce = async (): Promise<SentRequest | undefined> => {
     const before = sent.length;
-    const service = await host.service();
 
-    if (service.isSuccess) await service.getValue().execute(request);
+    await host.translate();
 
     return sent.slice(before).find(({ model }) => model !== undefined);
   };
@@ -105,7 +125,7 @@ describe("WorkerHost", () => {
   test("translate_before_consent_never_calls_the_provider", async () => {
     const given = hostOver({ [SETTINGS_KEY]: defaultSettings("en") });
 
-    const service = await given.host.service();
+    const service = await given.host.translate();
     await given.host.warmUp();
 
     expect(service.isFailure).toBe(true);
@@ -214,18 +234,20 @@ describe("WorkerHost", () => {
     const builds: string[] = [];
     const fetch = async (): Promise<Response> => new Response("", { status: 500 });
     const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
-    const host = new WorkerHost({
-      settings: new SettingsStore(area, "en"),
-      secrets: new SecretsStore(area),
-      build: (config, apiKey) => {
-        builds.push(config.provider.model);
+    const host = actionsOver(
+      new WorkerHost({
+        settings: new SettingsStore(area, "en"),
+        secrets: new SecretsStore(area),
+        build: (config, apiKey) => {
+          builds.push(config.provider.model);
 
-        return build(config, apiKey);
-      },
-    });
+          return build(config, apiKey);
+        },
+      }),
+    );
 
-    await Promise.all([host.service(), host.service()]);
-    await host.service();
+    await Promise.all([host.translate(), host.translate()]);
+    await host.translate();
 
     expect(reads).toHaveLength(2);
     expect(builds).toEqual(["translategemma:12b"]);
@@ -235,14 +257,14 @@ describe("WorkerHost", () => {
     const settings = consented();
     const ollama = fakeOllama(ENV.now);
     const keeper = keeperOver(ollama.fetch);
-    const { service } = workerBuilder({ ...ENV, fetch: ollama.fetch, keeper })(
-      toRuntimeConfig(settings),
+    const { translateBatch } = workerBuilder({ ...ENV, fetch: ollama.fetch, keeper })(
+      toWorkerConfig(settings),
       Option.none(),
     );
     const tab = fakeRuntimePort();
     keeper.follow(tab.port);
 
-    await service.execute(request);
+    await translateBatch.execute(request);
     tab.disconnect();
     await keeper.whenIdle();
 
@@ -264,13 +286,13 @@ describe("WorkerHost", () => {
 
       return ollama.fetch(input, init);
     };
-    const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
-      toRuntimeConfig(consented()),
+    const { translateBatch } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
+      toWorkerConfig(consented()),
       Option.none(),
     );
     const click = new AbortController();
 
-    const translated = service.execute(request, { signal: click.signal });
+    const translated = translateBatch.execute(request, { signal: click.signal });
     await new Promise((resolve) => setTimeout(resolve, 10));
     click.abort();
     const aborted = calls.map(({ signal }) => signal?.aborted);
@@ -297,13 +319,13 @@ describe("WorkerHost", () => {
         init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
       });
     };
-    const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
-      toRuntimeConfig({ ...settings, provider }),
+    const { translateBatch } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
+      toWorkerConfig({ ...settings, provider }),
       Option.none(),
     );
     const startedAt = performance.now();
 
-    const translated = await service.execute(request);
+    const translated = await translateBatch.execute(request);
     const elapsed = performance.now() - startedAt;
 
     expect(translated.isFailure && translated.getError().code).toBe("PROVIDER_TIMEOUT");

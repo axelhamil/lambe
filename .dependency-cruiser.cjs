@@ -1,5 +1,9 @@
 const SOURCE = "^(packages|modules)/[^/]+/src";
 
+const APP = "^apps/extension/src";
+
+const TESTS = "(\\.test\\.tsx?$|/testing/)";
+
 module.exports = {
   forbidden: [
     {
@@ -67,6 +71,78 @@ module.exports = {
       severity: "error",
       from: {},
       to: { path: "^@lambe/", couldNotResolve: true },
+    },
+    {
+      name: "app-application-knows-no-screen-nor-browser",
+      comment: "A use case of the app gets the page, the player and the worker through its ports.",
+      severity: "error",
+      from: { path: `${APP}/application/`, pathNot: TESTS },
+      to: {
+        pathNot: [
+          `${APP}/application/`,
+          `${SOURCE}/(domain|application)/`,
+          "^packages/kernel/src/",
+          "node_modules/zod/",
+        ],
+      },
+    },
+    {
+      name: "app-shell-knows-no-feature",
+      comment: "A feature adds itself to the shell, or the composition puts them together.",
+      severity: "error",
+      from: { path: `${APP}/presentation/shell/` },
+      to: { path: `${APP}/presentation/`, pathNot: `${APP}/presentation/shell/` },
+    },
+    {
+      name: "only-composition-builds",
+      severity: "error",
+      from: { path: `${APP}/(application|presentation|infrastructure)/`, pathNot: TESTS },
+      to: { path: `${APP}/composition/` },
+    },
+    {
+      name: "app-infrastructure-draws-nothing",
+      severity: "error",
+      from: { path: `${APP}/infrastructure/`, pathNot: TESTS },
+      to: { path: `${APP}/presentation/` },
+    },
+    {
+      name: "react-only-in-presentation-and-panels",
+      severity: "error",
+      from: {
+        path: "^apps/extension/",
+        pathNot: [
+          TESTS,
+          `${APP}/presentation/`,
+          `${APP}/composition/(options|panels)/`,
+          "^apps/extension/entrypoints/options/",
+        ],
+      },
+      to: { path: "node_modules/(react|react-dom)/" },
+    },
+    {
+      name: "page-scripts-without-react",
+      comment:
+        "What a page, YouTube or the worker loads is .ts and reaches a component by its type only.",
+      severity: "error",
+      from: {
+        path: [
+          "^apps/extension/entrypoints/[^/]+\\.ts$",
+          `${APP}/(application|infrastructure)/.*\\.ts$`,
+          `${APP}/composition/([^/]+|adapters/[^/]+)\\.ts$`,
+          `${APP}/presentation/(pages|selection|captions|shell)/.*\\.ts$`,
+        ],
+        pathNot: [
+          TESTS,
+          "/(use-[^/]+|portal-container)\\.ts$",
+          "^apps/extension/entrypoints/panels\\.ts$",
+          `${APP}/presentation/captions/options/`,
+          `${APP}/presentation/shell/options-page/`,
+        ],
+      },
+      to: {
+        path: ["\\.tsx$", "/(use-[^/]+|portal-container)\\.ts$", "node_modules/(react|react-dom)/"],
+        dependencyTypesNot: ["type-only"],
+      },
     },
     {
       name: "no-circular",

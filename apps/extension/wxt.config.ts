@@ -1,6 +1,6 @@
+import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "@lambe/access/domain/hosts";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
-import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "./src/permissions";
 
 const EXTENSION_PUBLIC_KEY =
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzz0oDI//X04Q7IUrhE1saHVjV1/ijFnxwWjFvbPFF672/L24fFXU+CMNCBkWnoCQFirudywZ0b3BK6akYrV7t+Wh6Ckr324h3KW55eC2PKDiazG247seC3iRf4AKpT8lYSqyayzs+C7AluSm8BHaNdnHcQrixI1RHfznHegyIbGD/SkyxsZ7KV/pkLCNxAD/h7Klf6BxUDtXILij37s3WsB+YqYx8neMlKQ6Xgfeq1NpEsEi8ir2y/9R9WfKySOCsC9BV7CodBM1aupnXXHjdOe2mRTMXx+Ka53cmFzpOMRIBTvmyVNP88A9s03MppmnUMgWGU1H8x5U1P4fq1iczQIDAQAB";

@@ -118,7 +118,7 @@
       }
     },
     {
-      "includes": ["apps/extension/src/ui/components/**"],
+      "includes": ["apps/extension/src/presentation/shell/ui/components/**"],
       "linter": {
         "rules": {
           "a11y": {

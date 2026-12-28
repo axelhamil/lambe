@@ -1,3 +1,13 @@
+import type { TabScripting } from "@lambe/access/application/ports/tab-scripting";
+import { ConsentGate } from "@lambe/access/application/services/consent-gate";
+import { SyncQueue } from "@lambe/access/application/sessions/sync-queue";
+import { ActivateTabUseCase } from "@lambe/access/application/use-cases/activate-tab.use-case";
+import { AutoTranslateSiteUseCase } from "@lambe/access/application/use-cases/auto-translate-site.use-case";
+import { SyncScriptsUseCase } from "@lambe/access/application/use-cases/sync-scripts.use-case";
+import { PANELS_SCRIPT } from "@lambe/access/domain/extension-scripts";
+import { extensionOriginOf } from "@lambe/access/domain/patterns/site-pattern";
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
+import { chromeScriptRegistrar } from "@lambe/access/infrastructure/chrome/chrome-script-registrar";
 import { StorageTranslationCache } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
 import {
   TRANSLATE_PORT_NAME,
@@ -8,33 +18,37 @@ import {
   serveTranslatePort,
   unexpectedFailure,
 } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
-import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { ListInstalledModelsUseCase } from "@lambe/providers/application/use-cases/list-installed-models.use-case";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
+import { memoryOf, serverConnector } from "@lambe/providers/infrastructure/provider-factory";
+import { ChangeSettingsUseCase } from "@lambe/settings/application/use-cases/change-settings.use-case";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
-import { chromeHostAccess } from "../access/host-access";
-import { reconciler } from "../access/reconcile";
-import { chromeScriptRegistrar } from "../access/script-registrar";
-import { extensionOriginOf } from "../access/web-origin";
-import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
-import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
-import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { t } from "../i18n/t";
-import { createLogger, debugSetting } from "../logging/logger";
-import type { TabMessage } from "../messaging/tab-messages";
+import { WorkerHost } from "../application/worker/sessions/worker-host";
+import { AnswerBatchUseCase } from "../application/worker/use-cases/answer-batch.use-case";
+import { WarmUpModelUseCase } from "../application/worker/use-cases/warm-up-model.use-case";
+import { installSelectionMenu, SELECTION_MENU_ID } from "../infrastructure/chrome/selection-menu";
+import {
+  currentShortcut,
+  SELECTION_COMMAND,
+  TOGGLE_COMMAND,
+} from "../infrastructure/chrome/shortcut";
+import { showUnavailable } from "../infrastructure/chrome/show-unavailable";
+import { createLogger, debugSetting } from "../infrastructure/logging/logger";
+import type { TabMessage } from "../infrastructure/messaging/tab-messages";
 import {
   type OpenOptionsMessage,
   optionsPathOf,
   type WorkerMessage,
   workerMessageSchema,
-} from "../messaging/worker-messages";
-import { PANELS_SCRIPT } from "../permissions";
-import { SecretsStore } from "../settings/secrets-store";
-import { type SettingsChange, withChange } from "../settings/settings-change";
-import { SettingsStore } from "../settings/settings-store";
-import { panelRequests } from "./panel-requests";
-import { memoryOf, providerFor } from "./provider-factory";
-import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
+} from "../infrastructure/messaging/worker-messages";
+import { t } from "../presentation/shell/i18n/t";
+import { accessRules } from "./adapters/access-rules";
+import { savedServer } from "./adapters/saved-server";
+import { type WorkerEnv, workerBuilder } from "./worker-builder";
 
 function settingsStore(): SettingsStore {
   return new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
@@ -77,17 +91,20 @@ const tabScripting: TabScripting = {
   },
 };
 
-async function activate(tabId: number | undefined, request?: TabMessage): Promise<void> {
+async function activate(
+  tabId: number | undefined,
+  request: TabMessage = { type: "lambe/toggle" },
+): Promise<void> {
   if (tabId === undefined) return;
 
-  const deps = {
+  const activateTab = new ActivateTabUseCase({
     tabs: tabScripting,
-    settings: settingsStore(),
+    consent: new ConsentGate(accessRules(settingsStore())),
     openOptions: () => chrome.runtime.openOptionsPage(),
-  };
+  });
 
   try {
-    const outcome = await activateTab(deps, tabId, request);
+    const outcome = await activateTab.execute({ tabId, message: request });
 
     if (outcome !== "unavailable") return;
 
@@ -129,8 +146,11 @@ async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): 
   });
 }
 
-async function saveSetting(settings: SettingsStore, change: SettingsChange): Promise<boolean> {
-  const saved = await settings.update((current) => withChange(current, change));
+async function saveSetting(
+  changeSettings: ChangeSettingsUseCase,
+  change: PageChange,
+): Promise<boolean> {
+  const saved = await changeSettings.execute(change);
 
   if (saved.isFailure) console.warn("Lambë could not save a setting.", saved.getError().code);
 
@@ -139,11 +159,17 @@ async function saveSetting(settings: SettingsStore, change: SettingsChange): Pro
 
 function serveMessages(env: WorkerEnv, host: WorkerHost): void {
   const settings = settingsStore();
-  const requests = panelRequests({
-    settings,
+  const changeSettings = new ChangeSettingsUseCase(settings);
+  const warmUpModel = new WarmUpModelUseCase(host);
+  const listInstalledModels = new ListInstalledModelsUseCase(
+    savedServer(settings),
+    serverConnector(env),
+  );
+  const autoTranslateSite = new AutoTranslateSiteUseCase({
+    rules: accessRules(settings),
     access: chromeHostAccess,
-    catalogOf: (provider) => providerFor(provider, { ...env, apiKey: Option.none() }),
-    openOptions,
+    askInSettings: (origin) =>
+      openOptions({ type: "lambe/open-options", section: "sites", origin }),
   });
 
   const answer = async (
@@ -154,17 +180,17 @@ function serveMessages(env: WorkerEnv, host: WorkerHost): void {
       case "lambe/open-options":
         return openOptions(message);
       case "lambe/auto-translate":
-        return requests.autoTranslate(message.origin);
+        return autoTranslateSite.execute(message.origin);
       case "lambe/installed-models":
-        return requests.installedModels();
+        return (await listInstalledModels.execute()).toUndefined();
       case "lambe/load-panels":
         return injectPanels(sender);
       case "lambe/save-setting":
-        return saveSetting(settings, message.change);
+        return saveSetting(changeSettings, message.change);
       case "lambe/shortcut":
         return currentShortcut(chrome.commands);
       case "lambe/warm-up":
-        return host.warmUp();
+        return warmUpModel.execute();
     }
   };
 
@@ -207,9 +233,14 @@ const COMMAND_REQUESTS: Record<string, TabMessage> = {
 
 function syncScriptRegistrations(): void {
   const settings = settingsStore();
-  const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
+  const syncScripts = new SyncScriptsUseCase({
+    rules: accessRules(settings),
+    access: chromeHostAccess,
+    registrar: chromeScriptRegistrar,
+    queue: new SyncQueue(),
+  });
   const resync = (): void => {
-    void sync();
+    void syncScripts.execute();
   };
 
   chrome.runtime.onInstalled.addListener(resync);
@@ -227,6 +258,8 @@ export function startBackground(): void {
   const env = workerEnv();
   const host = workerHost(env);
 
+  const answerBatch = new AnswerBatchUseCase(host, respondToTranslateBatch);
+
   serveMessages(env, host);
 
   const answer = async (
@@ -234,11 +267,12 @@ export function startBackground(): void {
     options: BatchTranslateOptions,
   ): Promise<TranslateBatchResponse> => {
     try {
-      const service = await host.service();
+      const answered = await answerBatch.execute(payload, options);
 
-      if (service.isFailure) return { ok: false, error: service.getError() };
-
-      return await respondToTranslateBatch(payload, service.getValue(), options);
+      return answered.match<TranslateBatchResponse>({
+        ok: (response) => response,
+        fail: (error) => ({ ok: false, error }),
+      });
     } catch (cause) {
       return unexpectedFailure(cause);
     }

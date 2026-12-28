@@ -1,5 +1,12 @@
 # Extension
 
+## Actions
+
+- A message, a shortcut, a click or a React component calls one use case. It lives in the module that owns it, or in `src/application/<domain>` when it joins several modules.
+- State that lasts (`PageVisit`, `ModeChoice`, `WorkerHost`) sits in `sessions/`; a use case holds none and never calls another one.
+- A panel adds its props to `PanelProps` next to its view, and its component to `composition/panels/create-panel-kit.tsx`.
+- `presentation/shell/form` and `options-page` serve the options page only. A new folder with Tailwind classes needs its `@source` in `options.css` or `panels.css`: without it the styles vanish silently.
+
 ## Manifest and weight
 
 - `content_scripts` stays empty (every script is registered at runtime, from the settings and the granted origins) and the 3 permission lists are exact: `check:manifest` fails otherwise.

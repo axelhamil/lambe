@@ -10,5 +10,3 @@ export interface TypedText extends SelectedText {
   isRich: boolean;
   isFocused(): boolean;
 }
-
-export type ChosenText = SelectedText & Partial<TypedText>;

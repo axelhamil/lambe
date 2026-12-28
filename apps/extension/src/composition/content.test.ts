@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { z } from "zod/mini";
-import { t } from "../i18n/t";
-import { answerAsWorker } from "../messaging/testing/fake-worker";
-import { installPanels, removePanels } from "../panels/testing/install-panels";
-import { HOLD_MS } from "../passage/passage-hold";
-import { defaultSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
+import { answerAsWorker } from "../infrastructure/messaging/testing/fake-worker";
+import { HOLD_MS } from "../presentation/pages/passage/passage-hold";
+import { t } from "../presentation/shell/i18n/t";
 import { startContent } from "./content";
+import { installPanels, removePanels } from "./panels/testing/install-panels";
 
 const ORIGIN = "https://news.example";
 
