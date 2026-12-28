@@ -2,24 +2,24 @@ import type { Block } from "@lambe/translation/domain/text/block";
 import { letterCount } from "@lambe/translation/domain/text/block-translation";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import { splitCommentMarker } from "../../domain/comment/comment-marker";
-import { declaredLanguageOf } from "./declared-language";
-import { flatChildren, flatClosest, flatParent, openRootOf, slottedNodes } from "./flat-tree";
-import { COPY_TAG } from "./original-copy";
-import { PageRoles } from "./page-text/page-roles";
+import { splitCommentMarker } from "../../../domain/comment/comment-marker";
+import { declaredLanguageOf } from "../brief/declared-language";
+import { PageRoles } from "../page-text/page-roles";
+import { COPY_TAG } from "../painting/original-copy";
+import { flatChildren, flatClosest, flatParent, openRootOf, slottedNodes } from "../tree/flat-tree";
 import {
   HARD_EXCLUDED_SELECTOR,
   isExcluded,
   isInsideExcluded,
   isProtectedInline,
-} from "./protected-nodes";
+} from "../tree/protected-nodes";
 import {
   hostReadingSlot,
   isBlockHost,
   isNamedSlotContent,
   readsInPlace,
   showsAnotherTree,
-} from "./shadow-content";
+} from "../tree/shadow-content";
 
 export interface CommentAffix {
   prefix: string;

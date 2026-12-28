@@ -1,5 +1,5 @@
-import type { ReadBlock } from "./block-reader";
-import { flatChildren, flatParent } from "./flat-tree";
+import type { ReadBlock } from "../reading/block-reader";
+import { flatChildren, flatParent } from "../tree/flat-tree";
 
 const displayOf = (element: Element): string =>
   element.ownerDocument.defaultView?.getComputedStyle(element).display ?? "";

@@ -15,25 +15,30 @@ import type {
   PageSurface,
   SurfaceListener,
   SurfaceView,
-} from "../../application/ports/page-surface";
-import { reflowLines } from "../../domain/comment/comment-reflow";
-import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
+} from "../../../application/ports/page-surface";
+import { reflowLines } from "../../../domain/comment/comment-reflow";
+import { readPageBrief } from "../brief/page-brief-reader";
+import { readSurroundings } from "../brief/surroundings-reader";
+import { LabelWatcher } from "../page-labels/label-watcher";
+import { type PageLabel, PageLabels } from "../page-labels/page-labels";
+import { PageRoles } from "../page-text/page-roles";
+import { HeldHeights } from "../painting/held-heights";
+import { OriginalCopies, type ShownTranslation } from "../painting/original-copies";
+import { COPY_TAG } from "../painting/original-copy";
+import type { Arrangement, Layout } from "../painting/page-layout";
+import {
+  BlockReader,
+  type CommentAffix,
+  hasLetters,
+  type ReadBlock,
+} from "../reading/block-reader";
+import { boxParent, deepElementAt, flatClosest, flatParent } from "../tree/flat-tree";
 import {
   BlockWatcher,
   browserWatcherPorts,
   type Followed,
   type WatcherPorts,
-} from "./block-watcher";
-import { boxParent, deepElementAt, flatClosest, flatParent } from "./flat-tree";
-import { HeldHeights } from "./held-heights";
-import { OriginalCopies, type ShownTranslation } from "./original-copies";
-import { COPY_TAG } from "./original-copy";
-import { readPageBrief } from "./page-brief-reader";
-import { LabelWatcher } from "./page-labels/label-watcher";
-import { type PageLabel, PageLabels } from "./page-labels/page-labels";
-import type { Arrangement, Layout } from "./page-layout";
-import { PageRoles } from "./page-text/page-roles";
-import { readSurroundings } from "./surroundings-reader";
+} from "../watching/block-watcher";
 
 export interface DomPageSurfaceDeps {
   doc: Document;

@@ -4,10 +4,10 @@ import type { BlockTranslation } from "@lambe/translation/domain/text/block-tran
 import { cleanText } from "@lambe/translation/domain/text/clean-text";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import type { SurfaceView } from "../../../application/ports/page-surface";
-import { hasLetters } from "../block-reader";
-import { declaredLanguageAt } from "../declared-language";
+import { declaredLanguageAt } from "../brief/declared-language";
 import type { PageRoles } from "../page-text/page-roles";
-import { isProtectedField } from "../protected-nodes";
+import { hasLetters } from "../reading/block-reader";
+import { isProtectedField } from "../tree/protected-nodes";
 import {
   LABEL_SELECTOR,
   type LabelPlace,

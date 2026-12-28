@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { flatClosest, flatParent } from "./flat-tree";
+import { flatClosest, flatParent } from "../tree/flat-tree";
 
 const WHOLE_PAGE_SELECTOR = "html, body, body > div, main, [role=main]";
 

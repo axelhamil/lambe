@@ -1,7 +1,7 @@
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
-import { DomPageSurface } from "@lambe/pages/infrastructure/dom/dom-page-surface";
+import { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";

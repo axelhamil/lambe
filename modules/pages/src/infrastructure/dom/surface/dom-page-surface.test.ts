@@ -5,8 +5,8 @@ import type { BlockTranslation } from "@lambe/translation/domain/text/block-tran
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { parseMarkup, toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import { BlockReader, type ReadBlock } from "./block-reader";
-import type { WatcherPorts } from "./block-watcher";
+import { BlockReader, type ReadBlock } from "../reading/block-reader";
+import type { WatcherPorts } from "../watching/block-watcher";
 import { DomPageSurface } from "./dom-page-surface";
 
 const PROTECTED_SELECTOR = "pre, code, kbd, samp, svg";
@@ -17,7 +17,7 @@ type Scope = Record<string, unknown>;
 
 const loadFixture = async (name: string): Promise<{ doc: Document; scope: Scope }> => {
   const html = await readFile(
-    new URL(`../../../../../packages/translation/fixtures/${name}`, import.meta.url),
+    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
     "utf8",
   );
   const doc = new DOMParser().parseFromString(html, "text/html");

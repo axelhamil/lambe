@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import type { BlockRole } from "@lambe/translation/domain/text/block";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import { BlockReader } from "../block-reader";
+import { BlockReader } from "../reading/block-reader";
 import { PageRoles } from "./page-roles";
 
 const EXPECTED_ROLE: Record<string, BlockRole> = {

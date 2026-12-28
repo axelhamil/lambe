@@ -1,5 +1,5 @@
 import type { BlockRole } from "@lambe/translation/domain/text/block";
-import { flatClosest, flatContains, flatParent } from "../flat-tree";
+import { flatClosest, flatContains, flatParent } from "../tree/flat-tree";
 import { GeneralRoles, holds } from "./general-roles";
 import { isInMenu, MENU_SELECTOR } from "./menu-selector";
 import { type SiteTextRule, siteTextRuleOf } from "./site-text-rules";

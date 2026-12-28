@@ -5,19 +5,19 @@ import type { ProximityRank } from "@lambe/translation/domain/dispatch/translati
 import type { Block } from "@lambe/translation/domain/text/block";
 import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
+import { DomPageSurface } from "../surface/dom-page-surface";
 import {
   browserWatcherPorts,
   type IntersectionPort,
   type ProximityEntry,
   type WatcherPorts,
 } from "./block-watcher";
-import { DomPageSurface } from "./dom-page-surface";
 
 type Scope = Record<string, unknown>;
 
 const loadFixture = async (name: string): Promise<{ doc: Document; scope: Scope }> => {
   const html = await readFile(
-    new URL(`../../../../../packages/translation/fixtures/${name}`, import.meta.url),
+    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
     "utf8",
   );
   const doc = new DOMParser().parseFromString(html, "text/html");

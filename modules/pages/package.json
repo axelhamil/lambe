@@ -5,8 +5,8 @@
   "type": "module",
   "exports": {
     "./application/sessions/page-translation.service": "./src/application/sessions/page-translation.service.ts",
-    "./infrastructure/dom/dom-page-surface": "./src/infrastructure/dom/dom-page-surface.ts",
-    "./infrastructure/dom/protected-nodes": "./src/infrastructure/dom/protected-nodes.ts"
+    "./infrastructure/dom/surface/dom-page-surface": "./src/infrastructure/dom/surface/dom-page-surface.ts",
+    "./infrastructure/dom/tree/protected-nodes": "./src/infrastructure/dom/tree/protected-nodes.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

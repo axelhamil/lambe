@@ -1,6 +1,6 @@
 import { type Surroundings, surroundingsOf } from "@lambe/translation/domain/contract/surroundings";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
-import type { ReadBlock } from "./block-reader";
+import type { ReadBlock } from "../reading/block-reader";
 
 const HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6, [role=heading]";
 

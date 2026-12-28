@@ -1,4 +1,4 @@
-import { EXCLUDED_SELECTOR } from "../protected-nodes";
+import { EXCLUDED_SELECTOR } from "../tree/protected-nodes";
 import { MENU_SELECTOR } from "./menu-selector";
 
 const MIN_PARAGRAPH_LENGTH = 25;

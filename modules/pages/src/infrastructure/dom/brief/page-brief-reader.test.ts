@@ -4,7 +4,7 @@ import { readPageBrief } from "./page-brief-reader";
 
 const fixture = async (name: string): Promise<Document> => {
   const html = await readFile(
-    new URL(`../../../../../packages/translation/fixtures/${name}`, import.meta.url),
+    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
     "utf8",
   );
 

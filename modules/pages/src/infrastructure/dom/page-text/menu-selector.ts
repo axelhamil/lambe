@@ -1,4 +1,4 @@
-import { flatClosest, flatParent } from "../flat-tree";
+import { flatClosest, flatParent } from "../tree/flat-tree";
 
 const MENU_ROLES = [
   "navigation",

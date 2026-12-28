@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { Block } from "@lambe/translation/domain/text/block";
 import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { ProximityEntry, WatcherPorts } from "../block-watcher";
-import { DomPageSurface } from "../dom-page-surface";
 import { PageRoles } from "../page-text/page-roles";
+import { DomPageSurface } from "../surface/dom-page-surface";
+import type { ProximityEntry, WatcherPorts } from "../watching/block-watcher";
 import { PageLabels } from "./page-labels";
 
 const textOf = (block: Block): string => textSlots(block.nodes).join("|");

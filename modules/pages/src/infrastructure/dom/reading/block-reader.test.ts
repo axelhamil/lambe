@@ -4,12 +4,12 @@ import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { toMarkup } from "@lambe/translation/domain/text/markup";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import { reflowLines } from "../../domain/comment/comment-reflow";
+import { reflowLines } from "../../../domain/comment/comment-reflow";
 import { BlockReader, type ReadBlock } from "./block-reader";
 
 const fixture = async (name: string): Promise<Document> => {
   const html = await readFile(
-    new URL(`../../../../../packages/translation/fixtures/${name}`, import.meta.url),
+    new URL(`../../../../../../packages/translation/fixtures/${name}`, import.meta.url),
     "utf8",
   );
 

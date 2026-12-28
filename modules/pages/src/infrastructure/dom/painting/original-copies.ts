@@ -1,9 +1,9 @@
 import type { Option } from "@lambe/kernel/option";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { cleanText } from "@lambe/translation/domain/text/clean-text";
-import { holdsBlocks, type ReadBlock } from "./block-reader";
-import { markLanguage, statedLanguageAt, unmarkLanguage } from "./declared-language";
-import { flatClosest } from "./flat-tree";
+import { markLanguage, statedLanguageAt, unmarkLanguage } from "../brief/declared-language";
+import { holdsBlocks, type ReadBlock } from "../reading/block-reader";
+import { flatClosest } from "../tree/flat-tree";
 import { COPY_TAG, fillWithOriginal } from "./original-copy";
 import type { Layout } from "./page-layout";
 

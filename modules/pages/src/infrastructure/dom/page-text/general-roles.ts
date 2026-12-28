@@ -1,5 +1,5 @@
 import type { TranslatedRole } from "@lambe/translation/domain/text/block";
-import { closestAround, flatClosest, flatContains } from "../flat-tree";
+import { closestAround, flatClosest, flatContains } from "../tree/flat-tree";
 import { findMainRegion, textLengthOf } from "./main-region";
 import { isInMenu } from "./menu-selector";
 

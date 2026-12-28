@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import type { DomPageSurface } from "@lambe/pages/infrastructure/dom/dom-page-surface";
+import type { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
 import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 

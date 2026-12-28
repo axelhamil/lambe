@@ -1,7 +1,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { EXCLUDED_SELECTOR } from "@lambe/pages/infrastructure/dom/protected-nodes";
+import { EXCLUDED_SELECTOR } from "@lambe/pages/infrastructure/dom/tree/protected-nodes";
 import { z } from "zod/mini";
 import type { TabMessage } from "../src/messaging/tab-messages";
 import { PAGE_SCRIPT } from "../src/permissions";

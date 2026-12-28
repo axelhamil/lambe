@@ -1,7 +1,8 @@
 import { Option } from "@lambe/kernel/option";
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { SurfaceListener } from "../../application/ports/page-surface";
+import type { SurfaceListener } from "../../../application/ports/page-surface";
+import { LABEL_ATTRIBUTES } from "../page-labels/label-element";
 import {
   type BlockReader,
   hasLetters,
@@ -10,11 +11,10 @@ import {
   type ReadBlock,
   type ReadStep,
   textsUnder,
-} from "./block-reader";
+} from "../reading/block-reader";
+import { flatParent, innerSlots } from "../tree/flat-tree";
+import { boundariesIn } from "../tree/shadow-content";
 import { ChangePace } from "./change-pace";
-import { flatParent, innerSlots } from "./flat-tree";
-import { LABEL_ATTRIBUTES } from "./page-labels/label-element";
-import { boundariesIn } from "./shadow-content";
 import { watchTarget } from "./watch-target";
 
 export interface ProximityEntry {
