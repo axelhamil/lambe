@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { SELECTION_MENU_ID } from "../activation/selection-menu";
-import { SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { defaultSettings } from "../settings/settings";
-import type { SettingsChange } from "../settings/settings-change";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import type { PageChange } from "@lambe/settings/domain/settings-change";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
+import { SELECTION_MENU_ID } from "../infrastructure/chrome/selection-menu";
+import { SELECTION_COMMAND, TOGGLE_COMMAND } from "../infrastructure/chrome/shortcut";
 import { startBackground } from "./background";
 
 type Listener = (...args: unknown[]) => void;
-
-const extensionApis = { ...chrome };
-
-const API_NAMES = ["action", "commands", "contextMenus", "permissions", "scripting", "tabs"];
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -43,7 +39,7 @@ const startWorker = () => {
   Object.assign(chrome, {
     storage: { local: area, session: area },
     runtime: {
-      ...extensionApis.runtime,
+      ...chrome.runtime,
       onInstalled: events.installed,
       onStartup: fakeEvent(),
       onMessage: events.message,
@@ -70,11 +66,7 @@ beforeEach(() => {
   mock.clearAllMocks();
 });
 
-afterEach(() => {
-  for (const name of API_NAMES) Reflect.deleteProperty(chrome, name);
-
-  Object.assign(chrome, extensionApis);
-});
+afterEach(() => {});
 
 describe("background", () => {
   test("the_icon_both_shortcuts_and_the_menu_each_send_their_request_to_the_tab", async () => {
@@ -109,7 +101,7 @@ describe("background", () => {
   test("two_tabs_that_save_at_the_same_moment_both_keep_their_setting", async () => {
     const { events, area } = startWorker();
     const reply = mock((_saved: unknown) => {});
-    const save = (change: SettingsChange): Promise<void> =>
+    const save = (change: PageChange): Promise<void> =>
       events.message.fire({ type: "lambe/save-setting", change }, {}, reply);
 
     await Promise.all([

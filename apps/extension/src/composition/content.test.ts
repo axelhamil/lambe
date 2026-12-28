@@ -1,20 +1,18 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { z } from "zod/mini";
-import { t } from "../i18n/t";
-import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
-import { answerAsWorker } from "../messaging/testing/fake-worker";
-import { installPanels, removePanels } from "../panels/testing/install-panels";
-import { HOLD_MS } from "../passage/passage-hold";
-import { defaultSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
+import { answerAsWorker } from "../infrastructure/messaging/testing/fake-worker";
+import { HOLD_MS } from "../presentation/pages/passage/passage-hold";
+import { t } from "../presentation/shell/i18n/t";
 import { startContent } from "./content";
+import { installPanels, removePanels } from "./panels/testing/install-panels";
 
 const ORIGIN = "https://news.example";
-
-const extensionApis = { ...chrome };
 
 let ctx: ContentScriptContext;
 
@@ -83,9 +81,9 @@ const startContentWith = async (
 
   Object.assign(chrome, {
     storage: { local: { ...area, set } },
-    i18n: { ...extensionApis.i18n, detectLanguage: async () => ({ languages: [] }) },
+    i18n: { ...chrome.i18n, detectLanguage: async () => ({ languages: [] }) },
     runtime: {
-      ...extensionApis.runtime,
+      ...chrome.runtime,
       connect,
       sendMessage: mock(answerAsWorker),
       onMessage: {
@@ -138,7 +136,6 @@ afterEach(async () => {
   removePanels();
   Object.assign(globalThis, { IntersectionObserver: BrowserObserver });
   Reflect.deleteProperty(document, "elementsFromPoint");
-  Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
   document.documentElement.removeAttribute("lang");
   window.location.href = "about:blank";
@@ -476,5 +473,58 @@ describe("page content", () => {
     expect(settings.sites).toEqual([{ ...site, autoTranslate: false }]);
 
     await pressInPanel(t("panel.viewOriginal"));
+  });
+
+  test("a_page_asked_from_the_toolbar_says_why_it_failed", async () => {
+    await startContentWith({}, () => refused);
+    const quiet = !noteShown();
+
+    deliver({ type: "lambe/toggle" });
+    await settled();
+
+    expect({ quiet, told: noteShown() }).toEqual({ quiet: true, told: true });
+  });
+
+  test("a_mode_that_is_not_installed_is_said_until_the_panel_opens_again", async () => {
+    await startContentWith({}, inCapitals);
+    Object.assign(chrome.runtime, {
+      sendMessage: mock(async (message: { type: string }) =>
+        message.type === "lambe/installed-models"
+          ? ["translategemma:12b"]
+          : answerAsWorker(message),
+      ),
+    });
+    const missing = t("panel.modeMissing", "translategemma:4b");
+    const said = (): boolean =>
+      document.querySelector("lambe-panel")?.shadowRoot?.textContent?.includes(missing) ?? false;
+
+    await openPanel();
+    await pressInPanel(t("options.provider.mode.fast"));
+    const atOnce = said();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settled();
+    await openPanel();
+    await settled();
+
+    expect({ atOnce, reopened: said() }).toEqual({ atOnce: true, reopened: false });
+  });
+
+  test("a_selection_that_failed_is_translated_from_the_retry_of_its_card", async () => {
+    let allowed = false;
+
+    await startContentWith({}, (request) => (allowed ? inCapitals(request) : refused));
+    deliver({ type: "lambe/translate-selection", text: "Forks share code." });
+    await settled();
+    await settled();
+    const card = () => document.querySelector("lambe-card")?.shadowRoot;
+    const retry = [...(card()?.querySelectorAll("button") ?? [])].find(
+      ({ textContent }) => textContent === t("failure.retry"),
+    );
+
+    allowed = true;
+    await click(retry);
+    await settled();
+
+    expect(card()?.querySelector("[data-translation]")?.textContent).toBe("FORKS SHARE CODE.");
   });
 });

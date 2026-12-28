@@ -4,11 +4,15 @@
   "plugins": [
     {
       "path": "./tooling/biome-plugins/no-empty-validate.grit",
-      "includes": ["**/packages/translation/src/domain/**"]
+      "includes": ["**/packages/translation/src/domain/**", "**/modules/*/src/domain/**"]
     },
     {
       "path": "./tooling/biome-plugins/no-foreign-props-access.grit",
-      "includes": ["**/packages/translation/src/domain/**", "!**/*.test.ts"]
+      "includes": [
+        "**/packages/translation/src/domain/**",
+        "**/modules/*/src/domain/**",
+        "!**/*.test.ts"
+      ]
     }
   ],
   "files": {
@@ -17,7 +21,6 @@
       "!.claude",
       "!!.worktrees",
       "!.superpowers",
-      "!docs/mockups",
       "!assets",
       "!packages/translation/fixtures",
       "!apps/extension/scripts/bench/pages",
@@ -104,13 +107,18 @@
   },
   "overrides": [
     {
-      "includes": ["apps/extension/src/**", "apps/extension/entrypoints/**"],
+      "includes": [
+        "apps/extension/src/**",
+        "apps/extension/entrypoints/**",
+        "modules/*/src/infrastructure/**",
+        "packages/translation/src/infrastructure/chrome/**"
+      ],
       "javascript": {
         "globals": ["chrome"]
       }
     },
     {
-      "includes": ["apps/extension/src/ui/components/**"],
+      "includes": ["apps/extension/src/presentation/shell/ui/components/**"],
       "linter": {
         "rules": {
           "a11y": {

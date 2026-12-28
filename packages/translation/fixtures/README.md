@@ -1,6 +1,6 @@
 # Fixtures
 
-Test pages for the DOM adapters in `src/infrastructure/dom`.
+Test pages for the DOM adapters.
 
 - `github-fork-a-repo.html`: GitHub Docs content, licensed CC BY 4.0. Source: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo (served at /en/pull-requests/how-tos/work-with-forks/fork-a-repo), captured on 2026-10-18. Scripts, iframes, preload, modulepreload and prefetch links and tracking images removed; stylesheet links made absolute.
 - `react-like-page.html`: static tree whose inline script keeps references to every text node of `#app` and replaces them on `window.__frame.rerender()`, like keyed reconciliation. Holds the highlighted code comments.
@@ -14,7 +14,7 @@ Site pages for the site rules, in `sites/`. The tags, roles and class names that
 - `sites/stack-overflow-question.html`, `sites/hacker-news-item.html`, `sites/mdn-reference.html`: a question of stackoverflow.com, a thread of news.ycombinator.com, a reference page of developer.mozilla.org.
 - `sites/reddit-post.html`, `sites/npm-package.html`: from the copies kept by web.archive.org (2026-02-25 and 2025-12-17), as both sites refuse an automated browser.
 
-Caption tracks for the YouTube adapters in `src/infrastructure/youtube`, in `youtube/`. Each body is the player's own `/api/timedtext` json3 response, read with CDP Network from a headless Brave loading the public watch page on 2026-10-23, then trimmed to the events of the first 60 s of captions (header keys kept). The captions belong to their authors and serve as test data only. `asr-punctuated-en` and `terms-en` are the exceptions: written by hand, in the shape of an automatic and of a manual track.
+Caption tracks for the YouTube adapters, in `youtube/`. Each body is the player's own `/api/timedtext` json3 response, read with CDP Network from a headless Brave loading the public watch page on 2026-10-23, then trimmed to the events of the first 60 s of captions (header keys kept). The captions belong to their authors and serve as test data only. `asr-punctuated-en` and `terms-en` are the exceptions: written by hand, in the shape of an automatic and of a manual track.
 
 - `youtube/manual-en.json3.json`: manual English track of `iG9CE55wbtY` ("Do schools kill creativity?", Sir Ken Robinson, TED). Query: `v=iG9CE55wbtY&lang=en&fmt=json3`.
 - `youtube/asr-en.json3.json`: automatic English track of `iG9CE55wbtY`. Query: `v=iG9CE55wbtY&lang=en&kind=asr&fmt=json3`.

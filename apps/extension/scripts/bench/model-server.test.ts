@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
+import { encodeBatch } from "@lambe/batches/domain/piece/batch-format";
 import {
   fakeReply,
   ModelRecorder,

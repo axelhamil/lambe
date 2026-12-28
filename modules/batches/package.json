@@ -1,0 +1,38 @@
+{
+  "name": "@lambe/batches",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/ports/translation-cache": "./src/application/ports/translation-cache.ts",
+    "./application/use-cases/clear-translation-cache.use-case": "./src/application/use-cases/clear-translation-cache.use-case.ts",
+    "./application/use-cases/translate-batch.use-case": "./src/application/use-cases/translate-batch.use-case.ts",
+    "./domain/attempt/cut-streak": "./src/domain/attempt/cut-streak.ts",
+    "./domain/glossary/glossary": "./src/domain/glossary/glossary.ts",
+    "./domain/piece/batch-format": "./src/domain/piece/batch-format.ts",
+    "./domain/prompt/guidelines": "./src/domain/prompt/guidelines.ts",
+    "./domain/prompt/model-profile": "./src/domain/prompt/model-profile.ts",
+    "./domain/prompt/prompt-adapter": "./src/domain/prompt/prompt-adapter.ts",
+    "./domain/prompt/prompt-version": "./src/domain/prompt/prompt-version.ts",
+    "./infrastructure/cache/storage-translation-cache": "./src/infrastructure/cache/storage-translation-cache.ts",
+    "./infrastructure/hashing/sha256-hasher": "./src/infrastructure/hashing/sha256-hasher.ts",
+    "./infrastructure/messaging/port-batch-translator": "./src/infrastructure/messaging/port-batch-translator.ts",
+    "./infrastructure/messaging/translate-batch.contract": "./src/infrastructure/messaging/translate-batch.contract.ts",
+    "./infrastructure/messaging/translate-batch.handler": "./src/infrastructure/messaging/translate-batch.handler.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

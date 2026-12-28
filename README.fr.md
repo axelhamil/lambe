@@ -23,7 +23,7 @@
 
 ## Ce qu'elle fait
 
-- **Pages web.** Appuyez sur `Alt+L`, ou cliquez sur la pastille au bord de la page. Le texte est traduit sur place, en commençant par ce que vous voyez, et le code reste tel quel. Recommencez pour retrouver l'original.
+- **Pages web.** Appuyez sur `Alt+L`, ou cliquez sur la pastille au bord de la page. Le texte est traduit sur place, en commençant par ce que vous voyez. Le code reste tel quel, seuls ses commentaires mis en couleur sont traduits. Recommencez pour retrouver l'original.
 - **Vue bilingue.** Gardez l'original au-dessus de chaque paragraphe traduit.
 - **Sous-titres YouTube.** Un bouton dans le lecteur, sur les vidéos, les Shorts et les lecteurs intégrés, avec une transcription où chercher et à enregistrer en SRT ou VTT.
 - **Une sélection.** Un clic droit dessus, ou `Alt+Maj+L`, montre sa traduction dans une petite carte.
@@ -46,33 +46,26 @@ Il vous faut Chrome 130 ou plus récent, ou un navigateur de même base comme Br
 1. Ouvrez la [dernière release](https://github.com/axelhamil/lambe/releases/latest) et téléchargez le fichier qui finit par `-chrome.zip`.
 2. Décompressez-le dans un dossier que vous garderez : Chrome y lit l'extension.
 3. Ouvrez `chrome://extensions`, activez le **mode développeur**, cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
-4. Les réglages s'ouvrent. Cliquez sur **Accepter et activer la traduction**, puis laissez Chrome donner accès aux sites que vous visitez, pour la pastille et YouTube. Si vous refusez, l'icône de la barre d'outils et `Alt+L` marchent quand même.
+4. Les réglages s'ouvrent. Cliquez sur **Accepter et activer la traduction**, puis laissez Chrome donner accès aux sites que vous visitez, pour la pastille et les sous-titres YouTube. Si vous refusez, l'icône de la barre d'outils et `Alt+L` marchent quand même.
 
 Pour mettre à jour, remplacez le contenu du dossier par celui du nouveau zip, puis cliquez sur l'icône d'actualisation de Lambë dans `chrome://extensions`.
 
 ### 2. Le modèle
 
-Installez Ollama, puis téléchargez le modèle adapté à votre ordinateur :
+[Installez Ollama](docs/local-ai.fr.md#1-installer-ollama), puis téléchargez le modèle adapté à votre ordinateur :
 
 | Votre ordinateur | Modèle | Taille |
 | --- | --- | --- |
 | Carte graphique avec 12 Go de mémoire, ou Mac Apple Silicon avec 16 Go | `ollama pull translategemma:12b` (par défaut) | 8,1 Go |
-| Plus modeste, à partir de 8 Go de RAM | `ollama pull translategemma:4b`, puis le mode **Rapide** dans **Fournisseur** | 3,3 Go |
+| Plus modeste, à partir de 8 Go de RAM | `ollama pull translategemma:4b`, puis le mode **Rapide** dans **Fournisseur** et **Enregistrer le fournisseur** | 3,3 Go |
 
 Le petit modèle est plus rapide et [moins juste](docs/usage.fr.md#rapide-ou-qualité). Sans carte graphique, il faut attendre sur les longues pages.
 
 ### 3. Les relier
 
-Ollama refuse les extensions qu'il ne connaît pas. Sous Linux, lancez `sudo systemctl edit ollama`, ajoutez ces 2 lignes, puis lancez `sudo systemctl restart ollama` :
+Ollama refuse les extensions qu'il ne connaît pas. Dans les réglages **Fournisseur**, cliquez sur **Tester la connexion** : le résultat montre les étapes pour votre système, avec les commandes à copier. Suivez-les, testez à nouveau, puis ouvrez une page et appuyez sur `Alt+L`.
 
-```ini
-[Service]
-Environment="OLLAMA_ORIGINS=chrome-extension://dccgcoohbalgmgkflpndagoallbcgnch"
-```
-
-Sous Windows et macOS, une commande suffit : voir l'[étape 3 du guide de l'IA locale](docs/local-ai.fr.md#3-autoriser-lambë-à-parler-à-ollama).
-
-Dans les réglages **Fournisseur**, cliquez sur **Tester la connexion** : s'il manque quelque chose, le résultat dit quoi faire. Ouvrez ensuite une page et appuyez sur `Alt+L`.
+Le [guide de l'IA locale](docs/local-ai.fr.md) explique chaque étape, pour un premier modèle local.
 
 Lambë marche aussi avec tout serveur compatible OpenAI, comme LM Studio, llama.cpp, vLLM ou une API hébergée : voir les [fournisseurs](docs/usage.fr.md#fournisseurs).
 
@@ -102,7 +95,7 @@ pnpm --filter @lambe/extension build   # puis chargez apps/extension/.output/chr
 pnpm verify                            # lint, types, tests, frontières
 ```
 
-Commandes, architecture et version du store sont dans le [guide de développement](docs/development.md) (en anglais), et [docs/README.md](docs/README.md) liste toutes les pages. Issues et pull requests sont les bienvenues en français ou en anglais : lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et signalez une faille selon [SECURITY.md](SECURITY.md).
+La [page d'architecture](docs/architecture.md) montre comment le code est organisé, le [guide de développement](docs/development.md) donne les commandes et la version du store (les 2 en anglais), et [docs/README.md](docs/README.md) liste toutes les pages. Issues et pull requests sont les bienvenues en français ou en anglais : lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et signalez une faille selon [SECURITY.md](SECURITY.md).
 
 ## Licence
 

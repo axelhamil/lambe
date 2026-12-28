@@ -1,8 +1,8 @@
 import { defineUnlistedScript } from "wxt/utils/define-unlisted-script";
-import { createPanelKit } from "../src/panels/create-panel-kit";
-import { addGeist } from "../src/panels/geist";
-import panelsCss from "../src/panels/panels.css?inline";
-import { shadowCss } from "../src/panels/shadow-css";
+import { createPanelKit } from "../src/composition/panels/create-panel-kit";
+import panelsCss from "../src/composition/panels/panels.css?inline";
+import { addGeist } from "../src/presentation/shell/panels/geist";
+import { shadowCss } from "../src/presentation/shell/panels/shadow-css";
 
 export default defineUnlistedScript(() => {
   if (globalThis.lambePanels !== undefined) return;

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
+import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "@lambe/access/domain/hosts";
 import { z } from "zod/mini";
-import { LOCAL_HOSTS, OPTIONAL_HOSTS } from "../src/permissions";
 
 const MANIFEST_PATH = resolve(import.meta.dir, "../.output/chrome-mv3/manifest.json");
 

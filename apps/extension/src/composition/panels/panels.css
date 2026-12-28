@@ -1,0 +1,20 @@
+@import "tailwindcss" source(none);
+@import "../../presentation/shell/ui/theme.css";
+
+@source "../../presentation/shell/brand/*.ts";
+@source "../../presentation/shell/page";
+@source "../../presentation/shell/panels";
+@source "../../presentation/shell/ui";
+@source "../../presentation/pages";
+@source "../../presentation/selection";
+@source "../../presentation/captions";
+@source not "../../presentation/captions/options";
+
+@layer base {
+  [data-panel] {
+    all: initial;
+    display: block;
+    direction: ltr;
+    @apply font-sans text-sm text-foreground antialiased;
+  }
+}

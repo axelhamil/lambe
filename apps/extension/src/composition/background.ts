@@ -1,54 +1,26 @@
-import { Option } from "@lambe/kernel/option";
-import type { BatchTranslateOptions } from "@lambe/translation/application/batch-translation.service";
-import { chromeHostAccess } from "../access/host-access";
-import { reconciler } from "../access/reconcile";
-import { chromeScriptRegistrar } from "../access/script-registrar";
-import { extensionOriginOf } from "../access/web-origin";
-import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
-import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
-import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
-import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
-import { t } from "../i18n/t";
-import { createLogger, debugSetting } from "../logging/logger";
-import type { TabMessage } from "../messaging/tab-messages";
-import {
-  TRANSLATE_PORT_NAME,
-  type TranslateBatchResponse,
-} from "../messaging/translate-batch.contract";
-import {
-  respondToTranslateBatch,
-  serveTranslatePort,
-  unexpectedFailure,
-} from "../messaging/translate-batch.handler";
-import {
-  type OpenOptionsMessage,
-  optionsPathOf,
-  type WorkerMessage,
-  workerMessageSchema,
-} from "../messaging/worker-messages";
-import { ModelKeeper } from "../model-memory/model-keeper";
-import { PANELS_SCRIPT } from "../permissions";
-import { SecretsStore } from "../settings/secrets-store";
-import { type SettingsChange, withChange } from "../settings/settings-change";
-import { SettingsStore } from "../settings/settings-store";
-import { panelRequests } from "./panel-requests";
-import { memoryOf, providerFor } from "./provider-factory";
-import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
+import { extensionOriginOf } from "@lambe/access/domain/patterns/site-pattern";
+import { StorageTranslationCache } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
+import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
+import { memoryOf } from "@lambe/providers/infrastructure/provider-factory";
+import { createModelKeeper } from "@lambe/providers/model-keeper.module";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { WorkerHost } from "../application/worker/sessions/worker-host";
+import { createLogger, debugSetting } from "../infrastructure/logging/logger";
+import { keepScriptsRegistered } from "./worker/script-registrations";
+import { serveTabActivation } from "./worker/tab-activation";
+import { serveTranslations } from "./worker/translation-port";
+import { type WorkerEnv, workerBuilder } from "./worker/worker-builder";
+import { serveMessages } from "./worker/worker-messages";
 
-function settingsStore(): SettingsStore {
-  return new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
-}
-
-function workerEnv(): WorkerEnv {
-  const settings = settingsStore();
+function workerEnv(settings: SettingsStore): WorkerEnv {
   const env = {
     fetch: globalThis.fetch.bind(globalThis),
     origin: extensionOriginOf(chrome.runtime.id),
     now: Date.now,
     log: createLogger(debugSetting(settings)),
   };
-  const keeper = new ModelKeeper({
+  const keeper = createModelKeeper({
     leases: new SessionLeaseStore(chrome.storage.session),
     memoryOf: (target) => memoryOf(target, env),
     currentTarget: async () => (await settings.load()).settings.provider,
@@ -57,203 +29,20 @@ function workerEnv(): WorkerEnv {
     log: env.log,
   });
 
-  settings.subscribe(() => keeper.review());
+  settings.subscribe(() => keeper.reviewModels());
 
   return { ...env, cache: new StorageTranslationCache(chrome.storage.local), keeper };
 }
 
-function workerHost(env: WorkerEnv): WorkerHost {
+function workerHost(env: WorkerEnv, settings: SettingsStore): WorkerHost {
   return new WorkerHost({
-    settings: settingsStore(),
+    settings,
     secrets: new SecretsStore(chrome.storage.local),
     build: workerBuilder(env),
   });
 }
 
-const tabScripting: TabScripting = {
-  sendMessage: (tabId, message) => chrome.tabs.sendMessage(tabId, message),
-  injectFiles: async (tabId, files) => {
-    await chrome.scripting.executeScript({ target: { tabId }, files });
-  },
-};
-
-async function activate(tabId: number | undefined, request?: TabMessage): Promise<void> {
-  if (tabId === undefined) return;
-
-  const deps = {
-    tabs: tabScripting,
-    settings: settingsStore(),
-    openOptions: () => chrome.runtime.openOptionsPage(),
-  };
-
-  try {
-    const outcome = await activateTab(deps, tabId, request);
-
-    if (outcome !== "unavailable") return;
-
-    await showUnavailable(chrome.action, tabId, {
-      unavailable: t("ext.unavailableTitle"),
-      idle: t("ext.actionTitle"),
-    });
-  } catch (cause) {
-    console.error("Lambë could not activate the tab.", cause);
-  }
-}
-
-async function activateActiveTab(request: TabMessage): Promise<void> {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-
-    await activate(tab?.id, request);
-  } catch (cause) {
-    console.error("Lambë could not find the active tab.", cause);
-  }
-}
-
-async function openOptions(message: OpenOptionsMessage): Promise<void> {
-  if (message.section === undefined) {
-    await chrome.runtime.openOptionsPage();
-
-    return;
-  }
-
-  await chrome.tabs.create({ url: chrome.runtime.getURL(optionsPathOf(message)) });
-}
-
-async function injectPanels({ tab, documentId }: chrome.runtime.MessageSender): Promise<void> {
-  if (tab?.id === undefined || documentId === undefined) return;
-
-  await chrome.scripting.executeScript({
-    target: { tabId: tab.id, documentIds: [documentId] },
-    files: [PANELS_SCRIPT],
-  });
-}
-
-async function saveSetting(settings: SettingsStore, change: SettingsChange): Promise<boolean> {
-  const saved = await settings.update((current) => withChange(current, change));
-
-  if (saved.isFailure) console.warn("Lambë could not save a setting.", saved.getError().code);
-
-  return saved.isSuccess;
-}
-
-function serveMessages(env: WorkerEnv, host: WorkerHost): void {
-  const settings = settingsStore();
-  const requests = panelRequests({
-    settings,
-    access: chromeHostAccess,
-    catalogOf: (provider) => providerFor(provider, { ...env, apiKey: Option.none() }),
-    openOptions,
-  });
-
-  const answer = async (
-    message: WorkerMessage,
-    sender: chrome.runtime.MessageSender,
-  ): Promise<unknown> => {
-    switch (message.type) {
-      case "lambe/open-options":
-        return openOptions(message);
-      case "lambe/auto-translate":
-        return requests.autoTranslate(message.origin);
-      case "lambe/installed-models":
-        return requests.installedModels();
-      case "lambe/load-panels":
-        return injectPanels(sender);
-      case "lambe/save-setting":
-        return saveSetting(settings, message.change);
-      case "lambe/shortcut":
-        return currentShortcut(chrome.commands);
-      case "lambe/warm-up":
-        return host.warmUp();
-    }
-  };
-
-  chrome.runtime.onMessage.addListener((payload, sender, reply) => {
-    const message = workerMessageSchema.safeParse(payload);
-
-    if (!message.success) return false;
-
-    void answer(message.data, sender)
-      .catch((cause: unknown) => console.error(`Lambë failed on ${message.data.type}.`, cause))
-      .then(reply);
-
-    return true;
-  });
-}
-
-function serveSelectionMenu(): void {
-  const install = (): void => {
-    void installSelectionMenu(chrome.contextMenus, t("ext.menuSelection")).catch((cause: unknown) =>
-      console.error("Lambë could not add its menu.", cause),
-    );
-  };
-
-  chrome.runtime.onInstalled.addListener(install);
-  chrome.runtime.onStartup.addListener(install);
-  chrome.contextMenus.onClicked.addListener(({ menuItemId, selectionText }, tab) => {
-    if (menuItemId !== SELECTION_MENU_ID) return;
-
-    void activate(tab?.id, {
-      type: "lambe/translate-selection",
-      text: selectionText,
-    });
-  });
-}
-
-const COMMAND_REQUESTS: Record<string, TabMessage> = {
-  [TOGGLE_COMMAND]: { type: "lambe/toggle" },
-  [SELECTION_COMMAND]: { type: "lambe/translate-selection" },
-};
-
-function syncScriptRegistrations(): void {
-  const settings = settingsStore();
-  const sync = reconciler({ settings, access: chromeHostAccess, registrar: chromeScriptRegistrar });
-  const resync = (): void => {
-    void sync();
-  };
-
-  chrome.runtime.onInstalled.addListener(resync);
-  chrome.runtime.onStartup.addListener(resync);
-  chrome.permissions.onAdded.addListener(resync);
-  chrome.permissions.onRemoved.addListener(resync);
-  settings.subscribe(resync);
-  resync();
-}
-
-export function startBackground(): void {
-  syncScriptRegistrations();
-  serveSelectionMenu();
-
-  const env = workerEnv();
-  const host = workerHost(env);
-
-  serveMessages(env, host);
-
-  const answer = async (
-    payload: unknown,
-    options: BatchTranslateOptions,
-  ): Promise<TranslateBatchResponse> => {
-    try {
-      const service = await host.service();
-
-      if (service.isFailure) return { ok: false, error: service.getError() };
-
-      return await respondToTranslateBatch(payload, service.getValue(), options);
-    } catch (cause) {
-      return unexpectedFailure(cause);
-    }
-  };
-
-  chrome.runtime.onConnect.addListener((port) => {
-    if (port.name !== TRANSLATE_PORT_NAME) return;
-
-    port.onDisconnect.addListener(() => {
-      void chrome.runtime.lastError;
-    });
-    serveTranslatePort(port, answer, host);
-    env.keeper.follow(port);
-  });
-
+function welcomeOnInstall(): void {
   chrome.runtime.onInstalled.addListener(({ reason }) => {
     if (reason !== "install") return;
 
@@ -261,16 +50,16 @@ export function startBackground(): void {
       console.error("Lambë could not open its settings.", cause);
     });
   });
+}
 
-  chrome.action.onClicked.addListener((tab) => {
-    void activate(tab.id);
-  });
+export function startBackground(): void {
+  const settings = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
+  const env = workerEnv(settings);
+  const host = workerHost(env, settings);
 
-  chrome.commands.onCommand.addListener((command, tab) => {
-    const request = COMMAND_REQUESTS[command];
-
-    if (request === undefined) return;
-
-    void (tab?.id === undefined ? activateActiveTab(request) : activate(tab.id, request));
-  });
+  keepScriptsRegistered(settings);
+  serveTabActivation(settings);
+  serveMessages({ env, host, settings });
+  serveTranslations(env, host);
+  welcomeOnInstall();
 }

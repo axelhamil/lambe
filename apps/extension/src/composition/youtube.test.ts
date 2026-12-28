@@ -1,43 +1,30 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
-import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
-import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
-import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
+import { answerVideoQuestions } from "@lambe/captions/infrastructure/youtube/player/player-video-relay";
+import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
+import { TIMEDTEXT_EVENT } from "@lambe/captions/infrastructure/youtube/timedtext/timedtext-relay";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import {
+  element,
+  openFixture,
+  readFixture,
+} from "@lambe/translation/infrastructure/testing/fixture-page";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
-import { t } from "../i18n/t";
-import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
-import { answerAsWorker } from "../messaging/testing/fake-worker";
-import { installPanels, removePanels } from "../panels/testing/install-panels";
-import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
-import { CAPTION_PANEL_TAG } from "../youtube/controls-lift";
+import { answerAsWorker } from "../infrastructure/messaging/testing/fake-worker";
+import { CAPTION_PANEL_TAG } from "../presentation/captions/player/controls-lift";
+import { t } from "../presentation/shell/i18n/t";
+import { installPanels, removePanels } from "./panels/testing/install-panels";
 import { startYoutube } from "./youtube";
-
-const YOUTUBE_FIXTURES = "../../../../packages/translation/fixtures/youtube";
-
-const fixture = (name: string): string =>
-  readFileSync(new URL(`${YOUTUBE_FIXTURES}/${name}`, import.meta.url), "utf8");
-
-const PLAYER_PAGE = fixture("watch-player.html");
 
 const TRACK = JSON.stringify({
   url: "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en&fmt=json3",
-  body: fixture("manual-en.json3.json"),
+  body: readFixture("youtube/manual-en.json3.json"),
 });
 
-const extensionApis = { ...chrome };
-
 let ctx: ContentScriptContext;
-
-function element(selector: string): HTMLElement {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof HTMLElement)) throw new Error(`fixture lacks ${selector}`);
-
-  return found;
-}
 
 function video(): HTMLVideoElement {
   const found = element(YOUTUBE_SELECTORS.video);
@@ -81,7 +68,7 @@ const startOnVideo = async () => {
 
   Object.assign(chrome, {
     storage: { local: area },
-    runtime: { ...extensionApis.runtime, id: "lambe", connect, sendMessage: mock(answerAsWorker) },
+    runtime: { ...chrome.runtime, id: "lambe", connect, sendMessage: mock(answerAsWorker) },
   });
   startYoutube(ctx);
   await settled();
@@ -114,10 +101,7 @@ const startOnVideo = async () => {
 beforeEach(() => {
   installPanels();
   window.location.href = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-  document.body.innerHTML = new DOMParser().parseFromString(
-    PLAYER_PAGE,
-    "text/html",
-  ).body.innerHTML;
+  openFixture("youtube/watch-player.html");
   element(YOUTUBE_SELECTORS.subtitlesButton).setAttribute("aria-pressed", "true");
   ctx = new ContentScriptContext("youtube");
 });
@@ -126,7 +110,6 @@ afterEach(async () => {
   ctx.abort("test over");
   await settled();
   removePanels();
-  Object.assign(chrome, extensionApis);
   document.body.replaceChildren();
   window.location.href = "about:blank";
 });
@@ -217,5 +200,31 @@ describe("youtube captions", () => {
       always: false,
       channels: [{ id: channelId, name: "TED" }],
     });
+  });
+
+  test("the_panel_offers_the_channel_of_the_video_open_now", async () => {
+    answerVideoQuestions(document);
+    await startOnVideo();
+    Object.assign(element(YOUTUBE_SELECTORS.player), {
+      getPlayerResponse: () => ({
+        videoDetails: {
+          videoId: "dQw4w9WgXcQ",
+          channelId: "UCAuUUnT6oDeKwE6v1NGQxug",
+          author: "TED",
+        },
+      }),
+    });
+
+    element(".lambe-ytp-button").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+    );
+    await settled();
+    const switches = [
+      ...(document
+        .querySelector(CAPTION_PANEL_TAG)
+        ?.shadowRoot?.querySelectorAll("[role=switch]") ?? []),
+    ].map((control) => control.getAttribute("aria-label"));
+
+    expect(switches).toContain(t("youtube.start.channel"));
   });
 });

@@ -1,0 +1,5 @@
+{
+  "extends": "@lambe/typescript-config/bun.json",
+  "compilerOptions": { "types": ["bun", "chrome"] },
+  "include": ["src/**/*.ts"]
+}

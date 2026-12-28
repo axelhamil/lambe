@@ -1,4 +1,4 @@
-import "../src/youtube/player-button.css";
+import "../src/presentation/captions/player/player-button.css";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { startYoutube } from "../src/composition/youtube";
 

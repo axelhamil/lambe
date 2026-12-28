@@ -1,6 +1,6 @@
 # Publishing to the Chrome Web Store
 
-Every release is submitted to the Chrome Web Store by `.github/workflows/release.yml` and goes live as soon as the review passes. This page lists the one time setup of the store; the rest of the release flow is in [`../maintenance/releases.md`](../maintenance/releases.md).
+Every release is submitted to the Chrome Web Store by `.github/workflows/release.yml` and goes live as soon as the review passes. This page lists the one time setup of the store; the release flow itself is in [`../maintenance/releases.md`](../maintenance/releases.md).
 
 ## 1. First upload, by hand
 
@@ -39,25 +39,15 @@ Repository **Settings**, **Secrets and variables**, **Actions**:
 
 The variable `BOT_CLIENT_ID` and the secret `BOT_PRIVATE_KEY` (the GitHub App that cuts releases) are already required by release-please ([releases.md](../maintenance/releases.md#repository-settings)). While any `CHROME_*` secret is missing, the publish step is skipped with a notice and the release still gets its zip. Delete the JSON key file once the secrets are set.
 
-## 5. How a release flows
+## 5. Retry a publish
 
-1. Merge Conventional Commits (`feat:`, `fix:`) into `develop`.
-2. release-please opens or updates a release PR against `develop` with the next version and changelog.
-3. Merging that PR tags the release, publishes it on GitHub and moves `main` to it.
-4. The `publish` job checks out the tag, runs `pnpm verify`, builds `*-chrome.zip` (unpacked, keeps `key`) and `*-chrome-store.zip` (`LAMBE_STORE=1`, no `key`), checks both manifests and attaches the first one to the release.
-5. `wxt submit` uploads the store zip over the [CWS API v2](https://developer.chrome.com/docs/webstore/api) with `publishType` `DEFAULT_PUBLISH`: the version is [published right after approval](https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/publish).
-
-Never edit a version or a tag by hand.
-
-## 6. Retry a publish
-
-When the store step fails (secret typo, pending review, outage), rerun it without a new release: **Actions**, **release**, **Run workflow**, enter the existing tag (for example `v0.2.0`). The job rebuilds that tag, replaces the release assets and submits again. Publishes run one at a time.
+When the store step fails (secret typo, pending review, outage), rerun it without a new release: **Actions**, **release**, **Run workflow**, enter the existing tag (for example `v0.2.0`). The job rebuilds that tag, replaces the release zip and submits again. The tag must hold `tooling/ci/attach-zip.sh`, so this works for releases after `v0.1.2`. Publishes run one at a time.
 
 A version already accepted by the store cannot be uploaded twice: retry only a tag the store has not taken.
 
-## 7. Ollama and the store id
+## 6. Ollama and the store id
 
-The store assigns its own id, different from the unpacked dev id derived from the `key` in `wxt.config.ts`. Ollama users of the store build allow it with:
+The store assigns its own id, different from the unpacked dev id derived from the `key` in `apps/extension/wxt.config.ts`. Ollama users of the store build allow it with:
 
 ```
 OLLAMA_ORIGINS=chrome-extension://<store extension id>

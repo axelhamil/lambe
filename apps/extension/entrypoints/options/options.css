@@ -1,11 +1,18 @@
 @import "tailwindcss" source(none);
 @import "@fontsource-variable/geist";
-@import "../../src/ui/theme.css";
-@import "../../src/brand/palette.css";
-@import "../../src/dot/dot-face.css";
+@import "../../src/presentation/shell/ui/theme.css";
+@import "../../src/presentation/shell/brand/palette.css";
+@import "../../src/presentation/shell/brand/dot-face.css";
 
-@source "../../src/options";
-@source "../../src/ui";
+@source "../../src/composition/options";
+@source "../../src/presentation/access";
+@source "../../src/presentation/captions/options";
+@source "../../src/presentation/providers";
+@source "../../src/presentation/settings";
+@source "../../src/presentation/shell/brand/*.tsx";
+@source "../../src/presentation/shell/form";
+@source "../../src/presentation/shell/options-page";
+@source "../../src/presentation/shell/ui";
 
 @theme inline {
   --color-brand: var(--lambe-lit);

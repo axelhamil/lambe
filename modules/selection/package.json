@@ -1,0 +1,30 @@
+{
+  "name": "@lambe/selection",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/use-cases/cancel-selection.use-case": "./src/application/use-cases/cancel-selection.use-case.ts",
+    "./application/use-cases/choose-writing-direction.use-case": "./src/application/use-cases/choose-writing-direction.use-case.ts",
+    "./application/use-cases/translate-selection.use-case": "./src/application/use-cases/translate-selection.use-case.ts",
+    "./domain/selection-translation/selection-view": "./src/domain/selection-translation/selection-view.ts",
+    "./infrastructure/dom/selected-text": "./src/infrastructure/dom/selected-text.ts",
+    "./infrastructure/dom/sensitive-field": "./src/infrastructure/dom/sensitive-field.ts",
+    "./infrastructure/dom/typed-text": "./src/infrastructure/dom/typed-text.ts",
+    "./selection.module": "./src/selection.module.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

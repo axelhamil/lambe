@@ -1,0 +1,41 @@
+{
+  "name": "@lambe/providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/ports/saved-server": "./src/application/ports/saved-server.ts",
+    "./application/services/connection-check": "./src/application/services/connection-check.ts",
+    "./application/use-cases/check-reply-mode.use-case": "./src/application/use-cases/check-reply-mode.use-case.ts",
+    "./application/use-cases/list-installed-models.use-case": "./src/application/use-cases/list-installed-models.use-case.ts",
+    "./application/use-cases/look-up-models.use-case": "./src/application/use-cases/look-up-models.use-case.ts",
+    "./application/use-cases/save-provider.use-case": "./src/application/use-cases/save-provider.use-case.ts",
+    "./application/use-cases/test-connection.use-case": "./src/application/use-cases/test-connection.use-case.ts",
+    "./domain/listed-model": "./src/domain/listed-model.ts",
+    "./domain/model-lease/model-lease": "./src/domain/model-lease/model-lease.ts",
+    "./domain/pull-command": "./src/domain/pull-command.ts",
+    "./domain/server": "./src/domain/server.ts",
+    "./infrastructure/adaptive/adaptive-concurrency-provider": "./src/infrastructure/adaptive/adaptive-concurrency-provider.ts",
+    "./infrastructure/chrome/session-lease-store": "./src/infrastructure/chrome/session-lease-store.ts",
+    "./infrastructure/ollama/ollama-provider": "./src/infrastructure/ollama/ollama-provider.ts",
+    "./infrastructure/openai-compatible/openai-compatible-provider": "./src/infrastructure/openai-compatible/openai-compatible-provider.ts",
+    "./infrastructure/provider-factory": "./src/infrastructure/provider-factory.ts",
+    "./infrastructure/testing/fake-ollama": "./src/infrastructure/testing/fake-ollama.ts",
+    "./model-keeper.module": "./src/model-keeper.module.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}
