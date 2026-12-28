@@ -68,7 +68,7 @@ The download takes a while (see the table above for the size). On a weaker compu
 ollama pull translategemma:4b
 ```
 
-On an RTX 5070 Ti, the small one fills a screen in 3.4 s instead of 6.2 s, but gets 55 technical terms of 66 right instead of 62. See [the full comparison](usage.md#fast-or-quality).
+It is faster and less accurate: see [the measured comparison](usage.md#fast-or-quality).
 
 Check the list of installed models:
 
@@ -78,7 +78,7 @@ ollama list
 
 ## 3. Let Lambë talk to Ollama
 
-Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the released zip and of a build from this repository; the connection test of the settings gives you the exact commands.
+Ollama refuses requests from browser extensions it does not know. You tell it to accept Lambë with the `OLLAMA_ORIGINS` setting. The id below is the one of the released zip and of a build from this repository. Any other build has another id: the connection test of the settings always shows the exact commands.
 
 **Windows** (in PowerShell):
 
@@ -119,9 +119,9 @@ sudo systemctl restart ollama
 
 1. Install Lambë. The settings page opens on its own; otherwise right click the Lambë icon in the toolbar and pick **Options**.
 2. Read the welcome screen and click **Agree and turn on translation**. Lambë sends nothing before you agree.
-3. Open the **Provider** section. Keep **Ollama** as the server type and `http://localhost:11434` as the server address, then click **Test connection**. It either confirms the connection or explains what to fix.
+3. Open the **Provider** section. Keep **Ollama** as **Type** and `http://localhost:11434` as **Address**, then click **Test connection**. It either confirms the connection or explains what to fix.
 4. Choose a mode: **Quality** uses `translategemma:12b`, **Fast** uses `translategemma:4b`. For another model, pick it in the list below, now filled in. Then click **Save provider**.
-5. Open any page and click the Lambë icon in the toolbar, or press `Alt+L`. To keep the dot on every page, turn it on in the **Sites** section.
+5. Open any page, then click the dot on its edge, the Lambë icon in the toolbar, or press `Alt+L`. If there is no dot because you declined the access Chrome asked for, turn on **Show the dot on every site** in the **Sites** section.
 
 ## Other option: an OpenAI-compatible server
 
@@ -142,13 +142,17 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 | The model took too long to answer | The computer is too slow for that model. Use `translategemma:4b`, close other heavy programs, try again. |
 | The model server sent an unexpected answer | Try again. If it keeps happening, pick another model. |
 | The model server refused the API key | Only with an OpenAI-compatible server: check the key in the Provider section. |
+| The model server has reached its limit | Mostly a hosted API: wait a minute, then try again. |
 | Lambë needs your consent | Open the settings and accept, in the welcome screen or in **Privacy and about**. |
 | Lambë cannot run on this page | Chrome pages and the Chrome Web Store are closed to extensions. Try another page. |
 | Your saved settings are not valid | Click **Reset to defaults** in the banner of the settings page. |
+| Your settings come from a newer version of Lambë | Update the extension, or click **Reset to defaults**. |
 
 **Translation is slow.** The first translation loads the model in memory, which can take some seconds; the next ones are faster. If it stays slow, take the smaller model. `ollama ps` shows where the model runs: `100% GPU` is the fast case, `100% CPU` or a split means the model does not fit in your graphics memory.
 
-**Ollama answers one request at a time.** This is its default on most computers. Lambë sends several requests at once, so they wait in line and pages fill in more slowly. The connection test in the settings notices it and shows the command for your system. You can also run it yourself, on the computer that runs Ollama:
+### Ollama answers one request at a time
+
+This is its default on most computers. Lambë sends several requests at once, so they wait in line and pages fill in more slowly. The connection test in the settings notices it and shows the command for your system. You can also run it yourself, on the computer that runs Ollama:
 
 - **Windows** (in PowerShell), then quit Ollama from the tray and start it again:
 
@@ -170,7 +174,9 @@ Lambë has a prompt tuned for TranslateGemma models; any other model gets a gene
 
 Each extra request needs more memory. If the model no longer fits on your graphics card (`ollama ps` shows a split), use `2` instead of `4`. More than `4` brought no gain on an RTX 5070 Ti: see [the figures](usage.md#optional-parallel-requests).
 
-**Out of memory, or the computer freezes.** The model is too large for your RAM or graphics memory. Close other programs or switch to `translategemma:4b`.
+### Out of memory
+
+The computer may also freeze. The model is too large for your RAM or graphics memory. Close other programs or switch to `translategemma:4b`.
 
 ## Sources
 

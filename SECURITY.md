@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release is supported, on the Chrome Web Store and on [GitHub releases](https://github.com/axelhamil/lambe/releases).
+Only the latest release is supported: see [GitHub releases](https://github.com/axelhamil/lambe/releases).
 
 ## Reporting a vulnerability
 

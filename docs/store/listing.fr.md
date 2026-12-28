@@ -12,7 +12,7 @@ Traduisez pages web et sous-titres YouTube sur place avec votre modèle : Ollam
 
 ## Description détaillée
 
-Lambë traduit la page que vous lisez sans la quitter. Le texte est remplacé sur place, les blocs de code restent intacts et les termes techniques restent tels que les professionnels les écrivent. Un clic rétablit aussitôt l'original, depuis la mémoire.
+Lambë traduit la page que vous lisez sans la quitter. Le texte est remplacé sur place, le code reste tel quel, hormis ses commentaires mis en couleur, et les termes techniques restent tels que les professionnels les écrivent. Un clic rétablit aussitôt l'original, depuis la mémoire.
 
 Lambë utilise le modèle de votre choix. Par défaut, il s'adresse à Ollama sur votre ordinateur : le texte ne quitte jamais votre machine. Vous pouvez aussi le brancher sur n'importe quel serveur compatible OpenAI avec une clé d'API.
 
@@ -36,10 +36,10 @@ Réglages :
 - Traduction : la langue dans laquelle vous lisez, la vue bilingue et le glossaire.
 - Sites : afficher la pastille sur tous les sites, traduire certains sites automatiquement et masquer la pastille sur d'autres.
 - YouTube : activer ou couper les sous-titres traduits, les démarrer automatiquement, régler leur taille et leur fond.
-- Prompt : modifier les consignes que suit le modèle.
+- Consignes : modifier les consignes que suit le modèle.
 - Cache : voir sa taille et le vider.
 - Raccourci : voir et changer les touches qui traduisent la page et la sélection, et choisir celle du paragraphe.
-- Confidentialité : savoir ce qui sort du navigateur et retirer votre consentement.
+- Confidentialité et à propos : savoir ce qui sort du navigateur et retirer votre accord.
 
 La confidentialité d'abord : Lambë demande votre consentement avant d'envoyer le moindre texte. Le texte des pages et les sous-titres partent uniquement vers le fournisseur que vous configurez. Rien ne part vers le développeur, aucune statistique d'usage, aucun code distant. Lambë ne demande l'accès à un site qu'au moment où vous activez une fonction qui en a besoin.
 
@@ -61,7 +61,7 @@ Lambë traduit sur place le texte de la page web ou de la vidéo YouTube que l'u
 
 ### `storage`
 
-Enregistre les réglages de l'utilisateur (fournisseur, langue cible, règles par site, consignes du prompt, date du consentement) et la clé d'API facultative du fournisseur, sur l'appareil uniquement.
+Enregistre les réglages de l'utilisateur (fournisseur, langue cible, règles par site, glossaire, consignes, date de l'accord), la clé d'API facultative du fournisseur et, jusqu'à la fermeture du navigateur, le modèle que Lambë a demandé au fournisseur de charger, sur l'appareil uniquement.
 
 ### `unlimitedStorage`
 
@@ -103,7 +103,7 @@ Non, je n'utilise pas de code distant. Tous les scripts sont dans le paquet.
 
 Types de données à cocher dans le tableau de bord :
 
-- Contenu de site web : le texte des pages que l'utilisateur demande de traduire, celui qu'il sélectionne ou écrit dans un champ et demande de traduire, et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le titre, la description et les intertitres de la page et, pour un texte court, la phrase qui le précède ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
+- Contenu de site web : le texte des pages que l'utilisateur demande de traduire, celui qu'il sélectionne ou écrit dans un champ et demande de traduire, et les sous-titres des vidéos YouTube qu'il traduit, avec du contexte : le nom du site, le titre, la description et les intertitres de la page et, pour un texte court, le titre de sa section et la phrase qui le précède ou, pour une vidéo, des noms et des mots tirés de son titre, de sa chaîne et de sa description, et quelques sous-titres voisins ou déjà traduits. Le texte des pages comprend le titre de l'onglet, les indications des champs, le libellé des boutons de formulaire et les commentaires de code mis en couleur. Les termes du glossaire présents dans le texte et les consignes de l'utilisateur l'accompagnent. Envoyés uniquement au fournisseur qu'il a configuré, pour recevoir la traduction.
 - Informations d'authentification : la clé d'API facultative d'un fournisseur compatible OpenAI. Stockée sur l'appareil et envoyée uniquement à ce fournisseur, dans l'en-tête `Authorization`.
 
 Aucun autre type n'est collecté. Les réglages et le cache des traductions restent sur l'appareil. Rien n'est envoyé au développeur : aucune statistique d'usage, aucune publicité, aucun pistage. Avant la première traduction, un écran d'accueil explique ce qui est envoyé et où, puis demande le consentement ; l'utilisateur peut le retirer à tout moment dans les réglages.
