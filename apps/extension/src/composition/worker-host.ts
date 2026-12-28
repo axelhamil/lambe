@@ -1,14 +1,15 @@
-import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
 import type { TranslationCache } from "@lambe/batches/application/ports/translation-cache";
+import { TranslateBatchUseCase } from "@lambe/batches/application/use-cases/translate-batch.use-case";
+import { CutStreak } from "@lambe/batches/domain/attempt/cut-streak";
 import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
+import type { TranslateBatch } from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
-import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
@@ -25,7 +26,7 @@ import type { SettingsStore } from "../settings/settings-store";
 import { providerFor } from "./provider-factory";
 
 export interface Worker {
-  service: BatchTranslator;
+  service: TranslateBatch;
   capacity: ProviderCapacity;
   warmUp(): Promise<void>;
 }
@@ -104,11 +105,12 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
         env.keeper.used(config.provider, config.contextTokens, answered);
       },
     });
-    const service = new BatchTranslationService({
+    const translateBatch = new TranslateBatchUseCase({
       provider: adaptive,
       cache: env.cache,
       hasher: sha256Hasher,
       prompt: modelProfileOf(config.provider.model).prompt,
+      cuts: new CutStreak(),
       contextTokens: config.contextTokens,
       maxSegmentsPerBatch: config.maxSegmentsPerBatch,
       guidelines: config.guidelines.unwrapOr(DEFAULT_GUIDELINES),
@@ -117,8 +119,8 @@ export function workerBuilder(env: WorkerEnv): BuildWorker {
 
     return {
       service: {
-        translate: (request, options) =>
-          env.keeper.during(config.provider, () => service.translate(request, options)),
+        execute: (input, options) =>
+          env.keeper.during(config.provider, () => translateBatch.execute(input, options)),
       },
       capacity: adaptive,
       warmUp: async () => {
@@ -166,7 +168,7 @@ export class WorkerHost implements ProviderCapacity {
     );
   }
 
-  public async service(): Promise<Result<BatchTranslator, ProviderError>> {
+  public async service(): Promise<Result<TranslateBatch, ProviderError>> {
     return (await this.worker()).map(({ service }) => service);
   }
 

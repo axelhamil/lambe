@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
+import { TranslateBatchUseCase } from "@lambe/batches/application/use-cases/translate-batch.use-case";
+import { CutStreak } from "@lambe/batches/domain/attempt/cut-streak";
 import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
+import { toBatchRequestDto } from "@lambe/batches/infrastructure/messaging/translate-batch.contract";
 import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
 import { InMemoryCaptionSurface } from "@lambe/captions/application/testing/in-memory-caption-surface";
 import { spreadOriginal, textOfLines } from "@lambe/captions/domain/layout/caption-layout";
@@ -192,11 +194,12 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
     onStats: () => undefined,
   });
   const profile = modelProfileOf(model);
-  const translator = new BatchTranslationService({
+  const translateBatch = new TranslateBatchUseCase({
     provider,
     cache: { getMany: async () => new Map(), setMany: async () => undefined },
     hasher: sha256Hasher,
     prompt: profile.prompt,
+    cuts: new CutStreak(),
     contextTokens: profile.contextTokens,
     maxSegmentsPerBatch: SEGMENTS_PER_BATCH,
     guidelines: DEFAULT_GUIDELINES,
@@ -220,7 +223,9 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
       },
       clear: () => undefined,
     },
-    translator,
+    translator: {
+      translate: (request, options) => translateBatch.execute(toBatchRequestDto(request), options),
+    },
     capacity: provider,
     target: targetFor(track.language),
     maxConcurrency: MAX_CONCURRENCY,

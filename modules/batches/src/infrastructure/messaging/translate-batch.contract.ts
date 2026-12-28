@@ -1,11 +1,9 @@
-import { Option } from "@lambe/kernel/option";
-import { Result } from "@lambe/kernel/result";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ContentBrief } from "@lambe/translation/domain/contract/content-brief";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { z } from "zod/mini";
+import type { TranslateBatchInput } from "../../application/dto/translate-batch.dto";
 
 export const TRANSLATE_PORT_NAME = "lambe/translate";
 
@@ -43,9 +41,7 @@ const batchRequestDtoSchema = z.object({
   ]),
   cachePolicy: z.enum(["use", "refresh"]),
   surroundings: z.optional(z.object({ section: z.string(), previous: z.string() })),
-});
-
-export type BatchRequestDto = z.infer<typeof batchRequestDtoSchema>;
+}) satisfies z.ZodMiniType<TranslateBatchInput>;
 
 const requestIdSchema = z.string().check(z.minLength(1));
 
@@ -141,13 +137,7 @@ export type WorkerMessage = z.infer<typeof workerMessageSchema>;
 
 export const addressedMessageSchema = z.object({ requestId: requestIdSchema });
 
-function optionalCode(value: string | null): Result<Option<LanguageCode>, string> {
-  if (value === null) return Result.ok(Option.none());
-
-  return LanguageCode.create(value).map((code) => Option.some(code));
-}
-
-type BriefDto = BatchRequestDto["brief"];
+type BriefDto = TranslateBatchInput["brief"];
 
 function toBriefDto(brief: ContentBrief): BriefDto {
   if (brief.kind === "captions") return brief;
@@ -159,13 +149,7 @@ function toBriefDto(brief: ContentBrief): BriefDto {
   };
 }
 
-function fromBriefDto(dto: BriefDto): Result<ContentBrief, string> {
-  if (dto.kind === "captions") return Result.ok(dto);
-
-  return optionalCode(dto.sourceLanguage).map((sourceLanguage) => ({ ...dto, sourceLanguage }));
-}
-
-export function toBatchRequestDto(request: BatchRequest): BatchRequestDto {
+export function toBatchRequestDto(request: BatchRequest): TranslateBatchInput {
   return {
     segments: request.segments.map(({ id, markup, shortening }) => ({
       id,
@@ -178,21 +162,6 @@ export function toBatchRequestDto(request: BatchRequest): BatchRequestDto {
     cachePolicy: request.cachePolicy,
     surroundings: request.surroundings,
   };
-}
-
-export function fromBatchRequestDto(dto: BatchRequestDto): Result<BatchRequest, string> {
-  return optionalCode(dto.source).flatMap((source) =>
-    LanguageCode.create(dto.target).flatMap((target) =>
-      fromBriefDto(dto.brief).map((brief) => ({
-        segments: dto.segments,
-        source,
-        target,
-        brief,
-        cachePolicy: dto.cachePolicy,
-        surroundings: dto.surroundings,
-      })),
-    ),
-  );
 }
 
 export function translateMessage(requestId: string, request: BatchRequest): TranslateMessage {

@@ -3,10 +3,13 @@ import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { providerError, requestCancelled } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
+import type { TranslateBatchInput } from "../../application/dto/translate-batch.dto";
+import { TranslateBatchUseCase } from "../../application/use-cases/translate-batch.use-case";
+import { CutStreak } from "../../domain/attempt/cut-streak";
+import { translateGemmaPrompt } from "../../domain/prompt/translategemma-prompt";
 import { workerMessageSchema } from "./translate-batch.contract";
 import { respondToTranslateBatch, serveTranslatePort } from "./translate-batch.handler";
 
@@ -28,6 +31,23 @@ const payload = {
   cachePolicy: "use",
 };
 
+const unusedTranslateBatch = (): TranslateBatchUseCase =>
+  new TranslateBatchUseCase({
+    provider: {
+      id: "ollama",
+      model: "translategemma:12b",
+      chat: async () => Promise.reject(new Error("The model must not be asked.")),
+    },
+    cache: { getMany: async () => new Map(), setMany: async () => undefined },
+    hasher: { sha256Hex: async (input) => input },
+    prompt: translateGemmaPrompt,
+    cuts: new CutStreak(),
+    contextTokens: 2048,
+    maxSegmentsPerBatch: 8,
+    guidelines: "",
+    glossary: [],
+  });
+
 describe("respondToTranslateBatch", () => {
   test("answers_with_the_service_outcomes", async () => {
     const outcomes: SegmentOutcome[] = [
@@ -37,7 +57,7 @@ describe("respondToTranslateBatch", () => {
       async (): Promise<Result<SegmentOutcome[], ProviderError>> => Result.ok(outcomes),
     );
 
-    const response = await respondToTranslateBatch(payload, { translate });
+    const response = await respondToTranslateBatch(payload, { execute: translate });
 
     expect(response).toEqual({ ok: true, outcomes });
   });
@@ -45,8 +65,11 @@ describe("respondToTranslateBatch", () => {
   test("invalid_payload_and_thrown_service_map_to_error_responses", async () => {
     const translate = mock(async () => Promise.reject(new Error("boom")));
 
-    const invalid = await respondToTranslateBatch({ ...payload, target: "?" }, { translate });
-    const thrown = await respondToTranslateBatch(payload, { translate });
+    const invalid = await respondToTranslateBatch(
+      { ...payload, target: "?" },
+      unusedTranslateBatch(),
+    );
+    const thrown = await respondToTranslateBatch(payload, { execute: translate });
 
     expect(invalid).toMatchObject({ ok: false, error: { code: "PROVIDER_BAD_RESPONSE" } });
     expect(thrown).toMatchObject({ ok: false, error: { code: "PROVIDER_UNREACHABLE" } });
@@ -56,7 +79,7 @@ describe("respondToTranslateBatch", () => {
     const { port, deliver, disconnect, posted } = fakeRuntimePort();
     const signals: AbortSignal[] = [];
     const translate = mock(
-      (_request: BatchRequest, options?: BatchTranslateOptions) =>
+      (_input: TranslateBatchInput, options?: BatchTranslateOptions) =>
         new Promise<Result<SegmentOutcome[], ProviderError>>((resolve) => {
           const signal = options?.signal;
 
@@ -70,7 +93,7 @@ describe("respondToTranslateBatch", () => {
     );
     serveTranslatePort(
       port,
-      (body, options) => respondToTranslateBatch(body, { translate }, options),
+      (body, options) => respondToTranslateBatch(body, { execute: translate }, options),
       { concurrency: () => Option.some(2) },
     );
 
@@ -122,7 +145,7 @@ describe("respondToTranslateBatch", () => {
       async (): Promise<Result<SegmentOutcome[], ProviderError>> => Result.ok([]),
     );
     const respond = (body: unknown, options: BatchTranslateOptions) =>
-      respondToTranslateBatch(body, { translate }, options);
+      respondToTranslateBatch(body, { execute: translate }, options);
     const learned = fakeRuntimePort();
     const fresh = fakeRuntimePort();
 

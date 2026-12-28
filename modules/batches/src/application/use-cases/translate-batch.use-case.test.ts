@@ -5,7 +5,6 @@ import type {
   ChatOptions,
   ChatReply,
 } from "@lambe/translation/application/ports/translation-provider";
-import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { CachePolicy } from "@lambe/translation/domain/contract/cache-policy";
 import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
 import type { CaptionBrief, PageBrief } from "@lambe/translation/domain/contract/content-brief";
@@ -22,14 +21,16 @@ import type {
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { toMarkup } from "@lambe/translation/domain/text/markup";
-import { cacheKey } from "../domain/cache/cache-key";
-import type { GlossaryEntry } from "../domain/glossary/glossary";
-import { encodeBatch } from "../domain/piece/batch-format";
-import { estimateTokens, maxInputTokens } from "../domain/piece/budget";
-import { DEFAULT_GUIDELINES } from "../domain/prompt/guidelines";
-import { CAPTION_PROMPT_VERSION, PROMPT_VERSION } from "../domain/prompt/prompt-version";
-import { translateGemmaPrompt } from "../domain/prompt/translategemma-prompt";
-import { BatchTranslationService } from "./batch-translation.service";
+import { CutStreak } from "../../domain/attempt/cut-streak";
+import { cacheKey } from "../../domain/cache/cache-key";
+import type { GlossaryEntry } from "../../domain/glossary/glossary";
+import { encodeBatch } from "../../domain/piece/batch-format";
+import { estimateTokens, maxInputTokens } from "../../domain/piece/budget";
+import { DEFAULT_GUIDELINES } from "../../domain/prompt/guidelines";
+import { CAPTION_PROMPT_VERSION, PROMPT_VERSION } from "../../domain/prompt/prompt-version";
+import { translateGemmaPrompt } from "../../domain/prompt/translategemma-prompt";
+import type { TranslateBatchInput } from "../dto/translate-batch.dto";
+import { TranslateBatchUseCase } from "./translate-batch.use-case";
 
 const CONTEXT_TOKENS = 2048;
 
@@ -135,11 +136,12 @@ function setup(
     }),
   };
   const hasher = { sha256Hex: mock(async (input: string) => `sha(${input})`) };
-  const service = new BatchTranslationService({
+  const translateBatch = new TranslateBatchUseCase({
     provider,
     cache,
     hasher,
     prompt: translateGemmaPrompt,
+    cuts: new CutStreak(),
     contextTokens: CONTEXT_TOKENS,
     maxSegmentsPerBatch: options.maxSegmentsPerBatch ?? 8,
     guidelines: options.guidelines ?? "",
@@ -152,7 +154,7 @@ function setup(
   const batchesSent = (): string[] =>
     provider.chat.mock.calls.map(([messages]) => sentBatch(messages));
 
-  return { provider, cache, service, written, batchesSent };
+  return { provider, cache, translateBatch, written, batchesSent };
 }
 
 const keyOf = (markup: string): string =>
@@ -166,11 +168,14 @@ const keyOf = (markup: string): string =>
     promptVersion: PROMPT_VERSION,
   })})`;
 
-const request = (segments: SegmentRequest[], cachePolicy: CachePolicy = "use"): BatchRequest => ({
+const request = (
+  segments: SegmentRequest[],
+  cachePolicy: CachePolicy = "use",
+): TranslateBatchInput => ({
   segments,
-  source,
-  target,
-  brief,
+  source: "en",
+  target: "fr",
+  brief: { ...brief, sourceLanguage: "en" },
   cachePolicy,
 });
 
@@ -203,13 +208,13 @@ function drafted() {
   return { onDraft, drafts };
 }
 
-describe("BatchTranslationService", () => {
+describe("TranslateBatchUseCase", () => {
   test("cache_hit_returns_cached_markup_and_makes_no_provider_call", async () => {
-    const { provider, service, written } = setup({
+    const { provider, translateBatch, written } = setup({
       cached: new Map([[keyOf(RUN), "Lancez <x1/> maintenant."]]),
     });
 
-    const result = await service.translate(request([{ id: "a", markup: RUN }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: RUN }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: "Lancez <x1/> maintenant.", fromCache: true },
@@ -219,9 +224,9 @@ describe("BatchTranslationService", () => {
   });
 
   test("cache_miss_translates_validates_and_stores", async () => {
-    const { service, written } = setup();
+    const { translateBatch, written } = setup();
 
-    const result = await service.translate(request([{ id: "a", markup: RUN }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: RUN }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: `fr: ${RUN}`, fromCache: false },
@@ -230,11 +235,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("refresh_policy_ignores_cached_value_and_overwrites_it", async () => {
-    const { provider, service, written } = setup({
+    const { provider, translateBatch, written } = setup({
       cached: new Map([[keyOf(RUN), "stale <x1/>"]]),
     });
 
-    const result = await service.translate(request([{ id: "a", markup: RUN }], "refresh"));
+    const result = await translateBatch.execute(request([{ id: "a", markup: RUN }], "refresh"));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: `fr: ${RUN}`, fromCache: false },
@@ -244,11 +249,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("invented_atom_on_plain_text_is_retried_alone_then_succeeds", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour <x2/>."))));
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
 
-    const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: "Hello." }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: "Bonjour.", fromCache: false },
@@ -258,7 +263,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_lost_link_costs_one_short_request_and_the_text_does_not_change", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     const source = "Forks are copies. Read <g1>the docs</g1> and <g2>the guides</g2> first.";
     const merged = "Les forks sont des copies. Lisez <g1>la doc</g1> et les guides d'abord.";
     const repaired =
@@ -266,7 +271,7 @@ describe("BatchTranslationService", () => {
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg(merged))));
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Les guides"))));
 
-    const result = await service.translate(request([{ id: "a", markup: source }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: source }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: repaired, fromCache: false },
@@ -276,7 +281,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_link_whose_words_are_not_found_has_its_sentence_asked_again_alone", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     const source = "Forks are copies. Read <g1>the docs</g1> now. They help.";
     provider.chat.mockResolvedValueOnce(
       Result.ok(complete(seg("Les forks sont des copies. Lisez ceci maintenant. Ils aident."))),
@@ -286,7 +291,7 @@ describe("BatchTranslationService", () => {
       Result.ok(complete(seg("Lisez <g1>la documentation</g1> maintenant."))),
     );
 
-    const result = await service.translate(request([{ id: "a", markup: source }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: source }]));
 
     expect(result.getValue()).toMatchObject([
       {
@@ -298,14 +303,14 @@ describe("BatchTranslationService", () => {
   });
 
   test("the_broken_parts_of_every_segment_are_asked_together_once_all_the_text_came", async () => {
-    const { provider, service, batchesSent } = setup({ maxSegmentsPerBatch: 2 });
+    const { provider, translateBatch, batchesSent } = setup({ maxSegmentsPerBatch: 2 });
     provider.chat.mockResolvedValueOnce(
       Result.ok(complete("[1] Lisez la doc.\n[2] Voir le guide.")),
     );
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
     provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] la doc\n[2] le guide")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Read <g1>the docs</g1>." },
         { id: "b", markup: "See <g1>the guide</g1>." },
@@ -322,12 +327,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("the_text_is_shown_before_its_links_are_repaired", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const onOutcome = emitted();
     provider.chat.mockImplementationOnce(streaming(["[1] Lisez la doc.\n", "[2] Bonjour."]));
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("la doc"))));
 
-    await service.translate(
+    await translateBatch.execute(
       request([
         { id: "a", markup: "Read <g1>the docs</g1>." },
         { id: "b", markup: "Hello." },
@@ -343,12 +348,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_paragraph_sent_alone_is_shown_before_its_links_are_repaired", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const onOutcome = emitted();
     provider.chat.mockImplementationOnce(streaming(["[1] Lisez ", "la doc."]));
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("la doc"))));
 
-    await service.translate(request([{ id: "a", markup: "Read <g1>the docs</g1>." }]), {
+    await translateBatch.execute(request([{ id: "a", markup: "Read <g1>the docs</g1>." }]), {
       onOutcome,
     });
 
@@ -363,10 +368,10 @@ describe("BatchTranslationService", () => {
     ["J.-C.", "Récoltées avant J.-C. Les <g1>Grecs</g1> suivent."],
     ["a.C.", "Raccolte nel 800 a.C. I <g1>greci</g1> seguono."],
   ])("a_sentence_ending_with_the_era_%s_is_not_taken_for_a_missing_one", async (_, answer) => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg(answer))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "Gathered in 800 BC. The <g1>Greeks</g1> follow." }]),
     );
 
@@ -375,7 +380,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("dropped_footnote_atom_is_reinserted_and_the_segment_accepted_without_a_retry", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const source = "Los Angeles is the largest city.<x4/> It is in California.";
     const repaired = "Los Angeles est la plus grande ville.<x4/> Elle est en Californie.";
     provider.chat.mockResolvedValueOnce(
@@ -384,7 +389,7 @@ describe("BatchTranslationService", () => {
       ),
     );
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: source },
         { id: "b", markup: "Hello." },
@@ -405,11 +410,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_sentence_that_never_gets_its_link_keeps_its_text_and_the_loss_is_counted", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const docs = "Read <g1>the docs</g1> now.";
     provider.chat.mockResolvedValue(Result.ok(complete(seg("Lisez ceci maintenant."))));
 
-    const result = await service.translate(request([{ id: "a", markup: docs }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: docs }]));
 
     expect(result.getValue()).toEqual([
       {
@@ -425,10 +430,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_tagged_segment_without_any_answer_is_asked_sentence_by_sentence", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("<g1></g1>"))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "Read <g1>this</g1>. Then rest." }]),
     );
 
@@ -439,7 +444,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("oversized_segment_is_split_translated_in_pieces_and_joined_in_order", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     provider.chat.mockImplementation(echo((markup) => markup));
     const nodes: InlineNode[] = [
       { kind: "text", text: `${sentences(150)} See ` },
@@ -451,7 +456,7 @@ describe("BatchTranslationService", () => {
     const markup = toMarkup(nodes);
     expect(markup.length).toBeGreaterThan(9000);
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup, fromCache: false },
@@ -465,11 +470,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("word_longer_than_the_budget_is_cut_and_rejoined_without_an_inserted_space", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     provider.chat.mockImplementation(echo((markup) => markup));
     const markup = `Download ${"x".repeat(4000)} now.`;
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup, fromCache: false },
@@ -478,10 +483,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("sentences_written_without_spaces_are_separated_once_translated_in_pieces", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     provider.chat.mockImplementation(echo(() => "It rains."));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "川の水が一晩中ずっと増え続けた。".repeat(300) }]),
     );
     const [outcome] = result.getValue();
@@ -492,12 +497,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_full_stop_added_by_the_model_is_removed_from_new_and_from_cached_texts", async () => {
-    const { provider, service, written } = setup({
+    const { provider, translateBatch, written } = setup({
       cached: new Map([[keyOf("History"), "Histoire."]]),
     });
     provider.chat.mockImplementation(echo(() => "Licence."));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "History" },
         { id: "b", markup: "<g1>License</g1>" },
@@ -512,12 +517,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_no_break_space_at_the_edge_of_a_text_survives_the_model", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockImplementation(echo((markup) => markup.replaceAll("\u00a0", " ")));
     const title = "<g1>An error</g1><g2>\u00a0#1288</g2>";
     const alone = "\u00a0Unread\u00a0";
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: title },
         { id: "b", markup: alone },
@@ -530,13 +535,13 @@ describe("BatchTranslationService", () => {
   });
 
   test("unsplittable_segment_is_failed_SEGMENT_TOO_LONG_without_provider_call", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const markup = toMarkup([
       { kind: "text", text: "See " },
       { kind: "group", key: 1, children: [{ kind: "text", text: sentences(250) }] },
     ]);
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "SEGMENT_TOO_LONG" }]);
     expect(provider.chat).not.toHaveBeenCalled();
@@ -544,10 +549,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("segment_spilled_onto_a_second_line_is_retried_alone", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] Lancez\nici\n[2] Bonjour.")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: RUN },
         { id: "b", markup: "Hello." },
@@ -568,12 +573,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("several_spilled_segments_are_retried_together_in_one_call", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     provider.chat.mockResolvedValueOnce(
       Result.ok(complete("[1] Lisez\nici\n[2] Bonjour.\n[3] la\ndoc")),
     );
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Read" },
         { id: "b", markup: "Hello." },
@@ -591,13 +596,13 @@ describe("BatchTranslationService", () => {
   });
 
   test("provider_forbidden_fails_the_whole_call_and_keeps_only_validated_segments_cached", async () => {
-    const { provider, service, written } = setup({ maxSegmentsPerBatch: 1 });
+    const { provider, translateBatch, written } = setup({ maxSegmentsPerBatch: 1 });
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Bonjour."))));
     provider.chat.mockResolvedValueOnce(
       Result.fail(providerError("PROVIDER_FORBIDDEN_ORIGIN", "Ollama refused the origin.")),
     );
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: RUN },
@@ -609,7 +614,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("ten_segments_at_the_budget_boundary_never_exceed_max_input_tokens", async () => {
-    const { provider, service, batchesSent } = setup({ maxSegmentsPerBatch: 100 });
+    const { provider, translateBatch, batchesSent } = setup({ maxSegmentsPerBatch: 100 });
     provider.chat.mockImplementation(echo((markup) => markup));
     const zeroBasedWrappers = encodeBatch(
       Array.from({ length: 10 }, (_, n) => ({ n, markup: "" })),
@@ -620,7 +625,7 @@ describe("BatchTranslationService", () => {
       markup: "a".repeat(Math.floor(markupChars / 10) + (index < markupChars % 10 ? 1 : 0)),
     }));
 
-    const result = await service.translate(request(segments));
+    const result = await translateBatch.execute(request(segments));
 
     expect(result.getValue().every((outcome) => outcome.status === "translated")).toBe(true);
 
@@ -630,13 +635,13 @@ describe("BatchTranslationService", () => {
   });
 
   test("segments_are_grouped_into_batches_under_the_context_budget", async () => {
-    const { service, batchesSent } = setup({ maxSegmentsPerBatch: 100 });
+    const { translateBatch, batchesSent } = setup({ maxSegmentsPerBatch: 100 });
     const segments = Array.from({ length: 40 }, (_, index) => ({
       id: `s${index}`,
       markup: `Paragraph ${String(index).padStart(2, "0")} ${"word ".repeat(58)}end.`,
     }));
 
-    const result = await service.translate(request(segments));
+    const result = await translateBatch.execute(request(segments));
 
     expect(result.getValue().every((outcome) => outcome.status === "translated")).toBe(true);
     expect(batchesSent()).toHaveLength(6);
@@ -646,7 +651,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("segments_are_emitted_as_soon_as_the_next_numbered_line_streams_in", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const onOutcome = emitted();
     const seenAfterEachDelta: number[] = [];
     provider.chat.mockImplementationOnce(
@@ -655,7 +660,7 @@ describe("BatchTranslationService", () => {
       ),
     );
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: RUN },
@@ -672,14 +677,16 @@ describe("BatchTranslationService", () => {
   });
 
   test("long_plain_text_is_drafted_word_by_word_with_the_rest_of_the_original", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const { onDraft, drafts } = drafted();
     const translation = `Les forks partagent ${"leur code avec le projet amont ".repeat(5)}.`;
     provider.chat.mockImplementationOnce(
       streaming(["[1] Les", " forks", " par", translation.slice("Les forks par".length)]),
     );
 
-    await service.translate(request([{ id: "a", markup: `<g1>${LONG_TEXT}</g1>` }]), { onDraft });
+    await translateBatch.execute(request([{ id: "a", markup: `<g1>${LONG_TEXT}</g1>` }]), {
+      onDraft,
+    });
 
     expect(drafts().slice(0, 2)).toEqual([
       `<g1>Les ${LONG_TEXT.slice("Forks ".length)}</g1>`,
@@ -689,13 +696,13 @@ describe("BatchTranslationService", () => {
   });
 
   test("tagged_or_short_text_is_drafted_only_once_its_line_ends", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const { onDraft, drafts } = drafted();
     provider.chat.mockImplementationOnce(
       streaming(["[1] Lancez <x1/>", " maintenant.", "\n", "[2] Au", " revoir."]),
     );
 
-    await service.translate(
+    await translateBatch.execute(
       request([
         { id: "a", markup: RUN },
         { id: "b", markup: "Bye." },
@@ -707,21 +714,21 @@ describe("BatchTranslationService", () => {
   });
 
   test("draft_of_a_line_that_spills_over_is_withdrawn_at_once", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const { onDraft, drafts } = drafted();
     const seen: number[] = [];
     provider.chat.mockImplementationOnce(
       streaming(["[1] Bonjour.\n", "ici"], () => seen.push(drafts().length)),
     );
 
-    await service.translate(request([{ id: "a", markup: "Hello." }]), { onDraft });
+    await translateBatch.execute(request([{ id: "a", markup: "Hello." }]), { onDraft });
 
     expect(seen).toEqual([1, 2]);
     expect(drafts()).toEqual(["Bonjour.", undefined]);
   });
 
   test("draft_of_a_cut_reply_is_withdrawn_before_the_next_try_and_never_cached", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const { onDraft, drafts } = drafted();
     provider.chat.mockImplementationOnce(async (_messages, options) => {
       options.onText?.("[1] Les forks partagent");
@@ -734,18 +741,18 @@ describe("BatchTranslationService", () => {
       return Result.ok(complete("Les forks partagent tout."));
     });
 
-    await service.translate(request([{ id: "a", markup: LONG_TEXT }]), { onDraft });
+    await translateBatch.execute(request([{ id: "a", markup: LONG_TEXT }]), { onDraft });
 
     expect(drafts()).toHaveLength(2);
     expect([...written().values()]).toEqual(["Les forks partagent tout."]);
   });
 
   test("captions_are_never_drafted", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const { onDraft, drafts } = drafted();
     provider.chat.mockImplementationOnce(streaming(["[1] Les forks partagent", " tout."]));
 
-    await service.translate(
+    await translateBatch.execute(
       {
         ...request([{ id: "a", markup: LONG_TEXT }]),
         brief: {
@@ -765,7 +772,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("spilled_streamed_segment_is_retried_after_the_stream_and_emitted_once", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const onOutcome = emitted();
     let emittedDuringStream = 0;
     provider.chat.mockImplementationOnce(
@@ -775,7 +782,7 @@ describe("BatchTranslationService", () => {
     );
     provider.chat.mockResolvedValueOnce(Result.ok(complete(seg("Lancez <x1/> maintenant."))));
 
-    await service.translate(
+    await translateBatch.execute(
       request([
         { id: "a", markup: RUN },
         { id: "b", markup: "Hello." },
@@ -801,7 +808,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("reply_that_repeats_a_number_is_retried_whole_and_never_cached", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const onOutcome = emitted();
     provider.chat.mockImplementationOnce(
       streaming(["[1] Bonjour.\n", "[2] Au revoir.\n", "[1] Salut."]),
@@ -809,7 +816,7 @@ describe("BatchTranslationService", () => {
     provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour à tous.")));
     provider.chat.mockResolvedValueOnce(Result.ok(complete("Au revoir.")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: "Bye." },
@@ -837,18 +844,21 @@ describe("BatchTranslationService", () => {
   });
 
   test("same_markup_on_two_hosts_is_translated_once_per_host", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const segments = [{ id: "a", markup: "Sign in" }];
 
-    await service.translate(request(segments));
-    await service.translate({ ...request(segments), brief: { ...brief, host: "evil.example" } });
-    await service.translate(request(segments));
+    await translateBatch.execute(request(segments));
+    await translateBatch.execute({
+      ...request(segments),
+      brief: { ...brief, sourceLanguage: "en", host: "evil.example" },
+    });
+    await translateBatch.execute(request(segments));
 
     expect(provider.chat).toHaveBeenCalledTimes(2);
   });
 
   test("caption_and_page_segments_with_same_text_use_distinct_cache_keys", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const captionBrief: CaptionBrief = {
       kind: "captions",
       videoId: "dQw4w9WgXcQ",
@@ -860,8 +870,8 @@ describe("BatchTranslationService", () => {
     };
     const segments = [{ id: "a", markup: "Sign in" }];
 
-    await service.translate(request(segments));
-    await service.translate({ ...request(segments), brief: captionBrief });
+    await translateBatch.execute(request(segments));
+    await translateBatch.execute({ ...request(segments), brief: captionBrief });
 
     expect(provider.chat).toHaveBeenCalledTimes(2);
     expect([...written().keys()]).toHaveLength(2);
@@ -869,7 +879,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_caption_is_reused_within_its_video_whatever_the_lines_around_it", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const captionBrief: CaptionBrief = {
       kind: "captions",
       videoId: "dQw4w9WgXcQ",
@@ -880,7 +890,7 @@ describe("BatchTranslationService", () => {
       known: [],
     };
     const translateIn = (changes: Partial<CaptionBrief>) =>
-      service.translate({
+      translateBatch.execute({
         ...request([{ id: "a", markup: "Sign in" }]),
         brief: { ...captionBrief, ...changes },
       });
@@ -897,12 +907,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("a_shorter_version_has_its_own_cache_key_and_is_asked_only_once", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     const shortening = { maxLength: 9, draft: "Lancez-le donc maintenant." };
 
-    await service.translate(request([{ id: "a", markup: RUN }]));
+    await translateBatch.execute(request([{ id: "a", markup: RUN }]));
     provider.chat.mockImplementation(async () => Result.ok(complete("nothing\nusable\nat all")));
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: RUN, shortening },
         { id: "b", markup: RUN, shortening: { ...shortening, maxLength: 8 } },
@@ -915,9 +925,9 @@ describe("BatchTranslationService", () => {
   });
 
   test("page_cache_key_is_unchanged_by_the_caption_version", async () => {
-    const { written, service } = setup();
+    const { written, translateBatch } = setup();
 
-    await service.translate(request([{ id: "a", markup: "Sign in" }]));
+    await translateBatch.execute(request([{ id: "a", markup: "Sign in" }]));
 
     const [key] = [...written().keys()];
 
@@ -926,10 +936,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("identical_markup_is_sent_once_and_fanned_out", async () => {
-    const { service, batchesSent } = setup();
+    const { translateBatch, batchesSent } = setup();
     const onOutcome = emitted();
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: RUN },
@@ -953,7 +963,7 @@ describe("BatchTranslationService", () => {
   });
 
   test("cancelled_signal_stops_before_the_next_batch_and_returns_REQUEST_CANCELLED", async () => {
-    const { provider, service, written } = setup({ maxSegmentsPerBatch: 1 });
+    const { provider, translateBatch, written } = setup({ maxSegmentsPerBatch: 1 });
     const controller = new AbortController();
     provider.chat.mockImplementationOnce(async () => {
       controller.abort();
@@ -961,7 +971,7 @@ describe("BatchTranslationService", () => {
       return Result.ok(complete(seg("Bonjour.")));
     });
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: RUN },
@@ -976,12 +986,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("reply_budget_follows_the_source_so_a_runaway_reply_stops_early", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const long = `${"Translation moves meaning between languages. ".repeat(20)}`.trim();
     provider.chat.mockImplementation(echo(french));
 
-    await service.translate(request([{ id: "a", markup: "Hello." }]));
-    await service.translate(request([{ id: "b", markup: long }]));
+    await translateBatch.execute(request([{ id: "a", markup: "Hello." }]));
+    await translateBatch.execute(request([{ id: "b", markup: long }]));
     const [short, wide] = provider.chat.mock.calls.map(([, options]) => options.maxOutputTokens);
 
     expect(short).toBeLessThan(96);
@@ -993,7 +1003,7 @@ describe("BatchTranslationService", () => {
     const first = setup();
     first.provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
-    const result = await first.service.translate(request([{ id: "a", markup }]));
+    const result = await first.translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(first.batchesSent()).toEqual([seg("About forks")]);
     expect(result.getValue()).toEqual([
@@ -1002,16 +1012,16 @@ describe("BatchTranslationService", () => {
 
     const second = setup({ cached: first.written() });
 
-    await second.service.translate(request([{ id: "a", markup }]));
+    await second.translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(second.provider.chat).not.toHaveBeenCalled();
   });
 
   test("empty_groups_return_to_their_source_position_between_kept_placeholders", async () => {
-    const { service, batchesSent } = setup();
+    const { translateBatch, batchesSent } = setup();
     const markup = "<g1></g1>Run <x2/><g3></g3> now <g4>here</g4>.";
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(batchesSent()).toEqual([seg("Run <x2/> now <g4>here</g4>.")]);
     expect(result.getValue()).toEqual([
@@ -1025,10 +1035,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("empty_group_after_text_stays_after_the_text_and_not_after_the_previous_atom", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "<x1/>About forks<g2></g2>" }]),
     );
 
@@ -1043,10 +1053,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("empty_group_at_the_start_before_text_stays_at_the_start", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValue(Result.ok(complete(seg("À propos des forks"))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "<g2></g2>About forks<x1/>" }]),
     );
 
@@ -1061,10 +1071,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("segment_wrapped_in_one_group_is_sent_unwrapped_and_rewrapped", async () => {
-    const { service, batchesSent, written } = setup();
+    const { translateBatch, batchesSent, written } = setup();
     const markup = "<g1><g2>Pull requests</g2></g1>";
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(batchesSent()).toEqual([seg("Pull requests")]);
     expect(result.getValue()).toEqual([
@@ -1079,11 +1089,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("edge_atoms_and_wrapping_groups_are_sent_as_bare_text_and_restored", async () => {
-    const { service, batchesSent, written } = setup();
+    const { translateBatch, batchesSent, written } = setup();
     const markup = "<x1/> <g2><g3>Get <g4>started</g4> now</g3></g2> <x5/>";
     const translated = "<x1/> <g2><g3>fr: Get <g4>started</g4> now</g3></g2> <x5/>";
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(batchesSent()).toEqual([seg("Get <g4>started</g4> now")]);
     expect(result.getValue()).toEqual([
@@ -1093,9 +1103,9 @@ describe("BatchTranslationService", () => {
   });
 
   test("space_between_an_edge_atom_and_its_text_survives_peeling", async () => {
-    const { service, batchesSent } = setup();
+    const { translateBatch, batchesSent } = setup();
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "<x1/> Fork" },
         { id: "b", markup: "Star <x2/>" },
@@ -1110,10 +1120,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("structure_check_still_guards_the_core_left_after_edge_peeling", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValue(Result.ok(complete(seg("Démarrez maintenant"))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "<x1/> <g2><g3>Get <g4>started</g4> now</g3></g2>" }]),
     );
 
@@ -1134,12 +1144,12 @@ describe("BatchTranslationService", () => {
     })})`;
 
     for (const guidelines of ["", DEFAULT_GUIDELINES]) {
-      const { provider, service } = setup({
+      const { provider, translateBatch } = setup({
         guidelines,
         cached: new Map([[pinned, "Lancez <x1/>."]]),
       });
 
-      const result = await service.translate(request([{ id: "a", markup: RUN }]));
+      const result = await translateBatch.execute(request([{ id: "a", markup: RUN }]));
 
       expect(result.getValue()).toEqual([
         { id: "a", status: "translated", markup: "Lancez <x1/>.", fromCache: true },
@@ -1155,8 +1165,8 @@ describe("BatchTranslationService", () => {
     });
     const casual = setup({ guidelines: "Use casual French." });
 
-    await formal.service.translate(request([{ id: "a", markup: RUN }]));
-    await casual.service.translate(request([{ id: "a", markup: RUN }]));
+    await formal.translateBatch.execute(request([{ id: "a", markup: RUN }]));
+    await casual.translateBatch.execute(request([{ id: "a", markup: RUN }]));
 
     const [formalKey] = [...formal.written().keys()];
     const [casualKey] = [...casual.written().keys()];
@@ -1168,14 +1178,14 @@ describe("BatchTranslationService", () => {
   });
 
   test("marks_the_model_invents_never_reach_the_page_even_from_a_repair", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat
       .mockResolvedValueOnce(
         Result.ok(complete(seg("Une demande de tirage cr&eacute;&eacute;e <&g4>ici."))),
       )
       .mockResolvedValueOnce(Result.ok(complete(seg("<x1/>demande de tirage"))));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([{ id: "a", markup: "A <g1>pull request</g1> created here." }]),
     );
 
@@ -1185,14 +1195,14 @@ describe("BatchTranslationService", () => {
   });
 
   test("the_surroundings_reach_the_model_but_never_the_cache_key", async () => {
-    const { provider, service } = setup();
-    const near = (previous: string): BatchRequest => ({
+    const { provider, translateBatch } = setup();
+    const near = (previous: string): TranslateBatchInput => ({
       ...request([{ id: "a", markup: "Raise the bow." }]),
       surroundings: { section: "Archery", previous },
     });
 
-    await service.translate(near("Stand sideways."));
-    const moved = await service.translate(near("Something else."));
+    await translateBatch.execute(near("Stand sideways."));
+    const moved = await translateBatch.execute(near("Something else."));
 
     expect(provider.chat).toHaveBeenCalledTimes(1);
     expect(provider.chat.mock.calls[0]?.[0].at(-1)?.content).toContain(
@@ -1204,7 +1214,7 @@ describe("BatchTranslationService", () => {
   describe("when_the_surroundings_leak_into_a_translation", () => {
     const previous = "You can create one, but you will more likely get it from another operation.";
     const leaked = "Constructeur : vous pouvez en créer un, mais une autre opération le renvoie";
-    const near = (segments: SegmentRequest[]): BatchRequest => ({
+    const near = (segments: SegmentRequest[]): TranslateBatchInput => ({
       ...request(segments),
       surroundings: { section: "Request", previous },
     });
@@ -1212,13 +1222,13 @@ describe("BatchTranslationService", () => {
       messages.at(-1)?.content.includes(previous) ?? false;
 
     test("the_segment_is_asked_once_more_without_them_and_the_leak_is_never_shown_nor_cached", async () => {
-      const { provider, service, written } = setup();
+      const { provider, translateBatch, written } = setup();
       const onOutcome = emitted();
       const { onDraft, drafts } = drafted();
       provider.chat.mockImplementationOnce(streaming([`[1] ${leaked}`, "\n[2] Propriétés"]));
       provider.chat.mockImplementationOnce(streaming(["[1] Constructeur", "\n"]));
 
-      const result = await service.translate(
+      const result = await translateBatch.execute(
         near([
           { id: "a", markup: "Constructor" },
           { id: "b", markup: "Properties" },
@@ -1240,34 +1250,34 @@ describe("BatchTranslationService", () => {
     });
 
     test("a_long_text_is_not_drafted_while_they_may_leak", async () => {
-      const { provider, service } = setup();
+      const { provider, translateBatch } = setup();
       const { onDraft, drafts } = drafted();
       provider.chat.mockImplementationOnce(streaming(["[1] Vous pouvez", " en créer", " un"]));
 
-      await service.translate(near([{ id: "a", markup: LONG_TEXT }]), { onDraft });
+      await translateBatch.execute(near([{ id: "a", markup: LONG_TEXT }]), { onDraft });
 
       expect(drafts()).toEqual([]);
     });
 
     test("a_reply_cut_by_the_leak_is_asked_again_without_them", async () => {
-      const { provider, service } = setup();
+      const { provider, translateBatch } = setup();
       provider.chat.mockImplementation(async (messages) =>
         sendsSurroundings(messages) ? Result.ok(cut(seg(leaked))) : echo(french)(messages),
       );
 
-      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+      const result = await translateBatch.execute(near([{ id: "a", markup: "Constructor" }]));
 
       expect(result.getValue()).toMatchObject([{ markup: "fr: Constructor" }]);
       expect(provider.chat).toHaveBeenCalledTimes(2);
     });
 
     test("a_reply_with_tags_that_were_never_sent_is_asked_again_without_them", async () => {
-      const { provider, service, written } = setup();
+      const { provider, translateBatch, written } = setup();
       const onOutcome = emitted();
       provider.chat.mockImplementationOnce(streaming(["[1] <x1/> Aidez MDN.", "\n[2] Fin", "\n"]));
       provider.chat.mockImplementationOnce(streaming(["[1] Promesse", "\n"]));
 
-      await service.translate(
+      await translateBatch.execute(
         near([
           { id: "a", markup: "Promise" },
           { id: "b", markup: "End" },
@@ -1280,23 +1290,23 @@ describe("BatchTranslationService", () => {
     });
 
     test("a_segment_they_keep_unreadable_is_asked_again_without_them", async () => {
-      const { provider, service } = setup();
+      const { provider, translateBatch } = setup();
       provider.chat.mockImplementation(async (messages) =>
         sendsSurroundings(messages)
           ? Result.ok(complete("Constructeur\nune autre opération"))
           : echo(french)(messages),
       );
 
-      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+      const result = await translateBatch.execute(near([{ id: "a", markup: "Constructor" }]));
 
       expect(result.getValue()).toMatchObject([{ markup: "fr: Constructor" }]);
     });
 
     test("a_translation_that_is_long_without_them_is_kept", async () => {
-      const { provider, service } = setup();
+      const { provider, translateBatch } = setup();
       provider.chat.mockImplementation(echo(() => leaked));
 
-      const result = await service.translate(near([{ id: "a", markup: "Constructor" }]));
+      const result = await translateBatch.execute(near([{ id: "a", markup: "Constructor" }]));
 
       expect(result.getValue()).toMatchObject([{ status: "translated", markup: leaked }]);
       expect(provider.chat).toHaveBeenCalledTimes(2);
@@ -1310,7 +1320,7 @@ describe("BatchTranslationService", () => {
       target: "",
       site: "",
     }));
-    const { service } = setup({ glossary });
+    const { translateBatch } = setup({ glossary });
     const segments = [0, 15].map((start) => ({
       id: `${start}`,
       markup: glossary
@@ -1319,14 +1329,14 @@ describe("BatchTranslationService", () => {
         .join(" and "),
     }));
 
-    await service.translate(request(segments));
-    const again = await service.translate(request(segments));
+    await translateBatch.execute(request(segments));
+    const again = await translateBatch.execute(request(segments));
 
     expect(again.getValue()).toMatchObject([{ fromCache: true }, { fromCache: false }]);
   });
 
   test("a_glossary_term_asks_again_only_the_segments_that_hold_it", async () => {
-    const { provider, service, batchesSent } = setup({
+    const { provider, translateBatch, batchesSent } = setup({
       cached: new Map([
         [keyOf("Two forks."), "Deux fourches."],
         [keyOf(RUN), "Lancez <x1/>."],
@@ -1341,8 +1351,8 @@ describe("BatchTranslationService", () => {
       { id: "b", markup: RUN },
     ]);
 
-    await service.translate(asked);
-    await service.translate(asked);
+    await translateBatch.execute(asked);
+    await translateBatch.execute(asked);
 
     const prompt = provider.chat.mock.calls[0]?.[0].at(-1)?.content ?? "";
 
@@ -1352,10 +1362,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("placeholder_copied_instead_of_the_numbers_is_read_in_order_in_one_call", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete("[N] 1. Bonjour.\n[N] 2. Au revoir.")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Hello." },
         { id: "b", markup: "Bye." },
@@ -1370,13 +1380,13 @@ describe("BatchTranslationService", () => {
   });
 
   test("reply_with_extra_lines_is_corrected_by_halves_and_never_cached", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     const onOutcome = emitted();
     provider.chat.mockImplementationOnce(
       streaming(["[1] Un\n", "[2] suite de un\n", "[3] Deux\n", "[4] Trois\n", "[5] Quatre"]),
     );
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(["One", "Two", "Three", "Four"].map((markup) => ({ id: markup, markup }))),
       { onOutcome },
     );
@@ -1398,11 +1408,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("unusable_replies_never_repeat_a_request_and_stop_after_the_units", async () => {
-    const { provider, service, batchesSent, written } = setup();
+    const { provider, translateBatch, batchesSent, written } = setup();
     const markups = ["One", "Two", "Three", "Four", "Five", "Six"];
     provider.chat.mockResolvedValue(Result.ok(complete("")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(markups.map((markup) => ({ id: markup, markup }))),
     );
 
@@ -1422,11 +1432,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("unusable_reply_to_a_single_segment_is_asked_once_more_without_a_number", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete("")));
     provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour.")));
 
-    const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: "Hello." }]));
 
     expect(batchesSent()).toEqual(["[1] Hello.", "Hello."]);
     expect(result.getValue()).toEqual([
@@ -1435,10 +1445,12 @@ describe("BatchTranslationService", () => {
   });
 
   test("single_segment_answered_on_several_lines_keeps_all_of_them", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(complete("[1] Bonjour.\n[2] Ça va ?")));
 
-    const result = await service.translate(request([{ id: "a", markup: "hello how are you" }]));
+    const result = await translateBatch.execute(
+      request([{ id: "a", markup: "hello how are you" }]),
+    );
 
     expect(result.getValue()).toEqual([
       { id: "a", status: "translated", markup: "Bonjour. Ça va ?", fromCache: false },
@@ -1447,10 +1459,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("cut_batch_keeps_the_whole_segments_and_asks_only_for_the_cut_and_missing_ones", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Un.\n[2] Deux.\n[3] Tro")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(["One", "Two", "Three", "Four"].map((markup) => ({ id: markup, markup }))),
     );
 
@@ -1462,11 +1474,11 @@ describe("BatchTranslationService", () => {
   });
 
   test("cut_single_segment_is_asked_once_more_with_a_larger_limit", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Bonjour.\n[2] Comment al")));
     provider.chat.mockResolvedValueOnce(Result.ok(complete("Bonjour. Comment allez-vous ?")));
 
-    await service.translate(request([{ id: "a", markup: "Hello. How are you?" }]));
+    await translateBatch.execute(request([{ id: "a", markup: "Hello. How are you?" }]));
     const [usual, larger] = provider.chat.mock.calls.map(([, options]) => options.maxOutputTokens);
 
     expect(provider.chat).toHaveBeenCalledTimes(2);
@@ -1476,10 +1488,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("replies_always_cut_never_repeat_a_request_and_leave_the_segments_failed", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     provider.chat.mockResolvedValue(Result.ok(cut("[1] Bon")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(["One", "Two", "Three"].map((markup) => ({ id: markup, markup }))),
     );
 
@@ -1500,10 +1512,10 @@ describe("BatchTranslationService", () => {
   });
 
   test("server_refusing_the_larger_limit_leaves_only_that_segment_failed", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     provider.chat.mockImplementation(refusingLargerLimit(cutOn("Two")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(["One", "Two", "Three"].map((markup) => ({ id: markup, markup }))),
     );
 
@@ -1516,22 +1528,22 @@ describe("BatchTranslationService", () => {
   });
 
   test("unreachable_server_during_the_larger_try_fails_the_whole_call", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     const unreachable = providerError("PROVIDER_UNREACHABLE", "Down.");
     provider.chat.mockResolvedValueOnce(Result.ok(cut("[1] Bon")));
     provider.chat.mockResolvedValueOnce(Result.fail(unreachable));
 
-    const result = await service.translate(request([{ id: "a", markup: "Hello." }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup: "Hello." }]));
 
     expect(result.getError()).toEqual(unreachable);
   });
 
   test("model_that_cuts_everything_gets_three_larger_tries_then_one_request_per_batch", async () => {
-    const { provider, service, written, batchesSent } = setup();
+    const { provider, translateBatch, written, batchesSent } = setup();
     const markups = Array.from({ length: 24 }, (_, index) => `Passage ${index + 1}`);
     provider.chat.mockResolvedValue(Result.ok(cut("")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request(markups.map((markup) => ({ id: markup, markup }))),
     );
 
@@ -1552,14 +1564,14 @@ describe("BatchTranslationService", () => {
   });
 
   test("one_delivered_segment_gives_the_larger_tries_back", async () => {
-    const { provider, service, batchesSent } = setup();
+    const { provider, translateBatch, batchesSent } = setup();
     const long = (names: string[]): SegmentRequest[] =>
       names.map((name) => ({ id: name, markup: `Long ${name}` }));
     provider.chat.mockImplementation(cutOn("Long"));
 
-    await service.translate(request(long(["A", "B", "C", "D"])));
-    await service.translate(request([{ id: "short", markup: "Short" }]));
-    await service.translate(request(long(["E"])));
+    await translateBatch.execute(request(long(["A", "B", "C", "D"])));
+    await translateBatch.execute(request([{ id: "short", markup: "Short" }]));
+    await translateBatch.execute(request(long(["E"])));
 
     expect(batchesSent().filter((sent) => !NUMBER.test(sent))).toEqual([
       "Long A",
@@ -1569,22 +1581,73 @@ describe("BatchTranslationService", () => {
     ]);
   });
 
+  test("larger_tries_are_counted_across_requests", async () => {
+    const { provider, translateBatch, batchesSent } = setup();
+    const long = (names: string[]): SegmentRequest[] =>
+      names.map((name) => ({ id: name, markup: `Long ${name}` }));
+    provider.chat.mockImplementation(cutOn("Long"));
+
+    await translateBatch.execute(request(long(["A", "B"])));
+    await translateBatch.execute(request(long(["C", "D"])));
+
+    expect(batchesSent().filter((sent) => !NUMBER.test(sent))).toEqual([
+      "Long A",
+      "Long B",
+      "Long C",
+    ]);
+  });
+
+  test("a_segment_with_a_failed_piece_has_its_other_pieces_left_unasked", async () => {
+    const { provider, translateBatch, batchesSent } = setup({ maxSegmentsPerBatch: 1 });
+    provider.chat.mockResolvedValue(Result.ok(cut("")));
+
+    const result = await translateBatch.execute(request([{ id: "a", markup: sentences(200) }]));
+
+    const asked = new Set(batchesSent().map((sent) => sent.replace(NUMBER, "")));
+
+    expect(asked.size).toBe(1);
+    expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "SEGMENT_TOO_LONG" }]);
+  });
+
+  test("a_failed_call_still_waits_for_the_translations_being_saved", async () => {
+    const { provider, cache, translateBatch } = setup({ maxSegmentsPerBatch: 1 });
+    const saved: string[] = [];
+    cache.setMany.mockImplementation(async (entries) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      saved.push(...entries.values());
+    });
+    provider.chat.mockImplementationOnce(echo(french));
+    provider.chat.mockResolvedValueOnce(
+      Result.fail(providerError("PROVIDER_UNREACHABLE", "The provider is unreachable.")),
+    );
+
+    const result = await translateBatch.execute(
+      request([
+        { id: "a", markup: "One." },
+        { id: "b", markup: "Two." },
+      ]),
+    );
+
+    expect(result.isFailure).toBe(true);
+    expect(saved).toEqual(["fr: One."]);
+  });
+
   test("cut_segment_is_not_asked_again_when_the_context_leaves_no_larger_limit", async () => {
-    const { provider, service } = setup();
+    const { provider, translateBatch } = setup();
     provider.chat.mockResolvedValue(Result.ok(cut("[1] Les fourches")));
     const markup = "a".repeat((inputBudget - 10) * 3);
 
-    const result = await service.translate(request([{ id: "a", markup }]));
+    const result = await translateBatch.execute(request([{ id: "a", markup }]));
 
     expect(provider.chat).toHaveBeenCalledTimes(1);
     expect(result.getValue()).toEqual([{ id: "a", status: "failed", code: "SEGMENT_TOO_LONG" }]);
   });
 
   test("cut_shorter_version_is_dropped_without_another_request", async () => {
-    const { provider, service, written } = setup();
+    const { provider, translateBatch, written } = setup();
     provider.chat.mockResolvedValue(Result.ok(cut("[1] Lancez")));
 
-    const result = await service.translate(
+    const result = await translateBatch.execute(
       request([
         { id: "a", markup: "Run it now.", shortening: { maxLength: 9, draft: "Lancez-le donc." } },
       ]),

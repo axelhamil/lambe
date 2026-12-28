@@ -20,7 +20,7 @@
 - A page block is marked settled before its translation is written: a failed write forgets the block and must be able to reopen it.
 - A caption session's settled map is the same object as the memory of its track. Copying it forgets the track.
 - On a caption reply: settle, resume the shortener, then drop previews. Dropping first flashes the original.
-- Model batches, retries and repairs run one at a time, never `Promise.all`: reading order and the cut streak (shared by one service instance) depend on it.
+- Model batches, retries and repairs run one at a time, never `Promise.all`: reading order and the cut streak (one per built worker, shared by its concurrent calls) depend on it.
 
 ## Pitfalls
 

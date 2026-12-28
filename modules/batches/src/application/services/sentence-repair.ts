@@ -1,86 +1,67 @@
 import { Result } from "@lambe/kernel/result";
+import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
-import { parseMarkup } from "@lambe/translation/domain/text/markup";
-import {
-  mended,
-  type Reading,
-  sentencesToAsk,
-  termsToAsk,
-  withoutEndNotes,
-} from "../../domain/repair/sentence-reading";
-import type { Terms } from "../../domain/repair/settling";
+import { repairAttempt } from "../../domain/attempt/attempt";
+import { batchesOf } from "../../domain/piece/piece";
+import { OpenRepairs, questionsOf, type RepairAnswers } from "../../domain/repair/open-repairs";
+import { type Question, questionPiece, repairedResult } from "../../domain/repair/piece-repair";
+import { withKnownTags } from "../../domain/repair/stray-marks";
+import type { AttemptRunner } from "./attempt-runner";
+import type { BatchScope } from "./batch-scope";
 
-export interface Repair<Owner> {
-  owner: Owner;
-  source: InlineNode[];
-  reading: Reading;
-}
+export class SentenceRepair {
+  public constructor(private readonly attempts: AttemptRunner) {}
 
-export interface Question<Owner> {
-  owner: Owner;
-  nodes: InlineNode[];
-}
+  public async repairAll(scope: BatchScope): Promise<Result<void, ProviderError>> {
+    const repairs = new OpenRepairs(scope.assembly.takeRepairs());
+    const mended = await this.mend(repairs, scope);
 
-type SentenceQuestion<Owner> = Question<Owner> & { sentence: InlineNode[] };
+    if (mended.isFailure) return mended;
 
-export type AskQuestions<Owner, E> = (
-  questions: Question<Owner>[],
-) => Promise<Result<ReadonlyMap<Question<Owner>, InlineNode[]>, E>>;
+    for (const { piece, reading } of repairs.all())
+      scope.assembly.record(piece, repairedResult(reading));
 
-function termQuestions<Owner>(
-  repairs: Repair<Owner>[],
-  known: Terms,
-): Map<string, Question<Owner>> {
-  return new Map(
-    repairs.flatMap(({ owner, reading }) =>
-      termsToAsk(reading, known).map((term): [string, Question<Owner>] => [
-        term,
-        { owner, nodes: parseMarkup(term).unwrapOr([]) },
-      ]),
-    ),
-  );
-}
+    return Result.ok();
+  }
 
-function sentenceQuestions<Owner>(
-  repairs: Repair<Owner>[],
-  known: Terms,
-): SentenceQuestion<Owner>[] {
-  return repairs.flatMap(({ owner, reading }) =>
-    sentencesToAsk(reading, known).map((sentence) => ({
-      owner,
-      sentence,
-      nodes: withoutEndNotes(sentence),
-    })),
-  );
-}
+  private async mend(
+    repairs: OpenRepairs,
+    scope: BatchScope,
+  ): Promise<Result<void, ProviderError>> {
+    for (;;) {
+      const round = repairs.nextRound();
+      const questions = questionsOf(round);
 
-export async function repairSentences<Owner, E>(
-  broken: Repair<Owner>[],
-  ask: AskQuestions<Owner, E>,
-): Promise<Result<Repair<Owner>[], E>> {
-  const terms = new Map<string, InlineNode[]>();
-  let repairs = broken;
+      if (questions.length === 0) return Result.ok();
 
-  for (;;) {
-    const asked = termQuestions(repairs, terms);
-    const again = sentenceQuestions(repairs, terms);
+      const answers = await this.ask(questions, scope);
 
-    if (asked.size + again.length === 0) return Result.ok(repairs);
+      if (answers.isFailure) return Result.fail(answers.getError());
 
-    const answered = await ask([...asked.values(), ...again]);
+      repairs.learn(round, answers.getValue());
+    }
+  }
 
-    if (answered.isFailure) return Result.fail(answered.getError());
+  private async ask(
+    questions: Question[],
+    scope: BatchScope,
+  ): Promise<Result<RepairAnswers, ProviderError>> {
+    const asked = new Map(questions.map((question) => [questionPiece(question), question]));
+    const answers = new Map<Question, InlineNode[]>();
 
-    const answers = answered.getValue();
-    const sentences = new Map(
-      again.map((question) => [question.sentence, answers.get(question) ?? []]),
-    );
+    for (const pieces of batchesOf([...asked.keys()], scope.limits)) {
+      const answered = await this.attempts.ask(repairAttempt(pieces), scope);
 
-    for (const [term, question] of asked) terms.set(term, answers.get(question) ?? question.nodes);
+      if (answered.isFailure) return Result.fail(answered.getError());
 
-    repairs = repairs.map((repair) => ({
-      ...repair,
-      reading: mended(repair.source, repair.reading, { terms, sentences }),
-    }));
+      for (const [piece, reading] of answered.getValue().readings) {
+        const question = asked.get(piece);
+
+        if (question !== undefined && reading.isSuccess)
+          answers.set(question, withKnownTags(question.nodes, reading.getValue().written));
+      }
+    }
+
+    return Result.ok(answers);
   }
 }
