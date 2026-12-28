@@ -45,6 +45,7 @@ Measured on 2026-10-23 in headless Brave over CDP with the extension loaded, `tr
 - Toggle: the second click brings the native captions back as found; the third shows the lines again in 4 ms with 0 requests.
 - Navigation: after an in app click to another video the overlay switches to the new track. The first request goes out 667 ms after the click with an empty title, channel and description, since YouTube swaps the watch metadata later; every later request carries the new video's title, channel and description.
 - Subtitles: turning them off in the player turns Lambë off; with them off, Lambë turns them on and its second click turns them off again.
+- Subtitles between videos (2026-12-28, signed in Brave): YouTube turns them off after the address changes and on again before `yt-navigate-finish`, and remembers them on after a reload. Lambë ignores that reset, and turns off the subtitles it turned on when the page closes.
 - Console: compared with the same journey with the extension disabled, no new error. The page and the worker log only YouTube's own noise (blocked ad requests, sandboxed frames, WebGL and preload warnings).
 - Not verified: hiding during an ad, since no ad played; jargon, since the talk has none.
 

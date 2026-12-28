@@ -53,6 +53,8 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   private embedded: string | undefined;
 
+  private opened: string | undefined;
+
   private readonly subtitlesButton: CaptionsSwitch;
 
   private readonly playerCaptions: CaptionsSwitch;
@@ -112,7 +114,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
   }
 
   watch(listener: CaptionSurfaceListener): () => void {
-    const { doc } = this.deps;
+    const { doc, window } = this.deps;
     const onMediaEvent = (event: Event): void => {
       if (!this.isMainVideo(event.target)) return;
 
@@ -121,6 +123,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
       listener.onPlayhead(this.playheadMs(), event.type === "seeked");
     };
     const onNavigate = (): void => this.openAnother(listener);
+    const onLeave = (): void => this.restoreCaptions();
     const stopTimedtext = listenTimedtext(doc, (capture) => this.relayTrack(capture, listener));
     const observer = new MutationObserver((records) => {
       this.observePressed(records, listener);
@@ -128,10 +131,12 @@ export class YoutubePlayerSurface implements CaptionSurface {
     });
 
     this.adSeen = this.adShowing();
+    this.opened = this.openId();
 
     doc.addEventListener("timeupdate", onMediaEvent, true);
     doc.addEventListener("seeked", onMediaEvent, true);
     doc.addEventListener(YOUTUBE_SELECTORS.navigateFinishEvent, onNavigate);
+    window.addEventListener("pagehide", onLeave);
     observer.observe(doc.documentElement, {
       subtree: true,
       attributes: true,
@@ -145,6 +150,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
       doc.removeEventListener("timeupdate", onMediaEvent, true);
       doc.removeEventListener("seeked", onMediaEvent, true);
       doc.removeEventListener(YOUTUBE_SELECTORS.navigateFinishEvent, onNavigate);
+      window.removeEventListener("pagehide", onLeave);
     };
   }
 
@@ -209,10 +215,20 @@ export class YoutubePlayerSurface implements CaptionSurface {
     return this.page() === "watch" ? this.subtitlesButton : this.playerCaptions;
   }
 
-  private openVideo(): Option<WatchedVideo> {
-    const open = this.videoId()
+  private openId(): string | undefined {
+    return this.videoId()
       .map(({ value }) => value)
       .toUndefined();
+  }
+
+  private isBetweenVideos(): boolean {
+    const open = this.openId();
+
+    return open === undefined || open !== this.opened;
+  }
+
+  private openVideo(): Option<WatchedVideo> {
+    const open = this.openId();
 
     return this.deps.videos.current().filter(({ id }) => id.value === open);
   }
@@ -229,6 +245,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
 
   private openAnother(listener: CaptionSurfaceListener): void {
     this.captionsSeenOn = false;
+    this.opened = this.openId();
     listener.onNavigate(this.videoId());
     replayTimedtext(this.deps.doc);
   }
@@ -236,9 +253,7 @@ export class YoutubePlayerSurface implements CaptionSurface {
   private followEmbedded(listener: CaptionSurfaceListener): void {
     if (this.page() !== "embed") return;
 
-    const open = this.videoId()
-      .map(({ value }) => value)
-      .toUndefined();
+    const open = this.openId();
 
     if (open === undefined || open === this.embedded) return;
 
@@ -317,6 +332,8 @@ export class YoutubePlayerSurface implements CaptionSurface {
       this.restoring = false;
       return;
     }
+
+    if (this.isBetweenVideos()) return;
 
     this.turnedCaptionsOn = false;
     listener.onCaptionsOff();

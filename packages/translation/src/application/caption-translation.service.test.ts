@@ -810,6 +810,27 @@ describe("CaptionTranslationService", () => {
     expect(surface.nativeHidden).toBe(true);
   });
 
+  test("leaving_the_videos_gives_the_captions_back_and_the_next_video_resumes", async () => {
+    const { service, surface, load, navigate, texts } = setup();
+    load(manualTrack(2));
+    await service.toggle();
+    await service.whenIdle();
+    const loads = surface.loads;
+
+    surface.video = Option.none();
+    for (const listener of surface.listeners) listener.onNavigate(Option.none());
+
+    expect(surface.nativeHidden).toBe(false);
+    expect(surface.loads).toBe(loads);
+
+    navigate(OTHER);
+    load(manualTrack(2, { video: OTHER }));
+    await service.whenIdle();
+
+    expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1."]);
+    expect(surface.nativeHidden).toBe(true);
+  });
+
   test("identical_track_is_ignored", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts } = setup({ translate: controlled.translate });
