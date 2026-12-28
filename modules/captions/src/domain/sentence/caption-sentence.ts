@@ -12,6 +12,12 @@ export interface CaptionSentence {
   slot: TimeSpan;
 }
 
+export type Utterance = Omit<CaptionSentence, "slot">;
+
 export function sentenceId(videoId: VideoId, index: number): BlockId {
   return BlockId.create(`${videoId.value}:${index}`).getValue();
+}
+
+export function segmentIdOf({ index }: CaptionSentence): string {
+  return `${index}`;
 }

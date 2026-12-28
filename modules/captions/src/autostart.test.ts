@@ -8,14 +8,14 @@ import {
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { noCaptions } from "../../domain/playback/caption-error";
-import { ChannelId } from "../../domain/playback/value-objects/channel-id.vo";
-import type { WatchedVideo } from "../../domain/playback/watched-video";
-import { VideoId } from "../../domain/sentence/value-objects/video-id.vo";
-import type { CaptionSurfaceListener } from "../ports/caption-surface";
-import { InMemoryCaptionSurface } from "../testing/in-memory-caption-surface";
-import { type AutostartRule, CaptionAutostartService } from "./caption-autostart.service";
-import { CaptionTranslationService } from "./caption-translation.service";
+import type { CaptionSurfaceListener } from "./application/ports/caption-surface";
+import { InMemoryCaptionSurface } from "./application/testing/in-memory-caption-surface";
+import { type CaptionsDeps, createCaptions } from "./captions.module";
+import type { AutostartRule } from "./domain/playback/autostart-rule";
+import { noCaptions } from "./domain/playback/caption-error";
+import { ChannelId } from "./domain/playback/value-objects/channel-id.vo";
+import type { WatchedVideo } from "./domain/playback/watched-video";
+import { VideoId } from "./domain/sentence/value-objects/video-id.vo";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -53,6 +53,25 @@ const french = (request: BatchRequest): Result<SegmentOutcome[], ProviderError> 
     })),
   );
 
+function autostartActions(deps: CaptionsDeps) {
+  const module = createCaptions(deps);
+  const autostart = {
+    attach: () => module.watchPlayer(),
+    toggle: async () => module.toggleCaptions.execute(),
+    startNow: () => module.startFromRule.execute(),
+    follow: (rule: Option<AutostartRule>) =>
+      module.changeAutostartRule.execute(
+        rule.map(({ always, channels, target }) => ({
+          always,
+          channels: channels.map(({ value }) => value),
+          target: target.value,
+        })),
+      ),
+  };
+
+  return { captions: module.view, autostart };
+}
+
 function setup(
   options: { rule?: Option<AutostartRule>; video?: WatchedVideo; serverDown?: boolean } = {},
 ) {
@@ -65,7 +84,7 @@ function setup(
     channel: "",
     description: "",
   });
-  const captions = new CaptionTranslationService({
+  const { captions, autostart } = autostartActions({
     surface,
     display: { update: () => undefined, clear: () => undefined },
     translator: {
@@ -79,10 +98,6 @@ function setup(
     aheadMs: 10000,
     captionWaitMs: 5,
     pause: async () => undefined,
-  });
-  const autostart = new CaptionAutostartService({
-    surface,
-    captions,
     videos: { current: () => Option.some(page.video) },
     warmUp: () => undefined,
   });
@@ -119,7 +134,7 @@ function setup(
 
 const elapse = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe("CaptionAutostartService", () => {
+describe("autostart", () => {
   test("without_a_rule_nothing_starts", () => {
     expect(setup({ rule: Option.none() }).running()).toBe(false);
     expect(setup({ rule: Option.some({ ...ALWAYS, always: false }) }).running()).toBe(false);

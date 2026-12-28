@@ -1,6 +1,5 @@
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
-import { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
-import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
+import { type CaptionsModule, createCaptions } from "@lambe/captions/captions.module";
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
@@ -24,13 +23,11 @@ import { invalidateWhenOrphaned } from "./orphan-watch";
 import { createStartChoice, type StartChoice } from "./start-choice";
 
 interface YoutubeApp {
-  captions: CaptionTranslationService;
-  autostart: CaptionAutostartService;
+  captions: CaptionsModule;
   translator: PortBatchTranslator;
   overlay: CaptionOverlay;
   start: StartChoice;
   showTranscript(): void;
-  seekTo(ms: number): void;
   release(): void;
 }
 
@@ -56,8 +53,9 @@ async function buildApp(
     videos,
     log: createLogger(debugSetting(store)),
   });
-  const captions = new CaptionTranslationService({
+  const captions = createCaptions({
     surface,
+    videos,
     display: overlay,
     translator,
     capacity: translator,
@@ -65,20 +63,15 @@ async function buildApp(
     maxConcurrency: config.provider.concurrency,
     sentencesPerRequest: config.captionSentencesPerRequest,
     aheadMs: config.captionAheadMs,
-  });
-  const autostart = new CaptionAutostartService({
-    surface,
-    captions,
-    videos,
     warmUp: () => translator.warmUp(),
   });
-  const start = createStartChoice({ store, autostart, videos, panel });
-  const detach = autostart.attach();
+  const start = createStartChoice({ store, captions, videos, panel });
+  const detach = captions.watchPlayer();
   const showTranscript = (): void => {
-    if (transcript.isOpen()) transcript.render(captions.state(), captions.transcript());
+    if (transcript.isOpen()) transcript.render(captions.view.state(), captions.view.transcript());
   };
-  const unwatch = captions.watchTranscript(showTranscript);
-  const unsubscribe = captions.subscribe((state) => {
+  const unwatch = captions.view.watchTranscript(showTranscript);
+  const unsubscribe = captions.view.subscribe((state) => {
     button.render(state);
     notice.render(state);
     showTranscript();
@@ -86,10 +79,10 @@ async function buildApp(
     if (state.kind === "original" || state.kind === "error") translator.close();
   });
 
-  const unlisten = listenSentenceKeys(document, (jump) => captions.jump(jump));
+  const unlisten = listenSentenceKeys(document, (jump) => captions.jumpToSentence.execute(jump));
 
   const unfollow = await followSettings(store, (settings) => {
-    captions.retarget(toRuntimeConfig(settings).target);
+    captions.changeTargetLanguage.execute({ target: toRuntimeConfig(settings).target.value });
     start.follow(settings);
     overlay.restyle(settings.captionStyle);
     panel.render(settings.captionStyle);
@@ -97,19 +90,17 @@ async function buildApp(
 
   return {
     captions,
-    autostart,
     translator,
     overlay,
     start,
     showTranscript,
-    seekTo: (ms) => surface.seekTo(ms),
     release() {
       unfollow();
       unlisten();
       unsubscribe();
       unwatch();
       detach();
-      captions.stop();
+      captions.closeCaptions.execute();
       overlay.destroy();
     },
   };
@@ -151,7 +142,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
   const transcript = mountTranscriptPanel(
     document,
     {
-      onSeek: (ms) => read((started) => started.seekTo(ms)),
+      onSeek: (ms) => read((started) => started.captions.seekToLine.execute(ms)),
       onToggle: (open) => {
         panel.showTranscriptOpen(open);
 
@@ -160,14 +151,14 @@ export function startYoutube(ctx: ContentScriptContext): void {
       start: () => toggle(),
       retry: () => retry(),
       settings: () => openSettings(),
-      translateAll: () => read(({ captions }) => captions.translateWhole()),
+      translateAll: () => read(({ captions }) => captions.translateWholeVideo.execute()),
       download: (format) =>
         read(({ captions }) => {
-          const file = captions.captionFile(format).toUndefined();
+          const file = captions.exportCaptions.execute(format).toUndefined();
 
           if (file !== undefined) saveFile(document, file);
         }),
-      stop: () => read(({ captions }) => captions.stopWhole()),
+      stop: () => read(({ captions }) => captions.stopWholeVideo.execute()),
     },
     catalogUiText,
   );
@@ -185,16 +176,14 @@ export function startYoutube(ctx: ContentScriptContext): void {
   const changeStart = (change: (start: StartChoice) => void | Promise<void>): void =>
     run(({ start }) => change(start), "Lambë could not change the start.");
   const toggle = (): void =>
-    run(async ({ autostart, captions, translator }) => {
-      const toggled = autostart.toggle();
+    run(({ captions, translator }) => {
+      captions.toggleCaptions.execute();
 
-      if (isShowingTranslation(captions.state())) translator.warmUp();
-
-      await toggled;
+      if (isShowingTranslation(captions.view.state())) translator.warmUp();
     }, "Lambë could not toggle the captions.");
   const retry = (): void =>
     run(({ captions, translator }) => {
-      if (captions.retry()) translator.warmUp();
+      if (captions.retryCaptions.execute()) translator.warmUp();
     }, "Lambë could not retry the captions.");
   const openSettings = (): void => {
     window.addEventListener("focus", retry, { once: true, signal: ctx.signal });

@@ -6,8 +6,8 @@ import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { toBatchRequestDto } from "@lambe/batches/infrastructure/messaging/translate-batch.contract";
-import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
 import { InMemoryCaptionSurface } from "@lambe/captions/application/testing/in-memory-caption-surface";
+import { createCaptions } from "@lambe/captions/captions.module";
 import { spreadOriginal, textOfLines } from "@lambe/captions/domain/layout/caption-layout";
 import type { CaptionLine } from "@lambe/captions/domain/playback/caption-timeline";
 import type { CaptionTrack } from "@lambe/captions/domain/sentence/caption-track";
@@ -213,8 +213,10 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
   });
   let lines: CaptionLine[] = [];
   let firstLineAt: number | undefined;
-  const captions = new CaptionTranslationService({
+  const captions = createCaptions({
     surface,
+    videos: { current: () => Option.none() },
+    warmUp: () => undefined,
     display: {
       update: (updated) => {
         lines = updated;
@@ -233,16 +235,16 @@ async function translate(model: string, { track, about }: NamedTrack): Promise<T
     aheadMs: AHEAD_MS,
   });
 
-  captions.attach();
-  await captions.toggle();
+  captions.watchPlayer();
+  captions.toggleCaptions.execute();
 
   const startedAt = performance.now();
 
   for (const listener of surface.listeners) listener.onTrack(track);
 
-  await captions.whenIdle();
+  await captions.view.whenIdle();
 
-  const state = captions.state();
+  const state = captions.view.state();
 
   if (state.kind === "error") throw new Error(state.error.message);
 

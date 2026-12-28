@@ -11,14 +11,16 @@ import {
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { liveVideo, noCaptions } from "../../domain/playback/caption-error";
-import type { CaptionLine } from "../../domain/playback/caption-timeline";
-import type { CaptionTrack, TimedText } from "../../domain/sentence/caption-track";
-import { VideoId } from "../../domain/sentence/value-objects/video-id.vo";
-import { type CaptionLoadFailure, captionLoadError } from "../caption-load-error";
-import type { CaptionSurfaceListener } from "../ports/caption-surface";
-import { InMemoryCaptionSurface } from "../testing/in-memory-caption-surface";
-import { CaptionTranslationService } from "./caption-translation.service";
+import { type CaptionLoadFailure, captionLoadError } from "./application/caption-load-error";
+import type { CaptionSurfaceListener } from "./application/ports/caption-surface";
+import { InMemoryCaptionSurface } from "./application/testing/in-memory-caption-surface";
+import { type CaptionsDeps, createCaptions } from "./captions.module";
+import type { CaptionFileFormat } from "./domain/export/caption-file";
+import { liveVideo, noCaptions } from "./domain/playback/caption-error";
+import type { CaptionLine } from "./domain/playback/caption-timeline";
+import type { CaptionTrack, TimedText } from "./domain/sentence/caption-track";
+import type { SentenceJump } from "./domain/sentence/sentence-jump";
+import { VideoId } from "./domain/sentence/value-objects/video-id.vo";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();
 
@@ -110,6 +112,32 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+function captionActions(deps: Omit<CaptionsDeps, "videos" | "warmUp">) {
+  const captions = createCaptions({
+    ...deps,
+    videos: { current: () => Option.none() },
+    warmUp: () => undefined,
+  });
+  const { view } = captions;
+
+  captions.watchPlayer();
+
+  return {
+    state: () => view.state(),
+    transcript: () => view.transcript(),
+    watchTranscript: (watcher: () => void) => view.watchTranscript(watcher),
+    whenIdle: () => view.whenIdle(),
+    toggle: async () => captions.toggleCaptions.execute(),
+    stop: () => captions.closeCaptions.execute(),
+    retry: () => captions.retryCaptions.execute(),
+    translateWhole: () => captions.translateWholeVideo.execute(),
+    stopWhole: () => captions.stopWholeVideo.execute(),
+    jump: (jump: SentenceJump) => captions.jumpToSentence.execute(jump),
+    captionFile: (format: CaptionFileFormat) => captions.exportCaptions.execute(format),
+    retarget: ({ value }: LanguageCode) => captions.changeTargetLanguage.execute({ target: value }),
+  };
+}
+
 interface ControlledCall {
   request: BatchRequest;
   options: BatchTranslateOptions;
@@ -174,7 +202,7 @@ function setup(
     }),
   };
   const translator = { translate: mock(options.translate ?? french) };
-  const service = new CaptionTranslationService({
+  const service = captionActions({
     surface,
     display,
     translator,
@@ -187,8 +215,6 @@ function setup(
     captionRetryMs: options.captionRetryMs,
     pause: async () => undefined,
   });
-
-  service.attach();
 
   const emit = (event: (listener: CaptionSurfaceListener) => void): void => {
     for (const listener of surface.listeners) event(listener);
@@ -249,7 +275,7 @@ function setup(
   };
 }
 
-const statusesOf = (service: CaptionTranslationService): string[] =>
+const statusesOf = (service: ReturnType<typeof captionActions>): string[] =>
   service
     .transcript()
     .map(({ lines }) => lines.map(({ status }) => status))
@@ -258,7 +284,7 @@ const statusesOf = (service: CaptionTranslationService): string[] =>
 const segmentsOf = (call: ControlledCall): string[] =>
   call.request.segments.map((segment) => segment.markup);
 
-describe("CaptionTranslationService", () => {
+describe("captions", () => {
   test("first_request_holds_only_the_sentence_at_the_playhead", async () => {
     const controlled = controlledTranslator();
     const { service, load } = setup({ translate: controlled.translate, playhead: 12000 });
@@ -552,6 +578,26 @@ describe("CaptionTranslationService", () => {
     expect(texts()).toEqual(["fr Sentence 0.", "fr Sentence 1.", "Sentence 2."]);
   });
 
+  test("a_streamed_line_never_shows_its_original_again_while_it_settles", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, texts } = setup({ translate: controlled.translate });
+    load(manualTrack(3));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+    const shown: (string | undefined)[] = [];
+    service.watchTranscript(() => shown.push(texts()[1]));
+    controlled.call(1).finish(frenchOutcomes(controlled.call(1).request));
+    await service.whenIdle();
+
+    expect(new Set(shown)).toEqual(new Set(["fr Sentence 1."]));
+  });
+
   test("streamed_translation_of_a_request_that_fails_is_taken_back", async () => {
     const controlled = controlledTranslator();
     const { service, load, texts } = setup({ translate: controlled.translate });
@@ -644,6 +690,28 @@ describe("CaptionTranslationService", () => {
     expect(segmentsOf(controlled.call(4))).toEqual(["Sentence 13.", "Sentence 14."]);
     expect(flags().slice(12)).toEqual(Array.from({ length: 8 }, () => true));
     expect(service.state()).toEqual({ kind: "translated" });
+  });
+
+  test("a_request_aborted_by_a_seek_shows_nothing_more", async () => {
+    const controlled = controlledTranslator();
+    const { service, load, seek, texts } = setup({
+      translate: controlled.translate,
+      sentencesPerRequest: 2,
+      aheadMs: 20_000,
+    });
+    load(manualTrack(20));
+
+    const first = controlled.nextCall();
+    await service.toggle();
+    await first;
+    const second = controlled.nextCall();
+    controlled.call(0).finish(frenchOutcomes(controlled.call(0).request));
+    await second;
+    seek(60000);
+    controlled.call(1).options.onOutcome?.(streamed("1", "Sentence 1."));
+
+    expect(controlled.call(1).options.signal?.aborted).toBe(true);
+    expect(texts()[1]).toBe("Sentence 1.");
   });
 
   test("aborted_requests_finishing_after_a_seek_leave_the_lead_alone", async () => {
