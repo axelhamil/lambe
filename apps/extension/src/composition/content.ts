@@ -1,10 +1,10 @@
 import { Option } from "@lambe/kernel/option";
-import { PageTranslationService } from "@lambe/translation/application/page-translation.service";
+import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
+import { DomPageSurface } from "@lambe/pages/infrastructure/dom/dom-page-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
-import { DomPageSurface } from "@lambe/translation/infrastructure/dom/dom-page-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { runWithConsent } from "../activation/consent-gate";

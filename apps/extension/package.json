@@ -17,6 +17,7 @@
     "@fontsource-variable/geist": "5.3.1",
     "@lambe/captions": "workspace:*",
     "@lambe/kernel": "workspace:*",
+    "@lambe/pages": "workspace:*",
     "@lambe/providers": "workspace:*",
     "@lambe/translation": "workspace:*",
     "@wxt-dev/i18n": "0.2.9",

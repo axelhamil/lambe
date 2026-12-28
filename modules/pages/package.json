@@ -1,0 +1,25 @@
+{
+  "name": "@lambe/pages",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/sessions/page-translation.service": "./src/application/sessions/page-translation.service.ts",
+    "./infrastructure/dom/dom-page-surface": "./src/infrastructure/dom/dom-page-surface.ts",
+    "./infrastructure/dom/protected-nodes": "./src/infrastructure/dom/protected-nodes.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}
