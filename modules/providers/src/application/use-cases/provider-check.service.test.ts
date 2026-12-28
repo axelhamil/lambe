@@ -1,7 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
-import { type ProviderError, providerError } from "../domain/contract/provider-error";
-import type { ModelCatalog } from "./ports/model-catalog";
+import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
+import {
+  type ProviderError,
+  providerError,
+} from "@lambe/translation/domain/contract/provider-error";
 import { ProviderCheckService } from "./provider-check.service";
 
 const catalogAnswering = (answer: Result<string[], ProviderError>): ModelCatalog => ({

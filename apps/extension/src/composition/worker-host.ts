@@ -1,5 +1,8 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
+import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
@@ -14,11 +17,8 @@ import {
 import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
-import { AdaptiveConcurrencyProvider } from "@lambe/translation/infrastructure/providers/adaptive-concurrency-provider";
-import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import { isConsented } from "../activation/consent-gate";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
-import type { ModelKeeper } from "../model-memory/model-keeper";
 import { type Credential, keyFor, type SecretsStore } from "../settings/secrets-store";
 import type { Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
-import { ModelKeeper } from "../model-memory/model-keeper";
-import { fakeOllama } from "../model-memory/testing/fake-ollama";
 import { SecretsStore } from "../settings/secrets-store";
 import { defaultSettings, type ProviderSettings, type Settings } from "../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";

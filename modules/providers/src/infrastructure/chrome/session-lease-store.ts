@@ -1,5 +1,5 @@
 import { z } from "zod/mini";
-import { type LeaseStore, type ModelLease, modelLeaseSchema } from "../../model-memory/model-lease";
+import { type LeaseStore, type ModelLease, modelLeaseSchema } from "../../domain/model-lease";
 
 const LEASES_KEY = "lambe:model-leases";
 

@@ -4,9 +4,12 @@ import type {
   ChatOptions,
   ChatReply,
   TranslationProvider,
-} from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/contract/chat-message";
-import { type ProviderError, providerError } from "../../domain/contract/provider-error";
+} from "@lambe/translation/application/ports/translation-provider";
+import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import {
+  type ProviderError,
+  providerError,
+} from "@lambe/translation/domain/contract/provider-error";
 import {
   type AdaptiveConcurrencyOptions,
   AdaptiveConcurrencyProvider,

@@ -1,0 +1,32 @@
+{
+  "name": "@lambe/providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/services/model-keeper": "./src/application/services/model-keeper.ts",
+    "./application/use-cases/provider-check.service": "./src/application/use-cases/provider-check.service.ts",
+    "./application/use-cases/reply-queue.service": "./src/application/use-cases/reply-queue.service.ts",
+    "./domain/model-lease": "./src/domain/model-lease.ts",
+    "./infrastructure/adaptive/adaptive-concurrency-provider": "./src/infrastructure/adaptive/adaptive-concurrency-provider.ts",
+    "./infrastructure/chrome/session-lease-store": "./src/infrastructure/chrome/session-lease-store.ts",
+    "./infrastructure/ollama/ollama-provider": "./src/infrastructure/ollama/ollama-provider.ts",
+    "./infrastructure/openai-compatible/openai-compatible-provider": "./src/infrastructure/openai-compatible/openai-compatible-provider.ts",
+    "./infrastructure/testing/fake-ollama": "./src/infrastructure/testing/fake-ollama.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

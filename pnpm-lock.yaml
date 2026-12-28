@@ -201,6 +201,9 @@ importers:
       '@lambe/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@lambe/providers':
+        specifier: workspace:*
+        version: link:../../modules/providers
       '@lambe/translation':
         specifier: workspace:*
         version: link:../../packages/translation
@@ -278,6 +281,31 @@ importers:
         specifier: 0.21.5
         version: 0.21.5(oxc-parser@0.162.0)(rolldown@1.5.1)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
+  modules/providers:
+    dependencies:
+      '@lambe/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@lambe/translation':
+        specifier: workspace:*
+        version: link:../../packages/translation
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@lambe/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/bun':
+        specifier: 1.5.0
+        version: 1.5.0
+      '@types/chrome':
+        specifier: 0.3.10
+        version: 0.3.10
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/kernel:
     devDependencies:
       '@lambe/typescript-config':
@@ -325,6 +353,9 @@ importers:
       '@lambe/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@lambe/providers':
+        specifier: workspace:*
+        version: link:../../modules/providers
       '@lambe/translation':
         specifier: workspace:*
         version: link:../../packages/translation

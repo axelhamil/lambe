@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@lambe/kernel": "workspace:*",
+    "@lambe/providers": "workspace:*",
     "@lambe/translation": "workspace:*",
     "zod": "4.6.7"
   },

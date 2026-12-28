@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import type { GenerationStats } from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/contract/chat-message";
+import type { GenerationStats } from "@lambe/translation/application/ports/translation-provider";
+import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import type { FetchFn } from "../http/stream-support";
 import { OpenAiCompatibleProvider } from "./openai-compatible-provider";
-import type { FetchFn } from "./stream-support";
 
 const API_KEY = "sk-secret-0123456789";
 

@@ -1,19 +1,22 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod/mini";
-import type { ModelCatalog } from "../../application/ports/model-catalog";
+import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
 import {
   type LoadedModel,
   MODEL_KEEP_ALIVE_MS,
   type ModelMemory,
-} from "../../application/ports/model-memory";
+} from "@lambe/translation/application/ports/model-memory";
 import type {
   ChatOptions,
   GenerationStats,
   TranslationProvider,
-} from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/contract/chat-message";
-import { type ProviderError, providerError } from "../../domain/contract/provider-error";
+} from "@lambe/translation/application/ports/translation-provider";
+import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import {
+  type ProviderError,
+  providerError,
+} from "@lambe/translation/domain/contract/provider-error";
+import { z } from "zod/mini";
 import {
   type ChatResult,
   CUT_BY_LENGTH,
@@ -25,7 +28,7 @@ import {
   probeAccess,
   type StreamListeners,
   streamChat,
-} from "./stream-support";
+} from "../http/stream-support";
 
 export interface OllamaConfig {
   baseUrl: string;

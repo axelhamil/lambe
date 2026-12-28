@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Option } from "@lambe/kernel/option";
+import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
+import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
+import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
 import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
-import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
 import { InMemoryCaptionSurface } from "@lambe/translation/application/testing/in-memory-caption-surface";
 import { spreadOriginal, textOfLines } from "@lambe/translation/domain/caption/caption-layout";
 import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
@@ -15,8 +17,6 @@ import { LanguageCode } from "@lambe/translation/domain/language/value-objects/l
 import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
-import { AdaptiveConcurrencyProvider } from "@lambe/translation/infrastructure/providers/adaptive-concurrency-provider";
-import { OllamaProvider } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import { parseTimedtext } from "@lambe/translation/infrastructure/youtube/json3-track";
 import { type CaptionQuality, measureCaptions } from "./captions/caption-quality";
 

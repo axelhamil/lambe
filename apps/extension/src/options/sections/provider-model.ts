@@ -1,11 +1,11 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
+import { ReplyQueueService } from "@lambe/providers/application/use-cases/reply-queue.service";
+import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
-import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
-import { ReplyQueueService } from "@lambe/translation/application/reply-queue.service";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
-import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";
 import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
 import { extensionOriginOf, remotePatternOf, webOriginOf, webUrlOf } from "../../access/web-origin";

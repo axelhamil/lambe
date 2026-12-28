@@ -1,4 +1,4 @@
-import type { TranslationProvider } from "./ports/translation-provider";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 
 export interface ReplyQueueDeps {
   provider: TranslationProvider;

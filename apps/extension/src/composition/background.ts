@@ -1,4 +1,6 @@
 import { Option } from "@lambe/kernel/option";
+import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
@@ -7,7 +9,6 @@ import { extensionOriginOf } from "../access/web-origin";
 import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
 import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { SessionLeaseStore } from "../adapters/chrome/session-lease-store";
 import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
@@ -27,7 +28,6 @@ import {
   type WorkerMessage,
   workerMessageSchema,
 } from "../messaging/worker-messages";
-import { ModelKeeper } from "../model-memory/model-keeper";
 import { PANELS_SCRIPT } from "../permissions";
 import { SecretsStore } from "../settings/secrets-store";
 import { type SettingsChange, withChange } from "../settings/settings-change";

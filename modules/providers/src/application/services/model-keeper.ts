@@ -8,7 +8,12 @@ import {
 } from "@lambe/translation/application/ports/model-memory";
 import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
-import { type LeaseStore, type LeaseTarget, leaseKey, type ModelLease } from "./model-lease";
+import {
+  type LeaseStore,
+  type LeaseTarget,
+  leaseKey,
+  type ModelLease,
+} from "../../domain/model-lease";
 
 export interface ModelKeeperDeps {
   leases: LeaseStore;

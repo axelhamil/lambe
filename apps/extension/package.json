@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@lambe/kernel": "workspace:*",
+    "@lambe/providers": "workspace:*",
     "@lambe/translation": "workspace:*",
     "@wxt-dev/i18n": "0.2.9",
     "class-variance-authority": "0.7.1",

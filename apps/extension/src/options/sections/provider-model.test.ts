@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
 import { fakeHostAccess } from "../../access/testing/fake-host-access";
 import { renderError } from "../../i18n/render-error";
-import { fakeOllama } from "../../model-memory/testing/fake-ollama";
 import { SecretsStore } from "../../settings/secrets-store";
 import { defaultSettings } from "../../settings/settings";
 import { SETTINGS_KEY, SettingsStore } from "../../settings/settings-store";

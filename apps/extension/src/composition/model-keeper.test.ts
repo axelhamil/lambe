@@ -1,9 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
+import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
+import type { LeaseTarget, ModelLease } from "@lambe/providers/domain/model-lease";
+import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
-import { memoryOf } from "../composition/provider-factory";
-import { ModelKeeper } from "./model-keeper";
-import type { LeaseTarget, ModelLease } from "./model-lease";
-import { fakeOllama } from "./testing/fake-ollama";
+import { memoryOf } from "./provider-factory";
 
 const MINUTE = 60_000;
 

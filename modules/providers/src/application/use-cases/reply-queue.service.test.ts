@@ -1,7 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
-import { providerError } from "../domain/contract/provider-error";
-import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
+import type {
+  ChatReply,
+  TranslationProvider,
+} from "@lambe/translation/application/ports/translation-provider";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { ReplyQueueService } from "./reply-queue.service";
 
 type Say = (delta: string) => void;

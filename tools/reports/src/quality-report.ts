@@ -3,14 +3,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Option } from "@lambe/kernel/option";
+import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
+import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
+import { OpenAiCompatibleProvider } from "@lambe/providers/infrastructure/openai-compatible/openai-compatible-provider";
 import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
-import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
 import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import { PROMPT_VERSION } from "@lambe/translation/domain/prompt/prompt-version";
 import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
-import { OllamaProvider } from "@lambe/translation/infrastructure/providers/ollama-provider";
-import { OpenAiCompatibleProvider } from "@lambe/translation/infrastructure/providers/openai-compatible-provider";
 import { runQualitySet } from "./quality/quality-run";
 import { qualitySetSchema } from "./quality/quality-set";
 import {

@@ -1,8 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
-import type { GenerationStats } from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/contract/chat-message";
+import type { GenerationStats } from "@lambe/translation/application/ports/translation-provider";
+import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import type { FetchFn } from "../http/stream-support";
 import { OllamaProvider } from "./ollama-provider";
-import type { FetchFn } from "./stream-support";
 
 const ORIGIN = "chrome-extension://abcdefghijklmnop";
 

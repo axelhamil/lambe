@@ -1,14 +1,17 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { ProviderCapacity } from "../../application/ports/provider-capacity";
+import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import type {
   ChatOptions,
   ChatReply,
   GenerationStats,
   TranslationProvider,
-} from "../../application/ports/translation-provider";
-import type { ChatMessage } from "../../domain/contract/chat-message";
-import { type ProviderError, providerError } from "../../domain/contract/provider-error";
+} from "@lambe/translation/application/ports/translation-provider";
+import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
+import {
+  type ProviderError,
+  providerError,
+} from "@lambe/translation/domain/contract/provider-error";
 
 export interface AdaptiveConcurrencyOptions {
   maxConcurrency: number;

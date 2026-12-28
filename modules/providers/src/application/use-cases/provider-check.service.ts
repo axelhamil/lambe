@@ -1,6 +1,6 @@
 import type { Result } from "@lambe/kernel/result";
-import type { ProviderError } from "../domain/contract/provider-error";
-import type { ModelCatalog } from "./ports/model-catalog";
+import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
+import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 
 export interface ConnectionReport {
   models: string[];

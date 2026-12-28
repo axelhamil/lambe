@@ -1,11 +1,14 @@
 import { Result } from "@lambe/kernel/result";
-import { z } from "zod/mini";
-import type { ChatReply, GenerationStats } from "../../application/ports/translation-provider";
+import type {
+  ChatReply,
+  GenerationStats,
+} from "@lambe/translation/application/ports/translation-provider";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../../domain/contract/provider-error";
+} from "@lambe/translation/domain/contract/provider-error";
+import { z } from "zod/mini";
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
