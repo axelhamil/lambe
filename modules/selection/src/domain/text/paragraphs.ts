@@ -1,4 +1,4 @@
-import { toMarkup } from "@lambe/translation/domain/text/markup";
+import { plainMarkup } from "@lambe/translation/domain/text/markup";
 import { LINE_BREAKS, type TypedLine } from "./typed-lines";
 
 export interface Paragraph extends TypedLine {
@@ -15,7 +15,7 @@ export function selectedLinesOf(text: string): TypedLine[] {
             text: part,
             before: parts[index - 1] ?? "",
             words: part,
-            markup: toMarkup([{ kind: "text", text: part }]),
+            markup: plainMarkup(part),
             kept: [],
           },
         ]

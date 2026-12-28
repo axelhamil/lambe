@@ -1,6 +1,7 @@
 import { Result } from "@lambe/kernel/result";
 import type { SegmentFailureCode } from "@lambe/translation/domain/contract/segment";
-import { parseTolerant, toMarkup } from "@lambe/translation/domain/text/markup";
+import { toMarkup } from "@lambe/translation/domain/text/markup";
+import { parseTolerant } from "@lambe/translation/domain/text/tolerant-markup";
 import { isOverlong } from "../piece/overlong";
 import { isTagged, type Piece, type PieceResult } from "../piece/piece";
 import { isWhole, type Reading, readAnswer } from "../repair/sentence-reading";

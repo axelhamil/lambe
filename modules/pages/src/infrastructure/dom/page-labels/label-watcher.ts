@@ -1,5 +1,5 @@
-import type { WatcherPorts } from "../watching/block-watcher";
 import { ChangePace } from "../watching/change-pace";
+import type { WatcherPorts } from "../watching/watcher-ports";
 import { LABEL_SELECTOR } from "./label-element";
 import type { PageLabel, PageLabels } from "./page-labels";
 

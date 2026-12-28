@@ -1,6 +1,6 @@
 import type { Option } from "@lambe/kernel/option";
+import type { CaptionViewState } from "../../domain/captions/video-captions.aggregate";
 import type { Transcript } from "../../domain/export/transcript";
-import type { CaptionViewState } from "../caption-view-state";
 
 export interface CaptionView {
   state(): CaptionViewState;

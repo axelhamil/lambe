@@ -1,4 +1,4 @@
-import type { ViewState } from "@lambe/translation/application/view-state";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import type { MessageKey } from "../i18n/t";
 import type { UiText } from "../i18n/ui-text";
 

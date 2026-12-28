@@ -4,7 +4,7 @@ import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { PageRoles } from "../page-text/page-roles";
 import { DomPageSurface } from "../surface/dom-page-surface";
-import type { ProximityEntry, WatcherPorts } from "../watching/block-watcher";
+import type { ProximityEntry, WatcherPorts } from "../watching/watcher-ports";
 import { PageLabels } from "./page-labels";
 
 const textOf = (block: Block): string => textSlots(block.nodes).join("|");

@@ -1,5 +1,5 @@
 import type { PageView } from "@lambe/settings/domain/pages/page-view";
-import { isShowingTranslation } from "@lambe/translation/application/view-state";
+import { isShowingTranslation } from "@lambe/translation/domain/state/view-state";
 import { EyeOffIcon, PanelTopIcon, SettingsIcon } from "lucide-react";
 import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import type { UiText } from "../../shell/i18n/ui-text";

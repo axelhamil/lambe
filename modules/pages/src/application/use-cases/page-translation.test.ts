@@ -4,7 +4,6 @@ import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { Pause } from "@lambe/translation/application/dispatch/pause";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
-import type { ViewState } from "@lambe/translation/application/view-state";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
 import {
@@ -15,6 +14,7 @@ import {
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import type { ProximityRank } from "@lambe/translation/domain/dispatch/translation-queue";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { ViewState } from "@lambe/translation/domain/state/view-state";
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";

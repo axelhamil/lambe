@@ -1,5 +1,11 @@
 import { Aggregate } from "@lambe/kernel/aggregate";
 import { Option } from "@lambe/kernel/option";
+import {
+  isShowingTranslation,
+  isTranslatedWith,
+  translatedView,
+  type ViewState,
+} from "@lambe/translation/domain/state/view-state";
 import { type CaptionFailure, isUntranslatable } from "../playback/caption-error";
 import type { CaptionTrack } from "../sentence/caption-track";
 import type { VideoId } from "../sentence/value-objects/video-id.vo";
@@ -10,19 +16,15 @@ import { CaptionsTranslatedEvent } from "./events/captions-translated.event";
 import { CaptionsTurnedOffEvent } from "./events/captions-turned-off.event";
 import { CaptionsTurnedOnEvent, type StartedBy } from "./events/captions-turned-on.event";
 
-export type CaptionState =
-  | { kind: "original" }
-  | { kind: "translating" }
-  | { kind: "translated"; untranslated?: number }
-  | { kind: "error"; error: CaptionFailure };
+export type CaptionViewState = ViewState<CaptionFailure>;
 
 export class VideoCaptions extends Aggregate {
   private readonly knownTracks = new RecentTracks<CaptionTrack>();
-  private current: CaptionState = { kind: "original" };
+  private current: CaptionViewState = { kind: "original" };
   private startedBy: StartedBy = "user";
   private track: Option<TranslatedTrack> = Option.none();
 
-  public state(): CaptionState {
+  public state(): CaptionViewState {
     return this.current;
   }
 
@@ -35,7 +37,7 @@ export class VideoCaptions extends Aggregate {
   }
 
   public isShowingTranslation(): boolean {
-    return this.current.kind === "translating" || this.current.kind === "translated";
+    return isShowingTranslation(this.current);
   }
 
   public canTranslate(): boolean {
@@ -95,16 +97,15 @@ export class VideoCaptions extends Aggregate {
 
     if (this.current.kind !== "translated") this.addEvent(new CaptionsTranslatedEvent());
 
-    this.current = untranslated > 0 ? { kind: "translated", untranslated } : { kind: "translated" };
+    this.current = translatedView(untranslated);
   }
 
   public complete(): void {
     if (this.track.isNone() || !this.isShowingTranslation()) return;
 
     const untranslated = this.track.unwrap().untranslatedCount();
-    const { current } = this;
 
-    if (current.kind === "translated" && (current.untranslated ?? 0) === untranslated) return;
+    if (isTranslatedWith(untranslated, this.current)) return;
 
     this.showTranslated(untranslated);
   }

@@ -2,11 +2,11 @@ import { Result } from "@lambe/kernel/result";
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import { cleanText } from "@lambe/translation/domain/text/clean-text";
+import { hasLetters } from "@lambe/translation/domain/text/letters";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import type { SurfaceView } from "../../../domain/translation/surface-view";
 import { declaredLanguageAt } from "../brief/declared-language";
 import type { PageRoles } from "../page-text/page-roles";
-import { hasLetters } from "../reading/block-reader";
 import { isProtectedField } from "../tree/protected-nodes";
 import {
   LABEL_SELECTOR,

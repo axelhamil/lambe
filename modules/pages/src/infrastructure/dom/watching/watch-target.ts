@@ -1,4 +1,4 @@
-import type { ReadBlock } from "../reading/block-reader";
+import type { ReadBlock } from "../reading/read-block";
 import { flatChildren, flatParent } from "../tree/flat-tree";
 
 const displayOf = (element: Element): string =>

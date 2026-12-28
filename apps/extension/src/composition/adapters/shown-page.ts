@@ -1,7 +1,7 @@
 import type { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import type { PageTranslation } from "@lambe/pages/application/page-translation";
 import type { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
-import { isShowingTranslation } from "@lambe/translation/application/view-state";
+import { isShowingTranslation } from "@lambe/translation/domain/state/view-state";
 import type { ShownPage } from "../../application/pages/ports/shown-page";
 
 export interface PageParts {

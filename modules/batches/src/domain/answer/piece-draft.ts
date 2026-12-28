@@ -1,5 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import { parseTolerant, toMarkup } from "@lambe/translation/domain/text/markup";
+import { plainMarkup } from "@lambe/translation/domain/text/markup";
+import { parseTolerant } from "@lambe/translation/domain/text/tolerant-markup";
 import type { WrittenLine } from "../piece/batch-format";
 import { draftText } from "../piece/draft-text";
 import type { Piece } from "../piece/piece";
@@ -32,5 +33,5 @@ export function draftOf(piece: Piece, { text, isWhole }: WrittenLine): Option<st
 
   return plainTextIn(text)
     .flatMap((written) => longTextOf(piece).flatMap((source) => draftText(source, written)))
-    .map((draft) => toMarkup([{ kind: "text", text: draft }]));
+    .map((draft) => plainMarkup(draft));
 }

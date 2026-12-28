@@ -94,3 +94,9 @@ export function deepElementAt(doc: Document, x: number, y: number): Element | nu
 
   return hit;
 }
+
+export function isInsideOneOf(outers: ReadonlySet<Element>, inner: Element | null): boolean {
+  for (let el = inner; el; el = flatParent(el)) if (outers.has(el)) return true;
+
+  return false;
+}

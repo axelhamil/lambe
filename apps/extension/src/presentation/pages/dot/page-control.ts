@@ -1,5 +1,5 @@
 import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
-import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
+import { isShowingTranslation, type ViewState } from "@lambe/translation/domain/state/view-state";
 import type { UiText } from "../../shell/i18n/ui-text";
 import type { GroundAt } from "../../shell/page/page-ground";
 import { failureNote, hiddenNote, untranslatedNote } from "../../shell/panels/note-content";

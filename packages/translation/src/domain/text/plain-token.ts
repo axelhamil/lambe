@@ -1,6 +1,5 @@
 import { isAnchoredPath, isDottedPath, isUrl } from "./address-text";
-
-const LETTER = /\p{L}/u;
+import { hasLetters } from "./letters";
 
 const FILE_EXTENSIONS = [
   "avif|bash|bat|bmp|c|cc|cfg|cjs|conf|cpp|cs|css|csv|cts|dart|deb|dmg|doc|docx|env|epub|exe",
@@ -47,5 +46,5 @@ const matches = (token: string): boolean =>
   PLAIN_TOKENS.some((pattern) => pattern.test(token));
 
 export function isPlainToken(token: string): boolean {
-  return !LETTER.test(token) || matches(token) || matches(token.replace(EDGE_PUNCTUATION, ""));
+  return !hasLetters(token) || matches(token) || matches(token.replace(EDGE_PUNCTUATION, ""));
 }

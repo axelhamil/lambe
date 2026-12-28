@@ -2,7 +2,7 @@ import { Option } from "@lambe/kernel/option";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { CaptionBrief, VideoBrief } from "@lambe/translation/domain/contract/content-brief";
 import type { SegmentRequest } from "@lambe/translation/domain/contract/segment";
-import { toMarkup } from "@lambe/translation/domain/text/markup";
+import { plainMarkup } from "@lambe/translation/domain/text/markup";
 import { knownLinesFor, topicsOf } from "../export/video-terms";
 import { type CaptionSentence, segmentIdOf } from "../sentence/caption-sentence";
 import type { TranslatedTrack } from "./translated-track";
@@ -14,7 +14,7 @@ const PRECEDING_SENTENCES = 2;
 function segmentOf(sentence: CaptionSentence): SegmentRequest {
   return {
     id: segmentIdOf(sentence),
-    markup: toMarkup([{ kind: "text", text: sentence.text }]),
+    markup: plainMarkup(sentence.text),
   };
 }
 

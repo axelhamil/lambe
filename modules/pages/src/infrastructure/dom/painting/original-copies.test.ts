@@ -5,7 +5,7 @@ import type { Block } from "@lambe/translation/domain/text/block";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { DomPageSurface } from "../surface/dom-page-surface";
-import type { WatcherPorts } from "../watching/block-watcher";
+import type { WatcherPorts } from "../watching/watcher-ports";
 import { COPY_TAG } from "./original-copy";
 
 const FRENCH = Option.some(LanguageCode.create("fr").getValue());

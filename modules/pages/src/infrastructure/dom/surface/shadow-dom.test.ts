@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { Block } from "@lambe/translation/domain/text/block";
 import { textSlots } from "@lambe/translation/domain/text/block-translation";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
-import type { ProximityEntry, WatcherPorts } from "../watching/block-watcher";
+import type { ProximityEntry, WatcherPorts } from "../watching/watcher-ports";
 import { DomPageSurface } from "./dom-page-surface";
 
 const htmlOf = (root: ParentNode): string =>

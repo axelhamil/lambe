@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseMarkup, parseTolerant, toMarkup } from "@lambe/translation/domain/text/markup";
+import { parseMarkup, toMarkup } from "@lambe/translation/domain/text/markup";
+import { parseTolerant } from "@lambe/translation/domain/text/tolerant-markup";
 import { withKnownTags, withoutStrayMarks } from "./stray-marks";
 
 const nodesOf = (markup: string) => parseMarkup(markup).getValue();

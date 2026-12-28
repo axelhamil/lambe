@@ -1,7 +1,7 @@
 import type { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import type { WatchedVideoSource } from "@lambe/captions/application/ports/watched-video-source";
 import type { CaptionsModule } from "@lambe/captions/captions.module";
-import { isShowingTranslation } from "@lambe/translation/application/view-state";
+import { isShowingTranslation } from "@lambe/translation/domain/state/view-state";
 import type { PlayerCaptions } from "../../application/captions/ports/player-captions";
 
 export interface CaptionParts {

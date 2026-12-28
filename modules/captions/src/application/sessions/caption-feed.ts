@@ -1,12 +1,15 @@
-import type { CaptionState, VideoCaptions } from "../../domain/captions/video-captions.aggregate";
+import type {
+  CaptionViewState,
+  VideoCaptions,
+} from "../../domain/captions/video-captions.aggregate";
 import type { CaptionDisplay } from "../ports/caption-display";
 
-type StateListener = (state: CaptionState) => void;
+type StateListener = (state: CaptionViewState) => void;
 
 export class CaptionFeed {
   private readonly stateListeners = new Set<StateListener>();
   private readonly transcriptWatchers = new Set<() => void>();
-  private told: CaptionState;
+  private told: CaptionViewState;
 
   public constructor(
     private readonly captions: VideoCaptions,

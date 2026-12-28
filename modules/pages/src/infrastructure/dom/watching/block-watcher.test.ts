@@ -11,7 +11,7 @@ import {
   type IntersectionPort,
   type ProximityEntry,
   type WatcherPorts,
-} from "./block-watcher";
+} from "./watcher-ports";
 
 type Scope = Record<string, unknown>;
 
