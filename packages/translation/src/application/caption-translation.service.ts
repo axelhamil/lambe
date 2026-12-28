@@ -364,7 +364,15 @@ export class CaptionTranslationService extends ViewStateSource<CaptionFailure> {
   private navigate(videoId: Option<VideoId>): void {
     this.endSession();
 
-    if (this.active) this.begin(videoId, () => this.deps.surface.loadCaptions());
+    if (!this.active) return;
+
+    if (videoId.isNone()) {
+      this.deps.surface.hideNative(false);
+
+      return;
+    }
+
+    this.begin(videoId, () => this.deps.surface.loadCaptions());
   }
 
   private begin(videoId: Option<VideoId>, load: () => boolean): void {

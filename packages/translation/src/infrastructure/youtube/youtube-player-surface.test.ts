@@ -313,6 +313,68 @@ describe("YoutubePlayerSurface", () => {
     expect(cc.clicks()).toBe(2);
   });
 
+  test("the_player_resetting_cc_between_two_videos_is_not_the_user_turning_it_off", async () => {
+    const { doc, surface, element } = watchPage();
+    const button = element(YOUTUBE_SELECTORS.subtitlesButton);
+    const cc = simulateYoutubeCcButton(button);
+    const { listener, recorded } = recorder();
+    surface.watch(listener);
+    surface.loadCaptions();
+    await flushMutations();
+
+    window.history.replaceState(null, "", `/watch?v=${OTHER_VIDEO}`);
+    button.setAttribute("aria-pressed", "false");
+    await flushMutations();
+    button.setAttribute("aria-pressed", "true");
+    doc.dispatchEvent(new Event("yt-navigate-finish"));
+    await flushMutations();
+
+    expect(recorded.captionsOff).toBe(0);
+
+    surface.restoreCaptions();
+    await flushMutations();
+
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(cc.clicks()).toBe(2);
+
+    surface.loadCaptions();
+    await flushMutations();
+    if (button instanceof HTMLElement) button.click();
+    await flushMutations();
+
+    expect(recorded.captionsOff).toBe(1);
+  });
+
+  test("the_player_stopping_on_the_way_home_is_not_the_user_turning_cc_off", async () => {
+    const { doc, surface, element } = watchPage();
+    const button = element(YOUTUBE_SELECTORS.subtitlesButton);
+    simulateYoutubeCcButton(button);
+    const { listener, recorded } = recorder();
+    surface.watch(listener);
+    surface.loadCaptions();
+    await flushMutations();
+
+    window.history.replaceState(null, "", "/");
+    doc.dispatchEvent(new Event("yt-navigate-finish"));
+    button.setAttribute("aria-pressed", "false");
+    await flushMutations();
+
+    expect(recorded.captionsOff).toBe(0);
+  });
+
+  test("leaving_the_page_never_leaves_youtube_with_the_captions_lambe_turned_on", () => {
+    const { surface, element } = watchPage();
+    const button = element(YOUTUBE_SELECTORS.subtitlesButton);
+    simulateYoutubeCcButton(button);
+    const stop = surface.watch(recorder().listener);
+    surface.loadCaptions();
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    stop();
+  });
+
   test("ignored_restore_click_does_not_swallow_the_next_cc_off", async () => {
     const { surface, element } = watchPage();
     const button = element(YOUTUBE_SELECTORS.subtitlesButton);

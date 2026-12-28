@@ -2,7 +2,7 @@
 
 [English](usage.md)
 
-Chaque geste, touche et réglage, et ce qui se passe derrière. Pour installer Lambë, commencez par le [README](../README.fr.md#installer).
+Chaque geste, touche et réglage, et ce qui se passe derrière. Pour installer Lambë, commencez par le [README](../README.fr.md#installer) ; pour un premier modèle local, lisez le [guide de l'IA locale](local-ai.fr.md).
 
 ## Sous-titres YouTube
 
@@ -34,11 +34,11 @@ Une phrase pas encore traduite s'affiche dans sa langue, estompée, avec un trai
 - Clic sur la pastille : traduit la partie visible de la page, puis ce que vous faites défiler. Un texte que la page change ensuite est retraduit dès qu'il se stabilise ; un texte qui change sans arrêt, comme une horloge, reste dans la langue d'origine.
 - Nouveau clic : retour à l'original, depuis la mémoire, sans requête. Encore un : la traduction revient, sans requête.
 - Double clic : traduit de nouveau en ignorant le cache, qui est réécrit.
-- Un seul paragraphe : choisissez une touche dans **Raccourci** (`Ctrl`, `Maj` ou `Alt` ; désactivé par défaut), pointez un paragraphe et maintenez la touche une demi-seconde. Maintenez-la de nouveau pour retrouver l'original ou, sur une page traduite, pour revoir un seul original. Une pression brève, un raccourci qui utilise la touche et la saisie ne font rien.
+- Un seul paragraphe : choisissez une touche dans **Raccourci** (`Ctrl`, `Maj` ou `Alt` ; désactivé par défaut), pointez un paragraphe et maintenez la touche une demi-seconde. Maintenez-la de nouveau pour retrouver l'original ou, sur une page traduite, pour revoir un seul original. Une pression brève, un raccourci qui utilise la touche et la saisie ne font rien. Cela marche là où la pastille s'affiche, et dans un onglet où vous avez déjà utilisé Lambë.
 
 Chaque passage s'affiche dès que le modèle a fini sa ligne, sans attendre les autres. Un long paragraphe sans lien ni mise en forme se remplit pendant que le modèle l'écrit : la traduction remplace l'original depuis le début, mot après mot. Si la requête s'arrête en route, l'original revient. Si votre système demande de réduire les animations, et dans les parties d'une page qu'un lecteur d'écran annonce de lui-même, les passages ne s'affichent qu'entiers.
 
-Le titre de l'onglet, les indications dans les champs vides et le libellé des boutons de formulaire à l'ancienne (`<input>`) sont traduits aussi, après le texte de la page, et reviennent exactement avec l'original. Ce que vous tapez n'est jamais lu pour cela, ni modifié. Un bouton dont le formulaire envoie le libellé au site reste dans la langue d'origine : le site reçoit ce qu'il attend. Si le site change son titre ou une indication, son nouveau texte l'emporte et est traduit à son tour ; s'il réécrit sans cesse son propre texte, Lambë n'y touche plus. Sur GitHub, le titre de l'onglet et les champs de recherche restent dans la langue d'origine, comme le reste de sa navigation.
+Le titre de l'onglet, les indications dans les champs vides et le libellé des boutons de formulaire à l'ancienne (`<input>`) sont traduits aussi, après le texte de la page, et reviennent exactement avec l'original. Ce que vous tapez n'est jamais lu pour cela, ni modifié : seul [le raccourci](#ce-que-vous-écrivez) le fait. Le code reste tel quel, mais les commentaires d'un bloc de code mis en couleur sont traduits. Un bouton dont le formulaire envoie le libellé au site reste dans la langue d'origine : le site reçoit ce qu'il attend. Si le site change son titre ou une indication, son nouveau texte l'emporte et est traduit à son tour ; s'il réécrit sans cesse son propre texte, Lambë n'y touche plus. Sur GitHub, le titre de l'onglet et les champs de recherche restent dans la langue d'origine, comme le reste de sa navigation.
 
 ### La vue bilingue
 
@@ -166,7 +166,7 @@ Les modes ne sont qu'un raccourci vers ces 2 modèles. Tout autre modèle ou ser
 
 ### Facultatif : requêtes en parallèle
 
-Rien n'est requis en dehors d'`OLLAMA_ORIGINS`. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais. Si vous ajoutez aussi `Environment="OLLAMA_NUM_PARALLEL=4"` dans le bloc `[Service]` qui contient `OLLAMA_ORIGINS`, Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé 5 minutes après la dernière réponse, puis Lambë repart de 1.
+Rien n'est requis en dehors d'`OLLAMA_ORIGINS`. Lambë garde une requête en attente derrière celle qui arrive, pour que le GPU n'attende jamais. Si vous [réglez aussi `OLLAMA_NUM_PARALLEL` à 4](local-ai.fr.md#ollama-répond-à-une-demande-à-la-fois), Lambë voit les réponses arriver en parallèle, monte jusqu'à 8 requêtes simultanées et répartit l'écran visible entre elles. Sans ce réglage, Lambë reste à 1 requête à la fois. Le parallélisme appris est partagé par tous les onglets et gardé 5 minutes après la dernière réponse, puis Lambë repart de 1.
 
 Sur une RTX 5070 Ti, avec `translategemma:12b` et 4 emplacements, 120 blocs ont pris 10,4 s et le premier 0,52 s (médiane de 3 passages), pour 10,3 Go de mémoire vidéo.
 
