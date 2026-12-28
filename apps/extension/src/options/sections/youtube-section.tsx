@@ -1,5 +1,5 @@
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
 import { useMemo } from "react";
-import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import { Kbd } from "../../ui/components/kbd";

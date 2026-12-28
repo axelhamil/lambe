@@ -1,11 +1,5 @@
-import type { Registration } from "./registrations";
-
-export interface ScriptRegistrar {
-  registered(): Promise<Registration[]>;
-  register(registrations: Registration[]): Promise<void>;
-  update(registrations: Registration[]): Promise<void>;
-  unregister(ids: string[]): Promise<void>;
-}
+import type { ScriptRegistrar } from "../../application/ports/script-registrar";
+import type { Registration } from "../../domain/registrations/registrations";
 
 type RegisteredScript = chrome.scripting.RegisteredContentScript;
 

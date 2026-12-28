@@ -1,5 +1,4 @@
 import type { AccessNeeds } from "../access-needs";
-import type { AccessRules } from "../access-rules";
 
 const NOTHING_CHOSEN: AccessNeeds = {
   bubbleEverywhere: true,
@@ -10,11 +9,4 @@ const NOTHING_CHOSEN: AccessNeeds = {
 
 export function needsWith(change: Partial<AccessNeeds>): AccessNeeds {
   return { ...NOTHING_CHOSEN, ...change };
-}
-
-export function fakeAccessRules(change: Partial<AccessNeeds> = {}) {
-  const needs = needsWith(change);
-  const rules: AccessRules = { current: async () => needs };
-
-  return { rules, stored: () => needs };
 }

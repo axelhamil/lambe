@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
+    "@lambe/access": "workspace:*",
     "@lambe/batches": "workspace:*",
     "@lambe/captions": "workspace:*",
     "@lambe/kernel": "workspace:*",

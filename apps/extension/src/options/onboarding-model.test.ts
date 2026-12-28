@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OPTIONAL_HOSTS } from "../permissions";
+import { OPTIONAL_HOSTS } from "@lambe/access/domain/hosts";
 import { onboardingModel } from "./onboarding-model";
 import { bubbleEverywhereState } from "./sections/sites-model";
 import { fakePermissionDeps } from "./sections/testing/fake-permission-deps";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { OPTIONAL_HOSTS } from "@lambe/access/domain/hosts";
 import { defaultSettings, type ProviderSettings } from "@lambe/settings/domain/settings";
 import { t } from "../../i18n/t";
-import { OPTIONAL_HOSTS } from "../../permissions";
 import { changeNoticeOf } from "./permission-change";
 import {
   bubbleEverywhereState,

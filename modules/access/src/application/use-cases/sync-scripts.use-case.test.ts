@@ -1,11 +1,11 @@
 import { describe, expect, mock, test } from "bun:test";
-import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../permissions";
-import type { AccessNeeds } from "./access-needs";
-import { reconcile } from "./reconcile";
-import type { Registration } from "./registrations";
-import type { ScriptRegistrar } from "./script-registrar";
-import { fakeAccessRules } from "./testing/fake-access-rules";
-import { fakeHostAccess } from "./testing/fake-host-access";
+import type { AccessNeeds } from "../../domain/access-needs";
+import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../../domain/hosts";
+import type { Registration } from "../../domain/registrations/registrations";
+import type { ScriptRegistrar } from "../ports/script-registrar";
+import { fakeAccessRules } from "../testing/fake-access-rules";
+import { fakeHostAccess } from "../testing/fake-host-access";
+import { reconcile } from "./sync-scripts.use-case";
 
 const fakeChrome = (needs: Partial<AccessNeeds>, origins: string[]) => {
   const { rules, stored } = fakeAccessRules(needs);

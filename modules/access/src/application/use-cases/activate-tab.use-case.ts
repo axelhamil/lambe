@@ -1,6 +1,6 @@
-import type { AccessRules } from "../access/access-rules";
-import { PAGE_SCRIPT } from "../permissions";
-import { hasConsent } from "./consent-gate";
+import { PAGE_SCRIPT } from "../../domain/extension-scripts";
+import type { AccessRules } from "../ports/access-rules";
+import { hasConsent } from "../services/consent-gate";
 
 export interface TabScripting {
   sendMessage(tabId: number, message: unknown): Promise<unknown>;

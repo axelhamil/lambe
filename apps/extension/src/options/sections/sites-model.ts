@@ -1,3 +1,5 @@
+import { OPTIONAL_HOSTS } from "@lambe/access/domain/hosts";
+import { sitePatternOf } from "@lambe/access/domain/patterns/site-pattern";
 import { Option } from "@lambe/kernel/option";
 import type { Settings } from "@lambe/settings/domain/settings";
 import {
@@ -6,8 +8,6 @@ import {
   withSiteRule,
 } from "@lambe/settings/domain/sites/site-rule";
 import { webOriginOf } from "@lambe/translation/domain/web/web-url";
-import { sitePatternOf } from "../../access/web-origin";
-import { OPTIONAL_HOSTS } from "../../permissions";
 import { hashParam } from "../section-model";
 import {
   type Change,

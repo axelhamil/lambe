@@ -1,3 +1,13 @@
+import {
+  activateTab,
+  showUnavailable,
+  type TabScripting,
+} from "@lambe/access/application/use-cases/activate-tab.use-case";
+import { reconciler } from "@lambe/access/application/use-cases/sync-scripts.use-case";
+import { PANELS_SCRIPT } from "@lambe/access/domain/extension-scripts";
+import { extensionOriginOf } from "@lambe/access/domain/patterns/site-pattern";
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
+import { chromeScriptRegistrar } from "@lambe/access/infrastructure/chrome/chrome-script-registrar";
 import { StorageTranslationCache } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
 import {
   TRANSLATE_PORT_NAME,
@@ -15,11 +25,6 @@ import { type PageChange, withChange } from "@lambe/settings/domain/settings-cha
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
-import { chromeHostAccess } from "../access/host-access";
-import { reconciler } from "../access/reconcile";
-import { chromeScriptRegistrar } from "../access/script-registrar";
-import { extensionOriginOf } from "../access/web-origin";
-import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
 import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
 import { t } from "../i18n/t";
@@ -31,7 +36,6 @@ import {
   type WorkerMessage,
   workerMessageSchema,
 } from "../messaging/worker-messages";
-import { PANELS_SCRIPT } from "../permissions";
 import { accessRules } from "./access-rules";
 import { panelRequests } from "./panel-requests";
 import { memoryOf, providerFor } from "./provider-factory";

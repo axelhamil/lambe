@@ -1,3 +1,6 @@
+import type { HostAccess } from "@lambe/access/application/ports/host-access";
+import { extensionOriginOf, remotePatternOf } from "@lambe/access/domain/patterns/site-pattern";
+import { isGranted } from "@lambe/access/domain/registrations/registrations";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
@@ -18,9 +21,6 @@ import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { webOriginOf, webUrlOf } from "@lambe/translation/domain/web/web-url";
-import type { HostAccess } from "../../access/host-access";
-import { isGranted } from "../../access/registrations";
-import { extensionOriginOf, remotePatternOf } from "../../access/web-origin";
 import { providerFor } from "../../composition/provider-factory";
 import { type FixGuide, ollamaOriginsFix } from "../ollama-fix";
 

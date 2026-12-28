@@ -1,0 +1,34 @@
+{
+  "name": "@lambe/access",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./application/ports/access-rules": "./src/application/ports/access-rules.ts",
+    "./application/ports/host-access": "./src/application/ports/host-access.ts",
+    "./application/services/consent-gate": "./src/application/services/consent-gate.ts",
+    "./application/testing/fake-host-access": "./src/application/testing/fake-host-access.ts",
+    "./application/use-cases/activate-tab.use-case": "./src/application/use-cases/activate-tab.use-case.ts",
+    "./application/use-cases/sync-scripts.use-case": "./src/application/use-cases/sync-scripts.use-case.ts",
+    "./domain/extension-scripts": "./src/domain/extension-scripts.ts",
+    "./domain/hosts": "./src/domain/hosts.ts",
+    "./domain/patterns/site-pattern": "./src/domain/patterns/site-pattern.ts",
+    "./domain/registrations/registrations": "./src/domain/registrations/registrations.ts",
+    "./infrastructure/chrome/chrome-host-access": "./src/infrastructure/chrome/chrome-host-access.ts",
+    "./infrastructure/chrome/chrome-script-registrar": "./src/infrastructure/chrome/chrome-script-registrar.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/chrome": "0.3.10",
+    "typescript": "7.1.2"
+  }
+}

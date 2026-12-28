@@ -1,6 +1,6 @@
+import { YOUTUBE_EMBED_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "@lambe/access/domain/hosts";
+import { isGranted } from "@lambe/access/domain/registrations/registrations";
 import type { Settings } from "@lambe/settings/domain/settings";
-import { isGranted } from "../../access/registrations";
-import { YOUTUBE_EMBED_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "../../permissions";
 import {
   type Change,
   grantThenSave,

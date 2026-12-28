@@ -1,3 +1,7 @@
+import type { HostAccess } from "@lambe/access/application/ports/host-access";
+import { LOCAL_HOSTS, OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "@lambe/access/domain/hosts";
+import { remotePatternOf, sitePatternOf } from "@lambe/access/domain/patterns/site-pattern";
+import { isGranted } from "@lambe/access/domain/registrations/registrations";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type {
@@ -5,11 +9,7 @@ import type {
   SettingsProblem,
 } from "@lambe/settings/application/ports/settings-repository";
 import type { Settings } from "@lambe/settings/domain/settings";
-import type { HostAccess } from "../../access/host-access";
-import { isGranted } from "../../access/registrations";
-import { remotePatternOf, sitePatternOf } from "../../access/web-origin";
 import { type MessageKey, t } from "../../i18n/t";
-import { LOCAL_HOSTS, OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "../../permissions";
 import { problemNotice } from "./settings-access";
 
 export interface PermissionDeps {

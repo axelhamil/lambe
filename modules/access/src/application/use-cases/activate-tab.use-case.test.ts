@@ -1,8 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import { fakeAccessRules } from "../access/testing/fake-access-rules";
-import { PAGE_SCRIPT } from "../permissions";
-import { activateTab, type TabScripting } from "./activate-tab";
+import { PAGE_SCRIPT } from "../../domain/extension-scripts";
+import { fakeAccessRules } from "../testing/fake-access-rules";
+import { activateTab, type TabScripting } from "./activate-tab.use-case";
 
 const TAB = 7;
 

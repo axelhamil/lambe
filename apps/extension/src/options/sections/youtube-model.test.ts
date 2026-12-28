@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { YOUTUBE_EMBED_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "../../permissions";
+import { YOUTUBE_EMBED_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "@lambe/access/domain/hosts";
 import { fakePermissionDeps } from "./testing/fake-permission-deps";
 import { lacksEmbeds, youtubeModel } from "./youtube-model";
 

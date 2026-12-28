@@ -1,7 +1,7 @@
-import type { AccessRules } from "./access-rules";
-import type { HostAccess } from "./host-access";
-import { desiredRegistrations, type Registration } from "./registrations";
-import type { ScriptRegistrar } from "./script-registrar";
+import { desiredRegistrations, type Registration } from "../../domain/registrations/registrations";
+import type { AccessRules } from "../ports/access-rules";
+import type { HostAccess } from "../ports/host-access";
+import type { ScriptRegistrar } from "../ports/script-registrar";
 
 export interface ReconcileDeps {
   rules: AccessRules;

@@ -14,13 +14,3 @@ export const YOUTUBE_EMBED_MATCHES = [
   "https://www.youtube.com/embed/*",
   "https://www.youtube-nocookie.com/embed/*",
 ];
-
-export const PAGE_SCRIPT = "/content-scripts/content.js";
-
-export const PANELS_SCRIPT = "/panels.js";
-
-export const YOUTUBE_SCRIPT = "/content-scripts/youtube.js";
-
-export const YOUTUBE_MAIN_SCRIPT = "/content-scripts/youtube-timedtext.js";
-
-export const YOUTUBE_CSS = "/content-scripts/youtube.css";

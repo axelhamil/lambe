@@ -1,7 +1,7 @@
+import { fakeHostAccess } from "@lambe/access/application/testing/fake-host-access";
 import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
-import { fakeHostAccess } from "../../../access/testing/fake-host-access";
 import type { PermissionDeps } from "../permission-change";
 
 export function fakePermissionDeps(settings: Partial<Settings> = {}, grants = true) {

@@ -1,4 +1,4 @@
-import type { AccessRules } from "../access/access-rules";
+import type { AccessRules } from "../ports/access-rules";
 
 export async function hasConsent(rules: AccessRules): Promise<boolean> {
   const { consentAt } = await rules.current();

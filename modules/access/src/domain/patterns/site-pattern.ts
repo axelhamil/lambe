@@ -1,6 +1,6 @@
 import type { Option } from "@lambe/kernel/option";
 import { webUrlOf } from "@lambe/translation/domain/web/web-url";
-import { LOCAL_HOSTNAMES } from "../permissions";
+import { LOCAL_HOSTNAMES } from "../hosts";
 
 export function isLocalHost(hostname: string): boolean {
   return LOCAL_HOSTNAMES.includes(hostname);

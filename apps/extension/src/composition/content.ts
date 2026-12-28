@@ -1,3 +1,4 @@
+import { runWithConsent } from "@lambe/access/application/services/consent-gate";
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
@@ -9,7 +10,6 @@ import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.v
 import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
-import { runWithConsent } from "../activation/consent-gate";
 import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";

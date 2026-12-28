@@ -1,16 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import type { AccessNeeds } from "../access-needs";
 import {
-  OPTIONAL_HOSTS,
   PAGE_SCRIPT,
   YOUTUBE_CSS,
-  YOUTUBE_HOSTS,
   YOUTUBE_MAIN_SCRIPT,
-  YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
-} from "../permissions";
-import type { AccessNeeds } from "./access-needs";
+} from "../extension-scripts";
+import { OPTIONAL_HOSTS, YOUTUBE_HOSTS, YOUTUBE_MATCHES } from "../hosts";
+import { needsWith } from "../testing/needs-with";
 import { desiredRegistrations } from "./registrations";
-import { needsWith } from "./testing/fake-access-rules";
 
 const settingsWith = (change: Partial<AccessNeeds>): AccessNeeds =>
   needsWith({ bubbleEverywhere: false, youtube: false, ...change });

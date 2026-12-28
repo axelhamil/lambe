@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fakeAccessRules } from "../access/testing/fake-access-rules";
+import { fakeAccessRules } from "../testing/fake-access-rules";
 import { runWithConsent } from "./consent-gate";
 
 const run = async (consentAt: number | undefined) => {

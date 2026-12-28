@@ -1,6 +1,6 @@
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
 import { isConsented } from "@lambe/settings/domain/consent";
 import { toast } from "sonner";
-import { chromeHostAccess } from "../access/host-access";
 import { t } from "../i18n/t";
 import { Button } from "../ui/components/button";
 import { Card, CardContent } from "../ui/components/card";

@@ -1,6 +1,6 @@
+import { chromeHostAccess } from "@lambe/access/infrastructure/chrome/chrome-host-access";
 import { Option } from "@lambe/kernel/option";
 import { useEffect, useState } from "react";
-import { chromeHostAccess } from "../access/host-access";
 
 export function useGrantedOrigins(): Option<string[]> {
   const [granted, setGranted] = useState(Option.none<string[]>());

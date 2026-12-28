@@ -1,6 +1,6 @@
+import { OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "@lambe/access/domain/hosts";
 import type { Settings } from "@lambe/settings/domain/settings";
 import { withChange } from "@lambe/settings/domain/settings-change";
-import { OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "../permissions";
 import type { PermissionDeps } from "./sections/permission-change";
 import type { Saved } from "./sections/settings-access";
 

@@ -1,16 +1,14 @@
 import { Option } from "@lambe/kernel/option";
 import { isWebProtocol } from "@lambe/translation/domain/web/web-url";
+import type { AccessNeeds, SiteNeeds } from "../access-needs";
 import {
-  OPTIONAL_HOSTS,
   PAGE_SCRIPT,
   YOUTUBE_CSS,
-  YOUTUBE_EMBED_MATCHES,
   YOUTUBE_MAIN_SCRIPT,
-  YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
-} from "../permissions";
-import type { AccessNeeds, SiteNeeds } from "./access-needs";
-import { sitePatternOf } from "./web-origin";
+} from "../extension-scripts";
+import { OPTIONAL_HOSTS, YOUTUBE_EMBED_MATCHES, YOUTUBE_MATCHES } from "../hosts";
+import { sitePatternOf } from "../patterns/site-pattern";
 
 export interface Registration {
   id: string;

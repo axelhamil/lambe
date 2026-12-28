@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { HostAccess } from "../host-access";
+import type { HostAccess } from "../ports/host-access";
 
 interface FakeHostAccessOptions {
   granted?: string[];

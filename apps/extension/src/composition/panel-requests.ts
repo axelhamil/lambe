@@ -1,11 +1,11 @@
+import type { HostAccess } from "@lambe/access/application/ports/host-access";
+import { sitePatternOf } from "@lambe/access/domain/patterns/site-pattern";
+import { isGranted } from "@lambe/access/domain/registrations/registrations";
 import { isConsented } from "@lambe/settings/domain/consent";
 import type { ProviderSettings } from "@lambe/settings/domain/settings";
 import { changeSiteRule } from "@lambe/settings/domain/sites/site-rule";
 import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
-import type { HostAccess } from "../access/host-access";
-import { isGranted } from "../access/registrations";
-import { sitePatternOf } from "../access/web-origin";
 import type { OpenOptionsMessage } from "../messaging/worker-messages";
 
 export interface PanelRequestDeps {
