@@ -4,6 +4,7 @@ import {
   type CaptionStyle,
   DEFAULT_CAPTION_STYLE,
 } from "@lambe/settings/domain/captions/caption-style";
+import type { CaptionStartView } from "../../../application/captions/ports/caption-controls";
 import type { UiText } from "../../shell/i18n/ui-text";
 import { createPanel } from "../../shell/panels/panel";
 import { keepTabInside } from "../../shell/ui/tab-stops";
@@ -12,7 +13,7 @@ import { CAPTION_PANEL_TAG, controlsLift, FAILURE_NOTICE_TAG } from "../player/c
 import { keepFromPlayer } from "../player/keep-from-player";
 import { isOnTheVideo, playerStage, setOn } from "../player/player-stage";
 import panelCss from "./caption-panel.css?raw";
-import type { CaptionStartEvents, CaptionStartView } from "./caption-start-row";
+import type { CaptionStartEvents } from "./caption-start-row";
 
 export interface CaptionPanelEvents extends CaptionStartEvents {
   onChange(change: Partial<CaptionStyle>): void;

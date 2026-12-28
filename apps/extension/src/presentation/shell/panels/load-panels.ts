@@ -1,5 +1,5 @@
-import type { PanelKit } from "../../presentation/shell/panels/panel-kit";
-import { askWorker } from "./ask-worker";
+import { askWorker } from "../../../infrastructure/messaging/ask-worker";
+import type { PanelKit } from "./panel-kit";
 
 let loading: Promise<PanelKit> | undefined;
 

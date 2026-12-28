@@ -27,6 +27,9 @@ import type { PageChange } from "@lambe/settings/domain/settings-change";
 import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
+import { WorkerHost } from "../application/worker/sessions/worker-host";
+import { AnswerBatchUseCase } from "../application/worker/use-cases/answer-batch.use-case";
+import { WarmUpModelUseCase } from "../application/worker/use-cases/warm-up-model.use-case";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../infrastructure/chrome/selection-menu";
 import {
   currentShortcut,
@@ -45,7 +48,7 @@ import {
 import { t } from "../presentation/shell/i18n/t";
 import { accessRules } from "./adapters/access-rules";
 import { savedServer } from "./adapters/saved-server";
-import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
+import { type WorkerEnv, workerBuilder } from "./worker-builder";
 
 function settingsStore(): SettingsStore {
   return new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
@@ -157,6 +160,7 @@ async function saveSetting(
 function serveMessages(env: WorkerEnv, host: WorkerHost): void {
   const settings = settingsStore();
   const changeSettings = new ChangeSettingsUseCase(settings);
+  const warmUpModel = new WarmUpModelUseCase(host);
   const listInstalledModels = new ListInstalledModelsUseCase(
     savedServer(settings),
     serverConnector(env),
@@ -186,7 +190,7 @@ function serveMessages(env: WorkerEnv, host: WorkerHost): void {
       case "lambe/shortcut":
         return currentShortcut(chrome.commands);
       case "lambe/warm-up":
-        return host.warmUp();
+        return warmUpModel.execute();
     }
   };
 
@@ -254,6 +258,8 @@ export function startBackground(): void {
   const env = workerEnv();
   const host = workerHost(env);
 
+  const answerBatch = new AnswerBatchUseCase(host, respondToTranslateBatch);
+
   serveMessages(env, host);
 
   const answer = async (
@@ -261,11 +267,12 @@ export function startBackground(): void {
     options: BatchTranslateOptions,
   ): Promise<TranslateBatchResponse> => {
     try {
-      const service = await host.service();
+      const answered = await answerBatch.execute(payload, options);
 
-      if (service.isFailure) return { ok: false, error: service.getError() };
-
-      return await respondToTranslateBatch(payload, service.getValue(), options);
+      return answered.match<TranslateBatchResponse>({
+        ok: (response) => response,
+        fail: (error) => ({ ok: false, error }),
+      });
     } catch (cause) {
       return unexpectedFailure(cause);
     }

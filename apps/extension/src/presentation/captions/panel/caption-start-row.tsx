@@ -1,5 +1,5 @@
-import type { Option } from "@lambe/kernel/option";
 import { useId } from "react";
+import type { CaptionStartView } from "../../../application/captions/ports/caption-controls";
 import type { UiText } from "../../shell/i18n/ui-text";
 import { FieldLabel } from "../../shell/ui/components/field";
 import { Switch } from "../../shell/ui/components/switch";
@@ -8,11 +8,6 @@ import { LabeledRow } from "../../shell/ui/labeled-row";
 export interface CaptionStartEvents {
   onStartAlways(on: boolean): void;
   onStartChannel(on: boolean): void;
-}
-
-export interface CaptionStartView {
-  always: boolean;
-  channel: Option<boolean>;
 }
 
 export interface CaptionStartRowProps extends CaptionStartEvents {

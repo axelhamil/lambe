@@ -56,7 +56,7 @@ import { pageGroundAt } from "../presentation/shell/page/page-ground";
 import { currentRules } from "./adapters/access-rules";
 import { settingsScreen } from "./adapters/settings-screen";
 import { type PageParts, shownPage } from "./adapters/shown-page";
-import { selectionTranslator } from "./selection";
+import { createSelection } from "./selection";
 
 function blockIds(): () => BlockId {
   let next = 0;
@@ -266,8 +266,8 @@ export function startContent(ctx: ContentScriptContext): void {
     (point) => run(translatePassage.execute(point), "Lambë could not translate the passage."),
     ctx.signal,
   );
-  const translateSelection = selectionTranslator(ctx, {
-    store,
+  const translateSelection = createSelection(ctx, {
+    settings: store,
     detector: pageDetector,
     readPage: async () => {
       const { surface } = await parts;
@@ -289,7 +289,10 @@ export function startContent(ctx: ContentScriptContext): void {
     if (!request.success) return false;
 
     if (request.data.type === "lambe/translate-selection")
-      run(translateSelection(request.data.text), "Lambë could not translate the selection.");
+      run(
+        translateSelection.execute(request.data.text),
+        "Lambë could not translate the selection.",
+      );
     else run(activatePage.execute(), "Lambë could not toggle the page.");
 
     return false;

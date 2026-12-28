@@ -4,6 +4,7 @@ import {
   type CaptionStyle,
 } from "@lambe/settings/domain/captions/caption-style";
 import { useLayoutEffect, useRef } from "react";
+import type { CaptionStartView } from "../../../application/captions/ports/caption-controls";
 import {
   CAPTION_BACKGROUND_LABEL,
   CAPTION_SIZE_LABEL,
@@ -18,11 +19,7 @@ import { firstTabStop } from "../../shell/ui/tab-stops";
 import type { Direction } from "../overlay/caption-place";
 import { SENTENCE_KEYS } from "../player/sentence-keys";
 import { CaptionMoverRow } from "./caption-mover-row";
-import {
-  type CaptionStartEvents,
-  CaptionStartRow,
-  type CaptionStartView,
-} from "./caption-start-row";
+import { type CaptionStartEvents, CaptionStartRow } from "./caption-start-row";
 
 export interface CaptionPanelViewProps extends CaptionStartEvents {
   style: CaptionStyle;

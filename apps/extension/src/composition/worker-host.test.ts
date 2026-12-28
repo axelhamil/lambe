@@ -14,8 +14,11 @@ import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-sto
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { WorkerHost } from "../application/worker/sessions/worker-host";
+import { AnswerBatchUseCase } from "../application/worker/use-cases/answer-batch.use-case";
+import { WarmUpModelUseCase } from "../application/worker/use-cases/warm-up-model.use-case";
 import { toWorkerConfig } from "../application/worker/worker-config";
-import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
+import { type WorkerEnv, workerBuilder } from "./worker-builder";
 
 const SECRETS_KEY = "lambe:secrets";
 
@@ -76,6 +79,18 @@ const ENV = {
   log: { debug: () => undefined },
 };
 
+const actionsOver = (host: WorkerHost) => {
+  const answerBatch = new AnswerBatchUseCase(host, (_payload, translator) =>
+    translator.translate(request),
+  );
+  const warmUpModel = new WarmUpModelUseCase(host);
+
+  return {
+    translate: () => answerBatch.execute(request),
+    warmUp: () => warmUpModel.execute(),
+  };
+};
+
 function hostOver(initial: Record<string, unknown>) {
   const storage = fakeStorageArea(initial);
   const sent: SentRequest[] = [];
@@ -89,16 +104,17 @@ function hostOver(initial: Record<string, unknown>) {
     return new Response("", { status: 500 });
   };
   const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
-  const host = new WorkerHost({
-    settings: new SettingsStore(storage.area, "en"),
-    secrets: new SecretsStore(storage.area),
-    build,
-  });
+  const host = actionsOver(
+    new WorkerHost({
+      settings: new SettingsStore(storage.area, "en"),
+      secrets: new SecretsStore(storage.area),
+      build,
+    }),
+  );
   const translateOnce = async (): Promise<SentRequest | undefined> => {
     const before = sent.length;
-    const service = await host.service();
 
-    if (service.isSuccess) await service.getValue().translate(request);
+    await host.translate();
 
     return sent.slice(before).find(({ model }) => model !== undefined);
   };
@@ -110,7 +126,7 @@ describe("WorkerHost", () => {
   test("translate_before_consent_never_calls_the_provider", async () => {
     const given = hostOver({ [SETTINGS_KEY]: defaultSettings("en") });
 
-    const service = await given.host.service();
+    const service = await given.host.translate();
     await given.host.warmUp();
 
     expect(service.isFailure).toBe(true);
@@ -219,18 +235,20 @@ describe("WorkerHost", () => {
     const builds: string[] = [];
     const fetch = async (): Promise<Response> => new Response("", { status: 500 });
     const build = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) });
-    const host = new WorkerHost({
-      settings: new SettingsStore(area, "en"),
-      secrets: new SecretsStore(area),
-      build: (config, apiKey) => {
-        builds.push(config.provider.model);
+    const host = actionsOver(
+      new WorkerHost({
+        settings: new SettingsStore(area, "en"),
+        secrets: new SecretsStore(area),
+        build: (config, apiKey) => {
+          builds.push(config.provider.model);
 
-        return build(config, apiKey);
-      },
-    });
+          return build(config, apiKey);
+        },
+      }),
+    );
 
-    await Promise.all([host.service(), host.service()]);
-    await host.service();
+    await Promise.all([host.translate(), host.translate()]);
+    await host.translate();
 
     expect(reads).toHaveLength(2);
     expect(builds).toEqual(["translategemma:12b"]);

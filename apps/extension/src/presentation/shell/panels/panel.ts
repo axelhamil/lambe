@@ -1,4 +1,4 @@
-import { loadPanels } from "../../../infrastructure/messaging/load-panels";
+import { loadPanels } from "./load-panels";
 import type { PanelKit, PanelView } from "./panel-kit";
 
 export interface Panel {
