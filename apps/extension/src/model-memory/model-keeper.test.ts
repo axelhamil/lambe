@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { memoryOf } from "../composition/provider-factory";
-import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { ModelKeeper } from "./model-keeper";
 import type { LeaseTarget, ModelLease } from "./model-lease";
 import { fakeOllama } from "./testing/fake-ollama";

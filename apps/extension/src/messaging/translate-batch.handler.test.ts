@@ -2,11 +2,11 @@ import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { providerError, requestCancelled } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { fakeRuntimePort } from "./testing/fake-runtime-port";
 import { workerMessageSchema } from "./translate-batch.contract";
 import { respondToTranslateBatch, serveTranslatePort } from "./translate-batch.handler";
 

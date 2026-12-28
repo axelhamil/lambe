@@ -1,4 +1,4 @@
-import type { RuntimePort } from "./runtime-port";
+import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import { TRANSLATE_PORT_NAME } from "./translate-batch.contract";
 
 export function connectWorker(): RuntimePort {

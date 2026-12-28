@@ -1,10 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { fakeRuntimePort } from "../../messaging/testing/fake-runtime-port";
 import { PortBatchTranslator } from "./port-batch-translator";
 
 const request: BatchRequest = {

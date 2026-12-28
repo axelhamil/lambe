@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
 import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { t } from "../i18n/t";
-import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { answerAsWorker } from "../messaging/testing/fake-worker";
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { defaultSettings } from "../settings/settings";

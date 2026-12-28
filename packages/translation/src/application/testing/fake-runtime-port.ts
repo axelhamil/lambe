@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { RuntimePort } from "../runtime-port";
+import type { RuntimePort } from "../ports/runtime-port";
 
 export function fakeRuntimePort() {
   const messageListeners: Array<(message: unknown) => void> = [];

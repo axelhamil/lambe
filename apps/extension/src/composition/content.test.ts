@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { z } from "zod/mini";
 import { t } from "../i18n/t";
-import { fakeRuntimePort } from "../messaging/testing/fake-runtime-port";
 import { answerAsWorker } from "../messaging/testing/fake-worker";
 import { installPanels, removePanels } from "../panels/testing/install-panels";
 import { HOLD_MS } from "../passage/passage-hold";

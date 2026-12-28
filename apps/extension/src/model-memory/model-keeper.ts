@@ -6,8 +6,8 @@ import {
   MODEL_KEEP_ALIVE_MS,
   type ModelMemory,
 } from "@lambe/translation/application/ports/model-memory";
+import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
-import type { RuntimePort } from "../messaging/runtime-port";
 import { type LeaseStore, type LeaseTarget, leaseKey, type ModelLease } from "./model-lease";
 
 export interface ModelKeeperDeps {

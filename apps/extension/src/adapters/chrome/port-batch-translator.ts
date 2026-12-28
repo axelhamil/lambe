@@ -6,6 +6,7 @@ import type {
 } from "@lambe/translation/application/ports/batch-translator";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
+import type { RuntimePort } from "@lambe/translation/application/ports/runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import {
   type ProviderError,
@@ -13,7 +14,6 @@ import {
   requestCancelled,
 } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentDraft, SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import type { RuntimePort } from "../../messaging/runtime-port";
 import {
   addressedMessageSchema,
   type CancelMessage,
