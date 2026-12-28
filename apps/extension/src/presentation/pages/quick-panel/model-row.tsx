@@ -5,13 +5,13 @@ import {
   TRANSLATION_MODES,
   type TranslationMode,
 } from "@lambe/settings/domain/models/translation-mode";
+import type { ModeView } from "../../../application/pages/sessions/mode-choice";
 import { MODE_LABEL } from "../../shell/i18n/mode-labels";
 import type { UiText } from "../../shell/i18n/ui-text";
 import { FieldDescription } from "../../shell/ui/components/field";
 import { LabeledRow } from "../../shell/ui/labeled-row";
 import { SingleChoice } from "../../shell/ui/single-choice";
 import { PullCommand } from "./pull-command";
-import type { ModeView } from "./quick-panel-state";
 
 export interface ModelRowProps {
   model: ModelChoice;

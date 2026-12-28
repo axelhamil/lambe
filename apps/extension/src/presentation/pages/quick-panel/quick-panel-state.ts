@@ -1,8 +1,8 @@
-import type { Option } from "@lambe/kernel/option";
-import type { ModelChoice, TranslationMode } from "@lambe/settings/domain/models/translation-mode";
+import type { TranslationMode } from "@lambe/settings/domain/models/translation-mode";
 import type { PageView } from "@lambe/settings/domain/pages/page-view";
 import type { ViewState } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { QuickPanelReading } from "../../../application/pages/queries/read-quick-panel";
 
 export interface QuickPanelActions {
   toggleView(): void;
@@ -18,20 +18,6 @@ export interface QuickPanelActions {
   copy(text: string): Promise<boolean>;
 }
 
-export interface ModeView {
-  asked: Option<TranslationMode>;
-  missing: Option<TranslationMode>;
-}
-
-export interface QuickPanelState {
+export interface QuickPanelState extends QuickPanelReading {
   view: ViewState;
-  pageLanguage: Option<LanguageCode>;
-  target: LanguageCode;
-  languages: LanguageCode[];
-  model: ModelChoice;
-  mode: ModeView;
-  menusLeftOut: boolean;
-  autoTranslate: boolean;
-  offersBilingual: boolean;
-  pageView: PageView;
 }

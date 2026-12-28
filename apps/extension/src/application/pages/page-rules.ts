@@ -7,9 +7,7 @@ import { DEFAULT_PAGE_VIEW, type PageView } from "@lambe/settings/domain/pages/p
 import type { PassageKey } from "@lambe/settings/domain/pages/passage-key";
 import type { Settings } from "@lambe/settings/domain/settings";
 import { type SiteRule, siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
-import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { followSettings } from "../../infrastructure/chrome/follow-settings";
 import { toRuntimeConfig } from "../runtime-config";
 
 export interface PageRules {
@@ -65,12 +63,4 @@ export function pageNeedsTranslation(rules: PageRules, pageLanguage: string): bo
     ok: (language) => !language.sharesPrimarySubtagWith(rules.target),
     fail: () => true,
   });
-}
-
-export async function followPageRules(
-  store: SettingsStore,
-  origin: string,
-  listener: (rules: PageRules) => void,
-): Promise<() => void> {
-  return followSettings(store, (settings) => listener(pageRulesFor(settings, origin)));
 }

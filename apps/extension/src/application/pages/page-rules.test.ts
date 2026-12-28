@@ -1,14 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { followSettings } from "@lambe/settings/application/queries/follow-settings";
 import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
-import {
-  dotVisible,
-  followPageRules,
-  type PageRules,
-  pageNeedsTranslation,
-  pageRulesFor,
-} from "./page-rules";
+import { dotVisible, type PageRules, pageNeedsTranslation, pageRulesFor } from "./page-rules";
 
 const SITE = "https://news.example";
 
@@ -77,8 +72,8 @@ describe("pageRulesFor", () => {
     const storage = fakeStorageArea({ [SETTINGS_KEY]: consented({}) });
     const seen: PageRules[] = [];
 
-    const stop = await followPageRules(new SettingsStore(storage.area, "en"), SITE, (rules) =>
-      seen.push(rules),
+    const stop = await followSettings(new SettingsStore(storage.area, "en"), (settings) =>
+      seen.push(pageRulesFor(settings, SITE)),
     );
     storage.changeFromElsewhere({ [SETTINGS_KEY]: { newValue: consented({ target: "es" }) } });
     stop();

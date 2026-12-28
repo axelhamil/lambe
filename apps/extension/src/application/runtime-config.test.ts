@@ -1,13 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import { toRuntimeConfig } from "./runtime-config";
+import { toWorkerConfig } from "./worker/worker-config";
 
 const settingsWith = (change: (defaults: Settings) => Settings): Settings =>
   change(defaultSettings("fr-FR"));
 
+const configOf = (settings: Settings) => ({
+  ...toRuntimeConfig(settings),
+  ...toWorkerConfig(settings),
+});
+
 describe("toRuntimeConfig", () => {
   test("defaults_map_to_the_engine_constants", () => {
-    const config = toRuntimeConfig(defaultSettings("fr-FR"));
+    const config = configOf(defaultSettings("fr-FR"));
 
     expect(config.provider).toEqual({
       kind: "ollama",
@@ -28,7 +34,7 @@ describe("toRuntimeConfig", () => {
   });
 
   test("user_settings_are_carried_over", () => {
-    const config = toRuntimeConfig(
+    const config = configOf(
       settingsWith((defaults) => ({
         ...defaults,
         target: "pt-BR",
@@ -46,13 +52,13 @@ describe("toRuntimeConfig", () => {
   });
 
   test("blank_prompt_keeps_the_default_guidelines", () => {
-    const config = toRuntimeConfig(settingsWith((defaults) => ({ ...defaults, prompt: "  \n" })));
+    const config = configOf(settingsWith((defaults) => ({ ...defaults, prompt: "  \n" })));
 
     expect(config.guidelines.isNone()).toBe(true);
   });
 
   test("contexts_tokens_follow_the_model_family", () => {
-    const config = toRuntimeConfig(
+    const config = configOf(
       settingsWith((defaults) => ({
         ...defaults,
         provider: { ...defaults.provider, model: "qwen3:8b" },

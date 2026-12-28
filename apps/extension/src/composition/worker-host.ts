@@ -23,7 +23,7 @@ import {
   type ProviderError,
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
-import { type RuntimeConfig, toRuntimeConfig } from "../application/runtime-config";
+import { toWorkerConfig, type WorkerConfig } from "../application/worker/worker-config";
 
 export interface Worker {
   service: BatchTranslator;
@@ -31,7 +31,7 @@ export interface Worker {
   warmUp(): Promise<void>;
 }
 
-export type BuildWorker = (config: RuntimeConfig, apiKey: Option<string>) => Worker;
+export type BuildWorker = (config: WorkerConfig, apiKey: Option<string>) => Worker;
 
 export interface WorkerEnv {
   fetch: OllamaConfig["fetch"];
@@ -188,7 +188,7 @@ export class WorkerHost implements ProviderCapacity {
 
     if (current.isSome()) return Result.ok(current.unwrap().worker);
 
-    const worker = this.deps.build(toRuntimeConfig(settings), apiKey);
+    const worker = this.deps.build(toWorkerConfig(settings), apiKey);
 
     this.built = Option.some({ fingerprint, worker });
 

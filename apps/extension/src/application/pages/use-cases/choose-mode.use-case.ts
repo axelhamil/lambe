@@ -1,64 +1,32 @@
-import { Option } from "@lambe/kernel/option";
 import { listedModel } from "@lambe/providers/domain/listed-model";
 import { MODE_MODEL, type TranslationMode } from "@lambe/settings/domain/models/translation-mode";
-import type { ModeView } from "../../../presentation/pages/quick-panel/quick-panel-state";
+import type { SaveSetting } from "../../settings/ports/save-setting";
+import type { ModeChoice } from "../sessions/mode-choice";
 
-export interface ModeSwitchDeps {
+export interface ChooseModeDeps {
+  choice: ModeChoice;
+  save: SaveSetting;
   installedModels(): Promise<string[] | undefined>;
   currentModel(): string;
-  save(model: string): Promise<boolean>;
-  changed(): void;
 }
 
-export interface ModeSwitch {
-  view(): ModeView;
-  choose(mode: TranslationMode): Promise<void>;
-  settle(model: string): boolean;
-  forgetMissing(): void;
-}
+export class ChooseModeUseCase {
+  public constructor(private readonly deps: ChooseModeDeps) {}
 
-const REST: ModeView = { asked: Option.none(), missing: Option.none() };
+  public async execute(mode: TranslationMode): Promise<void> {
+    const { choice, save, installedModels, currentModel } = this.deps;
+    const model = MODE_MODEL[mode];
+    const asking = choice.ask(mode);
+    const models = await installedModels();
 
-export function createModeSwitch(deps: ModeSwitchDeps): ModeSwitch {
-  let view = REST;
+    if (choice.view() !== asking) return;
 
-  const show = (next: ModeView): void => {
-    view = next;
-    deps.changed();
-  };
+    if (models !== undefined && listedModel("ollama", models, model).isNone())
+      return choice.miss(mode);
 
-  return {
-    view: () => view,
-    async choose(mode) {
-      const asking: ModeView = { asked: Option.some(mode), missing: Option.none() };
-      const model = MODE_MODEL[mode];
+    const saved = await save({ kind: "model", model });
+    const nothingToAwait = !saved || currentModel() === model;
 
-      show(asking);
-
-      const models = await deps.installedModels();
-
-      if (view !== asking) return;
-
-      if (models !== undefined && listedModel("ollama", models, model).isNone()) {
-        show({ asked: Option.none(), missing: Option.some(mode) });
-
-        return;
-      }
-
-      const saved = await deps.save(model);
-      const nothingToAwait = !saved || deps.currentModel() === model;
-
-      if (nothingToAwait && view === asking) show(REST);
-    },
-    settle(model) {
-      const asked = view.asked.filter((mode) => MODE_MODEL[mode] === model).isSome();
-
-      if (asked) view = REST;
-
-      return asked;
-    },
-    forgetMissing() {
-      if (view.missing.isSome()) view = REST;
-    },
-  };
+    if (nothingToAwait && choice.view() === asking) choice.rest();
+  }
 }

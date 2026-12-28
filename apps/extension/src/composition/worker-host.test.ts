@@ -14,7 +14,7 @@ import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-sto
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { toRuntimeConfig } from "../application/runtime-config";
+import { toWorkerConfig } from "../application/worker/worker-config";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 
 const SECRETS_KEY = "lambe:secrets";
@@ -241,7 +241,7 @@ describe("WorkerHost", () => {
     const ollama = fakeOllama(ENV.now);
     const keeper = keeperOver(ollama.fetch);
     const { service } = workerBuilder({ ...ENV, fetch: ollama.fetch, keeper })(
-      toRuntimeConfig(settings),
+      toWorkerConfig(settings),
       Option.none(),
     );
     const tab = fakeRuntimePort();
@@ -270,7 +270,7 @@ describe("WorkerHost", () => {
       return ollama.fetch(input, init);
     };
     const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
-      toRuntimeConfig(consented()),
+      toWorkerConfig(consented()),
       Option.none(),
     );
     const click = new AbortController();
@@ -303,7 +303,7 @@ describe("WorkerHost", () => {
       });
     };
     const { service } = workerBuilder({ ...ENV, fetch, keeper: keeperOver(fetch) })(
-      toRuntimeConfig({ ...settings, provider }),
+      toWorkerConfig({ ...settings, provider }),
       Option.none(),
     );
     const startedAt = performance.now();
