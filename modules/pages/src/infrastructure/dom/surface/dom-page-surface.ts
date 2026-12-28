@@ -7,9 +7,7 @@ import {
 } from "@lambe/translation/domain/contract/surroundings";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { Block } from "@lambe/translation/domain/text/block";
-import { type BlockTranslation, textSlots } from "@lambe/translation/domain/text/block-translation";
-import { cleanText } from "@lambe/translation/domain/text/clean-text";
-import { hasLetters } from "@lambe/translation/domain/text/letters";
+import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import type { PageSurface, SurfaceListener } from "../../../application/ports/page-surface";
 import type { SurfaceView } from "../../../domain/translation/surface-view";
@@ -18,24 +16,16 @@ import { readSurroundings } from "../brief/surroundings-reader";
 import { LabelWatcher } from "../page-labels/label-watcher";
 import { type PageLabel, PageLabels } from "../page-labels/page-labels";
 import { PageRoles } from "../page-text/page-roles";
-import {
-  keepSiteTexts,
-  type Patch,
-  restore,
-  siteText,
-  slotLayout,
-  translate,
-} from "../painting/block-patch";
+import { BlockPainter } from "../painting/block-painter";
+import { restore, translate } from "../painting/block-patch";
 import { HeldHeights } from "../painting/held-heights";
-import { isLoneNumber, sentText } from "../painting/lone-number";
 import { OriginalCopies, type ShownTranslation } from "../painting/original-copies";
 import { COPY_TAG } from "../painting/original-copy";
-import { type Layout, snapshot } from "../painting/page-layout";
-import { StructuredLayout } from "../painting/structured-layout";
 import { BlockReader } from "../reading/block-reader";
 import type { ReadBlock } from "../reading/read-block";
 import { boxParent, deepElementAt, flatClosest, flatParent } from "../tree/flat-tree";
-import { BlockWatcher, type Followed } from "../watching/block-watcher";
+import type { Followed } from "../watching/block-proximity";
+import { BlockWatcher } from "../watching/block-watcher";
 import { browserWatcherPorts, type WatcherPorts } from "../watching/watcher-ports";
 import { boxOf, holds, type PagePoint } from "./passage-box";
 
@@ -62,11 +52,8 @@ const followedLabel = ({ block, element, place }: PageLabel): Followed =>
 export class DomPageSurface implements PageSurface {
   private readonly reader: BlockReader;
   private readonly labels: PageLabels;
+  private readonly painter: BlockPainter;
   private readonly reads = new Map<string, ReadBlock>();
-  private readonly originals = new Map<string, Layout>();
-  private readonly patches = new Map<string, Patch>();
-  private readonly originalData = new WeakMap<Node, string>();
-  private readonly addedTexts = new WeakSet<Node>();
   private readonly drafts = new Map<string, BlockTranslation>();
   private readonly heights: HeldHeights;
   private readonly copies: OriginalCopies;
@@ -86,6 +73,7 @@ export class DomPageSurface implements PageSurface {
     const roles = new PageRoles(deps.doc);
 
     this.reader = new BlockReader(deps.doc, deps.ids, roles);
+    this.painter = new BlockPainter(deps.doc, this.reader);
     this.labels = new PageLabels({ doc: deps.doc, ids: deps.ids, roles });
   }
 
@@ -96,9 +84,7 @@ export class DomPageSurface implements PageSurface {
   }
 
   public siteTextOf(node: Node): string {
-    if (this.addedTexts.has(node) || node.parentElement?.closest(COPY_TAG)) return "";
-
-    return this.originalData.get(node) ?? node.nodeValue ?? "";
+    return node.parentElement?.closest(COPY_TAG) ? "" : this.painter.siteTextOf(node);
   }
 
   public readSurroundings(id: BlockId): Surroundings {
@@ -135,7 +121,7 @@ export class DomPageSurface implements PageSurface {
       onRead: (reads) => this.remember(reads),
       onDetached: (ids) => this.drop(ids),
       isRewritten: (id, text) => this.isRewritten(id.value, text),
-      isAttached: (read) => this.isAttached(read),
+      isAttached: (read) => this.painter.isAttached(read),
       onRecords: (records) => labels.note(records),
       onOpened: (root) => labels.look(root),
     });
@@ -171,13 +157,13 @@ export class DomPageSurface implements PageSurface {
 
     this.drafts.delete(key);
 
-    if (!read || !this.isAttached(read)) {
+    if (!read || !this.painter.isAttached(read)) {
       this.mutate(() => this.forget(key));
 
       return Result.fail({ code: "BLOCK_DETACHED" });
     }
 
-    this.mutate(() => this.patch(key, read, translation));
+    this.mutate(() => this.painter.paint(read, translation));
     this.copies.add([key]);
 
     return Result.ok();
@@ -202,12 +188,12 @@ export class DomPageSurface implements PageSurface {
 
     if (this.labels.holds(id)) this.mutate(() => this.labels.revert(id));
 
-    const patch = this.patches.get(id.value);
+    if (!this.painter.patchOf(id.value)) return;
 
-    if (patch === undefined) return;
-
-    this.patches.delete(id.value);
-    this.mutate(() => this.giveBack(id.value, patch));
+    this.mutate(() => {
+      this.copies.remove(id.value);
+      this.painter.unpaint(id.value);
+    });
   }
 
   public show(view: SurfaceView): void {
@@ -217,11 +203,7 @@ export class DomPageSurface implements PageSurface {
     this.mutate(() => {
       if (view === "original") this.copies.clear();
 
-      for (const patch of this.patches.values()) {
-        if (view === "original") restore(patch);
-        else translate(patch);
-      }
-
+      this.painter.showAll(view);
       this.labels.show(view);
     });
     this.copyShown();
@@ -238,13 +220,21 @@ export class DomPageSurface implements PageSurface {
   public showPassage(id: BlockId, view: SurfaceView): void {
     this.watcher?.catchUp();
 
-    const patch = this.patches.get(id.value);
+    const patch = this.painter.patchOf(id.value);
 
     if (!patch) return;
 
-    this.mutate(() => (view === "original" ? this.giveBack(id.value, patch) : translate(patch)));
+    if (view === "translated") {
+      this.mutate(() => translate(patch));
+      this.copies.add([id.value]);
 
-    if (view === "translated") this.copies.add([id.value]);
+      return;
+    }
+
+    this.mutate(() => {
+      this.copies.remove(id.value);
+      restore(patch);
+    });
   }
 
   public passageAt(point: PagePoint): Option<BlockId> {
@@ -269,15 +259,8 @@ export class DomPageSurface implements PageSurface {
     return Option.fromNullable(read && boxOf(read, this.copies.of(id.value)));
   }
 
-  private giveBack(key: string, patch: Patch): void {
-    this.copies.remove(key);
-    restore(patch);
-  }
-
   private copyShown(): void {
-    const keys = [...this.patches].flatMap(([key, { shown }]) =>
-      shown === "translated" ? [key] : [],
-    );
+    const keys = this.painter.translatedKeys();
     const isOnScreen = (key: string): boolean => this.watcher?.isOnScreen(key) ?? false;
 
     this.copies.add([...keys.filter(isOnScreen), ...keys.filter((key) => !isOnScreen(key))]);
@@ -285,7 +268,7 @@ export class DomPageSurface implements PageSurface {
 
   private shownTranslation(key: string): ShownTranslation | undefined {
     const read = this.reads.get(key);
-    const patch = this.patches.get(key);
+    const patch = this.painter.patchOf(key);
 
     return read && patch?.shown === "translated" ? { ...patch, read } : undefined;
   }
@@ -321,89 +304,10 @@ export class DomPageSurface implements PageSurface {
     }
   }
 
-  private patch(key: string, read: ReadBlock, translation: BlockTranslation): void {
-    const previous = this.patches.get(key);
-
-    if (previous) restore(previous);
-
-    const original = this.originals.get(key) ?? snapshot(read);
-    this.originals.set(key, original);
-
-    for (const [text, value] of original.data) this.originalData.set(text, value);
-
-    const patch = this.layout(read, translation, original);
-    this.keepNumbers(read, patch);
-    this.patches.set(key, patch);
-
-    this.reader.claim(patch.extras, read.block.id);
-
-    for (const extra of patch.extras) this.addedTexts.add(extra);
-
-    translate(patch);
-  }
-
-  private isAttached({ block, scope }: ReadBlock): boolean {
-    const [first] = scope;
-
-    if (first === undefined || first.isConnected) return first !== undefined;
-
-    const patch = this.patches.get(block.id.value);
-
-    if (!patch?.parked.has(first)) return false;
-
-    return patch.original.arrangements[0]?.parent.isConnected ?? false;
-  }
-
   private isRewritten(key: string, text: Text): boolean {
     const read = this.reads.get(key);
-    const patch = this.patches.get(key);
 
-    if (!read) return false;
-
-    const current = patch ? siteText(patch, text) : text.data;
-    const known = patch ? (patch.original.data.get(text) ?? "") : sentText(read, text);
-
-    if (cleanText(current) === cleanText(known)) return false;
-
-    if (hasLetters(current) || !isLoneNumber(read, text)) return true;
-
-    this.originals.get(key)?.data.set(text, current);
-    patch?.translated.data.set(text, current);
-
-    return false;
-  }
-
-  private layout(read: ReadBlock, translation: BlockTranslation, original: Layout): Patch {
-    const parked = new WeakSet<Node>();
-    const shown = "original";
-
-    if (translation.kind === "text-slots") {
-      const translated = slotLayout(read, translation.texts);
-
-      return { original, translated, extras: [], parked, shown };
-    }
-
-    if (read.commentAffixes.size > 0) {
-      const translated = slotLayout(read, textSlots(translation.nodes));
-
-      return { original, translated, extras: [], parked, shown };
-    }
-
-    const builder = new StructuredLayout(this.deps.doc, read, original, parked);
-    const translated = builder.build(translation.nodes);
-
-    return { original, translated, extras: builder.extras, parked, shown };
-  }
-
-  private keepNumbers(read: ReadBlock, { original, translated }: Patch): void {
-    for (const text of read.textNodes) {
-      const current = original.data.get(text) ?? "";
-
-      if (hasLetters(current) || !isLoneNumber(read, text)) continue;
-
-      if (cleanText(current) !== cleanText(sentText(read, text)))
-        translated.data.set(text, current);
-    }
+    return read !== undefined && this.painter.isRewritten(read, text);
   }
 
   private originalText(element: Element): string {
@@ -423,13 +327,7 @@ export class DomPageSurface implements PageSurface {
   private drop(ids: BlockId[]): void {
     this.mutate(() => {
       for (const id of ids) {
-        const patch = this.patches.get(id.value);
-
-        if (patch) {
-          keepSiteTexts(patch);
-          restore(patch);
-        }
-
+        this.painter.giveBackToSite(id.value);
         this.forget(id.value);
       }
     });
@@ -437,16 +335,11 @@ export class DomPageSurface implements PageSurface {
 
   private forget(key: string): void {
     this.reader.release(this.reads.get(key)?.textNodes ?? []);
-    this.reader.release(this.patches.get(key)?.extras ?? []);
-
-    for (const text of this.originals.get(key)?.data.keys() ?? []) this.originalData.delete(text);
-
     this.drafts.delete(key);
     this.heights.release(key);
     this.copies.remove(key);
+    this.painter.forget(key);
     this.reads.delete(key);
-    this.originals.delete(key);
-    this.patches.delete(key);
   }
 
   private mutate<T>(change: () => T): T {
