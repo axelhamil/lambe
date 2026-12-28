@@ -2,7 +2,7 @@
 
 [Français](usage.fr.md)
 
-Every gesture, key and setting, and what happens behind them. To install Lambë, start with the [README](../README.md#install).
+Every gesture, key and setting, and what happens behind them. To install Lambë, start with the [README](../README.md#install); for a first local model, read the [local AI guide](local-ai.md).
 
 ## YouTube captions
 
@@ -34,11 +34,11 @@ Sentences not translated yet show in their own language, dimmed, with a dotted l
 - Click the dot: translate the visible part of the page, then what you scroll to. Text that the page changes later is translated again once it has settled; text that never stops changing, such as a clock, stays in the original.
 - Click again: back to the original, from memory, no request. Once more: translated again, no request.
 - Double click: translate again, bypassing the cache and overwriting it.
-- One paragraph alone: choose a key in **Shortcut** (`Ctrl`, `Shift` or `Alt`; off by default), point at a paragraph and hold the key for half a second. Hold it again to get the original back, or, on a translated page, to see one original. A short press, a shortcut that uses the key and typing do nothing.
+- One paragraph alone: choose a key in **Shortcut** (`Ctrl`, `Shift` or `Alt`; off by default), point at a paragraph and hold the key for half a second. Hold it again to get the original back, or, on a translated page, to see one original. A short press, a shortcut that uses the key and typing do nothing. It works where the dot shows, and in a tab where you have already used Lambë.
 
 Each passage shows as soon as the model has finished its line, without waiting for the others. A long paragraph with no link or formatting fills in while the model writes it: the translation replaces the original from the start, word by word. If the request stops half way, the original comes back. With reduced motion set in your system, and in the parts of a page that a screen reader announces on its own, passages only show whole.
 
-The title of the tab, the hints inside empty fields and the labels of old style form buttons (`<input>`) are translated too, after the text of the page, and come back exactly with the original. What you type is never read for this, nor changed; only [the shortcut](#what-you-type) does that. A button whose label the form sends to the site stays in the original, so the site receives what it expects. On GitHub, the tab title and the search fields stay in the original, like the rest of its navigation. When the site changes its title or a hint, its new text wins and is translated in turn; if it keeps writing its own text back, Lambë leaves it alone.
+The title of the tab, the hints inside empty fields and the labels of old style form buttons (`<input>`) are translated too, after the text of the page, and come back exactly with the original. What you type is never read for this, nor changed; only [the shortcut](#what-you-type) does that. Code is left as it is, but the comments of a highlighted code block are translated. A button whose label the form sends to the site stays in the original, so the site receives what it expects. On GitHub, the tab title and the search fields stay in the original, like the rest of its navigation. When the site changes its title or a hint, its new text wins and is translated in turn; if it keeps writing its own text back, Lambë leaves it alone.
 
 ### The bilingual view
 
@@ -166,7 +166,7 @@ The modes are only a shortcut to these 2 models. Any other model or server you c
 
 ### Optional: parallel requests
 
-Nothing beyond `OLLAMA_ORIGINS` is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also add `Environment="OLLAMA_NUM_PARALLEL=4"` to the `[Service]` block that holds `OLLAMA_ORIGINS`, Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
+Nothing beyond `OLLAMA_ORIGINS` is required. Lambë keeps one request queued ahead of the one streaming, so the GPU never waits between requests. If you also [set `OLLAMA_NUM_PARALLEL` to 4](local-ai.md#ollama-answers-one-request-at-a-time), Lambë sees the replies stream side by side, raises its concurrency up to 8 and splits the visible screen across the slots. Without it, Lambë stays at 1 request at a time. The learned concurrency is shared by every tab and kept for 5 minutes after the last reply, then Lambë starts again from 1.
 
 On an RTX 5070 Ti with `translategemma:12b` and 4 slots, 120 blocks took 10.4 s and the first one 0.52 s (median of 3 runs), for 10.3 GB of graphics memory.
 

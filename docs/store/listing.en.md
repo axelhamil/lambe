@@ -12,7 +12,7 @@ Translate web pages and YouTube captions in place with your own model: local Oll
 
 ## Detailed description
 
-Lambë translates the page you are reading without leaving it. The text is replaced in place, code blocks stay untouched, and technical terms stay the way professionals write them. One click brings the original back at once, from memory.
+Lambë translates the page you are reading without leaving it. The text is replaced in place, code stays as it is apart from its highlighted comments, and technical terms stay the way professionals write them. One click brings the original back at once, from memory.
 
 Lambë uses the model you choose. Out of the box it talks to Ollama on your own computer, so the text never leaves your machine. You can also point it to any OpenAI-compatible server with an API key.
 
@@ -39,7 +39,7 @@ Settings:
 - Prompt: edit the guidelines the model follows.
 - Cache: see its size and clear it.
 - Shortcut: see and change the keys that translate the page and the selection, and pick the one for a paragraph.
-- Privacy: read what leaves your browser and withdraw your consent.
+- Privacy and about: read what leaves your browser and withdraw your consent.
 
 Privacy first: Lambë asks for your consent before it sends any text. Page text and captions go only to the provider you configure. Nothing goes to the developer, there are no analytics and no remote code. Lambë asks for access to a site only when you turn on a feature that needs it.
 
@@ -61,7 +61,7 @@ Lambë translates the text of the web page or YouTube video the user is viewing,
 
 ### `storage`
 
-Stores the user's settings (provider, target language, site rules, prompt guidelines, consent date) and the optional API key of the provider, on the device only.
+Stores the user's settings (provider, target language, site rules, glossary, prompt guidelines, consent date), the optional API key of the provider and, until the browser closes, which model Lambë asked the provider to load, on the device only.
 
 ### `unlimitedStorage`
 
@@ -103,7 +103,7 @@ No, I am not using remote code. Every script ships in the package.
 
 Data types to check in the dashboard:
 
-- Website content: the text of the pages the user asks to translate, the text they select or type in a field and ask to translate, and the captions of the YouTube videos the user translates, with context: the title, description and headings of the page and, for a short text, the sentence just before it, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Sent only to the provider the user configured, to get the translation back.
+- Website content: the text of the pages the user asks to translate, the text they select or type in a field and ask to translate, and the captions of the YouTube videos the user translates, with context: the site name, title, description and headings of the page and, for a short text, the title of its section and the sentence just before it, or, for a video, names and words taken from its title, channel and description, and a few nearby or already translated captions. Page text includes the tab title, field hints, form button labels and highlighted code comments. The glossary terms found in the text and the user's prompt guidelines go with it. Sent only to the provider the user configured, to get the translation back.
 - Authentication information: the optional API key of an OpenAI-compatible provider. Stored on the device and sent only to that provider in the `Authorization` header.
 
 No other type is collected. Settings and the translation cache stay on the device. Nothing is sent to the developer, there are no analytics, no ads and no tracking. Before the first translation, an onboarding screen explains what is sent and where, and asks for consent; the user can withdraw it at any time in the settings.

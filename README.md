@@ -23,7 +23,7 @@
 
 ## What it does
 
-- **Web pages.** Press `Alt+L`, or click the dot on the edge of the page. The text is translated in place, what you see first, and code stays as it is. Press again to get the original back.
+- **Web pages.** Press `Alt+L`, or click the dot on the edge of the page. The text is translated in place, what you see first. Code stays as it is, only its highlighted comments are translated. Press again to get the original back.
 - **Bilingual view.** Keep the original above each translated paragraph.
 - **YouTube captions.** One button in the player, on videos, Shorts and embedded players, with a transcript to search and to save as SRT or VTT.
 - **A selection.** Right click it, or press `Alt+Shift+L`, to read its translation in a small card.
@@ -46,33 +46,26 @@ You need Chrome 130 or newer, or a browser on the same base such as Brave, and [
 1. Open the [latest release](https://github.com/axelhamil/lambe/releases/latest) and download the file that ends in `-chrome.zip`.
 2. Unzip it in a folder you will keep: Chrome reads the extension from there.
 3. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick that folder.
-4. The settings open. Click **Agree and turn on translation**, then let Chrome give access to the sites you visit, for the dot and YouTube. If you decline, the toolbar icon and `Alt+L` still work.
+4. The settings open. Click **Agree and turn on translation**, then let Chrome give access to the sites you visit, for the dot and YouTube captions. If you decline, the toolbar icon and `Alt+L` still work.
 
 To update, replace the contents of the folder with the new zip, then click the reload icon of Lambë in `chrome://extensions`.
 
 ### 2. The model
 
-Install Ollama, then download the model that fits your computer:
+[Install Ollama](docs/local-ai.md#1-install-ollama), then download the model that fits your computer:
 
 | Your computer | Model | Download |
 | --- | --- | --- |
 | Graphics card with 12 GB of memory, or a Mac with Apple Silicon and 16 GB | `ollama pull translategemma:12b` (default) | 8.1 GB |
-| Anything smaller, from 8 GB of RAM | `ollama pull translategemma:4b`, then the **Fast** mode in **Provider** | 3.3 GB |
+| Anything smaller, from 8 GB of RAM | `ollama pull translategemma:4b`, then the **Fast** mode in **Provider** and **Save provider** | 3.3 GB |
 
 The small model is faster and [less accurate](docs/usage.md#fast-or-quality). Without a graphics card, expect to wait on long pages.
 
 ### 3. Connect them
 
-Ollama refuses extensions it does not know. On Linux, run `sudo systemctl edit ollama`, add these 2 lines, then run `sudo systemctl restart ollama`:
+Ollama refuses extensions it does not know. In the **Provider** settings, click **Test connection**: it shows the steps for your system, with the commands to copy. Follow them, test again, then open a page and press `Alt+L`.
 
-```ini
-[Service]
-Environment="OLLAMA_ORIGINS=chrome-extension://dccgcoohbalgmgkflpndagoallbcgnch"
-```
-
-On Windows and macOS, it takes one command: see [step 3 of the local AI guide](docs/local-ai.md#3-let-lambë-talk-to-ollama).
-
-In the **Provider** settings, click **Test connection**: if something is missing, it says what to do. Then open a page and press `Alt+L`.
+The [local AI guide](docs/local-ai.md) explains every step, for a first local model.
 
 Lambë also works with any OpenAI-compatible server, such as LM Studio, llama.cpp, vLLM or a hosted API: see [providers](docs/usage.md#providers).
 
