@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseMarkup, toMarkup } from "./markup";
+import { parseMarkup, toMarkup } from "../text/markup";
 import { keepNoBreakEdges } from "./no-break-edges";
 
 const kept = (source: string, translated: string): string =>

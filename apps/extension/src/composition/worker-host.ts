@@ -7,12 +7,12 @@ import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
 import type { TranslationCache } from "@lambe/translation/application/ports/translation-cache";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
-import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
-import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import {
   type ProviderError,
   providerError,
-} from "@lambe/translation/domain/provider/provider-error";
+} from "@lambe/translation/domain/contract/provider-error";
+import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
+import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { AdaptiveConcurrencyProvider } from "@lambe/translation/infrastructure/providers/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/translation/infrastructure/providers/ollama-provider";

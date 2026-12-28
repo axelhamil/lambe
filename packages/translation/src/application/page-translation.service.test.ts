@@ -1,24 +1,24 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { Block } from "../domain/block/block";
-import type { InlineNode } from "../domain/block/inline-node";
-import { BlockId } from "../domain/block/value-objects/block-id.vo";
-import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../domain/provider/provider-error";
-import type { ProximityRank } from "../domain/queue/translation-queue";
+} from "../domain/contract/provider-error";
+import type { ProximityRank } from "../domain/dispatch/translation-queue";
+import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import type { PageBrief } from "../domain/page/page-brief";
+import type { Block } from "../domain/text/block";
+import type { InlineNode } from "../domain/text/inline-node";
+import { BlockId } from "../domain/text/value-objects/block-id.vo";
 import type {
   BatchRequest,
   BatchTranslateOptions,
   SegmentOutcome,
 } from "./batch-translation.service";
+import type { Pause } from "./dispatch/pause";
 import { PageTranslationService } from "./page-translation.service";
-import type { Pause } from "./pause";
 import { InMemoryPageSurface } from "./testing/in-memory-page-surface";
 import type { ViewState } from "./view-state";
 

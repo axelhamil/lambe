@@ -1,4 +1,4 @@
-import { isAnchoredPath, isDottedPath, isUrl } from "../../domain/plain-text/address-text";
+import { isAnchoredPath, isDottedPath, isUrl } from "../../domain/text/address-text";
 import { isFieldMirror, isInFieldMirror } from "./field-mirror";
 import { flatClosest, flatParent } from "./flat-tree";
 

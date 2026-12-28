@@ -1,4 +1,4 @@
-import type { InlineNode } from "../block/inline-node";
+import type { InlineNode } from "./inline-node";
 
 const BLANK = /^[ \t\n\f\r]*$/;
 

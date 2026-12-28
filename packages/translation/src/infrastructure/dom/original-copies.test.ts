@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
-import type { Block } from "../../domain/block/block";
-import type { InlineNode } from "../../domain/block/inline-node";
-import { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
+import type { Block } from "../../domain/text/block";
+import type { InlineNode } from "../../domain/text/inline-node";
+import { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import type { WatcherPorts } from "./block-watcher";
 import { DomPageSurface } from "./dom-page-surface";
 import { COPY_TAG } from "./original-copy";

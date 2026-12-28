@@ -3,23 +3,23 @@ import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import { encodeBatch } from "../domain/batch/batch-format";
 import { estimateTokens, maxInputTokens } from "../domain/batch/budget";
-import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
-import type { CachePolicy } from "../domain/cache/cache-policy";
 import type { CaptionBrief } from "../domain/caption/caption-brief";
+import type { CachePolicy } from "../domain/contract/cache-policy";
+import {
+  type ProviderError,
+  providerError,
+  requestCancelled,
+} from "../domain/contract/provider-error";
 import type { GlossaryEntry } from "../domain/glossary/glossary";
 import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
 import { DEFAULT_GUIDELINES } from "../domain/prompt/guidelines";
 import type { ChatMessage } from "../domain/prompt/prompt-adapter";
 import { CAPTION_PROMPT_VERSION, PROMPT_VERSION } from "../domain/prompt/prompt-version";
 import { translateGemmaPrompt } from "../domain/prompt/translategemma-prompt";
-import {
-  type ProviderError,
-  providerError,
-  requestCancelled,
-} from "../domain/provider/provider-error";
+import type { InlineNode } from "../domain/text/inline-node";
+import { toMarkup } from "../domain/text/markup";
 import {
   type BatchRequest,
   BatchTranslationService,

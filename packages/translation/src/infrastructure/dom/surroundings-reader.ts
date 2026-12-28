@@ -1,5 +1,5 @@
-import type { InlineNode } from "../../domain/block/inline-node";
-import { type Surroundings, surroundingsOf } from "../../domain/page/surroundings";
+import { type Surroundings, surroundingsOf } from "../../domain/contract/surroundings";
+import type { InlineNode } from "../../domain/text/inline-node";
 import type { ReadBlock } from "./block-reader";
 
 const HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6, [role=heading]";

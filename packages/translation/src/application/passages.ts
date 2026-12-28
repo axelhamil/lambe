@@ -1,4 +1,4 @@
-import type { BlockId } from "../domain/block/value-objects/block-id.vo";
+import type { BlockId } from "../domain/text/value-objects/block-id.vo";
 import type { SurfaceView } from "./ports/page-surface";
 
 export type PassagesListener = (waiting: BlockId[]) => void;

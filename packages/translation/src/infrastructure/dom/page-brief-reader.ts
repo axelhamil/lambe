@@ -1,5 +1,5 @@
 import type { PageBrief } from "../../domain/page/page-brief";
-import { cleanText } from "./clean-text";
+import { cleanText } from "../../domain/text/clean-text";
 import { languageOf } from "./declared-language";
 
 const SECTION_HEADING_LIMIT = 5;

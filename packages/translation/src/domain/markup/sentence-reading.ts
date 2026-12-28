@@ -1,9 +1,9 @@
 import type { Result } from "@lambe/kernel/result";
 import { isGluedAtom, sentencesOf } from "../batch/split";
-import { appendNode, type InlineNode } from "../block/inline-node";
+import { restoreEmptyGroups } from "../text/empty-groups";
+import { appendNode, type InlineNode } from "../text/inline-node";
+import type { MarkupError } from "../text/markup";
 import { withoutAddedStop } from "./added-stop";
-import { restoreEmptyGroups } from "./empty-groups";
-import type { MarkupError } from "./markup";
 import { keepNoBreakEdges } from "./no-break-edges";
 import { type Terms, textOf } from "./settling";
 import { type Settled, settleAgainstSource } from "./structure-check";

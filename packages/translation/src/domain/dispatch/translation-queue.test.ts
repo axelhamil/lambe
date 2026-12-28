@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BlockId } from "../block/value-objects/block-id.vo";
+import { BlockId } from "../text/value-objects/block-id.vo";
 import { TranslationQueue, VISIBLE_MAIN_TEXT } from "./translation-queue";
 
 const id = (value: string): BlockId => BlockId.create(value).getValue();

@@ -1,4 +1,4 @@
-import type { ProximityRank } from "../queue/translation-queue";
+import type { ProximityRank } from "../dispatch/translation-queue";
 import type { CaptionSentence } from "./caption-sentence";
 
 export interface CaptionLine {

@@ -5,8 +5,8 @@ import type {
   SegmentDraft,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
+import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
 import { fakeRuntimePort } from "../../messaging/testing/fake-runtime-port";
 import { PortBatchTranslator } from "./port-batch-translator";
 

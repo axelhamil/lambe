@@ -5,7 +5,7 @@ import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../../domain/provider/provider-error";
+} from "../../domain/contract/provider-error";
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 

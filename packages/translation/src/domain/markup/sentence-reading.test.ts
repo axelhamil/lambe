@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { InlineNode } from "../block/inline-node";
-import { parseMarkup, toMarkup } from "./markup";
+import type { InlineNode } from "../text/inline-node";
+import { parseMarkup, toMarkup } from "../text/markup";
 import { mended, type Reading, readAnswer, sentencesToAsk, termsToAsk } from "./sentence-reading";
 import type { Terms } from "./settling";
 

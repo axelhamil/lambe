@@ -1,5 +1,5 @@
-import { letterCount } from "../block/block-translation";
-import type { AtomNode, GroupNode, InlineNode, TextNode } from "../block/inline-node";
+import { letterCount } from "../text/block-translation";
+import type { AtomNode, GroupNode, InlineNode, TextNode } from "../text/inline-node";
 import { restoreAtom } from "./atom-reinsertion";
 import {
   canHold,

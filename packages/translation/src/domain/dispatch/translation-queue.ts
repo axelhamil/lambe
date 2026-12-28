@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import type { TranslatedRole } from "../block/block";
-import type { BlockId } from "../block/value-objects/block-id.vo";
+import type { TranslatedRole } from "../text/block";
+import type { BlockId } from "../text/value-objects/block-id.vo";
 
 export type ProximityRank = 0 | 1;
 

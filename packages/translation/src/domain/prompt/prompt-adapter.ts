@@ -2,11 +2,11 @@ import type { Option } from "@lambe/kernel/option";
 import { type BatchSegment, encodeBatch, type Shortening } from "../batch/batch-format";
 import { estimateTokens } from "../batch/budget";
 import type { CaptionBrief } from "../caption/caption-brief";
+import type { Surroundings } from "../contract/surroundings";
 import type { GlossaryEntry } from "../glossary/glossary";
 import { languageName } from "../language/language-name";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
 import type { PageBrief } from "../page/page-brief";
-import type { Surroundings } from "../page/surroundings";
 
 export type ContentBrief = PageBrief | CaptionBrief;
 

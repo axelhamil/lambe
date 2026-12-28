@@ -1,10 +1,10 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { LAST_CHANCE_DELAY_MS } from "../domain/provider/failure-policy";
-import { type ProviderError, providerError } from "../domain/provider/provider-error";
+import { type ProviderError, providerError } from "../../domain/contract/provider-error";
+import { LAST_CHANCE_DELAY_MS } from "../../domain/dispatch/failure-policy";
+import type { ProviderCapacity } from "../ports/provider-capacity";
 import { FailureLedger } from "./failure-ledger";
 import { type Pause, timerPause } from "./pause";
-import type { ProviderCapacity } from "./ports/provider-capacity";
 
 export interface RequestScope {
   epoch: number;

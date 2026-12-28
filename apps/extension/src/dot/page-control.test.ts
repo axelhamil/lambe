@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ViewState } from "@lambe/translation/application/view-state";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { installPanels, removePanels, settled } from "../panels/testing/install-panels";
 import { mountPageControl, type PageControl } from "./page-control";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseMarkup, parseTolerant, toMarkup } from "./markup";
+import { parseMarkup, parseTolerant, toMarkup } from "../text/markup";
 import { withKnownTags, withoutStrayMarks } from "./stray-marks";
 
 const nodesOf = (markup: string) => parseMarkup(markup).getValue();

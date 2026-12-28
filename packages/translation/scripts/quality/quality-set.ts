@@ -1,7 +1,7 @@
 import { z } from "zod/mini";
-import { textSlots } from "../../src/domain/block/block-translation";
 import { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
-import { parseMarkup } from "../../src/domain/markup/markup";
+import { textSlots } from "../../src/domain/text/block-translation";
+import { parseMarkup } from "../../src/domain/text/markup";
 
 const TAG_KINDS = ["link", "code", "bold", "nested", "note", "image"] as const;
 

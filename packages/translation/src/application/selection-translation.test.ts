@@ -1,13 +1,13 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import type { PageBrief } from "../domain/page/page-brief";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../domain/provider/provider-error";
+} from "../domain/contract/provider-error";
+import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import type { PageBrief } from "../domain/page/page-brief";
 import type {
   BatchRequest,
   BatchTranslateOptions,

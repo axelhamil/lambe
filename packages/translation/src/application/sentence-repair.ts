@@ -1,6 +1,4 @@
 import { Result } from "@lambe/kernel/result";
-import type { InlineNode } from "../domain/block/inline-node";
-import { parseMarkup } from "../domain/markup/markup";
 import {
   mended,
   type Reading,
@@ -9,6 +7,8 @@ import {
   withoutEndNotes,
 } from "../domain/markup/sentence-reading";
 import type { Terms } from "../domain/markup/settling";
+import type { InlineNode } from "../domain/text/inline-node";
+import { parseMarkup } from "../domain/text/markup";
 
 export interface Repair<Owner> {
   owner: Owner;

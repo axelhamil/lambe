@@ -1,3 +1,4 @@
+import type { ProviderError } from "../../domain/contract/provider-error";
 import {
   countsAsAttempt,
   endsLastChances,
@@ -6,8 +7,7 @@ import {
   isLasting,
   retryDelayMs,
   shouldStop,
-} from "../domain/provider/failure-policy";
-import type { ProviderError } from "../domain/provider/provider-error";
+} from "../../domain/dispatch/failure-policy";
 
 export type FailureVerdict = "stop" | "wait" | "open-incident";
 

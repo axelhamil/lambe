@@ -1,6 +1,6 @@
-import type { BlockTranslation } from "../../../domain/block/block-translation";
-import type { InlineNode } from "../../../domain/block/inline-node";
-import { cleanText } from "../clean-text";
+import type { BlockTranslation } from "../../../domain/text/block-translation";
+import { cleanText } from "../../../domain/text/clean-text";
+import type { InlineNode } from "../../../domain/text/inline-node";
 
 export type LabelPlace = "title" | "placeholder" | "value";
 

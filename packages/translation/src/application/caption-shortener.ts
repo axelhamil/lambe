@@ -9,10 +9,10 @@ import { isBetterShort } from "../domain/caption/caption-shortening";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import { isTooFast, readableLength } from "../domain/caption/reading-speed";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { plainTextOf, toMarkup } from "../domain/markup/markup";
+import { plainTextOf, toMarkup } from "../domain/text/markup";
 import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
+import { settle } from "./dispatch/request-pump";
 import type { BatchTranslator } from "./ports/batch-translator";
-import { settle } from "./request-pump";
 
 export interface ShownSentence {
   sentence: CaptionSentence;

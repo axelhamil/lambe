@@ -1,18 +1,18 @@
 import { Option } from "@lambe/kernel/option";
 import type { Result } from "@lambe/kernel/result";
+import { type ProviderError, providerError } from "../domain/contract/provider-error";
 import { isTooShortToDetect, shouldSkipBlock } from "../domain/language/skip-policy";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { toMarkup } from "../domain/markup/markup";
 import type { PageBrief } from "../domain/page/page-brief";
-import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
 import { LINE_BREAKS, restoreKept, typedLinesOf } from "../domain/plain-text/typed-lines";
-import { type ProviderError, providerError } from "../domain/provider/provider-error";
+import { toMarkup } from "../domain/text/markup";
+import { hasNothingToTranslate } from "../domain/text/nothing-to-translate";
 import type { SegmentDraft, SegmentOutcome } from "./batch-translation.service";
-import type { Pause } from "./pause";
+import type { Pause } from "./dispatch/pause";
+import { RequestPump, type RequestScope, settle } from "./dispatch/request-pump";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { LanguageDetector } from "./ports/language-detector";
 import type { ProviderCapacity } from "./ports/provider-capacity";
-import { RequestPump, type RequestScope, settle } from "./request-pump";
 import { sourceLanguageOf } from "./source-language";
 
 export type SelectionView =

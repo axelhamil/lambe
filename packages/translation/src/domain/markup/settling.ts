@@ -1,6 +1,6 @@
-import { textSlots } from "../block/block-translation";
-import type { GroupNode, InlineNode } from "../block/inline-node";
-import { toMarkup } from "./markup";
+import { textSlots } from "../text/block-translation";
+import type { GroupNode, InlineNode } from "../text/inline-node";
+import { toMarkup } from "../text/markup";
 
 export const ROOT = "root";
 

@@ -6,8 +6,8 @@ import type {
   BatchTranslateOptions,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
-import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
-import { providerError, requestCancelled } from "@lambe/translation/domain/provider/provider-error";
+import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
+import { providerError, requestCancelled } from "@lambe/translation/domain/contract/provider-error";
 import { fakeRuntimePort } from "./testing/fake-runtime-port";
 import { workerMessageSchema } from "./translate-batch.contract";
 import { respondToTranslateBatch, serveTranslatePort } from "./translate-batch.handler";

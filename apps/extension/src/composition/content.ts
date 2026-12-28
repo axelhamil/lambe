@@ -1,8 +1,8 @@
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/translation/application/page-translation.service";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
-import { BlockId } from "@lambe/translation/domain/block/value-objects/block-id.vo";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { DomPageSurface } from "@lambe/translation/infrastructure/dom/dom-page-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";

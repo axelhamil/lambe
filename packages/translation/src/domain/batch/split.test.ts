@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { textSlots } from "../block/block-translation";
-import type { InlineNode } from "../block/inline-node";
-import { toMarkup } from "../markup/markup";
+import { textSlots } from "../text/block-translation";
+import type { InlineNode } from "../text/inline-node";
+import { toMarkup } from "../text/markup";
 import { estimateTokens } from "./budget";
 import { splitNodes } from "./split";
 

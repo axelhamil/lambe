@@ -5,7 +5,7 @@ import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../domain/provider/provider-error";
+} from "../../domain/contract/provider-error";
 import { type PumpWork, RequestPump, type RequestScope } from "./request-pump";
 
 interface Call {

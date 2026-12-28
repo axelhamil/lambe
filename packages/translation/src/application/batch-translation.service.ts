@@ -18,9 +18,10 @@ import {
 import { draftText } from "../domain/batch/draft-text";
 import { isOverlong } from "../domain/batch/overlong";
 import { splitNodes } from "../domain/batch/split";
-import type { InlineNode } from "../domain/block/inline-node";
 import { cacheKey } from "../domain/cache/cache-key";
-import type { CachePolicy } from "../domain/cache/cache-policy";
+import type { CachePolicy } from "../domain/contract/cache-policy";
+import { type ProviderError, requestCancelled } from "../domain/contract/provider-error";
+import { hasSurroundings, type Surroundings } from "../domain/contract/surroundings";
 import {
   entriesIn,
   type GlossaryEntry,
@@ -29,19 +30,10 @@ import {
 } from "../domain/glossary/glossary";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import { withoutAddedStop } from "../domain/markup/added-stop";
-import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/markup/edge-shell";
-import { withoutEmptyGroups } from "../domain/markup/empty-groups";
-import {
-  type MarkupErrorCode,
-  parseMarkup,
-  parseTolerant,
-  toMarkup,
-} from "../domain/markup/markup";
 import { keepNoBreakEdges } from "../domain/markup/no-break-edges";
 import { isWhole, type Reading, readAnswer, unreadAnswer } from "../domain/markup/sentence-reading";
 import { inventsTags, withKnownTags, withoutStrayMarks } from "../domain/markup/stray-marks";
 import { missingGroups } from "../domain/markup/structure-check";
-import { hasSurroundings, type Surroundings } from "../domain/page/surroundings";
 import { guidelinesIdOf } from "../domain/prompt/guidelines";
 import {
   type BatchForm,
@@ -50,7 +42,10 @@ import {
   shorteningTokens,
 } from "../domain/prompt/prompt-adapter";
 import { promptVersionOf } from "../domain/prompt/prompt-version";
-import { type ProviderError, requestCancelled } from "../domain/provider/provider-error";
+import { type EdgeShell, peelEdges, rewrapEdges } from "../domain/text/edge-shell";
+import { withoutEmptyGroups } from "../domain/text/empty-groups";
+import type { InlineNode } from "../domain/text/inline-node";
+import { type MarkupErrorCode, parseMarkup, parseTolerant, toMarkup } from "../domain/text/markup";
 import { CutStreak } from "./cut-streak";
 import type { Hasher } from "./ports/hasher";
 import type { TranslationCache } from "./ports/translation-cache";

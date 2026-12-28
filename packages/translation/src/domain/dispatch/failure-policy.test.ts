@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { type ProviderErrorCode, providerError } from "../contract/provider-error";
 import { shouldStop } from "./failure-policy";
-import { type ProviderErrorCode, providerError } from "./provider-error";
 
 const streak = (...codes: ProviderErrorCode[]) => codes.map((code) => providerError(code, code));
 

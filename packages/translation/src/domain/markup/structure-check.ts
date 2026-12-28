@@ -1,10 +1,10 @@
 import { Result } from "@lambe/kernel/result";
 import { isGluedAtom } from "../batch/split";
-import { letterCount } from "../block/block-translation";
-import { appendNode, type GroupNode, type InlineNode } from "../block/inline-node";
+import { letterCount } from "../text/block-translation";
+import { appendNode, type GroupNode, type InlineNode } from "../text/inline-node";
+import { type MarkupError, markupError } from "../text/markup";
 import { restoreAtom } from "./atom-reinsertion";
 import { giveBackWords, restoreLostGroups } from "./lost-groups";
-import { type MarkupError, markupError } from "./markup";
 import {
   canHold,
   collectPlacements,

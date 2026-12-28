@@ -1,44 +1,44 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { Block, TranslatedRole } from "../domain/block/block";
-import { type BlockTranslation, letterCount, textSlots } from "../domain/block/block-translation";
-import type { InlineNode } from "../domain/block/inline-node";
-import type { BlockId } from "../domain/block/value-objects/block-id.vo";
-import type { CachePolicy } from "../domain/cache/cache-policy";
-import {
-  foreignLanguageOf,
-  isTooShortToDetect,
-  shouldSkipBlock,
-} from "../domain/language/skip-policy";
-import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { peelEdges } from "../domain/markup/edge-shell";
-import { withoutEmptyGroups } from "../domain/markup/empty-groups";
-import { parseMarkup, plainTextOf, toMarkup } from "../domain/markup/markup";
-import { fitSlots } from "../domain/markup/slot-edges";
-import type { PageBrief } from "../domain/page/page-brief";
-import { needsSurroundings, type Surroundings } from "../domain/page/surroundings";
-import { hasNothingToTranslate } from "../domain/plain-text/nothing-to-translate";
-import { type ProviderError, providerError } from "../domain/provider/provider-error";
+import type { CachePolicy } from "../domain/contract/cache-policy";
+import { type ProviderError, providerError } from "../domain/contract/provider-error";
+import { needsSurroundings, type Surroundings } from "../domain/contract/surroundings";
 import {
   type ProximityRank,
   type QueueStep,
   type TextMeasure,
   TranslationQueue,
   VISIBLE_MAIN_TEXT,
-} from "../domain/queue/translation-queue";
+} from "../domain/dispatch/translation-queue";
+import {
+  foreignLanguageOf,
+  isTooShortToDetect,
+  shouldSkipBlock,
+} from "../domain/language/skip-policy";
+import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
+import type { PageBrief } from "../domain/page/page-brief";
+import type { Block, TranslatedRole } from "../domain/text/block";
+import { type BlockTranslation, letterCount, textSlots } from "../domain/text/block-translation";
+import { peelEdges } from "../domain/text/edge-shell";
+import { withoutEmptyGroups } from "../domain/text/empty-groups";
+import type { InlineNode } from "../domain/text/inline-node";
+import { parseMarkup, plainTextOf, toMarkup } from "../domain/text/markup";
+import { hasNothingToTranslate } from "../domain/text/nothing-to-translate";
+import { fitSlots } from "../domain/text/slot-edges";
+import type { BlockId } from "../domain/text/value-objects/block-id.vo";
 import type {
   BatchTranslateOptions,
   SegmentDraft,
   SegmentOutcome,
   SegmentRequest,
 } from "./batch-translation.service";
+import type { Pause } from "./dispatch/pause";
+import { RequestPump, type RequestScope, settle } from "./dispatch/request-pump";
 import { Passages, type PassagesListener } from "./passages";
-import type { Pause } from "./pause";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { LanguageDetector } from "./ports/language-detector";
 import type { PageSurface, SurfaceView } from "./ports/page-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
-import { RequestPump, type RequestScope, settle } from "./request-pump";
 import { sourceLanguageOf } from "./source-language";
 import {
   type TranslationProgress,

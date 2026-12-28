@@ -1,4 +1,4 @@
-import type { BlockRole } from "../../../domain/block/block";
+import type { BlockRole } from "../../../domain/text/block";
 import { flatClosest, flatContains, flatParent } from "../flat-tree";
 import { GeneralRoles, holds } from "./general-roles";
 import { isInMenu, MENU_SELECTOR } from "./menu-selector";

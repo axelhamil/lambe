@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { decodeBatch, encodeBatch } from "../../domain/batch/batch-format";
-import type { Block } from "../../domain/block/block";
-import type { BlockTranslation } from "../../domain/block/block-translation";
-import type { InlineNode } from "../../domain/block/inline-node";
-import { BlockId } from "../../domain/block/value-objects/block-id.vo";
-import { parseMarkup, toMarkup } from "../../domain/markup/markup";
+import type { Block } from "../../domain/text/block";
+import type { BlockTranslation } from "../../domain/text/block-translation";
+import type { InlineNode } from "../../domain/text/inline-node";
+import { parseMarkup, toMarkup } from "../../domain/text/markup";
+import { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import { BlockReader, type ReadBlock } from "./block-reader";
 import type { WatcherPorts } from "./block-watcher";
 import { DomPageSurface } from "./dom-page-surface";

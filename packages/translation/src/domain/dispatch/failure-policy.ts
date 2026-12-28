@@ -1,4 +1,4 @@
-import type { ProviderError, ProviderErrorCode } from "./provider-error";
+import type { ProviderError, ProviderErrorCode } from "../contract/provider-error";
 
 const MAX_FAILURES_IN_A_ROW = 3;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ViewState } from "@lambe/translation/application/view-state";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { dotStateOf } from "./dot-state";
 

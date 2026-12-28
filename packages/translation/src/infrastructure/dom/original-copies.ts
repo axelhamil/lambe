@@ -1,7 +1,7 @@
 import type { Option } from "@lambe/kernel/option";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
+import { cleanText } from "../../domain/text/clean-text";
 import { holdsBlocks, type ReadBlock } from "./block-reader";
-import { cleanText } from "./clean-text";
 import { markLanguage, statedLanguageAt, unmarkLanguage } from "./declared-language";
 import { flatClosest } from "./flat-tree";
 import { COPY_TAG, fillWithOriginal } from "./original-copy";

@@ -1,4 +1,4 @@
-import { isUrl } from "@lambe/translation/domain/plain-text/address-text";
+import { isUrl } from "@lambe/translation/domain/text/address-text";
 
 const RICH_CONTENT = [
   "[contenteditable=false]",

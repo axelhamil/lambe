@@ -1,7 +1,7 @@
-import { textSlots } from "../block/block-translation";
 import type { LanguageCode } from "../language/value-objects/language-code.vo";
-import { parseMarkup } from "../markup/markup";
 import { folded, wholeWords } from "../markup/term-match";
+import { textSlots } from "../text/block-translation";
+import { parseMarkup } from "../text/markup";
 
 export interface GlossaryEntry {
   term: string;

@@ -1,5 +1,5 @@
 import type { Option } from "@lambe/kernel/option";
-import type { BlockId } from "@lambe/translation/domain/block/value-objects/block-id.vo";
+import type { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import type { GroundAt } from "../dot/page-ground";
 
 export interface PassageMarksDeps {

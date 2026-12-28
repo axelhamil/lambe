@@ -1,11 +1,11 @@
 import { z } from "zod/mini";
-import type { InlineNode } from "../../src/domain/block/inline-node";
 import { hasNegation } from "../../src/domain/caption/caption-shortening";
 import { factWordsFor } from "../../src/domain/caption/fact-words";
 import type { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
-import { peelEdges } from "../../src/domain/markup/edge-shell";
-import { withoutEmptyGroups } from "../../src/domain/markup/empty-groups";
-import { parseMarkup, parseTolerant, toMarkup } from "../../src/domain/markup/markup";
+import { peelEdges } from "../../src/domain/text/edge-shell";
+import { withoutEmptyGroups } from "../../src/domain/text/empty-groups";
+import type { InlineNode } from "../../src/domain/text/inline-node";
+import { parseMarkup, parseTolerant, toMarkup } from "../../src/domain/text/markup";
 import { type Expectation, plainTextOf, type QualitySegment } from "./quality-set";
 
 const count = z.number().check(z.int(), z.nonnegative());

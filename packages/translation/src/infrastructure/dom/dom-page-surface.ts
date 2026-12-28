@@ -5,14 +5,15 @@ import type {
   SurfaceListener,
   SurfaceView,
 } from "../../application/ports/page-surface";
-import type { Block } from "../../domain/block/block";
-import { type BlockTranslation, textSlots } from "../../domain/block/block-translation";
-import type { InlineNode } from "../../domain/block/inline-node";
-import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
+import { NO_SURROUNDINGS, type Surroundings } from "../../domain/contract/surroundings";
 import type { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
 import type { PageBrief } from "../../domain/page/page-brief";
-import { NO_SURROUNDINGS, type Surroundings } from "../../domain/page/surroundings";
+import type { Block } from "../../domain/text/block";
+import { type BlockTranslation, textSlots } from "../../domain/text/block-translation";
+import { cleanText } from "../../domain/text/clean-text";
+import type { InlineNode } from "../../domain/text/inline-node";
+import type { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import { BlockReader, type CommentAffix, hasLetters, type ReadBlock } from "./block-reader";
 import {
   BlockWatcher,
@@ -20,7 +21,6 @@ import {
   type Followed,
   type WatcherPorts,
 } from "./block-watcher";
-import { cleanText } from "./clean-text";
 import { boxParent, deepElementAt, flatClosest, flatParent } from "./flat-tree";
 import { HeldHeights } from "./held-heights";
 import { OriginalCopies, type ShownTranslation } from "./original-copies";

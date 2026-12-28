@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
-import { providerError } from "../domain/provider/provider-error";
+import { providerError } from "../domain/contract/provider-error";
 import type { ChatReply, TranslationProvider } from "./ports/translation-provider";
 import { ReplyQueueService } from "./reply-queue.service";
 

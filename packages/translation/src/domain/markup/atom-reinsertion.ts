@@ -1,5 +1,5 @@
-import { textSlots } from "../block/block-translation";
-import { appendNode, type InlineNode } from "../block/inline-node";
+import { textSlots } from "../text/block-translation";
+import { appendNode, type InlineNode } from "../text/inline-node";
 
 interface Boundary {
   offset: number;

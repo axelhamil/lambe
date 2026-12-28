@@ -1,7 +1,7 @@
 import { Option } from "@lambe/kernel/option";
 import type { SurfaceListener } from "../../application/ports/page-surface";
-import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
-import type { ProximityRank } from "../../domain/queue/translation-queue";
+import type { ProximityRank } from "../../domain/dispatch/translation-queue";
+import type { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import {
   type BlockReader,
   hasLetters,

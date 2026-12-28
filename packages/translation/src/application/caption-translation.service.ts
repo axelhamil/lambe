@@ -28,10 +28,10 @@ import { jumpTarget, type SentenceJump } from "../domain/caption/sentence-jump";
 import type { Transcript, TranscriptLine, TranscriptStatus } from "../domain/caption/transcript";
 import type { VideoId } from "../domain/caption/value-objects/video-id.vo";
 import { knownLinesFor, spokenWordsOf, topicsOf } from "../domain/caption/video-terms";
+import type { ProviderError } from "../domain/contract/provider-error";
+import { TranslationQueue, VISIBLE_MAIN_TEXT } from "../domain/dispatch/translation-queue";
 import type { LanguageCode } from "../domain/language/value-objects/language-code.vo";
-import { plainTextOf, toMarkup } from "../domain/markup/markup";
-import type { ProviderError } from "../domain/provider/provider-error";
-import { TranslationQueue, VISIBLE_MAIN_TEXT } from "../domain/queue/translation-queue";
+import { plainTextOf, toMarkup } from "../domain/text/markup";
 import type { BatchRequest, SegmentOutcome, SegmentRequest } from "./batch-translation.service";
 import {
   type CaptionLoadError,
@@ -39,12 +39,12 @@ import {
   captionLoadError,
 } from "./caption-load-error";
 import { CaptionShortener, type ShownSentence } from "./caption-shortener";
-import type { Pause } from "./pause";
+import type { Pause } from "./dispatch/pause";
+import { RequestPump, type RequestScope, settle } from "./dispatch/request-pump";
 import type { BatchTranslator } from "./ports/batch-translator";
 import type { CaptionDisplay } from "./ports/caption-display";
 import type { CaptionSurface, CaptionSurfaceListener } from "./ports/caption-surface";
 import type { ProviderCapacity } from "./ports/provider-capacity";
-import { RequestPump, type RequestScope, settle } from "./request-pump";
 import { ViewStateSource } from "./view-state";
 
 export interface CaptionTranslationDeps {

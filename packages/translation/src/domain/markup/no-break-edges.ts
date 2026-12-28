@@ -1,4 +1,4 @@
-import { appendNode, type InlineNode } from "../block/inline-node";
+import { appendNode, type InlineNode } from "../text/inline-node";
 
 const NO_BREAK_SPACE = /[\u00a0\u202f]/;
 

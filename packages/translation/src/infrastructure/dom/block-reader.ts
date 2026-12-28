@@ -1,8 +1,8 @@
-import type { Block } from "../../domain/block/block";
-import { letterCount } from "../../domain/block/block-translation";
-import type { InlineNode } from "../../domain/block/inline-node";
-import type { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { splitCommentMarker } from "../../domain/markup/comment-marker";
+import type { Block } from "../../domain/text/block";
+import { letterCount } from "../../domain/text/block-translation";
+import type { InlineNode } from "../../domain/text/inline-node";
+import type { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import { declaredLanguageOf } from "./declared-language";
 import { flatChildren, flatClosest, flatParent, openRootOf, slottedNodes } from "./flat-tree";
 import { COPY_TAG } from "./original-copy";

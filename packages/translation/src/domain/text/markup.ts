@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import type { GroupNode, InlineNode } from "../block/inline-node";
+import type { GroupNode, InlineNode } from "./inline-node";
 
 export type MarkupErrorCode =
   | "MARKUP_MALFORMED"

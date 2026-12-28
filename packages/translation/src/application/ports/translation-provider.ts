@@ -1,6 +1,6 @@
 import type { Result } from "@lambe/kernel/result";
+import type { ProviderError } from "../../domain/contract/provider-error";
 import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
-import type { ProviderError } from "../../domain/provider/provider-error";
 import type { ModelMemory } from "./model-memory";
 
 export interface GenerationStats {

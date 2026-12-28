@@ -12,8 +12,8 @@ import type {
   GenerationStats,
   TranslationProvider,
 } from "../../application/ports/translation-provider";
+import { type ProviderError, providerError } from "../../domain/contract/provider-error";
 import type { ChatMessage } from "../../domain/prompt/prompt-adapter";
-import { type ProviderError, providerError } from "../../domain/provider/provider-error";
 import {
   type ChatResult,
   CUT_BY_LENGTH,

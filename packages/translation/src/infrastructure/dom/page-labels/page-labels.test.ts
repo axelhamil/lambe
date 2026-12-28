@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { Block } from "../../../domain/block/block";
-import { textSlots } from "../../../domain/block/block-translation";
-import { BlockId } from "../../../domain/block/value-objects/block-id.vo";
+import type { Block } from "../../../domain/text/block";
+import { textSlots } from "../../../domain/text/block-translation";
+import { BlockId } from "../../../domain/text/value-objects/block-id.vo";
 import type { ProximityEntry, WatcherPorts } from "../block-watcher";
 import { DomPageSurface } from "../dom-page-surface";
 import { PageRoles } from "../page-text/page-roles";

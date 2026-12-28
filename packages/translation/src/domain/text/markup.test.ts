@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { InlineNode } from "../block/inline-node";
+import type { InlineNode } from "./inline-node";
 import { parseMarkup, parseTolerant, plainTextOf, toMarkup } from "./markup";
 
 describe("markup", () => {

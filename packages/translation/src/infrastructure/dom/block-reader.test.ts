@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { textSlots } from "../../domain/block/block-translation";
-import type { InlineNode } from "../../domain/block/inline-node";
-import { BlockId } from "../../domain/block/value-objects/block-id.vo";
 import { reflowLines } from "../../domain/markup/comment-reflow";
-import { toMarkup } from "../../domain/markup/markup";
+import { textSlots } from "../../domain/text/block-translation";
+import type { InlineNode } from "../../domain/text/inline-node";
+import { toMarkup } from "../../domain/text/markup";
+import { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import { BlockReader, type ReadBlock } from "./block-reader";
 
 const fixture = async (name: string): Promise<Document> => {

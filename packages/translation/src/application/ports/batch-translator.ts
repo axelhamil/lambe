@@ -1,5 +1,5 @@
 import type { Result } from "@lambe/kernel/result";
-import type { ProviderError } from "../../domain/provider/provider-error";
+import type { ProviderError } from "../../domain/contract/provider-error";
 import type {
   BatchRequest,
   BatchTranslateOptions,

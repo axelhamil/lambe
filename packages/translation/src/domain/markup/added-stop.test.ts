@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { parseMarkup, toMarkup } from "../text/markup";
 import { withoutAddedStop } from "./added-stop";
-import { parseMarkup, toMarkup } from "./markup";
 
 const finished = (source: string, translated: string): string =>
   toMarkup(withoutAddedStop(parseMarkup(source).getValue(), parseMarkup(translated).getValue()));

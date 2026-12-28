@@ -6,12 +6,12 @@ import { liveVideo, noCaptions } from "../domain/caption/caption-error";
 import type { CaptionLine } from "../domain/caption/caption-timeline";
 import type { CaptionTrack, TimedText } from "../domain/caption/caption-track";
 import { VideoId } from "../domain/caption/value-objects/video-id.vo";
-import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "../domain/provider/provider-error";
+} from "../domain/contract/provider-error";
+import { LanguageCode } from "../domain/language/value-objects/language-code.vo";
 import type {
   BatchRequest,
   BatchTranslateOptions,

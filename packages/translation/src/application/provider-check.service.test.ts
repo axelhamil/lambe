@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
-import { type ProviderError, providerError } from "../domain/provider/provider-error";
+import { type ProviderError, providerError } from "../domain/contract/provider-error";
 import type { ModelCatalog } from "./ports/model-catalog";
 import { ProviderCheckService } from "./provider-check.service";
 

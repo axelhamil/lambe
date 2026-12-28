@@ -5,9 +5,9 @@ import type {
   SegmentDraft,
   SegmentOutcome,
 } from "@lambe/translation/application/batch-translation.service";
+import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentBrief } from "@lambe/translation/domain/prompt/prompt-adapter";
-import type { ProviderError } from "@lambe/translation/domain/provider/provider-error";
 import { z } from "zod/mini";
 
 export const TRANSLATE_PORT_NAME = "lambe/translate";

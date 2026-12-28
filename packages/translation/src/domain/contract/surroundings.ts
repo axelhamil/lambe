@@ -1,6 +1,6 @@
 import { sentencesOf } from "../batch/split";
-import { textSlots } from "../block/block-translation";
-import type { InlineNode } from "../block/inline-node";
+import { textSlots } from "../text/block-translation";
+import type { InlineNode } from "../text/inline-node";
 
 export interface Surroundings {
   section: string;

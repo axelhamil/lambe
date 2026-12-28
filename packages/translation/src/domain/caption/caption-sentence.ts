@@ -1,4 +1,4 @@
-import { BlockId } from "../block/value-objects/block-id.vo";
+import { BlockId } from "../text/value-objects/block-id.vo";
 import type { TimeSpan } from "./caption-track";
 import type { VideoId } from "./value-objects/video-id.vo";
 

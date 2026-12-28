@@ -1,10 +1,10 @@
 import { Result } from "@lambe/kernel/result";
 import type { SurfaceView } from "../../../application/ports/page-surface";
-import type { Block } from "../../../domain/block/block";
-import type { BlockTranslation } from "../../../domain/block/block-translation";
-import type { BlockId } from "../../../domain/block/value-objects/block-id.vo";
+import type { Block } from "../../../domain/text/block";
+import type { BlockTranslation } from "../../../domain/text/block-translation";
+import { cleanText } from "../../../domain/text/clean-text";
+import type { BlockId } from "../../../domain/text/value-objects/block-id.vo";
 import { hasLetters } from "../block-reader";
-import { cleanText } from "../clean-text";
 import { declaredLanguageAt } from "../declared-language";
 import type { PageRoles } from "../page-text/page-roles";
 import { isProtectedField } from "../protected-nodes";

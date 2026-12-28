@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { renderWithSettings } from "../testing/render";
 import { Connection } from "./provider-connection";
 import type { ConnectionView } from "./provider-model";

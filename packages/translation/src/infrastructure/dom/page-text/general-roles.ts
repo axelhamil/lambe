@@ -1,4 +1,4 @@
-import type { TranslatedRole } from "../../../domain/block/block";
+import type { TranslatedRole } from "../../../domain/text/block";
 import { closestAround, flatClosest, flatContains } from "../flat-tree";
 import { findMainRegion, textLengthOf } from "./main-region";
 import { isInMenu } from "./menu-selector";

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import type { Option } from "@lambe/kernel/option";
-import type { Block } from "../../domain/block/block";
-import { textSlots } from "../../domain/block/block-translation";
-import { BlockId } from "../../domain/block/value-objects/block-id.vo";
-import type { ProximityRank } from "../../domain/queue/translation-queue";
+import type { ProximityRank } from "../../domain/dispatch/translation-queue";
+import type { Block } from "../../domain/text/block";
+import { textSlots } from "../../domain/text/block-translation";
+import { BlockId } from "../../domain/text/value-objects/block-id.vo";
 import {
   browserWatcherPorts,
   type IntersectionPort,

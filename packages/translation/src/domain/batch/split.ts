@@ -1,6 +1,6 @@
 import { Result } from "@lambe/kernel/result";
-import { appendNode, type InlineNode } from "../block/inline-node";
-import { toMarkup } from "../markup/markup";
+import { appendNode, type InlineNode } from "../text/inline-node";
+import { toMarkup } from "../text/markup";
 import { estimateTokens } from "./budget";
 
 interface SegmentTooLong {

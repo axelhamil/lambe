@@ -4,7 +4,7 @@ import type { ViewState } from "@lambe/translation/application/view-state";
 import {
   type ProviderErrorCode,
   providerError,
-} from "@lambe/translation/domain/provider/provider-error";
+} from "@lambe/translation/domain/contract/provider-error";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
 import { installPanels, removePanels } from "../panels/testing/install-panels";

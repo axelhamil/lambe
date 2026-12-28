@@ -1,5 +1,5 @@
 import type { CaptionError } from "../domain/caption/caption-error";
-import type { ProviderError } from "../domain/provider/provider-error";
+import type { ProviderError } from "../domain/contract/provider-error";
 import type { CaptionLoadError } from "./caption-load-error";
 
 export interface TranslationProgress {

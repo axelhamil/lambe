@@ -13,7 +13,7 @@ import {
   type ProviderError,
   providerError,
   requestCancelled,
-} from "@lambe/translation/domain/provider/provider-error";
+} from "@lambe/translation/domain/contract/provider-error";
 import type { RuntimePort } from "../../messaging/runtime-port";
 import {
   addressedMessageSchema,

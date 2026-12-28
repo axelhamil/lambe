@@ -1,4 +1,4 @@
-import { appendNode, type InlineNode } from "../block/inline-node";
+import { appendNode, type InlineNode } from "../text/inline-node";
 import { collectPlacements, placeholderId, textOf } from "./settling";
 
 const STRAY_TAG = /<[^\p{L}\p{N}\s<>]{0,3}([gx]\d+)\s*\/?>/gu;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import type { BlockRole } from "../../../domain/block/block";
-import { BlockId } from "../../../domain/block/value-objects/block-id.vo";
+import type { BlockRole } from "../../../domain/text/block";
+import { BlockId } from "../../../domain/text/value-objects/block-id.vo";
 import { BlockReader } from "../block-reader";
 import { PageRoles } from "./page-roles";
 

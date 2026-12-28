@@ -1,4 +1,4 @@
-import type { InlineNode, TextNode } from "../block/inline-node";
+import type { InlineNode, TextNode } from "../text/inline-node";
 
 export interface TermPlace {
   index: number;

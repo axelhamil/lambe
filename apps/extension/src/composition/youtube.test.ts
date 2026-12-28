@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { providerError } from "@lambe/translation/domain/provider/provider-error";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
 import { answerVideoQuestions } from "@lambe/translation/infrastructure/youtube/player-video-relay";
 import { TIMEDTEXT_EVENT } from "@lambe/translation/infrastructure/youtube/timedtext-relay";
 import { YOUTUBE_SELECTORS } from "@lambe/translation/infrastructure/youtube/youtube-selectors";

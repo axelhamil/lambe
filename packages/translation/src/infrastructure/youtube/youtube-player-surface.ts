@@ -8,7 +8,7 @@ import type { WatchedVideoSource } from "../../application/ports/watched-video-s
 import type { VideoBrief } from "../../domain/caption/caption-brief";
 import { VideoId } from "../../domain/caption/value-objects/video-id.vo";
 import type { WatchedVideo } from "../../domain/caption/watched-video";
-import { cleanText } from "../dom/clean-text";
+import { cleanText } from "../../domain/text/clean-text";
 import {
   type CaptionsSwitch,
   playerCaptionsSwitch,
