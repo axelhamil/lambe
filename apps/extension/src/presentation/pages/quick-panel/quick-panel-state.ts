@@ -15,7 +15,6 @@ export interface QuickPanelActions {
   hideOnSite(): void;
   retry(): void;
   openSettings(): void;
-  copy(text: string): Promise<boolean>;
 }
 
 export interface QuickPanelState extends QuickPanelReading {

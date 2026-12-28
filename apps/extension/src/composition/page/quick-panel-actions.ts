@@ -11,7 +11,6 @@ import { TogglePageUseCase } from "../../application/pages/use-cases/toggle-page
 import { TranslatePageMenusUseCase } from "../../application/pages/use-cases/translate-page-menus.use-case";
 import { TranslatePageToUseCase } from "../../application/pages/use-cases/translate-page-to.use-case";
 import { FixSettingsUseCase } from "../../application/settings/use-cases/fix-settings.use-case";
-import { copyText } from "../../infrastructure/dom/copy-text";
 import {
   askInstalledModels,
   saveSetting,
@@ -65,7 +64,6 @@ export function quickPanelActions(
     autoTranslateSite: (on) =>
       run(switchSite.execute(on), "Lambë could not change the rule of the site."),
     chooseMode: (mode) => run(chooseMode.execute(mode), "Lambë could not change its mode."),
-    copy: copyText,
     hideOnSite: () => run(hideDot.execute(), "Lambë could not hide its dot."),
     retry: () => run(retryPage.execute(), "Lambë could not retry the page."),
     translateMenus: () =>

@@ -14,6 +14,7 @@ import {
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
 import { z } from "zod/mini";
+import { pullCommand } from "../../domain/pull-command";
 import {
   type ChatResult,
   CUT_BY_LENGTH,
@@ -176,7 +177,7 @@ function ollamaFailures({ baseUrl, model, timeoutMs, origin }: OllamaConfig): Pr
     modelMissing() {
       return providerError(
         "PROVIDER_MODEL_MISSING",
-        `Model ${model} is not installed. Run "ollama pull ${model}".`,
+        `Model ${model} is not installed. Run "${pullCommand(model)}".`,
         { model },
       );
     },

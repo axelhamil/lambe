@@ -8,12 +8,7 @@ interface CatalogMessage {
   names: string[];
 }
 
-const APP_CODES = [
-  "PAGE_UNAVAILABLE",
-  "SETTINGS_INVALID",
-  "SETTINGS_FROM_NEWER_VERSION",
-  "UNKNOWN",
-];
+const APP_CODES = ["SETTINGS_INVALID", "SETTINGS_FROM_NEWER_VERSION", "UNKNOWN"];
 
 const ERROR_CODES = [...Object.keys(FAILURE_ACTIONS), ...APP_CODES];
 

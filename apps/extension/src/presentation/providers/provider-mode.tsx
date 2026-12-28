@@ -1,4 +1,5 @@
 import { listedModel } from "@lambe/providers/domain/listed-model";
+import { pullCommand } from "@lambe/providers/domain/pull-command";
 import type { ServerKind } from "@lambe/providers/domain/server";
 import {
   MODE_MODEL,
@@ -6,10 +7,11 @@ import {
   TRANSLATION_MODES,
   type TranslationMode,
 } from "@lambe/settings/domain/models/translation-mode";
-import { CommandLine } from "../shell/form/command-line";
 import { RadioChoice } from "../shell/form/radio-choice";
 import { MODE_LABEL } from "../shell/i18n/mode-labels";
 import { t } from "../shell/i18n/t";
+import { catalogUiText } from "../shell/i18n/ui-text";
+import { CommandLine } from "../shell/ui/command-line";
 import { FieldDescription } from "../shell/ui/components/field";
 
 const MODE_DESCRIPTION = {
@@ -50,9 +52,9 @@ export function ModeChoice({ kind, model, models, onChange }: ModeChoiceProps) {
         <FieldDescription>{t("options.provider.modeNone", model.trim())}</FieldDescription>
       )}
       {missing && (
-        <div role="status" className="flex flex-col gap-2">
-          <p>{t("options.provider.modeMissing", MODE_MODEL[mode])}</p>
-          <CommandLine text={`ollama pull ${MODE_MODEL[mode]}`} />
+        <div className="flex flex-col gap-2">
+          <p role="status">{t("options.provider.modeMissing", MODE_MODEL[mode])}</p>
+          <CommandLine command={pullCommand(MODE_MODEL[mode])} text={catalogUiText} />
         </div>
       )}
     </RadioChoice>

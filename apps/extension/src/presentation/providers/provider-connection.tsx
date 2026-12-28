@@ -1,9 +1,10 @@
 import type { ServerKind } from "@lambe/providers/domain/server";
 import { DotFace } from "../shell/brand/dot-face-view";
 import type { DotStatus } from "../shell/brand/dot-state";
-import { CommandLine } from "../shell/form/command-line";
 import { renderError } from "../shell/i18n/render-error";
 import { t } from "../shell/i18n/t";
+import { catalogUiText } from "../shell/i18n/ui-text";
+import { CommandLine } from "../shell/ui/command-line";
 import { Button } from "../shell/ui/components/button";
 import { Field, FieldContent, FieldDescription, FieldTitle } from "../shell/ui/components/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../shell/ui/components/tabs";
@@ -32,11 +33,13 @@ function StepsBySystem({ intro, fix }: StepsBySystemProps) {
             {steps.map((step) => (
               <li key={step.kind === "command" ? step.text : step.note}>
                 {step.kind === "command" ? (
-                  <CommandLine text={step.text} />
+                  <CommandLine command={step.text} text={catalogUiText} />
                 ) : (
                   <span className="flex flex-col gap-2">
                     {t(`options.provider.fix.${step.note}`)}
-                    {step.line.map((line) => <CommandLine key={line} text={line} />).toUndefined()}
+                    {step.line
+                      .map((line) => <CommandLine key={line} command={line} text={catalogUiText} />)
+                      .toUndefined()}
                   </span>
                 )}
               </li>
@@ -115,7 +118,7 @@ function StartOllama() {
   return (
     <div className="flex flex-col gap-2">
       <p>{t("options.provider.startHint")}</p>
-      <CommandLine text="ollama serve" />
+      <CommandLine command="ollama serve" text={catalogUiText} />
     </div>
   );
 }

@@ -13,6 +13,7 @@
     "./application/use-cases/test-connection.use-case": "./src/application/use-cases/test-connection.use-case.ts",
     "./domain/listed-model": "./src/domain/listed-model.ts",
     "./domain/model-lease/model-lease": "./src/domain/model-lease/model-lease.ts",
+    "./domain/pull-command": "./src/domain/pull-command.ts",
     "./domain/server": "./src/domain/server.ts",
     "./infrastructure/adaptive/adaptive-concurrency-provider": "./src/infrastructure/adaptive/adaptive-concurrency-provider.ts",
     "./infrastructure/chrome/session-lease-store": "./src/infrastructure/chrome/session-lease-store.ts",

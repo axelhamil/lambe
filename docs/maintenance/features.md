@@ -155,7 +155,7 @@ Everything Lambë does, one line each, with what proves it. Use it when you slim
 | O6 | Chrome is asked for a server outside the computer; a refusal keeps the old one | `options-kit.test.ts`: `saving_a_non_local_base_url_requests_its_origin_first`, `denied_origin_prompt_keeps_the_old_provider` | |
 | O7 | The connection test lists the models and explains each failure | `options-kit.test.ts`: `test_connection_lists_models_and_flags_a_missing_one`; `connection-view.test.ts`: `forbidden_origin_returns_fixes_for_the_three_systems_with_the_runtime_id`; `provider-connection.test.tsx`: `a_stopped_server_shows_the_command_that_starts_it` | |
 | O8 | It says when Ollama answers one request at a time | `reply-queue.test.ts`: `a_server_that_starts_a_reply_only_after_the_other_ended_answers_one_by_one`; `provider-connection.test.tsx`: `a_server_that_answers_one_by_one_stays_connected_and_shows_the_command` | |
-| O9 | **Mode** gives the install command of a missing model | `provider-mode.test.tsx`: `a_mode_whose_model_is_missing_gives_the_command_that_installs_it`, `another_model_leaves_both_modes_unchosen` | |
+| O9 | **Mode** gives the install command of a missing model | `provider-mode.test.tsx`: `a_mode_whose_model_is_missing_gives_the_command_that_installs_it`, `another_model_leaves_both_modes_unchosen`; `command-line.test.tsx`: `a_copied_command_says_so`, `a_refused_copy_says_so_and_selects_the_command` | |
 | O10 | **Translation**: the target language, by default the one of the browser | `saved-choices.test.tsx`: `the_language_picked_in_the_list_is_kept`; `settings.test.ts`: `defaults_follow_the_browser_ui_language` | |
 | O11 | The language list can be searched, accents or not | `languages.test.ts`: `search_ignores_case_and_diacritics` | |
 | O12 | The bilingual view | `saved-choices.test.tsx`: `the_bilingual_view_is_kept_when_turned_on_then_off` | |
@@ -210,7 +210,7 @@ Each one has a message in both languages (`catalog.test.ts`: `every_error_code_h
 | E11 | `CAPTIONS_REFUSED`: YouTube sent an empty track | `captions.module.test.ts`: `an_empty_reply_makes_the_player_load_the_track_again` | |
 | E12 | `CAPTIONS_RATE_LIMITED`: YouTube asks to wait | `captions.module.test.ts`: `a_rate_limit_is_retried_three_times_spaced_then_reported` | |
 | E13 | `CONSENT_REQUIRED`: nothing leaves before you agree | `worker-host.test.ts`: `translate_before_consent_never_calls_the_provider`; `page-actions.test.ts`: `without_consent_the_dot_opens_the_settings_and_translates_nothing` | |
-| E14 | `PAGE_UNAVAILABLE`: a `!` on the icon for 3 seconds on a closed page | `activate-tab.use-case.test.ts`: `restricted_page_reports_instead_of_throwing` | Press the icon on `chrome://extensions` |
+| E14 | A `!` on the icon for 3 seconds on a closed page | `activate-tab.use-case.test.ts`: `restricted_page_reports_instead_of_throwing` | Press the icon on `chrome://extensions` |
 | E15 | `SETTINGS_INVALID`: the defaults are used, and it says so | `onboarding.test.tsx`: `consent_that_cannot_be_saved_says_why` | |
 | E16 | `SETTINGS_FROM_NEWER_VERSION`: the same, after going back to an old version | `settings-store.test.ts`: `settings_from_a_newer_version_are_not_overwritten` | |
 | E17 | `UNKNOWN`: any other error gets a plain message | `render-error.test.ts`: `unknown_code_uses_the_generic_message` | |

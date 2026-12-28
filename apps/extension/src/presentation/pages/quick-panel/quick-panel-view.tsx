@@ -91,13 +91,7 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
       onPointerDownCapture={closeLanguages}
     >
       <CardContent className="grid gap-3 px-3">
-        <PanelProblem
-          view={state.view}
-          model={state.model}
-          events={actions}
-          text={text}
-          copy={actions.copy}
-        />
+        <PanelProblem view={state.view} model={state.model} events={actions} text={text} />
 
         <LabeledRow label={text.translate("panel.pageLanguage")}>
           <span>
@@ -144,7 +138,6 @@ export function QuickPanelView({ state, actions, text, anchor }: QuickPanelViewP
           remakesPage={failed || shown !== "original"}
           text={text}
           onChoose={actions.chooseMode}
-          copy={actions.copy}
         />
 
         <Separator />

@@ -1,3 +1,4 @@
+import { pullCommand } from "@lambe/providers/domain/pull-command";
 import {
   MODE_MODEL,
   type ModelChoice,
@@ -8,10 +9,10 @@ import {
 import type { ModeView } from "../../../application/pages/sessions/mode-choice";
 import { MODE_LABEL } from "../../shell/i18n/mode-labels";
 import type { UiText } from "../../shell/i18n/ui-text";
+import { CommandLine } from "../../shell/ui/command-line";
 import { FieldDescription } from "../../shell/ui/components/field";
 import { LabeledRow } from "../../shell/ui/labeled-row";
 import { SingleChoice } from "../../shell/ui/single-choice";
-import { PullCommand } from "./pull-command";
 
 export interface ModelRowProps {
   model: ModelChoice;
@@ -19,10 +20,9 @@ export interface ModelRowProps {
   remakesPage: boolean;
   text: UiText;
   onChoose(mode: TranslationMode): void;
-  copy(text: string): Promise<boolean>;
 }
 
-export function ModelRow({ model, mode, remakesPage, text, onChoose, copy }: ModelRowProps) {
+export function ModelRow({ model, mode, remakesPage, text, onChoose }: ModelRowProps) {
   if (model.kind !== "ollama")
     return (
       <LabeledRow label={text.translate("panel.model")}>
@@ -59,7 +59,7 @@ export function ModelRow({ model, mode, remakesPage, text, onChoose, copy }: Mod
           <p role="alert" className="wrap-anywhere">
             {text.translate("panel.modeMissing", missing)}
           </p>
-          <PullCommand key={missing} model={missing} text={text} copy={copy} />
+          <CommandLine key={missing} command={pullCommand(missing)} text={text} />
         </>
       )}
     </div>

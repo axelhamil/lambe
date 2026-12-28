@@ -25,7 +25,6 @@ error:
   CAPTIONS_REFUSED: "YouTube did not send the captions: try again."
   CAPTIONS_RATE_LIMITED: "YouTube is limiting caption requests: wait a minute, then try again."
   CONSENT_REQUIRED: "Lambë needs your consent to send text to a model: open the settings to review it."
-  PAGE_UNAVAILABLE: "Lambë cannot run on this page. Browser pages and the Chrome Web Store are closed to extensions."
   SETTINGS_INVALID: "Your saved settings are not valid, so Lambë is using the defaults. Fix them or reset to defaults."
   SETTINGS_FROM_NEWER_VERSION: "Your settings come from a newer version of Lambë, so the defaults are in use. Update the extension or reset to defaults."
   UNKNOWN: "Something went wrong. Try again."
@@ -221,7 +220,6 @@ options:
       macosRestart: "Quit the Ollama app, then open it again."
       windowsRestart: "Quit Ollama from the notification area, then start it again."
     command: "Command to copy"
-    copied: "Copied"
     modelTitle: "Model"
     modeLabel: "Mode"
     mode:

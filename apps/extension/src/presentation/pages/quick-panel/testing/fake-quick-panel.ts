@@ -30,5 +30,4 @@ export const fakePanelActions = () => ({
   hideOnSite: mock(() => {}),
   retry: mock(() => {}),
   openSettings: mock(() => {}),
-  copy: mock(async (_text: string) => true),
 });
