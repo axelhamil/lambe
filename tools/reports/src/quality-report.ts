@@ -2,15 +2,15 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
+import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { Option } from "@lambe/kernel/option";
 import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
 import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { OpenAiCompatibleProvider } from "@lambe/providers/infrastructure/openai-compatible/openai-compatible-provider";
 import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
-import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
-import { PROMPT_VERSION } from "@lambe/translation/domain/prompt/prompt-version";
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { runQualitySet } from "./quality/quality-run";
 import { qualitySetSchema } from "./quality/quality-set";
 import {

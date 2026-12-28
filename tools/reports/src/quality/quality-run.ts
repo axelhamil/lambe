@@ -1,20 +1,20 @@
+import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
+import { decodeBatch, decodeStreamedBatch } from "@lambe/batches/domain/piece/batch-format";
+import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
+import type { ModelProfile } from "@lambe/batches/domain/prompt/model-profile";
+import type { PromptAdapter } from "@lambe/batches/domain/prompt/prompt-adapter";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
-import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
 import type {
   ChatReply,
   GenerationStats,
   TranslationProvider,
 } from "@lambe/translation/application/ports/translation-provider";
-import { decodeBatch, decodeStreamedBatch } from "@lambe/translation/domain/batch/batch-format";
 import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
 import type { PageBrief } from "@lambe/translation/domain/contract/content-brief";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import type { SegmentOutcome } from "@lambe/translation/domain/contract/segment";
-import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
-import type { ModelProfile } from "@lambe/translation/domain/prompt/model-profile";
-import type { PromptAdapter } from "@lambe/translation/domain/prompt/prompt-adapter";
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { measureSegment, sentMarkupOf } from "./measures";
 import type { QualityPage, QualitySegment, QualitySet } from "./quality-set";
 import type { ReportedSegment, RunFigures } from "./report";

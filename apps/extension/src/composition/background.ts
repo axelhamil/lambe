@@ -1,3 +1,13 @@
+import { StorageTranslationCache } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
+import {
+  TRANSLATE_PORT_NAME,
+  type TranslateBatchResponse,
+} from "@lambe/batches/infrastructure/messaging/translate-batch.contract";
+import {
+  respondToTranslateBatch,
+  serveTranslatePort,
+  unexpectedFailure,
+} from "@lambe/batches/infrastructure/messaging/translate-batch.handler";
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
@@ -9,19 +19,9 @@ import { extensionOriginOf } from "../access/web-origin";
 import { activateTab, showUnavailable, type TabScripting } from "../activation/activate-tab";
 import { installSelectionMenu, SELECTION_MENU_ID } from "../activation/selection-menu";
 import { currentShortcut, SELECTION_COMMAND, TOGGLE_COMMAND } from "../activation/shortcut";
-import { StorageTranslationCache } from "../adapters/chrome/storage-translation-cache";
 import { t } from "../i18n/t";
 import { createLogger, debugSetting } from "../logging/logger";
 import type { TabMessage } from "../messaging/tab-messages";
-import {
-  TRANSLATE_PORT_NAME,
-  type TranslateBatchResponse,
-} from "../messaging/translate-batch.contract";
-import {
-  respondToTranslateBatch,
-  serveTranslatePort,
-  unexpectedFailure,
-} from "../messaging/translate-batch.handler";
 import {
   type OpenOptionsMessage,
   optionsPathOf,

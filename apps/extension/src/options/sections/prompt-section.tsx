@@ -1,4 +1,4 @@
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { RotateCcwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { t } from "../../i18n/t";

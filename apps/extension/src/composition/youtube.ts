@@ -1,10 +1,10 @@
+import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
 import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
 import { catalogUiText } from "../i18n/ui-text";
 import { createLogger, debugSetting } from "../logging/logger";

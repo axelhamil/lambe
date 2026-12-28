@@ -1,22 +1,22 @@
+import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
+import type { TranslationCache } from "@lambe/batches/application/ports/translation-cache";
+import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
+import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
-import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { ProviderCapacity } from "@lambe/translation/application/ports/provider-capacity";
-import type { TranslationCache } from "@lambe/translation/application/ports/translation-cache";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import {
   type ProviderError,
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
-import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
-import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { isConsented } from "../activation/consent-gate";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
 import { type Credential, keyFor, type SecretsStore } from "../settings/secrets-store";

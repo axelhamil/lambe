@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { decodeBatch, encodeBatch } from "@lambe/translation/domain/batch/batch-format";
 import type { Block } from "@lambe/translation/domain/text/block";
 import type { BlockTranslation } from "@lambe/translation/domain/text/block-translation";
 import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
@@ -689,10 +688,7 @@ describe("DomPageSurface on Wikipedia-like markup", () => {
       n: index + 1,
       markup: toMarkup(block.nodes),
     }));
-    const answer = decodeBatch(
-      shout(encodeBatch(segments)),
-      segments.map(({ markup }) => markup),
-    );
+    const answer = new Map(segments.map(({ n, markup }) => [n, shout(markup)]));
 
     blocks.forEach((block, index) => {
       const nodes = parseMarkup(answer.get(index + 1) ?? "").unwrapOr([]);

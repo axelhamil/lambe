@@ -1,7 +1,7 @@
+import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
+import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { Option } from "@lambe/kernel/option";
-import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import type { ProviderSettings, Settings } from "../settings/settings";
 import type { SettingsStore } from "../settings/settings-store";
 

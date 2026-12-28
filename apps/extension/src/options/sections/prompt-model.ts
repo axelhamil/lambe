@@ -2,8 +2,8 @@ import {
   DEFAULT_GUIDELINES,
   guidelinesIdOf,
   guidelinesTextOf,
-} from "@lambe/translation/domain/prompt/guidelines";
-import { PROMPT_VERSION } from "@lambe/translation/domain/prompt/prompt-version";
+} from "@lambe/batches/domain/prompt/guidelines";
+import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
 import type { Saved, SettingsAccess } from "./settings-access";
 
 interface GuidelinesHasher {

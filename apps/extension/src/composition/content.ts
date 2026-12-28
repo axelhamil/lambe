@@ -1,3 +1,4 @@
+import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
 import { DomPageSurface } from "@lambe/pages/infrastructure/dom/dom-page-surface";
@@ -8,7 +9,6 @@ import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { runWithConsent } from "../activation/consent-gate";
-import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import dotCss from "../dot/dot.css?raw";

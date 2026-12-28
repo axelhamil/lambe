@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
-import { PROMPT_VERSION } from "@lambe/translation/domain/prompt/prompt-version";
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
+import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
+import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { SETTINGS_KEY, SettingsStore } from "../../settings/settings-store";
 import { fakeStorageArea } from "../../settings/testing/fake-storage-area";
 import { promptModel } from "./prompt-model";

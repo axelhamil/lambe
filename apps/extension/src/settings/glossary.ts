@@ -1,5 +1,5 @@
+import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
 import { Option } from "@lambe/kernel/option";
-import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
 import { z } from "zod/mini";
 import { webUrlOf } from "../access/web-origin";
 

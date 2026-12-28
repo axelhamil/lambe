@@ -1,11 +1,11 @@
+import {
+  type CacheSize,
+  StorageTranslationCache,
+} from "@lambe/batches/infrastructure/cache/storage-translation-cache";
 import type { Option } from "@lambe/kernel/option";
 import { CircleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  type CacheSize,
-  StorageTranslationCache,
-} from "../../adapters/chrome/storage-translation-cache";
 import { t } from "../../i18n/t";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Skeleton } from "../../ui/components/skeleton";

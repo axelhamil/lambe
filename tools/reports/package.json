@@ -8,6 +8,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@lambe/batches": "workspace:*",
     "@lambe/captions": "workspace:*",
     "@lambe/kernel": "workspace:*",
     "@lambe/providers": "workspace:*",

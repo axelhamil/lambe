@@ -1,4 +1,4 @@
-import { encodeBatch } from "@lambe/translation/domain/batch/batch-format";
+import { encodeBatch } from "@lambe/batches/domain/piece/batch-format";
 import { z } from "zod/mini";
 import type { PageTexts } from "./page-probe";
 

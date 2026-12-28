@@ -1,4 +1,4 @@
-import type { GlossaryEntry } from "@lambe/translation/domain/glossary/glossary";
+import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
 import { PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { languageLabel } from "../../i18n/language-label";

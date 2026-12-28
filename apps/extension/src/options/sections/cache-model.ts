@@ -1,5 +1,5 @@
+import type { CacheSize } from "@lambe/batches/infrastructure/cache/storage-translation-cache";
 import { Option } from "@lambe/kernel/option";
-import type { CacheSize } from "../../adapters/chrome/storage-translation-cache";
 
 interface CachePort {
   size(): Promise<CacheSize>;

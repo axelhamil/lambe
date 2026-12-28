@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { BatchTranslationService } from "@lambe/batches/application/batch-translation.service";
+import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
+import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
+import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
 import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
 import { InMemoryCaptionSurface } from "@lambe/captions/application/testing/in-memory-caption-surface";
 import { spreadOriginal, textOfLines } from "@lambe/captions/domain/layout/caption-layout";
@@ -11,13 +15,9 @@ import { Option } from "@lambe/kernel/option";
 import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import { OllamaProvider } from "@lambe/providers/infrastructure/ollama/ollama-provider";
-import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
 import type { VideoBrief } from "@lambe/translation/domain/contract/content-brief";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
-import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
-import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
 import { type CaptionQuality, measureCaptions } from "./captions/caption-quality";
 
 const OLLAMA_URL = "http://localhost:11434";

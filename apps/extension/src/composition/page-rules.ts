@@ -1,4 +1,4 @@
-import { glossaryFor, glossaryIdOf } from "@lambe/translation/domain/glossary/glossary";
+import { glossaryFor, glossaryIdOf } from "@lambe/batches/domain/glossary/glossary";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { isConsented } from "../activation/consent-gate";
 import { toRuntimeConfig } from "../config/runtime-config";

@@ -1,3 +1,4 @@
+import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
 import {
   SelectionTranslation,
   type SelectionTranslationDeps,
@@ -11,7 +12,6 @@ import {
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import { loadRuntimeConfig } from "../config/runtime-config";
 import { pageGroundAt } from "../dot/page-ground";
 import { t } from "../i18n/t";
