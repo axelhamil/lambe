@@ -19,7 +19,7 @@ export function playerCaptions(parts: CaptionParts): PlayerCaptions {
     warmUp: () => translator.warmUp(),
     toggle: () => captions.toggleCaptions.execute(),
     retry: () => captions.retryCaptions.execute(),
-    changeTarget: (target) => void captions.changeTargetLanguage.execute({ target: target.value }),
+    changeTarget: (target) => void captions.changeTargetLanguage.execute({ target }),
     followStart: (rule) => void captions.changeAutostartRule.execute(rule),
     startNow: () => captions.startFromRule.execute(),
   };

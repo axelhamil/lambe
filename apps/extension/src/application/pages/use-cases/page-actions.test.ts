@@ -1,13 +1,16 @@
 import { describe, expect, mock, test } from "bun:test";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { Option } from "@lambe/kernel/option";
+import { ReceiveSettingsUseCase } from "@lambe/settings/application/use-cases/receive-settings.use-case";
 import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
+import { SettingsInUse } from "@lambe/settings/domain/settings-in-use/settings-in-use.aggregate";
+import { followPageSettings } from "../follow-page-settings";
 import type { PageDot } from "../ports/page-dot";
 import type { ShownPage } from "../ports/shown-page";
 import { PageRequests } from "../services/page-requests";
 import { ModeChoice } from "../sessions/mode-choice";
 import { PageVisit } from "../sessions/page-visit";
 import { ActivatePageUseCase } from "./activate-page.use-case";
-import { FollowPageSettingsUseCase } from "./follow-page-settings.use-case";
 import { HideDotUseCase } from "./hide-dot.use-case";
 import { RetryPageUseCase } from "./retry-page.use-case";
 import { TogglePageUseCase } from "./toggle-page.use-case";
@@ -63,15 +66,20 @@ function visiting({ consented = true } = {}) {
   };
   const openSettings = mock(() => {});
   const save = async (): Promise<boolean> => true;
-  const visit = new PageVisit();
+  const events = new EventBus();
+  const settingsInUse = new SettingsInUse();
+  const receiveSettings = new ReceiveSettingsUseCase(settingsInUse, events);
+  const visit = new PageVisit(ORIGIN, settingsInUse);
   const requests = new PageRequests({
     visit,
     page: Promise.resolve(page),
     consent: { isOpen: async () => consented },
     settings: { open: openSettings },
   });
-  const follow = new FollowPageSettingsUseCase({
-    origin: ORIGIN,
+  const reactions: Promise<void>[] = [];
+
+  followPageSettings({
+    events,
     visit,
     choice: new ModeChoice(() => {}),
     requests,
@@ -80,10 +88,16 @@ function visiting({ consented = true } = {}) {
     passageHold: { follow: () => {} },
     declaredLanguage: () => "en",
     shortcut: async () => "Alt+T",
+    run: (reaction) => void reactions.push(reaction),
   });
 
+  const follow = async (settings: Settings): Promise<void> => {
+    receiveSettings.execute(settings);
+    await Promise.all(reactions);
+  };
+
   return {
-    follow: (settings: Settings) => follow.execute(settings),
+    follow,
     activate: new ActivatePageUseCase({ visit, requests, dot: Promise.resolve(dot) }),
     hideDot: new HideDotUseCase({ origin: ORIGIN, visit, save }),
     retryPage: new RetryPageUseCase(visit, requests),

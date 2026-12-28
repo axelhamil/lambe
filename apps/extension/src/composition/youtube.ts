@@ -3,15 +3,19 @@ import { type CaptionsModule, createCaptions } from "@lambe/captions/captions.mo
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
 import { EventBus } from "@lambe/kernel/event-bus";
+import { ReceiveSettingsUseCase } from "@lambe/settings/application/use-cases/receive-settings.use-case";
 import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
+import { SettingsInUse } from "@lambe/settings/domain/settings-in-use/settings-in-use.aggregate";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
+import { followCaptionSettings } from "../application/captions/follow-caption-settings";
 import type { CaptionControls } from "../application/captions/ports/caption-controls";
 import { CaptionStartChoice } from "../application/captions/sessions/caption-start-choice";
 import { ChooseCaptionStartUseCase } from "../application/captions/use-cases/choose-caption-start.use-case";
-import { FollowCaptionSettingsUseCase } from "../application/captions/use-cases/follow-caption-settings.use-case";
 import { OpenCaptionPanelUseCase } from "../application/captions/use-cases/open-caption-panel.use-case";
+import { PlaceCaptionsUseCase } from "../application/captions/use-cases/place-captions.use-case";
 import { RetryPlayerCaptionsUseCase } from "../application/captions/use-cases/retry-player-captions.use-case";
+import { StyleCaptionsUseCase } from "../application/captions/use-cases/style-captions.use-case";
 import { TogglePlayerCaptionsUseCase } from "../application/captions/use-cases/toggle-player-captions.use-case";
 import { loadRuntimeConfig } from "../application/runtime-config";
 import { FixSettingsUseCase } from "../application/settings/use-cases/fix-settings.use-case";
@@ -76,8 +80,9 @@ async function buildApp(
     videos,
     log: createLogger(debugSetting(store)),
   });
+  const events = new EventBus();
   const captions = createCaptions({
-    events: new EventBus(),
+    events,
     surface,
     videos,
     display: overlay,
@@ -98,11 +103,10 @@ async function buildApp(
     },
   };
   const choice = new CaptionStartChoice(player, controls);
-  const followCaptionSettings = new FollowCaptionSettingsUseCase({
-    captions: player,
-    choice,
-    controls,
-  });
+  const receiveSettings = new ReceiveSettingsUseCase(new SettingsInUse(), events);
+
+  followCaptionSettings({ events, captions: player, choice, controls });
+
   const detach = captions.watchPlayer();
   const showTranscript = (): void => {
     if (transcript.isOpen()) transcript.render(captions.view.state(), captions.view.transcript());
@@ -118,9 +122,7 @@ async function buildApp(
 
   const unlisten = listenSentenceKeys(document, (jump) => captions.jumpToSentence.execute(jump));
 
-  const unfollow = await followSettings(store, (settings) =>
-    followCaptionSettings.execute(settings),
-  );
+  const unfollow = await followSettings(store, (settings) => receiveSettings.execute(settings));
 
   return {
     captions,
@@ -150,10 +152,12 @@ async function buildApp(
 export function startYoutube(ctx: ContentScriptContext): void {
   invalidateWhenOrphaned(ctx);
 
+  const styleCaptions = new StyleCaptionsUseCase(saveSetting);
+  const placeCaptions = new PlaceCaptionsUseCase(saveSetting);
   const panel = mountCaptionPanel(
     document,
     {
-      onChange: (style) => void saveSetting({ kind: "caption-style", style }),
+      onChange: (style) => void styleCaptions.execute(style),
       onToggle: (open) => {
         button.showStyleOpen(open);
 
@@ -207,7 +211,7 @@ export function startYoutube(ctx: ContentScriptContext): void {
   );
   const app = buildApp(
     { button, notice, panel, transcript },
-    (place) => void saveSetting({ kind: "caption-place", place }),
+    (place) => void placeCaptions.execute(place),
   );
   const run = (action: (started: YoutubeApp) => void | Promise<void>, failure: string): void => {
     void app.then(action).catch((cause: unknown) => console.error(failure, cause));

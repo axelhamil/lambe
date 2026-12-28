@@ -1,5 +1,6 @@
 import { glossaryFor, glossaryIdOf } from "@lambe/batches/domain/glossary/glossary";
 import { isConsented } from "@lambe/settings/domain/consent";
+import type { GlossaryEntry } from "@lambe/settings/domain/glossary/glossary";
 import { menuLanguages } from "@lambe/settings/domain/languages/recent-targets";
 import type { ModelChoice } from "@lambe/settings/domain/models/translation-mode";
 import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
@@ -22,7 +23,6 @@ export interface PageRules {
   siteRule: SiteRule;
   model: ModelChoice;
   languages: LanguageCode[];
-  glossaryIdIn(target: LanguageCode): string;
 }
 
 const YOUTUBE_HOST = /(?:^|\.)youtube(?:-nocookie)?\.com$/;
@@ -47,9 +47,15 @@ export function pageRulesFor(settings: Settings, origin: string): PageRules {
     siteRule: rule,
     model: { kind: settings.provider.kind, model: settings.provider.model },
     languages: menuLanguages(target.value, settings.recentTargets),
-    glossaryIdIn: (language) =>
-      glossaryIdOf(glossaryFor(settings.glossary, URL.parse(origin)?.host ?? "", language)),
   };
+}
+
+export function wordingOn(
+  origin: string,
+  glossary: GlossaryEntry[],
+  language: LanguageCode,
+): string {
+  return glossaryIdOf(glossaryFor(glossary, URL.parse(origin)?.host ?? "", language));
 }
 
 export function dotVisible(rules: PageRules, activated: boolean): boolean {

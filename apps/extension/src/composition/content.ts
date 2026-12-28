@@ -1,12 +1,16 @@
 import { ConsentGate } from "@lambe/access/application/services/consent-gate";
 import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/port-batch-translator";
+import { EventBus } from "@lambe/kernel/event-bus";
 import { createPageTranslation } from "@lambe/pages/application/page-translation";
 import { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
+import { ReceiveSettingsUseCase } from "@lambe/settings/application/use-cases/receive-settings.use-case";
+import { SettingsInUse } from "@lambe/settings/domain/settings-in-use/settings-in-use.aggregate";
 import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
 import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
+import { followPageSettings } from "../application/pages/follow-page-settings";
 import type { ShownPage } from "../application/pages/ports/shown-page";
 import { readQuickPanel } from "../application/pages/queries/read-quick-panel";
 import { PageRequests } from "../application/pages/services/page-requests";
@@ -15,9 +19,9 @@ import { PageVisit } from "../application/pages/sessions/page-visit";
 import { ActivatePageUseCase } from "../application/pages/use-cases/activate-page.use-case";
 import { ChooseModeUseCase } from "../application/pages/use-cases/choose-mode.use-case";
 import { ChoosePageViewUseCase } from "../application/pages/use-cases/choose-page-view.use-case";
-import { FollowPageSettingsUseCase } from "../application/pages/use-cases/follow-page-settings.use-case";
 import { HideDotUseCase } from "../application/pages/use-cases/hide-dot.use-case";
 import { OpenQuickPanelUseCase } from "../application/pages/use-cases/open-quick-panel.use-case";
+import { PlaceDotUseCase } from "../application/pages/use-cases/place-dot.use-case";
 import { RetranslatePageUseCase } from "../application/pages/use-cases/retranslate-page.use-case";
 import { RetryPageUseCase } from "../application/pages/use-cases/retry-page.use-case";
 import { SwitchSiteTranslationUseCase } from "../application/pages/use-cases/switch-site-translation.use-case";
@@ -148,6 +152,8 @@ interface PageApp {
   parts: Promise<PageParts>;
   page: Promise<ShownPage>;
   store: SettingsStore;
+  events: EventBus;
+  receiveSettings: ReceiveSettingsUseCase;
   visit: PageVisit;
   requests: PageRequests;
   hold: PassageHold;
@@ -207,6 +213,7 @@ async function mountDot(ctx: ContentScriptContext, app: PageApp): Promise<PageCo
   const parts = await app.parts;
   const page = await app.page;
   const choice = new ModeChoice(() => control.refresh());
+  const placeDot = new PlaceDotUseCase(saveSetting);
   const retranslate = new RetranslatePageUseCase(requests);
   const openPanel = new OpenQuickPanelUseCase({
     visit,
@@ -224,14 +231,15 @@ async function mountDot(ctx: ContentScriptContext, app: PageApp): Promise<PageCo
       onOpen: () => run(openPanel.execute(), "Lambë could not read the language of the page."),
       onReach: () => tellWorker({ type: "lambe/warm-up" }),
       onRetranslate: () => run(retranslate.execute(), "Lambë could not translate the page again."),
-      onPlace: (dotPlace) => void saveSetting({ kind: "dot-place", dotPlace }),
+      onPlace: (dotPlace) => void placeDot.execute(dotPlace),
       groundAt: pageGroundAt,
       text: catalogUiText,
     },
     () => visit.asked(),
   );
-  const followPageSettings = new FollowPageSettingsUseCase({
-    origin: location.origin,
+
+  followPageSettings({
+    events: app.events,
     visit,
     choice,
     requests,
@@ -240,12 +248,10 @@ async function mountDot(ctx: ContentScriptContext, app: PageApp): Promise<PageCo
     passageHold: app.hold,
     declaredLanguage: () => document.documentElement.lang,
     shortcut: askShortcut,
+    run: (reaction) => run(reaction, "Lambë could not follow its settings."),
   });
-
   ctx.onInvalidated(
-    await followSettings(app.store, (settings) =>
-      run(followPageSettings.execute(settings), "Lambë could not follow its settings."),
-    ),
+    await followSettings(app.store, (settings) => app.receiveSettings.execute(settings)),
   );
 
   return control;
@@ -257,7 +263,10 @@ export function startContent(ctx: ContentScriptContext): void {
   const store = new SettingsStore(chrome.storage.local, chrome.i18n.getUILanguage());
   const parts = buildApp(store);
   const page = parts.then(shownPage);
-  const visit = new PageVisit();
+  const events = new EventBus();
+  const settingsInUse = new SettingsInUse();
+  const receiveSettings = new ReceiveSettingsUseCase(settingsInUse, events);
+  const visit = new PageVisit(location.origin, settingsInUse);
   const settings = settingsScreen(ctx.signal);
   const consent = new ConsentGate(currentRules(store));
   const requests = new PageRequests({ visit, page, consent, settings });
@@ -280,7 +289,16 @@ export function startContent(ctx: ContentScriptContext): void {
     targetOr: (target) => visit.targetOr(target),
     openSettings: () => settings.open(),
   });
-  const dot = mountDot(ctx, { parts, page, store, visit, requests, hold });
+  const dot = mountDot(ctx, {
+    parts,
+    page,
+    store,
+    events,
+    receiveSettings,
+    visit,
+    requests,
+    hold,
+  });
   const activatePage = new ActivatePageUseCase({ visit, requests, dot });
 
   chrome.runtime.onMessage.addListener((message) => {

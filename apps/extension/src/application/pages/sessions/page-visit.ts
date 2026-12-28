@@ -1,14 +1,20 @@
 import { Option } from "@lambe/kernel/option";
+import type { GlossaryEntry } from "@lambe/settings/domain/glossary/glossary";
+import type { SettingsInUse } from "@lambe/settings/domain/settings-in-use/settings-in-use.aggregate";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { PageRules } from "../page-rules";
+import { type PageRules, pageRulesFor, wordingOn } from "../page-rules";
 
 export class PageVisit {
   private isTouched = false;
   private isAsked = false;
   private isHiding = false;
   private chosenTarget: Option<LanguageCode> = Option.none();
-  private latest: Option<PageRules> = Option.none();
   private language: Option<LanguageCode> = Option.none();
+
+  public constructor(
+    private readonly origin: string,
+    private readonly settings: SettingsInUse,
+  ) {}
 
   public touched(): boolean {
     return this.isTouched;
@@ -19,7 +25,7 @@ export class PageVisit {
   }
 
   public rules(): Option<PageRules> {
-    return this.latest;
+    return this.settings.current().map((settings) => pageRulesFor(settings, this.origin));
   }
 
   public pageLanguage(): Option<LanguageCode> {
@@ -28,6 +34,16 @@ export class PageVisit {
 
   public targetOr(target: LanguageCode): LanguageCode {
     return this.chosenTarget.unwrapOr(target);
+  }
+
+  public target(): LanguageCode {
+    return this.targetOr(this.rules().unwrap().target);
+  }
+
+  public isWordedDifferently(before: GlossaryEntry[], after: GlossaryEntry[]): boolean {
+    const target = this.target();
+
+    return wordingOn(this.origin, before, target) !== wordingOn(this.origin, after, target);
   }
 
   public touch(): void {
@@ -50,17 +66,11 @@ export class PageVisit {
     this.language = language;
   }
 
-  public follow(rules: PageRules): { glossaryChanged: boolean; dotJustHidden: boolean } {
-    const target = this.targetOr(rules.target);
-    const glossaryChanged = this.latest
-      .filter((previous) => previous.glossaryIdIn(target) !== rules.glossaryIdIn(target))
-      .isSome();
-    const dotJustHidden = this.isHiding && rules.hideBubble;
+  public finishesHidingDot(): boolean {
+    const isHidden = this.isHiding && this.rules().unwrap().hideBubble;
 
-    this.latest = Option.some(rules);
+    if (isHidden) this.isHiding = false;
 
-    if (dotJustHidden) this.isHiding = false;
-
-    return { glossaryChanged, dotJustHidden };
+    return isHidden;
   }
 }
