@@ -1,8 +1,8 @@
+import type { ModelChoice } from "@lambe/settings/domain/models/translation-mode";
 import type { ViewState } from "@lambe/translation/application/view-state";
 import { CircleAlertIcon, InfoIcon } from "lucide-react";
 import type { UiText } from "../i18n/ui-text";
 import { NoticeBody } from "../panels/notice-body";
-import type { ModelChoice } from "../settings/translation-mode";
 import { Alert } from "../ui/components/alert";
 import type { NoteContent } from "./note";
 import { failureNote, type NoteEvents, untranslatedNote } from "./note-content";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { RECENT_TARGETS_LIMIT } from "../settings";
 import { menuLanguages, withRecentTarget } from "./recent-targets";
-import { RECENT_TARGETS_LIMIT } from "./settings";
 
 describe("recent targets", () => {
   test("menu_lists_target_english_french_then_the_six_most_used", () => {

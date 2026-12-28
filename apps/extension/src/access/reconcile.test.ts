@@ -1,8 +1,8 @@
 import { describe, expect, mock, test } from "bun:test";
+import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { OPTIONAL_HOSTS, YOUTUBE_MATCHES } from "../permissions";
-import { defaultSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { reconcile } from "./reconcile";
 import type { Registration } from "./registrations";
 import type { ScriptRegistrar } from "./script-registrar";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultSettings, type Settings } from "../settings/settings";
+import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import { toRuntimeConfig } from "./runtime-config";
 
 const settingsWith = (change: (defaults: Settings) => Settings): Settings =>

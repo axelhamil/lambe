@@ -1,5 +1,5 @@
-import { isConsented } from "../settings/consent";
-import type { SettingsStore } from "../settings/settings-store";
+import { isConsented } from "@lambe/settings/domain/consent";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 
 export async function hasConsent(settings: SettingsStore): Promise<boolean> {
   const { settings: current } = await settings.load();

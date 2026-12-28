@@ -1,5 +1,5 @@
-import { withChange } from "../../settings/settings-change";
-import { SettingsStore } from "../../settings/settings-store";
+import { withChange } from "@lambe/settings/domain/settings-change";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { workerMessageSchema } from "../worker-messages";
 
 export async function answerAsWorker(payload: unknown): Promise<unknown> {

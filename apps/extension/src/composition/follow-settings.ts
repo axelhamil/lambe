@@ -1,5 +1,5 @@
-import type { Settings } from "../settings/settings";
-import type { SettingsStore } from "../settings/settings-store";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { isOrphaned } from "./orphan-watch";
 
 export async function followSettings(

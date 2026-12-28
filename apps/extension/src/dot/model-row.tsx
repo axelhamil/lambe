@@ -1,12 +1,12 @@
-import { MODE_LABEL } from "../i18n/mode-labels";
-import type { UiText } from "../i18n/ui-text";
 import {
   MODE_MODEL,
   type ModelChoice,
   modeOf,
   TRANSLATION_MODES,
   type TranslationMode,
-} from "../settings/translation-mode";
+} from "@lambe/settings/domain/models/translation-mode";
+import { MODE_LABEL } from "../i18n/mode-labels";
+import type { UiText } from "../i18n/ui-text";
 import { FieldDescription } from "../ui/components/field";
 import { LabeledRow } from "../ui/labeled-row";
 import { SingleChoice } from "../ui/single-choice";

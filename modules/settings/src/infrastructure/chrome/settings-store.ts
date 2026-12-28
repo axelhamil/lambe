@@ -1,8 +1,13 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
 import { z } from "zod/mini";
+import {
+  defaultSettings,
+  SETTINGS_VERSION,
+  type Settings,
+  settingsSchema,
+} from "../../domain/settings";
 import { legacyEnvelope, migrate } from "./migrations";
-import { defaultSettings, SETTINGS_VERSION, type Settings, settingsSchema } from "./settings";
 
 export const SETTINGS_KEY = "lambe:settings";
 

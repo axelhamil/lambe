@@ -1,10 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import type { TabMessage } from "../messaging/tab-messages";
 import { PAGE_SCRIPT } from "../permissions";
-import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { activateTab, type TabScripting } from "./activate-tab";
 
 const TAB = 7;

@@ -1,6 +1,6 @@
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
-import type { Settings } from "../settings/settings";
-import type { SettingsStore } from "../settings/settings-store";
 
 type LogMethod = (message: string, ...details: unknown[]) => void;
 

@@ -1,11 +1,11 @@
-import { z } from "zod/mini";
-import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../../i18n/caption-style-labels";
-import { t } from "../../i18n/t";
 import {
   CAPTION_BACKGROUNDS,
   CAPTION_SIZES,
   captionStyleSchema,
-} from "../../settings/caption-style";
+} from "@lambe/settings/domain/captions/caption-style";
+import { z } from "zod/mini";
+import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../../i18n/caption-style-labels";
+import { t } from "../../i18n/t";
 import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { StepSelect } from "../step-select";

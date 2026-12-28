@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { DEFAULT_GUIDELINES } from "@lambe/batches/domain/prompt/guidelines";
 import { PROMPT_VERSION } from "@lambe/batches/domain/prompt/prompt-version";
 import { sha256Hasher } from "@lambe/batches/infrastructure/hashing/sha256-hasher";
-import { SETTINGS_KEY, SettingsStore } from "../../settings/settings-store";
-import { fakeStorageArea } from "../../settings/testing/fake-storage-area";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { promptModel } from "./prompt-model";
 
 const CUSTOM = "Keep it short and plain.";

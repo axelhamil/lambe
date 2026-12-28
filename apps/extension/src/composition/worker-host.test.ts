@@ -2,14 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
+import {
+  defaultSettings,
+  type ProviderSettings,
+  type Settings,
+} from "@lambe/settings/domain/settings";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { fakeRuntimePort } from "@lambe/translation/application/testing/fake-runtime-port";
 import type { BatchRequest } from "@lambe/translation/domain/contract/batch-request";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
-import { SecretsStore } from "../settings/secrets-store";
-import { defaultSettings, type ProviderSettings, type Settings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
 import { memoryOf } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";
 

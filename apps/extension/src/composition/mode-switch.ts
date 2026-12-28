@@ -1,7 +1,7 @@
 import { Option } from "@lambe/kernel/option";
+import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import { MODE_MODEL, type TranslationMode } from "@lambe/settings/domain/models/translation-mode";
 import type { ModeView } from "../dot/quick-panel-state";
-import { listedModel } from "../settings/listed-model";
-import { MODE_MODEL, type TranslationMode } from "../settings/translation-mode";
 
 export interface ModeSwitchDeps {
   installedModels(): Promise<string[] | undefined>;

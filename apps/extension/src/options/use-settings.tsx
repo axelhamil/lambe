@@ -1,8 +1,12 @@
 import type { Result } from "@lambe/kernel/result";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import type {
+  LoadedSettings,
+  SettingsProblem,
+  SettingsStore,
+} from "@lambe/settings/infrastructure/chrome/settings-store";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import type { SecretsStore } from "../settings/secrets-store";
-import type { Settings } from "../settings/settings";
-import type { LoadedSettings, SettingsProblem, SettingsStore } from "../settings/settings-store";
 
 type Saved = Result<void, SettingsProblem>;
 

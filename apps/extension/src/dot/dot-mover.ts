@@ -1,4 +1,4 @@
-import type { DotPlace } from "../settings/dot-place";
+import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
 import { viewport } from "./placement";
 
 export interface DotMoverEvents {

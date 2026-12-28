@@ -1,14 +1,14 @@
-import { PlusIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { languageLabel } from "../../i18n/language-label";
-import { t } from "../../i18n/t";
 import {
   GLOSSARY_TEXT_LIMIT,
   type GlossaryEntry,
   glossarySiteOf,
   withoutTerm,
   withTerm,
-} from "../../settings/glossary";
+} from "@lambe/settings/domain/glossary/glossary";
+import { PlusIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { languageLabel } from "../../i18n/language-label";
+import { t } from "../../i18n/t";
 import { Button } from "../../ui/components/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";

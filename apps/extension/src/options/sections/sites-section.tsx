@@ -1,10 +1,10 @@
+import type { Settings } from "@lambe/settings/domain/settings";
+import { siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
 import { GlobeIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { currentShortcut } from "../../activation/shortcut";
 import { t } from "../../i18n/t";
-import type { Settings } from "../../settings/settings";
-import { siteRuleOf } from "../../settings/site-rule";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Button } from "../../ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../../ui/components/field";

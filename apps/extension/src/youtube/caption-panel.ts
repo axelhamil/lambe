@@ -1,8 +1,11 @@
 import { YOUTUBE_SELECTORS } from "@lambe/captions/infrastructure/youtube/surface/youtube-selectors";
 import { Option } from "@lambe/kernel/option";
+import {
+  type CaptionStyle,
+  DEFAULT_CAPTION_STYLE,
+} from "@lambe/settings/domain/captions/caption-style";
 import type { UiText } from "../i18n/ui-text";
 import { createPanel } from "../panels/panel";
-import { type CaptionStyle, DEFAULT_CAPTION_STYLE } from "../settings/caption-style";
 import { keepTabInside } from "../ui/tab-stops";
 import panelCss from "./caption-panel.css?raw";
 import type { Direction } from "./caption-place";

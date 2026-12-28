@@ -3,6 +3,8 @@ import { CaptionAutostartService } from "@lambe/captions/application/sessions/ca
 import { CaptionTranslationService } from "@lambe/captions/application/sessions/caption-translation.service";
 import { PlayerVideoSource } from "@lambe/captions/infrastructure/youtube/player/player-video-source";
 import { YoutubePlayerSurface } from "@lambe/captions/infrastructure/youtube/surface/youtube-player-surface";
+import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { loadRuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
@@ -10,8 +12,6 @@ import { catalogUiText } from "../i18n/ui-text";
 import { createLogger, debugSetting } from "../logging/logger";
 import { saveSetting, tellWorker } from "../messaging/ask-worker";
 import { connectWorker } from "../messaging/connect-worker";
-import type { CaptionPlace } from "../settings/caption-style";
-import { SettingsStore } from "../settings/settings-store";
 import { type CaptionOverlay, mountCaptionOverlay } from "../youtube/caption-overlay";
 import { type CaptionPanel, mountCaptionPanel } from "../youtube/caption-panel";
 import { type FailureNotice, mountFailureNotice } from "../youtube/failure-notice";

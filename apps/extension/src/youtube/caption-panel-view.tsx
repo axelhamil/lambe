@@ -1,7 +1,11 @@
+import {
+  CAPTION_BACKGROUNDS,
+  CAPTION_SIZES,
+  type CaptionStyle,
+} from "@lambe/settings/domain/captions/caption-style";
 import { useLayoutEffect, useRef } from "react";
 import { CAPTION_BACKGROUND_LABEL, CAPTION_SIZE_LABEL } from "../i18n/caption-style-labels";
 import type { UiText } from "../i18n/ui-text";
-import { CAPTION_BACKGROUNDS, CAPTION_SIZES, type CaptionStyle } from "../settings/caption-style";
 import { Button } from "../ui/components/button";
 import { Card, CardContent } from "../ui/components/card";
 import { Kbd } from "../ui/components/kbd";

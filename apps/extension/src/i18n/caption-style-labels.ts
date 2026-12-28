@@ -1,4 +1,4 @@
-import type { CaptionStyle } from "../settings/caption-style";
+import type { CaptionStyle } from "@lambe/settings/domain/captions/caption-style";
 import type { MessageKey } from "./t";
 
 export const CAPTION_SIZE_LABEL: Record<CaptionStyle["size"], MessageKey> = {

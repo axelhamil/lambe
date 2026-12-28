@@ -1,12 +1,12 @@
 import { Option } from "@lambe/kernel/option";
 import { Result } from "@lambe/kernel/result";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SettingsProblem } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
 import { remotePatternOf, sitePatternOf } from "../../access/web-origin";
 import { type MessageKey, t } from "../../i18n/t";
 import { LOCAL_HOSTS, OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "../../permissions";
-import type { Settings } from "../../settings/settings";
-import type { SettingsProblem } from "../../settings/settings-store";
 import { problemNotice } from "./settings-access";
 
 export interface PermissionDeps {

@@ -1,4 +1,4 @@
-import type { PassageKey } from "../settings/passage-key";
+import type { PassageKey } from "@lambe/settings/domain/pages/passage-key";
 import { isTyping } from "./typing";
 
 export interface Point {

@@ -13,6 +13,7 @@ import type { ChosenText } from "@lambe/selection/infrastructure/dom/chosen-text
 import { readSelection } from "@lambe/selection/infrastructure/dom/selected-text";
 import { rememberHiddenFields } from "@lambe/selection/infrastructure/dom/sensitive-field";
 import { readTyped } from "@lambe/selection/infrastructure/dom/typed-text";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { languageName } from "@lambe/translation/domain/language/language-name";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -28,7 +29,6 @@ import {
   type SelectionCard,
   type SelectionCardDeps,
 } from "../selection/selection-card";
-import type { SettingsStore } from "../settings/settings-store";
 
 export interface SelectionDeps {
   store: SettingsStore;

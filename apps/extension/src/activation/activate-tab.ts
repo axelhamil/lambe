@@ -1,6 +1,6 @@
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { TabMessage } from "../messaging/tab-messages";
 import { PAGE_SCRIPT } from "../permissions";
-import type { SettingsStore } from "../settings/settings-store";
 import { hasConsent } from "./consent-gate";
 
 export interface TabScripting {

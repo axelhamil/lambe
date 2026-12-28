@@ -1,5 +1,5 @@
+import type { SettingsChange } from "@lambe/settings/domain/settings-change";
 import { z } from "zod/mini";
-import type { SettingsChange } from "../settings/settings-change";
 import type { WorkerMessage } from "./worker-messages";
 
 const shortcutSchema = z.catch(z.string(), "");

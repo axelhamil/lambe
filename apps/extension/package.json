@@ -21,6 +21,7 @@
     "@lambe/pages": "workspace:*",
     "@lambe/providers": "workspace:*",
     "@lambe/selection": "workspace:*",
+    "@lambe/settings": "workspace:*",
     "@lambe/translation": "workspace:*",
     "@wxt-dev/i18n": "0.2.9",
     "class-variance-authority": "0.7.1",

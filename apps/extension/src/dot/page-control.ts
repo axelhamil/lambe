@@ -1,6 +1,6 @@
+import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
 import { isShowingTranslation, type ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
-import type { DotPlace } from "../settings/dot-place";
 import { mountDotNote } from "./dot-note";
 import { mountDot } from "./dot-view";
 import { failureNote, hiddenNote, untranslatedNote } from "./note-content";

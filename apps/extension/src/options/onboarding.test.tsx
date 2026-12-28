@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { SETTINGS_KEY } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { act } from "react";
 import { renderError } from "../i18n/render-error";
 import { t } from "../i18n/t";
 import { OPTIONAL_HOSTS } from "../permissions";
-import { SETTINGS_KEY } from "../settings/settings-store";
 import { App } from "./app";
 import { buttonNamed, renderWithSettings } from "./testing/render";
 

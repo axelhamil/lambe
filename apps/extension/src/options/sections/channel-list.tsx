@@ -1,6 +1,6 @@
+import type { StartChannel } from "@lambe/settings/domain/captions/caption-start";
 import { useState } from "react";
 import { t } from "../../i18n/t";
-import type { StartChannel } from "../../settings/caption-start";
 import { FieldDescription } from "../../ui/components/field";
 import { Input } from "../../ui/components/input";
 import { RemoveButton } from "../remove-button";

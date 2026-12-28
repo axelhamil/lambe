@@ -4,7 +4,7 @@ import {
   SETTINGS_VERSION,
   type Settings,
   settingsSchema,
-} from "./settings";
+} from "../../domain/settings";
 
 type Migration = (raw: unknown, defaults: Settings) => unknown;
 

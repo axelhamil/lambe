@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
 import { fakeOllama } from "@lambe/providers/infrastructure/testing/fake-ollama";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { fakeHostAccess } from "../../access/testing/fake-host-access";
 import { renderError } from "../../i18n/render-error";
-import { SecretsStore } from "../../settings/secrets-store";
-import { defaultSettings } from "../../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../../settings/settings-store";
-import { fakeStorageArea } from "../../settings/testing/fake-storage-area";
 import {
   editBaseUrl,
   type ProviderDraft,

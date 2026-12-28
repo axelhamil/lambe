@@ -1,9 +1,9 @@
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { SecretsStore } from "../../settings/secrets-store";
-import { defaultSettings } from "../../settings/settings";
-import { SettingsStore } from "../../settings/settings-store";
-import { fakeStorageArea } from "../../settings/testing/fake-storage-area";
 import { TooltipProvider } from "../../ui/components/tooltip";
 import { SettingsProvider } from "../use-settings";
 

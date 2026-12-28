@@ -1,15 +1,15 @@
 import { glossaryFor, glossaryIdOf } from "@lambe/batches/domain/glossary/glossary";
+import { isConsented } from "@lambe/settings/domain/consent";
+import { menuLanguages } from "@lambe/settings/domain/languages/recent-targets";
+import type { ModelChoice } from "@lambe/settings/domain/models/translation-mode";
+import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
+import { DEFAULT_PAGE_VIEW, type PageView } from "@lambe/settings/domain/pages/page-view";
+import type { PassageKey } from "@lambe/settings/domain/pages/passage-key";
+import type { Settings } from "@lambe/settings/domain/settings";
+import { type SiteRule, siteRuleOf } from "@lambe/settings/domain/sites/site-rule";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { toRuntimeConfig } from "../config/runtime-config";
-import { isConsented } from "../settings/consent";
-import type { DotPlace } from "../settings/dot-place";
-import { DEFAULT_PAGE_VIEW, type PageView } from "../settings/page-view";
-import type { PassageKey } from "../settings/passage-key";
-import { menuLanguages } from "../settings/recent-targets";
-import type { Settings } from "../settings/settings";
-import type { SettingsStore } from "../settings/settings-store";
-import { type SiteRule, siteRuleOf } from "../settings/site-rule";
-import type { ModelChoice } from "../settings/translation-mode";
 import { followSettings } from "./follow-settings";
 
 export interface PageRules {

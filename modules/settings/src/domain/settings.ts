@@ -1,14 +1,14 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { webUrlOf } from "@lambe/translation/domain/web/web-url";
 import { z } from "zod/mini";
-import { captionStartSchema, DEFAULT_CAPTION_START } from "./caption-start";
-import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./caption-style";
-import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./dot-place";
-import { glossarySchema } from "./glossary";
-import { DEFAULT_PAGE_VIEW, pageViewSchema } from "./page-view";
-import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./passage-key";
-import { siteRuleSchema } from "./site-rule";
-import { MODE_MODEL } from "./translation-mode";
+import { captionStartSchema, DEFAULT_CAPTION_START } from "./captions/caption-start";
+import { captionStyleSchema, DEFAULT_CAPTION_STYLE } from "./captions/caption-style";
+import { glossarySchema } from "./glossary/glossary";
+import { MODE_MODEL } from "./models/translation-mode";
+import { DEFAULT_DOT_PLACE, dotPlaceSchema } from "./pages/dot-place";
+import { DEFAULT_PAGE_VIEW, pageViewSchema } from "./pages/page-view";
+import { DEFAULT_PASSAGE_KEY, passageKeySchema } from "./pages/passage-key";
+import { siteRuleSchema } from "./sites/site-rule";
 
 export const SETTINGS_VERSION = 1;
 

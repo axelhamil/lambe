@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import { fakeStorageArea } from "../testing/fake-storage-area";
 import { SecretsStore } from "./secrets-store";
-import { fakeStorageArea } from "./testing/fake-storage-area";
 
 const ORIGIN = "https://api.example.test";
 

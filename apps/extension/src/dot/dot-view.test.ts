@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import type { DotPlace } from "@lambe/settings/domain/pages/dot-place";
 import { fakeUiText } from "../i18n/testing/fake-ui-text";
-import type { DotPlace } from "../settings/dot-place";
 import { mountDot } from "./dot-view";
 
 const RIGHT_EDGE = window.innerWidth - 20;

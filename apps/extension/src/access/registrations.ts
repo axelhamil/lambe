@@ -1,4 +1,6 @@
 import { Option } from "@lambe/kernel/option";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SiteRule } from "@lambe/settings/domain/sites/site-rule";
 import { isWebProtocol } from "@lambe/translation/domain/web/web-url";
 import {
   OPTIONAL_HOSTS,
@@ -9,8 +11,6 @@ import {
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
 } from "../permissions";
-import type { Settings } from "../settings/settings";
-import type { SiteRule } from "../settings/site-rule";
 import { sitePatternOf } from "./web-origin";
 
 export interface Registration {

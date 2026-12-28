@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { defaultSettings, type Settings } from "@lambe/settings/domain/settings";
 import {
   OPTIONAL_HOSTS,
   PAGE_SCRIPT,
@@ -8,7 +9,6 @@ import {
   YOUTUBE_MATCHES,
   YOUTUBE_SCRIPT,
 } from "../permissions";
-import { defaultSettings, type Settings } from "../settings/settings";
 import { desiredRegistrations } from "./registrations";
 
 const settingsWith = (change: Partial<Settings>): Settings => ({

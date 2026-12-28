@@ -1,9 +1,9 @@
 import type { GlossaryEntry } from "@lambe/batches/domain/glossary/glossary";
 import { modelProfileOf } from "@lambe/batches/domain/prompt/model-profile";
 import { Option } from "@lambe/kernel/option";
+import type { ProviderSettings, Settings } from "@lambe/settings/domain/settings";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { ProviderSettings, Settings } from "../settings/settings";
-import type { SettingsStore } from "../settings/settings-store";
 
 export interface RuntimeConfig {
   provider: ProviderSettings;

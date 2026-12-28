@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { act } from "react";
-import { defaultSettings } from "../../settings/settings";
-import { SETTINGS_KEY } from "../../settings/settings-store";
 import { renderWithSettings } from "../testing/render";
 import { StartChannelsGroup } from "./caption-start-groups";
 

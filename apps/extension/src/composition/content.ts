@@ -2,6 +2,7 @@ import { PortBatchTranslator } from "@lambe/batches/infrastructure/messaging/por
 import { Option } from "@lambe/kernel/option";
 import { PageTranslationService } from "@lambe/pages/application/sessions/page-translation.service";
 import { DomPageSurface } from "@lambe/pages/infrastructure/dom/surface/dom-page-surface";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
@@ -24,7 +25,6 @@ import { type Point, watchPassageHold } from "../passage/passage-hold";
 import { mountPassageMarks } from "../passage/passage-marks";
 import passageMarksCss from "../passage/passage-marks.css?raw";
 import { copyText } from "../selection/copy-text";
-import { SettingsStore } from "../settings/settings-store";
 import { createModeSwitch } from "./mode-switch";
 import { invalidateWhenOrphaned } from "./orphan-watch";
 import { pageLanguageOf } from "./page-language";

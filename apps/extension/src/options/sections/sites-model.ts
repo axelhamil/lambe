@@ -1,9 +1,13 @@
 import { Option } from "@lambe/kernel/option";
+import type { Settings } from "@lambe/settings/domain/settings";
+import {
+  changeSiteRule,
+  type SiteRule,
+  withSiteRule,
+} from "@lambe/settings/domain/sites/site-rule";
 import { webOriginOf } from "@lambe/translation/domain/web/web-url";
 import { sitePatternOf } from "../../access/web-origin";
 import { OPTIONAL_HOSTS } from "../../permissions";
-import type { Settings } from "../../settings/settings";
-import { changeSiteRule, type SiteRule, withSiteRule } from "../../settings/site-rule";
 import { hashParam } from "../section-model";
 import {
   type Change,

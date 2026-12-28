@@ -1,4 +1,4 @@
-import type { SettingsStore } from "../settings/settings-store";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { HostAccess } from "./host-access";
 import { desiredRegistrations, type Registration } from "./registrations";
 import type { ScriptRegistrar } from "./script-registrar";

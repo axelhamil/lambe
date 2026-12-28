@@ -1,8 +1,8 @@
+import type { PageView } from "@lambe/settings/domain/pages/page-view";
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import { EyeOffIcon, PanelTopIcon, SettingsIcon } from "lucide-react";
 import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import type { UiText } from "../i18n/ui-text";
-import type { PageView } from "../settings/page-view";
 import { Button } from "../ui/components/button";
 import { Card, CardContent, CardFooter } from "../ui/components/card";
 import { Field, FieldLabel } from "../ui/components/field";

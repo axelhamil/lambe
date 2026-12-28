@@ -1,5 +1,5 @@
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import { RECENT_TARGETS_LIMIT } from "./settings";
+import { RECENT_TARGETS_LIMIT } from "../settings";
 
 const FIXED_CHOICES = ["en", "fr"];
 

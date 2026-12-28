@@ -1,6 +1,6 @@
+import { DEFAULT_DOT_PLACE, type DotPlace } from "@lambe/settings/domain/pages/dot-place";
 import type { ViewState } from "@lambe/translation/application/view-state";
 import type { UiText } from "../i18n/ui-text";
-import { DEFAULT_DOT_PLACE, type DotPlace } from "../settings/dot-place";
 import { type ClickHandlers, createClickClassifier, type Scheduler } from "./click-classifier";
 import { createFace } from "./dot-face";
 import { mountDotMover } from "./dot-mover";

@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import type { ProviderSettings } from "./settings";
+import type { ProviderSettings } from "../settings";
 
 const IMPLICIT_TAG = ":latest";
 

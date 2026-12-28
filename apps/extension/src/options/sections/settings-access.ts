@@ -1,7 +1,7 @@
 import type { Result } from "@lambe/kernel/result";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SettingsProblem } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { renderError } from "../../i18n/render-error";
-import type { Settings } from "../../settings/settings";
-import type { SettingsProblem } from "../../settings/settings-store";
 
 export type Saved = Result<void, SettingsProblem>;
 

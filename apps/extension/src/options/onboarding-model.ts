@@ -1,6 +1,6 @@
+import { grantConsent } from "@lambe/settings/domain/consent";
+import type { Settings } from "@lambe/settings/domain/settings";
 import { OPTIONAL_HOSTS, YOUTUBE_HOSTS } from "../permissions";
-import { grantConsent } from "../settings/consent";
-import type { Settings } from "../settings/settings";
 import type { PermissionDeps } from "./sections/permission-change";
 import type { Saved } from "./sections/settings-access";
 

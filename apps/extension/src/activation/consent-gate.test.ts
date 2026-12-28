@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { defaultSettings } from "../settings/settings";
-import { SETTINGS_KEY, SettingsStore } from "../settings/settings-store";
-import { fakeStorageArea } from "../settings/testing/fake-storage-area";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SETTINGS_KEY, SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
+import { fakeStorageArea } from "@lambe/settings/infrastructure/testing/fake-storage-area";
 import { runWithConsent } from "./consent-gate";
 
 const storeWith = (consentAt: number | undefined): SettingsStore =>

@@ -1,12 +1,12 @@
-import { MODE_LABEL } from "../../i18n/mode-labels";
-import { t } from "../../i18n/t";
-import { listedModel } from "../../settings/listed-model";
+import { listedModel } from "@lambe/settings/domain/models/listed-model";
 import {
   MODE_MODEL,
   modeOf,
   TRANSLATION_MODES,
   type TranslationMode,
-} from "../../settings/translation-mode";
+} from "@lambe/settings/domain/models/translation-mode";
+import { MODE_LABEL } from "../../i18n/mode-labels";
+import { t } from "../../i18n/t";
 import { FieldDescription } from "../../ui/components/field";
 import { CommandLine } from "../command-line";
 import { RadioChoice } from "../radio-choice";

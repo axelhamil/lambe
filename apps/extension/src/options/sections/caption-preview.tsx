@@ -1,5 +1,5 @@
+import type { CaptionStyle } from "@lambe/settings/domain/captions/caption-style";
 import { t } from "../../i18n/t";
-import type { CaptionStyle } from "../../settings/caption-style";
 import overlayCss from "../../youtube/caption-overlay.css?raw";
 
 export interface CaptionPreviewProps {

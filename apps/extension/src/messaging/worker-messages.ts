@@ -1,7 +1,7 @@
+import { settingsChangeSchema } from "@lambe/settings/domain/settings-change";
+import { siteRuleSchema } from "@lambe/settings/domain/sites/site-rule";
 import { z } from "zod/mini";
 import { SECTIONS } from "../options/section-model";
-import { settingsChangeSchema } from "../settings/settings-change";
-import { siteRuleSchema } from "../settings/site-rule";
 
 const OPTIONS_PAGE = "/options.html";
 

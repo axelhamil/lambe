@@ -1,5 +1,5 @@
 import { Option } from "@lambe/kernel/option";
-import { withdrawConsent } from "../../settings/consent";
+import { withdrawConsent } from "@lambe/settings/domain/consent";
 import type { Saved, SettingsAccess } from "./settings-access";
 
 interface PrivacyModelDeps extends SettingsAccess {

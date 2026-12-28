@@ -1,7 +1,11 @@
+import {
+  PASSAGE_KEYS,
+  type PassageKey,
+  passageKeySchema,
+} from "@lambe/settings/domain/pages/passage-key";
 import { z } from "zod/mini";
 import type { MessageKey } from "../../i18n/t";
 import { t } from "../../i18n/t";
-import { PASSAGE_KEYS, type PassageKey, passageKeySchema } from "../../settings/passage-key";
 import { useSavedChange } from "../saved-toast";
 import { SettingsGroup } from "../settings-group";
 import { StepSelect } from "../step-select";

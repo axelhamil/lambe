@@ -8,6 +8,14 @@ import { Result } from "@lambe/kernel/result";
 import type { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { AdaptiveConcurrencyProvider } from "@lambe/providers/infrastructure/adaptive/adaptive-concurrency-provider";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
+import { isConsented } from "@lambe/settings/domain/consent";
+import type { Settings } from "@lambe/settings/domain/settings";
+import {
+  type Credential,
+  keyFor,
+  type SecretsStore,
+} from "@lambe/settings/infrastructure/chrome/secrets-store";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslator } from "@lambe/translation/application/ports/batch-translator";
 import type { DebugLog } from "@lambe/translation/application/ports/debug-log";
 import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
@@ -18,10 +26,6 @@ import {
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
 import { type RuntimeConfig, toRuntimeConfig } from "../config/runtime-config";
-import { isConsented } from "../settings/consent";
-import { type Credential, keyFor, type SecretsStore } from "../settings/secrets-store";
-import type { Settings } from "../settings/settings";
-import type { SettingsStore } from "../settings/settings-store";
 import { providerFor } from "./provider-factory";
 
 export interface Worker {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defaultSettings } from "./settings";
+import { defaultSettings } from "../settings";
 import { modeOf } from "./translation-mode";
 
 const { provider } = defaultSettings("en");

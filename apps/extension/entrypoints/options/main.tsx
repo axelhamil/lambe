@@ -1,12 +1,12 @@
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod/mini";
 import { t } from "../../src/i18n/t";
 import { App } from "../../src/options/app";
 import { SettingsProvider } from "../../src/options/use-settings";
-import { SecretsStore } from "../../src/settings/secrets-store";
-import { defaultSettings } from "../../src/settings/settings";
-import { SettingsStore } from "../../src/settings/settings-store";
 import "./options.css";
 
 z.config(z.locales.en());

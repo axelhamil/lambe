@@ -1,6 +1,6 @@
 import type { Result } from "@lambe/kernel/result";
+import type { Settings } from "@lambe/settings/domain/settings";
 import { toast } from "sonner";
-import type { Settings } from "../settings/settings";
 import { problemNotice, type Saved } from "./sections/settings-access";
 import { useSettings } from "./use-settings";
 

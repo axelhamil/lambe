@@ -1,4 +1,4 @@
-import type { CaptionPlace } from "../settings/caption-style";
+import type { CaptionPlace } from "@lambe/settings/domain/captions/caption-style";
 import {
   type Box,
   type Direction,

@@ -4,9 +4,9 @@ import {
   OllamaProvider,
 } from "@lambe/providers/infrastructure/ollama/ollama-provider";
 import { OpenAiCompatibleProvider } from "@lambe/providers/infrastructure/openai-compatible/openai-compatible-provider";
+import type { ProviderSettings } from "@lambe/settings/domain/settings";
 import type { ModelMemory } from "@lambe/translation/application/ports/model-memory";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
-import type { ProviderSettings } from "../settings/settings";
 
 export type ProviderTarget = Pick<ProviderSettings, "kind" | "baseUrl" | "model" | "timeoutMs">;
 

@@ -5,7 +5,7 @@ import {
   type CaptionPlace,
   type CaptionStyle,
   DEFAULT_CAPTION_STYLE,
-} from "../settings/caption-style";
+} from "@lambe/settings/domain/captions/caption-style";
 import { mountCaptionMover } from "./caption-mover";
 import overlayCss from "./caption-overlay.css?raw";
 import type { Direction } from "./caption-place";

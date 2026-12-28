@@ -1,11 +1,11 @@
 import { z } from "zod/mini";
-import { startChannelSchema, withChannel, withoutChannel } from "./caption-start";
-import { captionStyleSchema } from "./caption-style";
-import { dotPlaceSchema } from "./dot-place";
-import { pageViewSchema } from "./page-view";
-import { withRecentTarget } from "./recent-targets";
+import { startChannelSchema, withChannel, withoutChannel } from "./captions/caption-start";
+import { captionStyleSchema } from "./captions/caption-style";
+import { withRecentTarget } from "./languages/recent-targets";
+import { dotPlaceSchema } from "./pages/dot-place";
+import { pageViewSchema } from "./pages/page-view";
 import type { Settings } from "./settings";
-import { changeSiteRule, siteRuleSchema } from "./site-rule";
+import { changeSiteRule, siteRuleSchema } from "./sites/site-rule";
 
 const { origin, autoTranslate, hideBubble } = siteRuleSchema.shape;
 

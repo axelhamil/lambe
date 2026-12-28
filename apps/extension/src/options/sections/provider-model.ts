@@ -4,6 +4,14 @@ import { Result } from "@lambe/kernel/result";
 import { ProviderCheckService } from "@lambe/providers/application/use-cases/provider-check.service";
 import { ReplyQueueService } from "@lambe/providers/application/use-cases/reply-queue.service";
 import type { OllamaConfig } from "@lambe/providers/infrastructure/ollama/ollama-provider";
+import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import {
+  defaultSettings,
+  type ProviderSettings,
+  type Settings,
+} from "@lambe/settings/domain/settings";
+import type { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import type { SettingsProblem } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
 import type { ProviderError } from "@lambe/translation/domain/contract/provider-error";
 import { webOriginOf, webUrlOf } from "@lambe/translation/domain/web/web-url";
@@ -11,10 +19,6 @@ import type { HostAccess } from "../../access/host-access";
 import { isGranted } from "../../access/registrations";
 import { extensionOriginOf, remotePatternOf } from "../../access/web-origin";
 import { providerFor } from "../../composition/provider-factory";
-import { listedModel } from "../../settings/listed-model";
-import type { SecretsStore } from "../../settings/secrets-store";
-import { defaultSettings, type ProviderSettings, type Settings } from "../../settings/settings";
-import type { SettingsProblem } from "../../settings/settings-store";
 import { type FixGuide, ollamaOriginsFix } from "../ollama-fix";
 
 export type ProviderKind = ProviderSettings["kind"];

@@ -1,4 +1,4 @@
-import type { TranslationMode } from "../settings/translation-mode";
+import type { TranslationMode } from "@lambe/settings/domain/models/translation-mode";
 import type { MessageKey } from "./t";
 
 export const MODE_LABEL: Record<TranslationMode, MessageKey> = {

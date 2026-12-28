@@ -1,7 +1,7 @@
 import { mock } from "bun:test";
 import { Option } from "@lambe/kernel/option";
+import type { PageView } from "@lambe/settings/domain/pages/page-view";
 import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
-import type { PageView } from "../../settings/page-view";
 import type { QuickPanelState } from "../quick-panel-state";
 
 const language = (code: string): LanguageCode => LanguageCode.create(code).getValue();

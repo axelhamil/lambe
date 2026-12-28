@@ -1,4 +1,4 @@
-import type { StartChannel } from "../../settings/caption-start";
+import type { StartChannel } from "@lambe/settings/domain/captions/caption-start";
 import { fold } from "../languages";
 
 export const SEARCH_FROM = 9;

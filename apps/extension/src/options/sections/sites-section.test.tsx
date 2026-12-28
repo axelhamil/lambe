@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { defaultSettings } from "@lambe/settings/domain/settings";
+import type { SiteRule } from "@lambe/settings/domain/sites/site-rule";
+import { SETTINGS_KEY } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { act } from "react";
 import { t } from "../../i18n/t";
-import { defaultSettings } from "../../settings/settings";
-import { SETTINGS_KEY } from "../../settings/settings-store";
-import type { SiteRule } from "../../settings/site-rule";
 import { Toaster } from "../../ui/components/sonner";
 import { renderWithSettings } from "../testing/render";
 import { SitesSection } from "./sites-section";

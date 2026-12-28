@@ -1,5 +1,5 @@
-import type { SecretsArea } from "../secrets-store";
-import type { SettingsArea, StorageChanges } from "../settings-store";
+import type { SecretsArea } from "../chrome/secrets-store";
+import type { SettingsArea, StorageChanges } from "../chrome/settings-store";
 
 export function fakeStorageArea(initial: Record<string, unknown> = {}) {
   const items = new Map(Object.entries(initial));

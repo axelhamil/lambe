@@ -1,5 +1,5 @@
+import { type CaptionStart, withoutChannel } from "@lambe/settings/domain/captions/caption-start";
 import { t } from "../../i18n/t";
-import { type CaptionStart, withoutChannel } from "../../settings/caption-start";
 import { useSavedChange } from "../saved-toast";
 import { SettingRow } from "../setting-row";
 import { SettingsGroup } from "../settings-group";

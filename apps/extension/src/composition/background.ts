@@ -11,6 +11,9 @@ import {
 import { Option } from "@lambe/kernel/option";
 import { ModelKeeper } from "@lambe/providers/application/services/model-keeper";
 import { SessionLeaseStore } from "@lambe/providers/infrastructure/chrome/session-lease-store";
+import { type SettingsChange, withChange } from "@lambe/settings/domain/settings-change";
+import { SecretsStore } from "@lambe/settings/infrastructure/chrome/secrets-store";
+import { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import type { BatchTranslateOptions } from "@lambe/translation/application/ports/batch-translator";
 import { chromeHostAccess } from "../access/host-access";
 import { reconciler } from "../access/reconcile";
@@ -29,9 +32,6 @@ import {
   workerMessageSchema,
 } from "../messaging/worker-messages";
 import { PANELS_SCRIPT } from "../permissions";
-import { SecretsStore } from "../settings/secrets-store";
-import { type SettingsChange, withChange } from "../settings/settings-change";
-import { SettingsStore } from "../settings/settings-store";
 import { panelRequests } from "./panel-requests";
 import { memoryOf, providerFor } from "./provider-factory";
 import { type WorkerEnv, WorkerHost, workerBuilder } from "./worker-host";

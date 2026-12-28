@@ -2,12 +2,15 @@ import type { WatchedVideoSource } from "@lambe/captions/application/ports/watch
 import type { CaptionAutostartService } from "@lambe/captions/application/sessions/caption-autostart.service";
 import type { VideoChannel } from "@lambe/captions/domain/playback/watched-video";
 import type { Option } from "@lambe/kernel/option";
+import {
+  DEFAULT_CAPTION_START,
+  startsOnChannel,
+} from "@lambe/settings/domain/captions/caption-start";
+import type { Settings } from "@lambe/settings/domain/settings";
+import type { SettingsChange } from "@lambe/settings/domain/settings-change";
+import type { SettingsStore } from "@lambe/settings/infrastructure/chrome/settings-store";
 import { toRuntimeConfig } from "../config/runtime-config";
 import { saveSetting } from "../messaging/ask-worker";
-import { DEFAULT_CAPTION_START, startsOnChannel } from "../settings/caption-start";
-import type { Settings } from "../settings/settings";
-import type { SettingsChange } from "../settings/settings-change";
-import type { SettingsStore } from "../settings/settings-store";
 import type { CaptionPanel } from "../youtube/caption-panel";
 import { autostartRuleOf } from "./autostart-rule";
 

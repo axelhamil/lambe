@@ -1,10 +1,10 @@
 import { Option } from "@lambe/kernel/option";
+import { listedModel } from "@lambe/settings/domain/models/listed-model";
+import { defaultSettings } from "@lambe/settings/domain/settings";
 import { CircleXIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { chromeHostAccess } from "../../access/host-access";
 import { t } from "../../i18n/t";
-import { listedModel } from "../../settings/listed-model";
-import { defaultSettings } from "../../settings/settings";
 import { Alert, AlertDescription, AlertTitle } from "../../ui/components/alert";
 import { Button } from "../../ui/components/button";
 import { Field, FieldDescription } from "../../ui/components/field";
