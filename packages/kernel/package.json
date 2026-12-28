@@ -6,7 +6,10 @@
   "exports": {
     "./result": "./src/primitives/result.ts",
     "./option": "./src/primitives/option.ts",
-    "./value-object": "./src/domain/value-object.ts"
+    "./value-object": "./src/domain/value-object.ts",
+    "./aggregate": "./src/domain/aggregate.ts",
+    "./domain-event": "./src/domain/domain-event.ts",
+    "./event-bus": "./src/events/event-bus.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
