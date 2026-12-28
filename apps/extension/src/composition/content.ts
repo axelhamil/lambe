@@ -3,11 +3,11 @@ import { PageTranslationService } from "@lambe/translation/application/page-tran
 import { isShowingTranslation } from "@lambe/translation/application/view-state";
 import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import { BlockId } from "@lambe/translation/domain/text/value-objects/block-id.vo";
+import { ChromeLanguageDetector } from "@lambe/translation/infrastructure/chrome/chrome-language-detector";
 import { DomPageSurface } from "@lambe/translation/infrastructure/dom/dom-page-surface";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { runWithConsent } from "../activation/consent-gate";
-import { ChromeLanguageDetector } from "../adapters/chrome/chrome-language-detector";
 import { PortBatchTranslator } from "../adapters/chrome/port-batch-translator";
 import paletteCss from "../brand/palette.css?raw";
 import { loadRuntimeConfig } from "../config/runtime-config";

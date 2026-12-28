@@ -111,7 +111,8 @@
       "includes": [
         "apps/extension/src/**",
         "apps/extension/entrypoints/**",
-        "modules/*/src/infrastructure/**"
+        "modules/*/src/infrastructure/**",
+        "packages/translation/src/infrastructure/chrome/**"
       ],
       "javascript": {
         "globals": ["chrome"]

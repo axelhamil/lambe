@@ -1,6 +1,6 @@
 import { Option } from "@lambe/kernel/option";
-import type { LanguageDetector } from "@lambe/translation/application/ports/language-detector";
-import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import type { LanguageDetector } from "../../application/ports/language-detector";
+import { LanguageCode } from "../../domain/language/value-objects/language-code.vo";
 
 export type DetectLanguage = (text: string) => Promise<chrome.i18n.LanguageDetectionResult>;
 

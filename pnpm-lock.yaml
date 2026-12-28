@@ -311,6 +311,9 @@ importers:
       '@types/bun':
         specifier: 1.5.0
         version: 1.5.0
+      '@types/chrome':
+        specifier: 0.3.10
+        version: 0.3.10
       typescript:
         specifier: 7.1.2
         version: 7.1.2
