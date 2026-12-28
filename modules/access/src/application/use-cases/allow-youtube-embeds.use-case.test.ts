@@ -17,4 +17,16 @@ describe("AllowYoutubeEmbedsUseCase", () => {
 
     expect(fake.access.request).toHaveBeenCalledWith(YOUTUBE_EMBED_HOSTS);
   });
+
+  test("youtube_turned_off_while_the_browser_asks_stays_off", async () => {
+    const fake = fakePermissionChanges({ youtube: true });
+    fake.access.request.mockImplementation(async () => {
+      await fake.rules.change({ kind: "youtube", on: false });
+      return true;
+    });
+
+    await new AllowYoutubeEmbedsUseCase(fake.permissions).execute();
+
+    expect(fake.stored().youtube).toBe(false);
+  });
 });

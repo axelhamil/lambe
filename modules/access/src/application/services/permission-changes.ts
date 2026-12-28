@@ -17,16 +17,24 @@ export class PermissionChanges {
     private readonly access: HostAccess,
   ) {}
 
-  public async grantThenSave(origins: string[], change: AccessChange): Promise<PermissionChange> {
+  public async grant(origins: string[]): Promise<PermissionChange> {
     const granted = await this.access.request(origins);
 
     if (!granted) return Result.fail({ code: "PERMISSION_DENIED" });
+
+    return Result.ok({ kept: [] });
+  }
+
+  public async grantThenSave(origins: string[], change: AccessChange): Promise<PermissionChange> {
+    const granted = await this.grant(origins);
+
+    if (granted.isFailure) return granted;
 
     const saved = await this.rules.change(change);
 
     if (saved.isFailure) return Result.fail(saved.getError());
 
-    return Result.ok({ kept: [] });
+    return granted;
   }
 
   public async saveThenRelease(change: AccessChange, origins: string[]): Promise<PermissionChange> {

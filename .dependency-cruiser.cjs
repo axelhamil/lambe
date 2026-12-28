@@ -106,14 +106,13 @@ module.exports = {
       to: { path: `${APP}/presentation/` },
     },
     {
-      name: "only-the-worker-and-options-reach-a-model",
+      name: "page-scripts-never-reach-a-model",
       comment: "A page script asks the worker, which checks the consent.",
       severity: "error",
       from: {
-        path: "^apps/extension/",
-        pathNot: [TESTS, `${APP}/composition/(background\\.ts$|worker/|options/)`],
+        path: "^apps/extension/entrypoints/(content|panels|youtube\\.content|youtube-timedtext\\.content)\\.ts$",
       },
-      to: { path: "^modules/providers/src/infrastructure/" },
+      to: { path: "^modules/providers/src/infrastructure/", reachable: true },
     },
     {
       name: "react-only-in-presentation-and-panels",
