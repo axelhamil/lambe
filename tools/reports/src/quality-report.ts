@@ -3,14 +3,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Option } from "@lambe/kernel/option";
-import type { ModelCatalog } from "../src/application/ports/model-catalog";
-import type { TranslationProvider } from "../src/application/ports/translation-provider";
-import { ProviderCheckService } from "../src/application/provider-check.service";
-import { modelProfileOf } from "../src/domain/prompt/model-profile";
-import { PROMPT_VERSION } from "../src/domain/prompt/prompt-version";
-import { sha256Hasher } from "../src/infrastructure/hashing/sha256-hasher";
-import { OllamaProvider } from "../src/infrastructure/providers/ollama-provider";
-import { OpenAiCompatibleProvider } from "../src/infrastructure/providers/openai-compatible-provider";
+import type { ModelCatalog } from "@lambe/translation/application/ports/model-catalog";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
+import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
+import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
+import { PROMPT_VERSION } from "@lambe/translation/domain/prompt/prompt-version";
+import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
+import { OllamaProvider } from "@lambe/translation/infrastructure/providers/ollama-provider";
+import { OpenAiCompatibleProvider } from "@lambe/translation/infrastructure/providers/openai-compatible-provider";
 import { runQualitySet } from "./quality/quality-run";
 import { qualitySetSchema } from "./quality/quality-set";
 import {
@@ -28,7 +28,7 @@ const TIMEOUT_MS = 120_000;
 const SET_ID_LENGTH = 12;
 
 const setFileOf = (name: string): URL =>
-  new URL(`../fixtures/quality/${name}.json`, import.meta.url);
+  new URL(`../../../packages/translation/fixtures/quality/${name}.json`, import.meta.url);
 
 const DEFAULT_OUT = fileURLToPath(new URL("../.output/quality", import.meta.url));
 

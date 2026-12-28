@@ -1,0 +1,20 @@
+{
+  "name": "@lambe/reports",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lambe/kernel": "workspace:*",
+    "@lambe/translation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lambe/typescript-config": "workspace:*",
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2"
+  }
+}

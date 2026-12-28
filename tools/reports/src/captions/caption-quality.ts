@@ -5,10 +5,16 @@ import {
   MAX_DURATION_MS,
   MIN_DURATION_MS,
   MIN_GAP_MS,
-} from "../../src/domain/caption/caption-limits";
-import { CLOSED_TERMINAL_MARK, SOUND_CAPTION } from "../../src/domain/caption/caption-marks";
-import type { TimedText } from "../../src/domain/caption/caption-track";
-import { charsPerSecond, MAX_CHARS_PER_SECOND } from "../../src/domain/caption/reading-speed";
+} from "@lambe/translation/domain/caption/caption-limits";
+import {
+  CLOSED_TERMINAL_MARK,
+  SOUND_CAPTION,
+} from "@lambe/translation/domain/caption/caption-marks";
+import type { TimedText } from "@lambe/translation/domain/caption/caption-track";
+import {
+  charsPerSecond,
+  MAX_CHARS_PER_SECOND,
+} from "@lambe/translation/domain/caption/reading-speed";
 
 const MAX_LINES = 2;
 

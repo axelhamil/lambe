@@ -1,7 +1,7 @@
+import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { textSlots } from "@lambe/translation/domain/text/block-translation";
+import { parseMarkup } from "@lambe/translation/domain/text/markup";
 import { z } from "zod/mini";
-import { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
-import { textSlots } from "../../src/domain/text/block-translation";
-import { parseMarkup } from "../../src/domain/text/markup";
 
 const TAG_KINDS = ["link", "code", "bold", "nested", "note", "image"] as const;
 

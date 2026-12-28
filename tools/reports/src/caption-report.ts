@@ -1,23 +1,23 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Option } from "@lambe/kernel/option";
-import { BatchTranslationService } from "../src/application/batch-translation.service";
-import { CaptionTranslationService } from "../src/application/caption-translation.service";
-import { MODEL_KEEP_ALIVE_MS } from "../src/application/ports/model-memory";
-import { ProviderCheckService } from "../src/application/provider-check.service";
-import { InMemoryCaptionSurface } from "../src/application/testing/in-memory-caption-surface";
-import { spreadOriginal, textOfLines } from "../src/domain/caption/caption-layout";
-import type { CaptionLine } from "../src/domain/caption/caption-timeline";
-import type { CaptionTrack } from "../src/domain/caption/caption-track";
-import { segmentSentences } from "../src/domain/caption/segmentation";
-import type { VideoBrief } from "../src/domain/contract/content-brief";
-import { LanguageCode } from "../src/domain/language/value-objects/language-code.vo";
-import { DEFAULT_GUIDELINES } from "../src/domain/prompt/guidelines";
-import { modelProfileOf } from "../src/domain/prompt/model-profile";
-import { sha256Hasher } from "../src/infrastructure/hashing/sha256-hasher";
-import { AdaptiveConcurrencyProvider } from "../src/infrastructure/providers/adaptive-concurrency-provider";
-import { OllamaProvider } from "../src/infrastructure/providers/ollama-provider";
-import { parseTimedtext } from "../src/infrastructure/youtube/json3-track";
+import { BatchTranslationService } from "@lambe/translation/application/batch-translation.service";
+import { CaptionTranslationService } from "@lambe/translation/application/caption-translation.service";
+import { MODEL_KEEP_ALIVE_MS } from "@lambe/translation/application/ports/model-memory";
+import { ProviderCheckService } from "@lambe/translation/application/provider-check.service";
+import { InMemoryCaptionSurface } from "@lambe/translation/application/testing/in-memory-caption-surface";
+import { spreadOriginal, textOfLines } from "@lambe/translation/domain/caption/caption-layout";
+import type { CaptionLine } from "@lambe/translation/domain/caption/caption-timeline";
+import type { CaptionTrack } from "@lambe/translation/domain/caption/caption-track";
+import { segmentSentences } from "@lambe/translation/domain/caption/segmentation";
+import type { VideoBrief } from "@lambe/translation/domain/contract/content-brief";
+import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { DEFAULT_GUIDELINES } from "@lambe/translation/domain/prompt/guidelines";
+import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
+import { sha256Hasher } from "@lambe/translation/infrastructure/hashing/sha256-hasher";
+import { AdaptiveConcurrencyProvider } from "@lambe/translation/infrastructure/providers/adaptive-concurrency-provider";
+import { OllamaProvider } from "@lambe/translation/infrastructure/providers/ollama-provider";
+import { parseTimedtext } from "@lambe/translation/infrastructure/youtube/json3-track";
 import { type CaptionQuality, measureCaptions } from "./captions/caption-quality";
 
 const OLLAMA_URL = "http://localhost:11434";
@@ -110,7 +110,10 @@ interface Translation {
 }
 
 async function loadTrack({ name, query, about, terms = {} }: TrackSource): Promise<NamedTrack> {
-  const url = new URL(`../fixtures/youtube/${name}.json3.json`, import.meta.url);
+  const url = new URL(
+    `../../../packages/translation/fixtures/youtube/${name}.json3.json`,
+    import.meta.url,
+  );
   const params = new URLSearchParams({ ...query, fmt: "json3" });
   const track = parseTimedtext({
     url: `/api/timedtext?${params.toString()}`,

@@ -7,12 +7,13 @@
     "modules/*": {
       "project": ["src/**/*.ts"]
     },
-    "packages/translation": {
-      "project": ["src/**/*.ts", "scripts/**/*.ts"]
-    },
     "apps/extension": {
       "entry": ["entrypoints/*.ts", "entrypoints/*/main.tsx", "scripts/*.ts"],
       "project": ["src/**/*.{ts,tsx,css}", "entrypoints/**/*.{ts,tsx,css}", "scripts/**/*.ts"]
+    },
+    "tools/reports": {
+      "entry": ["src/*-report.ts"],
+      "project": ["src/**/*.ts"]
     }
   },
   "ignoreWorkspaces": ["packages/typescript-config"],

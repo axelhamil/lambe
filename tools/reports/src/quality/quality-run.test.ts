@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Result } from "@lambe/kernel/result";
-import type { TranslationProvider } from "../../src/application/ports/translation-provider";
-import { providerError } from "../../src/domain/contract/provider-error";
-import { modelProfileOf } from "../../src/domain/prompt/model-profile";
+import type { TranslationProvider } from "@lambe/translation/application/ports/translation-provider";
+import { providerError } from "@lambe/translation/domain/contract/provider-error";
+import { modelProfileOf } from "@lambe/translation/domain/prompt/model-profile";
 import { runQualitySet } from "./quality-run";
 import { qualitySetSchema } from "./quality-set";
 

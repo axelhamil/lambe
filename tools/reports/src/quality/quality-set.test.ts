@@ -12,7 +12,10 @@ const isValid = (...segments: object[]): boolean =>
   qualitySetSchema.safeParse(setWith(...segments)).success;
 
 const fixedSegments = async (name: string): Promise<QualitySegment[]> => {
-  const url = new URL(`../../fixtures/quality/${name}.json`, import.meta.url);
+  const url = new URL(
+    `../../../../packages/translation/fixtures/quality/${name}.json`,
+    import.meta.url,
+  );
 
   return segmentsOf(qualitySetSchema.parse(JSON.parse(await readFile(url, "utf8"))));
 };

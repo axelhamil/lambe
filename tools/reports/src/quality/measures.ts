@@ -1,11 +1,11 @@
+import { hasNegation } from "@lambe/translation/domain/caption/caption-shortening";
+import { factWordsFor } from "@lambe/translation/domain/caption/fact-words";
+import type { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
+import { peelEdges } from "@lambe/translation/domain/text/edge-shell";
+import { withoutEmptyGroups } from "@lambe/translation/domain/text/empty-groups";
+import type { InlineNode } from "@lambe/translation/domain/text/inline-node";
+import { parseMarkup, parseTolerant, toMarkup } from "@lambe/translation/domain/text/markup";
 import { z } from "zod/mini";
-import { hasNegation } from "../../src/domain/caption/caption-shortening";
-import { factWordsFor } from "../../src/domain/caption/fact-words";
-import type { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
-import { peelEdges } from "../../src/domain/text/edge-shell";
-import { withoutEmptyGroups } from "../../src/domain/text/empty-groups";
-import type { InlineNode } from "../../src/domain/text/inline-node";
-import { parseMarkup, parseTolerant, toMarkup } from "../../src/domain/text/markup";
 import { type Expectation, plainTextOf, type QualitySegment } from "./quality-set";
 
 const count = z.number().check(z.int(), z.nonnegative());

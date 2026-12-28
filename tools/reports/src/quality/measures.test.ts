@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LanguageCode } from "../../src/domain/language/value-objects/language-code.vo";
+import { LanguageCode } from "@lambe/translation/domain/language/value-objects/language-code.vo";
 import {
   checkExpectations,
   checkTags,
