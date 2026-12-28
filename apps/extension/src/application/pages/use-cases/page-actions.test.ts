@@ -116,13 +116,14 @@ describe("what the reader does on a page", () => {
     expect(page.retry).not.toHaveBeenCalled();
   });
 
-  test("an_activated_page_shows_its_dot_on_a_site_without_rule", async () => {
+  test("an_activated_page_shows_and_keeps_its_dot_on_a_site_without_rule", async () => {
     const page = visiting();
 
     await page.follow(settingsWith());
     await page.activate.execute();
+    await page.follow(settingsWith({ target: "de" }));
 
-    expect(page.shown).toEqual([false, true]);
+    expect(page.shown).toEqual([false, true, true]);
   });
 
   test("a_page_put_back_to_its_original_is_not_translated_again_by_its_site_rule", async () => {

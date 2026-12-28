@@ -6,6 +6,7 @@ import type { LanguageDetector } from "@lambe/translation/application/ports/lang
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import { SelectionTurn } from "../application/selection/sessions/selection-turn";
 import { CloseSelectionUseCase } from "../application/selection/use-cases/close-selection.use-case";
+import { RetrySelectionUseCase } from "../application/selection/use-cases/retry-selection.use-case";
 import {
   type TranslateChosenTextDeps,
   TranslateChosenTextUseCase,
@@ -29,8 +30,9 @@ export function createSelection(
   const turn = new SelectionTurn();
   const requests = selectionRequests(new PortBatchTranslator(connectWorker), detector);
   const closeSelection = new CloseSelectionUseCase(turn, requests);
+  const retrySelection = new RetrySelectionUseCase(requests);
   const card = selectionCard(ctx, {
-    retry: () => void requests.retry(),
+    retry: () => void retrySelection.execute(),
     openSettings,
     onClose: () => closeSelection.execute(),
   });
