@@ -4,7 +4,6 @@ import type { ModelCatalog } from "@lambe/translation/application/ports/model-ca
 import type { LoadedModel, ModelMemory } from "@lambe/translation/application/ports/model-memory";
 import type {
   ChatOptions,
-  GenerationStats,
   TranslationProvider,
 } from "@lambe/translation/application/ports/translation-provider";
 import type { ChatMessage } from "@lambe/translation/domain/contract/chat-message";
@@ -14,18 +13,10 @@ import {
   providerError,
 } from "@lambe/translation/domain/contract/provider-error";
 import { z } from "zod/mini";
-import {
-  type ChatResult,
-  CUT_BY_LENGTH,
-  type FetchFn,
-  fetchJson,
-  jsonOf,
-  type LineDecoder,
-  type ProviderFailures,
-  probeAccess,
-  type StreamListeners,
-  streamChat,
-} from "../http/stream-support";
+import { fetchJson, probeAccess } from "../http/fetch-json";
+import type { FetchFn, ProviderFailures } from "../http/provider-request";
+import { type ChatResult, streamChat } from "../http/stream-chat";
+import { ChatChunks } from "./chat-chunks";
 
 export interface OllamaConfig {
   baseUrl: string;
@@ -34,23 +25,6 @@ export interface OllamaConfig {
   timeoutMs: number;
   origin: string;
 }
-
-const counter = z.catch(z.number().check(z.nonnegative()), 0);
-
-const chatChunkSchema = z.union([
-  z.object({ error: z.string() }),
-  z.object({
-    message: z.object({ content: z.string() }),
-    done: z.boolean(),
-    done_reason: z.catch(z.nullish(z.string()), null),
-    load_duration: counter,
-    prompt_eval_count: counter,
-    prompt_eval_duration: counter,
-    eval_count: counter,
-    eval_duration: counter,
-    total_duration: counter,
-  }),
-]);
 
 const tagsSchema = z.object({ models: z.array(z.object({ name: z.string() })) });
 
@@ -66,15 +40,9 @@ const runningSchema = z.object({
 
 const keptSchema = z.object({ done: z.literal(true) });
 
-type ChatChunk = z.infer<typeof chatChunkSchema>;
-
-type ContentChunk = Exclude<ChatChunk, { error: string }>;
-
 const LONGEST_LIST_WAIT_MS = 3000;
 
 const LIST_SHARE_OF_THE_DELAY = 0.1;
-
-const NANOS_PER_MS = 1_000_000;
 
 const CLOUD_MODEL = /[:-]cloud$/i;
 
@@ -84,81 +52,6 @@ function taggedName(name: string): string {
   const lower = name.toLowerCase();
 
   return /:[^/]*$/.test(lower) ? lower : `${lower}:latest`;
-}
-
-function statsOf(chunk: ContentChunk): GenerationStats {
-  const ms = (nanos: number) => Math.round(nanos / NANOS_PER_MS);
-
-  return {
-    loadMs: ms(chunk.load_duration),
-    promptTokens: chunk.prompt_eval_count,
-    promptMs: ms(chunk.prompt_eval_duration),
-    outputTokens: chunk.eval_count,
-    outputMs: ms(chunk.eval_duration),
-    totalMs: ms(chunk.total_duration),
-  };
-}
-
-function parseChunk(line: string): Result<ChatChunk, ProviderError> {
-  const parsed = chatChunkSchema.safeParse(jsonOf(line));
-
-  if (parsed.success) return Result.ok(parsed.data);
-
-  return Result.fail(
-    providerError("PROVIDER_BAD_RESPONSE", "Ollama streamed a line that is not a chat chunk."),
-  );
-}
-
-class ChunkAccumulator implements LineDecoder {
-  private content = "";
-  private finished = false;
-  private isCut = false;
-
-  public constructor(private readonly listeners: StreamListeners) {}
-
-  public push(line: string): Result<void, ProviderError> {
-    if (line.trim() === "" || this.finished) return Result.ok();
-
-    return parseChunk(line).flatMap((chunk): Result<void, ProviderError> => {
-      if ("error" in chunk) {
-        return Result.fail(
-          providerError("PROVIDER_BAD_RESPONSE", `Ollama reported an error: ${chunk.error}`),
-        );
-      }
-
-      const delta = chunk.message.content;
-
-      this.content += delta;
-      this.finished = chunk.done;
-      this.isCut = chunk.done_reason === CUT_BY_LENGTH;
-
-      if (delta !== "") this.listeners.onText(delta);
-
-      if (chunk.done) this.listeners.onStats(statsOf(chunk));
-
-      return Result.ok();
-    });
-  }
-
-  public isDone(): boolean {
-    return this.finished;
-  }
-
-  public result(): ChatResult {
-    if (!this.finished) {
-      return Result.fail(
-        providerError("PROVIDER_BAD_RESPONSE", "Ollama closed the stream before done."),
-      );
-    }
-
-    if (this.content === "" && !this.isCut) {
-      return Result.fail(
-        providerError("PROVIDER_BAD_RESPONSE", "Ollama answered without message.content."),
-      );
-    }
-
-    return Result.ok({ text: this.content, isCut: this.isCut });
-  }
 }
 
 function ollamaFailures({ baseUrl, model, timeoutMs, origin }: OllamaConfig): ProviderFailures {
@@ -230,10 +123,7 @@ export class OllamaProvider implements TranslationProvider, ModelCatalog, ModelM
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       },
-      decoder: new ChunkAccumulator({
-        onText: onText ?? (() => undefined),
-        onStats: onStats ?? (() => undefined),
-      }),
+      decoder: new ChatChunks({ onText, onStats }),
     });
   }
 
